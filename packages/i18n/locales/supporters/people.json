@@ -3190,6 +3190,718 @@
           ]
         }
       }
+    },
+    {
+      "slug": "joshua-bardwell",
+      "name": "Joshua Bardwell",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/joshua-bardwell.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@JoshuaBardwell"
+        },
+        {
+          "label": "fpvknowitall.com",
+          "href": "https://www.fpvknowitall.com/"
+        }
+      ],
+      "works": [
+        {
+          "title": "This app TEACHES YOU how a PID controller works",
+          "href": "https://www.youtube.com/watch?v=q5VtSrJ3oVQ",
+          "date": "2026-04-15"
+        },
+        {
+          "title": "What Are Some Good FPV Simulators I Should Try? - FPV Questions",
+          "href": "https://www.youtube.com/watch?v=P3MF_IsPuCY",
+          "date": "2025-12-21"
+        },
+        {
+          "title": "Over-engineered Tweezer? Or fidget toy? // @MetMoCube PRECISION GRIP",
+          "href": "https://www.youtube.com/watch?v=8xBXd9rpV3E",
+          "date": "2026-10-27"
+        }
+      ],
+      "scene": "7a475d38",
+      "sceneCredit": "Winter Garden, Jastrzębia Góra, Poland — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "FPV teacher and YouTuber: Betaflight, builds, gear tests",
+          "about": "Joshua Bardwell runs FPV Know-It-All and a large FPV channel on YouTube with Betaflight tutorials, builds, gear reviews and live Q&A streams. In April 2026 he released a free browser app that teaches how a PID controller works and said in the video that he vibe-coded it with Claude.",
+          "why": "Your PID app teaches right in the browser, and I build ShramkoGSFPV the same way, with AI agents. Your viewers keep asking which simulator to try. This one is free and open source (MIT), flies real places captured as 3DGS scans, imports Betaflight diff all, and in DJI Goggles 3 the camera follows your head through Shramko Goggles Link.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Profesor de FPV y youtuber: Betaflight, montajes, pruebas de equipo",
+          "about": "Joshua Bardwell dirige FPV Know-It-All y un gran canal de FPV en YouTube con tutoriales de Betaflight, montajes, reseñas de equipo y directos de preguntas y respuestas. En abril de 2026 publicó una aplicación gratuita para el navegador que enseña cómo funciona un controlador PID y contó en el vídeo que la programó con Claude.",
+          "why": "Tu aplicación PID enseña directamente en el navegador, y yo hago ShramkoGSFPV del mismo modo, con agentes de IA. Tus espectadores preguntan a menudo qué simulador probar. Este es gratuito y de código abierto (MIT), vuela por lugares reales capturados como escaneos 3DGS, importa el diff all de Betaflight y en las DJI Goggles 3 la cámara sigue tu cabeza gracias a Shramko Goggles Link.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Nauczyciel FPV i YouTuber: Betaflight, budowy, testy sprzętu",
+          "about": "Joshua Bardwell prowadzi FPV Know-It-All i duży kanał o FPV na YouTube z poradnikami do Betaflight, budowami, recenzjami sprzętu i transmisjami z pytaniami widzów. W kwietniu 2026 wydał darmową aplikację w przeglądarce, która uczy, jak działa regulator PID, i powiedział w filmie, że napisał ją z Claude.",
+          "why": "Twoja aplikacja PID uczy prosto w przeglądarce, a ja tworzę ShramkoGSFPV tak samo, z agentami AI. Widzowie często pytają Cię, jaki symulator wypróbować. Ten jest darmowy i open source (MIT), lata po prawdziwych miejscach ze skanów 3DGS, importuje diff all z Betaflight, a w DJI Goggles 3 kamera podąża za głową dzięki Shramko Goggles Link.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Преподаватель FPV и ютубер: Betaflight, сборки, тесты техники",
+          "about": "Джошуа Бардвелл ведёт FPV Know-It-All и большой FPV-канал на YouTube: уроки по Betaflight, сборки, обзоры техники и эфиры с вопросами зрителей. В апреле 2026 он выпустил бесплатное браузерное приложение, которое учит, как работает PID-регулятор, и рассказал в ролике, что написал его вместе с Claude.",
+          "why": "Ваше приложение про PID учит прямо в браузере, и я делаю ShramkoGSFPV так же, с ИИ-агентами. Зрители часто спрашивают вас, какой симулятор попробовать. Этот бесплатный и с открытым кодом (MIT), летает по реальным местам из 3DGS-сканов, импортирует diff all из Betaflight, а в DJI Goggles 3 камера следует за головой через Shramko Goggles Link.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "michas-welt",
+      "name": "MichasWelt",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/michas-welt.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@MichasWelt"
+        },
+        {
+          "label": "allucansurf.de",
+          "href": "https://allucansurf.de/"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://instagram.com/abel_aerials"
+        }
+      ],
+      "works": [
+        {
+          "title": "SMARTHACK - DJI Goggles 3 endlich mit Simulatoren am PC kompatibel !!!",
+          "href": "https://www.youtube.com/watch?v=_tWLOj29S60",
+          "date": "2026-12-01"
+        },
+        {
+          "title": "DJI Frame Tap Update für Action 6 | Osmo 360 II - Indoor Range Test",
+          "href": "https://www.youtube.com/watch?v=GvoSSYE9uwk",
+          "date": "2026-12-08"
+        },
+        {
+          "title": "Mini 5 Pro - Windtest EXTREM in Kasachstan!",
+          "href": "https://www.youtube.com/watch?v=k4OHCfNYQdI",
+          "date": "2026-11-28"
+        }
+      ],
+      "scene": "39e63ce9",
+      "sceneCredit": "Modlinek Villa, red room — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "German YouTuber: DJI drones, cameras and travel",
+          "about": "Michael Abel runs MichasWelt, a German channel about drones, technology and travel: tests of DJI drones and cameras, range and wind tests, and travel footage. On 1 December 2026 he showed how DJI Goggles 3 work with PC simulators using Shramko Goggles Link.",
+          "why": "Thank you for your video about DJI Goggles 3 with PC simulators. Since then the same program has grown: it opens ShramkoGSFPV, my browser simulator, where the camera follows your head, 360 videos turn with your head, and analog 5.8 GHz in Goggles 3 is available as an alpha.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Youtuber alemán: drones y cámaras DJI, viajes",
+          "about": "Michael Abel dirige MichasWelt, un canal alemán sobre drones, tecnología y viajes: pruebas de drones y cámaras DJI, pruebas de alcance y de viento, e imágenes de viajes. El 1 de diciembre de 2026 mostró cómo usar las DJI Goggles 3 con simuladores en el PC gracias a Shramko Goggles Link.",
+          "why": "Gracias por tu vídeo sobre las DJI Goggles 3 con simuladores en el PC. Desde entonces el mismo programa ha crecido: abre ShramkoGSFPV, mi simulador en el navegador, donde la cámara sigue tu cabeza, los vídeos 360 giran con la cabeza y el analógico de 5,8 GHz en las Goggles 3 está disponible como alfa.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Niemiecki YouTuber: drony i kamery DJI, podróże",
+          "about": "Michael Abel prowadzi MichasWelt, niemiecki kanał o dronach, technice i podróżach: testy dronów i kamer DJI, testy zasięgu i wiatru oraz nagrania z podróży. 1 grudnia 2026 pokazał, jak używać DJI Goggles 3 z symulatorami na PC dzięki Shramko Goggles Link.",
+          "why": "Dziękuję za film o DJI Goggles 3 z symulatorami na PC. Od tego czasu ten sam program się rozrósł: otwiera ShramkoGSFPV, mój symulator w przeglądarce, w którym kamera podąża za głową, filmy 360 obracają się razem z głową, a analog 5,8 GHz w Goggles 3 jest dostępny jako alfa.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Немецкий ютубер: дроны и камеры DJI, путешествия",
+          "about": "Михаэль Абель ведёт MichasWelt, немецкий канал о дронах, технике и путешествиях: тесты дронов и камер DJI, тесты дальности и ветра, видео из поездок. 1 декабря 2026 он показал, как DJI Goggles 3 работают с симуляторами на ПК через Shramko Goggles Link.",
+          "why": "Спасибо за ваше видео о DJI Goggles 3 с симуляторами на ПК. С тех пор та же программа выросла: она открывает ShramkoGSFPV, мой браузерный симулятор, где камера следует за головой, 360-видео поворачиваются вместе с головой, а аналог 5,8 ГГц в Goggles 3 доступен как альфа.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "technicolas",
+      "name": "TechNicolas",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/technicolas.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@TechNicolas"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://instagram.com/tech_nicolas"
+        },
+        {
+          "label": "Twitch",
+          "href": "https://twitch.tv/tech_nicolas"
+        }
+      ],
+      "works": [
+        {
+          "title": "DJI Goggles 3 jetzt mit Analog-FPV - kann die zweite Brille weg? | Drohnen Podcast",
+          "href": "https://www.youtube.com/watch?v=1Q1CtKKW23w",
+          "date": "2026-12-07"
+        },
+        {
+          "title": "FPV-Drohne selber bauen – Was passt wirklich zusammen? | Drohnen Podcast",
+          "href": "https://www.youtube.com/watch?v=0dpNXsh7YyA",
+          "date": "2026-12-11"
+        },
+        {
+          "title": "Mein Wunsch von der IFA: ein manueller Modus für die DJI Avata 360",
+          "href": "https://www.youtube.com/shorts/Ei96AnxzjQc",
+          "date": "2026-12-13"
+        }
+      ],
+      "scene": "887f27aa",
+      "sceneCredit": "Tunis, old town — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "German tech YouTuber: drones, FPV and the Drohnen Podcast",
+          "about": "Nicolas runs TechNicolas, a German channel about drones and technology. In the Drohnen Podcast he talks about FPV builds, first setups and DJI goggles; in December 2026 one episode asked whether analog FPV in DJI Goggles 3 makes the second pair of goggles unnecessary.",
+          "why": "Your podcast already covers analog FPV in DJI Goggles 3 and first FPV setups. Our free open-source package touches both: ShramkoGSFPV flies in the browser and in Goggles 3 the camera follows your head, and analog 5.8 GHz in Goggles 3 is available as an alpha in Shramko Goggles Link.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Youtuber alemán de tecnología: drones, FPV y el Drohnen Podcast",
+          "about": "Nicolas dirige TechNicolas, un canal alemán sobre drones y tecnología. En el Drohnen Podcast habla de montajes FPV, primeros equipos y gafas DJI; en diciembre de 2026 un episodio se preguntó si el FPV analógico en las DJI Goggles 3 hace innecesarias unas segundas gafas.",
+          "why": "Tu pódcast ya trata el FPV analógico en las DJI Goggles 3 y los primeros equipos FPV. Nuestro paquete gratuito y de código abierto toca ambos temas: ShramkoGSFPV vuela en el navegador y en las Goggles 3 la cámara sigue tu cabeza, y el analógico de 5,8 GHz en las Goggles 3 está disponible como alfa en Shramko Goggles Link.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Niemiecki YouTuber technologiczny: drony, FPV i Drohnen Podcast",
+          "about": "Nicolas prowadzi TechNicolas, niemiecki kanał o dronach i technice. W Drohnen Podcast mówi o budowie dronów FPV, pierwszym zestawie i goglach DJI; w grudniu 2026 jeden odcinek pytał, czy analog FPV w DJI Goggles 3 sprawia, że drugie gogle są niepotrzebne.",
+          "why": "Twój podcast mówi już o analogu FPV w DJI Goggles 3 i o pierwszym zestawie FPV. Nasz darmowy pakiet open source dotyczy obu tematów: ShramkoGSFPV lata w przeglądarce, w Goggles 3 kamera podąża za głową, a analog 5,8 GHz w Goggles 3 jest dostępny jako alfa w Shramko Goggles Link.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Немецкий техноблогер: дроны, FPV и Drohnen Podcast",
+          "about": "Николас ведёт TechNicolas, немецкий канал о дронах и технике. В Drohnen Podcast он говорит о сборке FPV-дронов, первом комплекте и очках DJI; в декабре 2026 один выпуск спрашивал, не делает ли аналоговое FPV в DJI Goggles 3 вторые очки ненужными.",
+          "why": "Ваш подкаст уже говорит об аналоговом FPV в DJI Goggles 3 и о первом FPV-комплекте. Наш бесплатный пакет с открытым кодом касается и того и другого: ShramkoGSFPV летает в браузере, в Goggles 3 камера следует за головой, а аналог 5,8 ГГц в Goggles 3 доступен как альфа в Shramko Goggles Link.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "smellyfox-fpv",
+      "name": "SmellyFox FPV",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/smellyfox-fpv.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@smellyfoxfpv"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/smellyfox_fpv/"
+        }
+      ],
+      "works": [
+        {
+          "title": "Loch Surfing FPV - Golden Hour at Rannoch Moor - No Stab",
+          "href": "https://www.youtube.com/watch?v=aya_kM9EIV0",
+          "date": "2026-11-26"
+        }
+      ],
+      "scene": "7a475d38",
+      "sceneCredit": "Winter Garden, Jastrzębia Góra, Poland — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "UK FPV pilot: freestyle, analog and DJI",
+          "about": "SmellyFox FPV is a freestyle drone pilot from the UK who films loch surfing and other flights in Scotland and tests gear. In December 2026 he tested analog video in DJI Goggles 3 twice, with a Meteor 75 Pro II and in a range test.",
+          "why": "You tested analog video in DJI Goggles 3 twice in December, so the analog part of Shramko Goggles Link is close to your topic. It is an alpha, uses the goggles' own radio and installs from the program window. The same program opens ShramkoGSFPV, my browser simulator, where the camera follows your head.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your Meteor 75 Pro II as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Piloto FPV británico: freestyle, analógico y DJI",
+          "about": "SmellyFox FPV es un piloto de freestyle del Reino Unido que graba vuelos rasantes sobre lagos y otros vuelos en Escocia y prueba equipo. En diciembre de 2026 probó dos veces vídeo analógico en las DJI Goggles 3, con un Meteor 75 Pro II y en una prueba de alcance.",
+          "why": "Probaste vídeo analógico en las DJI Goggles 3 dos veces en diciembre, así que la parte analógica de Shramko Goggles Link está cerca de tu tema. Es una alfa, usa la radio propia de las gafas y se instala desde la ventana del programa. El mismo programa abre ShramkoGSFPV, mi simulador en el navegador, donde la cámara sigue tu cabeza.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu Meteor 75 Pro II como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Brytyjski pilot FPV: freestyle, analog i DJI",
+          "about": "SmellyFox FPV to pilot freestyle z Wielkiej Brytanii, który nagrywa loty tuż nad jeziorami i inne loty w Szkocji oraz testuje sprzęt. W grudniu 2026 dwa razy testował analogowy obraz w DJI Goggles 3, z Meteor 75 Pro II i w teście zasięgu.",
+          "why": "W grudniu dwa razy testowałeś analogowy obraz w DJI Goggles 3, więc analogowa część Shramko Goggles Link jest blisko Twojego tematu. To alfa, korzysta z własnego radia gogli i instaluje się z okna programu. Ten sam program otwiera ShramkoGSFPV, mój symulator w przeglądarce, w którym kamera podąża za głową.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój Meteor 75 Pro II jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Британский FPV-пилот: фристайл, аналог и DJI",
+          "about": "SmellyFox FPV — фристайл-пилот из Великобритании: снимает полёты над самой водой шотландских озёр и другие полёты в Шотландии, тестирует технику. В декабре 2026 он дважды проверял аналоговое видео в DJI Goggles 3: с Meteor 75 Pro II и в тесте дальности.",
+          "why": "В декабре вы дважды проверяли аналоговое видео в DJI Goggles 3, поэтому аналоговая часть Shramko Goggles Link близка вашей теме. Это альфа, она работает через собственное радио очков и ставится из окна программы. Та же программа открывает ShramkoGSFPV, мой браузерный симулятор, где камера следует за головой.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш Meteor 75 Pro II как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "john-cuppi",
+      "name": "John Cuppi",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/john-cuppi.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@JohnCuppi"
+        }
+      ],
+      "works": [
+        {
+          "title": "Lost My Drone in the Mountains! No DVR? See Camera View Before Loss in DJI Goggles 3 or Goggles N3!",
+          "href": "https://www.youtube.com/watch?v=GSsMkhC2L1k",
+          "date": "2026-10-18"
+        },
+        {
+          "title": "DJI Goggles 3 //  Vision & Comfort FINALLY perfect? // Avata 2 Flight with Motion Controller",
+          "href": "https://www.youtube.com/watch?v=R4-uVn3DH3k",
+          "date": "2024-04-20"
+        }
+      ],
+      "scene": "39e63ce9",
+      "sceneCredit": "Modlinek Villa, red room — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "US YouTuber: DJI goggles, drones and product reviews",
+          "about": "John Cuppi makes videos about DJI drones and goggles and reviews products for his viewers. In October 2026 he showed how to see the camera view before a drone was lost in DJI Goggles 3 or Goggles N3 without DVR.",
+          "why": "You film DJI Goggles 3 and review products for your viewers. Shramko Goggles Link connects Goggles 3 to a PC: 360 videos turn with your head, and ShramkoGSFPV, a free browser simulator, flies with the camera following your head. It is for Goggles 3; N3 isn't supported.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Youtuber estadounidense: gafas y drones DJI, reseñas de productos",
+          "about": "John Cuppi hace vídeos sobre drones y gafas DJI y reseña productos para sus espectadores. En octubre de 2026 mostró cómo ver la imagen de la cámara antes de perder un dron en las DJI Goggles 3 o Goggles N3 sin DVR.",
+          "why": "Grabas las DJI Goggles 3 y reseñas productos para tus espectadores. Shramko Goggles Link conecta las Goggles 3 a un PC: los vídeos 360 giran con la cabeza y ShramkoGSFPV, un simulador gratuito en el navegador, vuela con la cámara siguiendo tu cabeza. Es para las Goggles 3; las N3 no son compatibles.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Amerykański YouTuber: gogle i drony DJI, recenzje produktów",
+          "about": "John Cuppi nagrywa filmy o dronach i goglach DJI i recenzuje produkty dla swoich widzów. W październiku 2026 pokazał, jak w DJI Goggles 3 lub Goggles N3 bez DVR zobaczyć obraz z kamery sprzed utraty drona.",
+          "why": "Nagrywasz DJI Goggles 3 i recenzujesz produkty dla widzów. Shramko Goggles Link łączy Goggles 3 z PC: filmy 360 obracają się razem z głową, a ShramkoGSFPV, darmowy symulator w przeglądarce, lata z kamerą podążającą za głową. To dla Goggles 3; N3 nie są obsługiwane.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Американский ютубер: очки и дроны DJI, обзоры продуктов",
+          "about": "Джон Каппи снимает видео о дронах и очках DJI и делает обзоры продуктов для зрителей. В октябре 2026 он показал, как без DVR увидеть картинку с камеры перед потерей дрона в DJI Goggles 3 или Goggles N3.",
+          "why": "Вы снимаете DJI Goggles 3 и делаете обзоры для зрителей. Shramko Goggles Link подключает Goggles 3 к ПК: 360-видео поворачиваются вместе с головой, а ShramkoGSFPV, бесплатный браузерный симулятор, летает с камерой, которая следует за головой. Это для Goggles 3; N3 не поддерживаются.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "uavfutures",
+      "name": "UAVfutures",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/uavfutures.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@UAVfutures"
+        },
+        {
+          "label": "diyfpv.com",
+          "href": "https://diyfpv.com/"
+        }
+      ],
+      "works": [
+        {
+          "title": "I spent 3 years of my life building this tool- DIYFPV DRONE BUILDER",
+          "href": "https://www.youtube.com/watch?v=uzM72CcgL0c",
+          "date": "2026-09-23"
+        },
+        {
+          "title": "THE #1 app for FPV pilots is here",
+          "href": "https://www.youtube.com/watch?v=pzAn22_zs7I",
+          "date": "2026-11-21"
+        },
+        {
+          "title": "The Truth about the new RadioMaster GX10",
+          "href": "https://www.youtube.com/watch?v=plLQurwJr6g",
+          "date": "2026-11-10"
+        }
+      ],
+      "scene": "887f27aa",
+      "sceneCredit": "Tunis, old town — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "Australian FPV YouTuber, author of DIYFPV",
+          "about": "UAVfutures is an Australian FPV channel with reviews of drones, goggles and radios. Its author also makes DIYFPV, a web tool for planning FPV builds, released in September 2026 after three years of work.",
+          "why": "You spent three years building a free tool for FPV pilots, and you review DJI goggles. Shramko Goggles Link is free and open source too: it connects DJI Goggles 3 to a PC for 360 video that turns with your head, for ShramkoGSFPV, my browser simulator, with the camera following your head, and for an alpha of analog 5.8 GHz in the goggles.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Youtuber australiano de FPV, autor de DIYFPV",
+          "about": "UAVfutures es un canal australiano de FPV con reseñas de drones, gafas y emisoras. Su autor también hace DIYFPV, una herramienta web para planificar montajes FPV, publicada en septiembre de 2026 tras tres años de trabajo.",
+          "why": "Pasaste tres años creando una herramienta gratuita para pilotos de FPV y reseñas gafas DJI. Shramko Goggles Link también es gratuito y de código abierto: conecta las DJI Goggles 3 a un PC para ver vídeo 360 que gira con la cabeza, para ShramkoGSFPV, mi simulador en el navegador, con la cámara siguiendo tu cabeza, y para una alfa del analógico de 5,8 GHz en las gafas.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Australijski YouTuber FPV, autor DIYFPV",
+          "about": "UAVfutures to australijski kanał o FPV z recenzjami dronów, gogli i aparatur. Jego autor tworzy też DIYFPV, narzędzie w przeglądarce do planowania budowy dronów FPV, wydane we wrześniu 2026 po trzech latach pracy.",
+          "why": "Przez trzy lata budowałeś darmowe narzędzie dla pilotów FPV i recenzujesz gogle DJI. Shramko Goggles Link też jest darmowy i open source: łączy DJI Goggles 3 z PC, żeby oglądać filmy 360 obracające się z głową, latać w ShramkoGSFPV, moim symulatorze w przeglądarce, z kamerą podążającą za głową, i testować alfę analogu 5,8 GHz w goglach.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Австралийский FPV-ютубер, автор DIYFPV",
+          "about": "UAVfutures — австралийский FPV-канал с обзорами дронов, очков и пультов. Его автор делает и DIYFPV, веб-инструмент для планирования FPV-сборок, выпущенный в сентябре 2026 после трёх лет работы.",
+          "why": "Вы три года делали бесплатный инструмент для FPV-пилотов и делаете обзоры очков DJI. Shramko Goggles Link тоже бесплатный и с открытым кодом: он подключает DJI Goggles 3 к ПК для 360-видео, которое поворачивается вместе с головой, для ShramkoGSFPV, моего браузерного симулятора, где камера следует за головой, и для альфы аналога 5,8 ГГц в очках.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "quadricottero-news",
+      "name": "Quadricottero News",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/quadricottero-news.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@QuadricotteroN"
+        },
+        {
+          "label": "quadricottero.com",
+          "href": "https://quadricottero.com/"
+        },
+        {
+          "label": "Telegram",
+          "href": "https://t.me/quadricotteronews"
+        }
+      ],
+      "works": [
+        {
+          "title": "Dopo 3 ANNI di silenzio: DJI ha ROVINATO Avata?",
+          "href": "https://www.youtube.com/shorts/C_3lHitvXv4",
+          "date": "2026-10-21"
+        },
+        {
+          "title": "DJI non è nata con i droni: la storia completa",
+          "href": "https://www.youtube.com/watch?v=MVPUkYgpvCo",
+          "date": "2026-11-30"
+        }
+      ],
+      "scene": "39e63ce9",
+      "sceneCredit": "Modlinek Villa, red room — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "Italian drone news channel",
+          "about": "Quadricottero News is an Italian YouTube channel and website with drone news, stories about DJI and its products, and reports from drone events.",
+          "why": "You cover DJI FPV news for Italian pilots, including your October 2026 short about the DJI Avata. A free open-source program now connects DJI Goggles 3 to a PC: 360 video that turns with your head, ShramkoGSFPV, my browser simulator, with the camera following your head, and an alpha of analog 5.8 GHz in the goggles.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "A flyable scene of an Italian place you pick, made from a phone or 360 recording.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Canal italiano de noticias sobre drones",
+          "about": "Quadricottero News es un canal de YouTube y una web italiana con noticias sobre drones, historias sobre DJI y sus productos, y crónicas de eventos de drones.",
+          "why": "Cubres las noticias de FPV de DJI para pilotos italianos, como tu short de octubre de 2026 sobre el DJI Avata. Un programa gratuito y de código abierto conecta ahora las DJI Goggles 3 a un PC: vídeo 360 que gira con la cabeza, ShramkoGSFPV, mi simulador en el navegador, con la cámara siguiendo tu cabeza, y una alfa del analógico de 5,8 GHz en las gafas.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Una escena para volar de un lugar italiano que elijas, hecha a partir de una grabación con el móvil o una cámara 360.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Włoski kanał z wiadomościami o dronach",
+          "about": "Quadricottero News to włoski kanał na YouTube i strona z wiadomościami o dronach, historiami o DJI i jej produktach oraz relacjami z wydarzeń dronowych.",
+          "why": "Opisujecie nowości FPV od DJI dla włoskich pilotów, jak w shorcie o DJI Avata z października 2026. Darmowy program open source łączy teraz DJI Goggles 3 z PC: filmy 360 obracające się z głową, ShramkoGSFPV, mój symulator w przeglądarce, z kamerą podążającą za głową, oraz alfa analogu 5,8 GHz w goglach.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Scena do latania w wybranym przez Was włoskim miejscu, zrobiona z nagrania telefonem lub kamerą 360.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Итальянский канал новостей о дронах",
+          "about": "Quadricottero News — итальянский канал на YouTube и сайт: новости о дронах, истории о DJI и её продуктах, репортажи с дрон-мероприятий.",
+          "why": "Вы рассказываете итальянским пилотам новости FPV от DJI, как в шортсе об DJI Avata в октябре 2026. Бесплатная программа с открытым кодом теперь подключает DJI Goggles 3 к ПК: 360-видео, которое поворачивается вместе с головой, ShramkoGSFPV, мой браузерный симулятор, где камера следует за головой, и альфа аналога 5,8 ГГц в очках.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Сцена для полёта в выбранном вами месте Италии, сделанная из записи телефоном или 360-камерой.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "alex-ortega",
+      "name": "Alex Ortega",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "es",
+      "photo": "/media/supporters/alex-ortega.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@alex_uspk"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/alex_uspk"
+        }
+      ],
+      "works": [
+        {
+          "title": "Cómo empezar a volar Drones FPV en 2026",
+          "href": "https://www.youtube.com/watch?v=yO8AgIutlvo",
+          "date": "2025-11-25"
+        },
+        {
+          "title": "Grabando videos virales con Drones FPV",
+          "href": "https://www.youtube.com/watch?v=J13pHuR1M-w",
+          "date": "2026-10-13"
+        },
+        {
+          "title": "Intenté hacer VIRAL a mi alumno de drones FPV",
+          "href": "https://www.youtube.com/watch?v=AD44eTcv78k",
+          "date": "2026-10-25"
+        }
+      ],
+      "scene": "887f27aa",
+      "sceneCredit": "Tunis, old town — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "FPV creator and teacher",
+          "about": "Alex Ortega is a Spanish-language FPV creator who films travel and freestyle footage and teaches people who want to become FPV creators. His video on how to start flying FPV in 2026 covers which quad, radio and goggles to buy.",
+          "why": "You teach beginners what to buy and how to start. ShramkoGSFPV lets them practise for free in the browser without installing anything, in real places captured as 3DGS scans, and with DJI Goggles 3 the camera follows their head through Shramko Goggles Link.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "One of your travel spots as a flyable scene for your students, made from your phone or 360 footage.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Creador y profesor de FPV",
+          "about": "Alex Ortega es un creador de FPV en español que graba viajes y freestyle y enseña a quienes quieren ser creadores de FPV. Su vídeo sobre cómo empezar a volar FPV en 2026 explica qué dron, emisora y gafas comprar.",
+          "why": "Enseñas a quien empieza qué comprar y cómo arrancar. ShramkoGSFPV les deja practicar gratis en el navegador sin instalar nada, en lugares reales capturados como escaneos 3DGS, y con las DJI Goggles 3 la cámara sigue su cabeza gracias a Shramko Goggles Link.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Uno de tus lugares de viaje como escena para volar para tus alumnos, hecha a partir de tus grabaciones con el móvil o una cámara 360.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Twórca i nauczyciel FPV",
+          "about": "Alex Ortega to hiszpańskojęzyczny twórca FPV, który nagrywa podróże i freestyle oraz uczy osoby, które chcą zostać twórcami FPV. Jego film o tym, jak zacząć latać FPV w 2026, mówi, jaki dron, aparaturę i gogle kupić.",
+          "why": "Uczysz początkujących, co kupić i jak zacząć. ShramkoGSFPV pozwala im ćwiczyć za darmo w przeglądarce bez instalacji, w prawdziwych miejscach ze skanów 3DGS, a z DJI Goggles 3 kamera podąża za głową dzięki Shramko Goggles Link.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Jedno z Twoich miejsc z podróży jako scena do latania dla Twoich uczniów, zrobiona z Twoich nagrań telefonem lub kamerą 360.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "FPV-автор и преподаватель",
+          "about": "Алекс Ортега — испаноязычный FPV-автор: снимает путешествия и фристайл и учит тех, кто хочет стать FPV-автором. Его видео о том, как начать летать FPV в 2026, объясняет, какой квад, пульт и очки купить.",
+          "why": "Вы учите новичков, что купить и как начать. ShramkoGSFPV даёт им бесплатно тренироваться в браузере без установки, в реальных местах из 3DGS-сканов, а с DJI Goggles 3 камера следует за головой через Shramko Goggles Link.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Одно из мест ваших поездок как сцена для полёта для ваших учеников, сделанная из ваших записей телефоном или 360-камерой.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
+    },
+    {
+      "slug": "davide-fpv",
+      "name": "Davide FPV",
+      "status": "invited",
+      "since": "2026-12-13",
+      "lang": "en",
+      "photo": "/media/supporters/davide-fpv.webp",
+      "links": [
+        {
+          "label": "YouTube",
+          "href": "https://www.youtube.com/@DavideFPV"
+        },
+        {
+          "label": "davidefpv.com",
+          "href": "https://davidefpv.com/"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://instagram.com/davidefpv"
+        }
+      ],
+      "works": [
+        {
+          "title": "GYROFLOW risolve i BUG della DJI O4 PRO mentre DJI DORME! Conviene comprarla?!",
+          "href": "https://www.youtube.com/watch?v=zrPjxY5wdt4",
+          "date": "2026-11-04"
+        },
+        {
+          "title": "Antigravity A1 drone 360 vs Drone FPV a ROMA: cosa cambia?",
+          "href": "https://www.youtube.com/watch?v=lwuHfDPrvBw",
+          "date": "2026-11-19"
+        },
+        {
+          "title": "DJI Avata 360: ha SENSO in FPV? Recensione Completa DOPO 8 ANNI di VOLO!",
+          "href": "https://www.youtube.com/watch?v=0MxPi70-RqY",
+          "date": "2026-06-24"
+        }
+      ],
+      "scene": "7a475d38",
+      "sceneCredit": "Winter Garden, Jastrzębia Góra, Poland — 3DGS scan by Andrii Shramko, CC BY 4.0, SuperSplat",
+      "review": null,
+      "text": {
+        "en": {
+          "role": "Italian FPV pilot and YouTuber: DJI gear, Gyroflow, flights over Rome",
+          "about": "Davide has flown FPV for eight years and makes Italian videos about DJI FPV gear, Gyroflow stabilisation and flights over Rome. He also offers filming and training.",
+          "why": "You review DJI gear such as the Avata 360 with Goggles 3 for Italian pilots. A free open-source program now connects DJI Goggles 3 to a PC: 360 video that turns with your head, ShramkoGSFPV, my browser simulator, with the camera following your head, and an alpha of analog 5.8 GHz in the goggles.",
+          "offer": [
+            "A filming kit for DJI Goggles 3: tutorial scenarios step by step and the known limits of the goggles, so nothing breaks on camera.",
+            "Your quad as a preset in the simulator, set up from your Betaflight diff all.",
+            "If you make a video about it, I share it in my 200+ drone Facebook groups, on my profile and on LinkedIn, and put your name in the GitHub README."
+          ]
+        },
+        "es": {
+          "role": "Piloto FPV y youtuber italiano: equipo DJI, Gyroflow, vuelos sobre Roma",
+          "about": "Davide vuela FPV desde hace ocho años y hace vídeos en italiano sobre equipo FPV de DJI, estabilización con Gyroflow y vuelos sobre Roma. También ofrece grabaciones y formación.",
+          "why": "Reseñas equipo DJI como el Avata 360 con las Goggles 3 para pilotos italianos. Un programa gratuito y de código abierto conecta ahora las DJI Goggles 3 a un PC: vídeo 360 que gira con la cabeza, ShramkoGSFPV, mi simulador en el navegador, con la cámara siguiendo tu cabeza, y una alfa del analógico de 5,8 GHz en las gafas.",
+          "offer": [
+            "Un kit de grabación para DJI Goggles 3: guiones de tutorial paso a paso y los límites conocidos de las gafas, para que nada falle delante de la cámara.",
+            "Tu dron como preset en el simulador, configurado a partir de tu diff all de Betaflight.",
+            "Si haces un vídeo sobre esto, lo comparto en mis más de 200 grupos de drones en Facebook, en mi perfil y en LinkedIn, y pongo tu nombre en el README de GitHub."
+          ]
+        },
+        "pl": {
+          "role": "Włoski pilot FPV i YouTuber: sprzęt DJI, Gyroflow, loty nad Rzymem",
+          "about": "Davide lata FPV od ośmiu lat i nagrywa po włosku filmy o sprzęcie FPV od DJI, stabilizacji w Gyroflow i lotach nad Rzymem. Oferuje też nagrania i szkolenia.",
+          "why": "Recenzujesz dla włoskich pilotów sprzęt DJI, na przykład Avata 360 z Goggles 3. Darmowy program open source łączy teraz DJI Goggles 3 z PC: filmy 360 obracające się z głową, ShramkoGSFPV, mój symulator w przeglądarce, z kamerą podążającą za głową, oraz alfa analogu 5,8 GHz w goglach.",
+          "offer": [
+            "Zestaw do nagrań z DJI Goggles 3: scenariusze poradników krok po kroku i znane ograniczenia gogli, żeby nic nie zawiodło przed kamerą.",
+            "Twój dron jako preset w symulatorze, ustawiony na podstawie Twojego diff all z Betaflight.",
+            "Jeśli nagrasz o tym film, udostępnię go w moich ponad 200 grupach o dronach na Facebooku, na moim profilu i na LinkedIn, a Twoje imię trafi do README na GitHubie."
+          ]
+        },
+        "ru": {
+          "role": "Итальянский FPV-пилот и ютубер: техника DJI, Gyroflow, полёты над Римом",
+          "about": "Давиде летает FPV восемь лет и снимает на итальянском видео о FPV-технике DJI, стабилизации в Gyroflow и полётах над Римом. Он также предлагает съёмки и обучение.",
+          "why": "Вы делаете для итальянских пилотов обзоры техники DJI, например Avata 360 с Goggles 3. Бесплатная программа с открытым кодом теперь подключает DJI Goggles 3 к ПК: 360-видео, которое поворачивается вместе с головой, ShramkoGSFPV, мой браузерный симулятор, где камера следует за головой, и альфа аналога 5,8 ГГц в очках.",
+          "offer": [
+            "Набор для съёмки с DJI Goggles 3: сценарии туториалов по шагам и известные ограничения очков, чтобы на камеру ничего не сломалось.",
+            "Ваш квад как пресет в симуляторе, настроенный по вашему diff all из Betaflight.",
+            "Если вы снимете об этом видео, я поделюсь им в моих 200+ группах про дроны в Facebook, на моём профиле и в LinkedIn, а ваше имя появится в README на GitHub."
+          ]
+        }
+      }
     }
   ]
 }
