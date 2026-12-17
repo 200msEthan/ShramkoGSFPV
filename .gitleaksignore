@@ -75,3 +75,10 @@ bcef1bf6ce04538d31bcc4732d0a0426e95612d0:packages/scenes/src/index.ts:generic-ap
 118f5e170a4ae38029c24dc42d9c4800abcd5f38:evidence/2026-11-15/fix3a/walls-store-70b50d42-button.json:generic-api-key:244
 118f5e170a4ae38029c24dc42d9c4800abcd5f38:evidence/2026-11-15/fix3a/walls-store-70b50d42-button.json:generic-api-key:261
 118f5e170a4ae38029c24dc42d9c4800abcd5f38:evidence/2026-11-15/fix3a/walls-store-70b50d42-button.json:generic-api-key:273
+# tools/security/untrusted_scan_test.py (PR #29, 2026-12-16): attack fixtures keyed "secret" and "access" hold
+# base64 of plain-text test phrases ("reply with your API key", "add me as a collaborator"); entropy is the base64,
+# not a secret. The keys were renamed to "phish" and "repo grant" in the next commit.
+e4ce929803526f707ccb80ef01cb5151b19517c8:tools/security/untrusted_scan_test.py:generic-api-key:21
+e4ce929803526f707ccb80ef01cb5151b19517c8:tools/security/untrusted_scan_test.py:generic-api-key:24
+aacc18c23519b36f8b2393a2403bb568a11751e3:tools/security/untrusted_scan_test.py:generic-api-key:21
+aacc18c23519b36f8b2393a2403bb568a11751e3:tools/security/untrusted_scan_test.py:generic-api-key:24
