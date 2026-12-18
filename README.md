@@ -325,7 +325,8 @@ Full steps, update and removal: [`AGENT_SETUP.md`](AGENT_SETUP.md).
 
 ## Related projects
 
-- [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) — a free, open-source tool that mirrors your PC screen, this simulator included, into DJI Goggles 3 over USB, with head tracking. Fly ShramkoGSFPV in the goggles. [35 s demo video](https://youtu.be/kaMC9F0RkKg).
+- [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) — a free, open-source tool that mirrors your PC screen, this simulator included, into DJI goggles over USB. **Fly ShramkoGSFPV inside DJI Goggles 3 with head tracking**: the goggles' gyro turns the camera (the Goggles gyro setting). On DJI Goggles Integra the picture works without head tracking; on Goggles 2 and Goggles N3 it is beta, not checked by us. [Which goggles, what works](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/) · [35 s demo video](https://youtu.be/kaMC9F0RkKg).
+- [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link) — its sister project: analog 5.8 GHz FPV video inside DJI Goggles 3 (alpha, in colour, with the flight controller's OSD); Goggles 2 and N3 in progress. [The analog page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/#analog).
 
 ## Contributing
 
