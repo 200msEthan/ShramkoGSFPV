@@ -97,9 +97,14 @@ function wallPointNear(p) {
         const ix = [0, 1, 2].map((i) => Math.floor((q[i] - lo[i]) / rs));
         return !ix.some((v, i) => v < 0 || v >= n[i]) && col.isVoxelSolid(ix[0], ix[1], ix[2]);
     };
-    for (let d = 0; d < 80; d += rs / 2) for (const s of [-1, 1]) {
-        // the middle of the voxel, so that a rounding at its face cannot answer for its neighbour
-        const q = [p[0], p[1] + s * d, p[2]];
+    // the middle of a voxel, so that a rounding at its face (Python and JavaScript floor 12.2 apart) cannot answer for its neighbour
+    const middle = (q0) => {
+        const q = flip ? [-q0[0], -q0[1], q0[2]] : q0;
+        const c = [0, 1, 2].map((i) => lo[i] + (Math.floor((q[i] - lo[i]) / rs) + 0.5) * rs);
+        return flip ? [-c[0], -c[1], c[2]] : c;
+    };
+    for (let k = 0; k * rs < 80; k++) for (const s of [-1, 1]) {
+        const q = middle([p[0], p[1] + s * k * rs, p[2]]);
         if (solid(q)) return q;
     }
     return null;
