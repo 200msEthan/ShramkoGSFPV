@@ -107,6 +107,21 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
 - The design says apps/fly/src/course/course.ts; the code's file is apps/fly/src/app/builtin/course.ts.
 - The submodule packages/sonic-fpv had to be checked out at its pin (`git submodule update --init`) before the fly typecheck.
 
+## Review
+
+Independent check of 9cabf540 (my own runs; full text U:/Temp/gsfpv-train4/reviews/m87-default-page.md): SHIP with minors.
+- Mouse path at 1536x730 scale 1.25 on a release build with a local API (d752c7bd defaultCourse): open on, button off,
+  reload off, button on, Esc and 'Courses of this scene' loads the other course: 5/5 PASS. Touch at 844x390: PASS.
+- Missing default (39e63ce9) and failing default (eb5f51dc): no course, no problem; a scene without the field: plan none.
+- No new key (the button is course.toggle, Shift+T); catalog gate PASS. Fly by Sound R1, R2 PASS on the head; R8 fails
+  the same on a build with the lane's files reverted to 5d1ea0fb (stale probe).
+- NEG OK on 5d1ea0fb; a6-reference holds; gates typecheck, vitest, architecture, i18n, catalog PASS; b18 FAIL only on
+  files this lane did not change.
+- Minors: a failing default still flashes 'Loading the course saved for this scene...' (course.ts:1019); a default beyond
+  the first list page is skipped silently (default-course.ts:56); the default-loads negative control fails by a missing
+  module, the openDefault wiring has no unit test. Older than this lane: a course= server link without a version is not
+  served when the list arrives before the walls (course.ts:1083), the same on the base code.
+
 ## Cost notes
 
 - S1: an empty test-file list made vitest run the whole suite (killed at 10 min, but it found the storage-key test); a new
@@ -117,3 +132,6 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
 - S3: the gates (vitest 20 min, its python output buffered: the log stays empty until the end) and two 10-minute waits
   took the most time; the first acceptance run found the dropped catalogue field: a unit test through readCatalog (not a
   hand-made meta object) in S1 would have found it without a build.
+- Review: proving that two failures were older than the lane (the course= link, sonic R8) took a second build with the
+  lane's files reverted, plus a rebuild of the head; one base dist kept by the train would have saved both builds. The
+  gates (20 min) and waits for the GPU lock took most of the wall time.
