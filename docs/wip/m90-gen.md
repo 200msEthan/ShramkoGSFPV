@@ -214,7 +214,7 @@ Checklist:
   'cancelled', the flight goes on. Test part 3 (this commit)
 - [ ] S2 point 4: browser probe without the craft-pinning drive on d752c7bd (fresh page, walls built in the browser)
 - [x] S2 point 5: request.ts fitGaps: a non-integer (or empty) input is reported as the new GapsFix 'round', never 'order'. Test part 5 of fix-m90-gen.test.ts; NEG OK on 621ad004 (request.ts swapped); m90-gaps-dialog's 8.4 case now expects 'round'
-- [ ] S2 point 6: measure where a 'gaps' answer's 97 s go; stop earlier with a test, or show the try count
+- [x] S2 point 6: measured (CPU profile, measure6.ts on the Lublin walls, 2f1ddf5f x1 spawn place, beginner 10-20 m): 89 % of the time is layByRoute's free-space flood, 5 layByRoute runs a plan; with distances the 2nd (routeOverScan) repeats the 1st exactly. planCourse skips it then (plan.ts, one condition). Same 'gaps' answer, 70.8 -> 53.9 s and 68.9 -> 54.8 s (two seeds, node). Test tools/bench/test/fix-m90-gen-overscan.test.ts (floods counted), NEG OK on 621ad004 (30 floods vs 20)
 - [ ] S2 gates (typecheck, vitest, architecture, i18n, b18), gen-quality --set quick, gen4-accept-probe (all but step 9)
 
 Claims:

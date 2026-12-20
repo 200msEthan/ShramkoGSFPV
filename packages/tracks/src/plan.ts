@@ -759,7 +759,10 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
         const ground: RouteGround = here ? { anchor, filter, here } : { anchor, filter };
         // the route's own slice of the deadline (the share ladder below sets stepAt again for the walk)
         stepAt = routeStepAt(begun, hooks.deadline?.at ?? Infinity, ROUTE_SHARE - OPEN_SHARE);
-        let laid = layByRoute(input, a, craftR, late, ground) ?? (overScan && !late() ? routeOverScan(input, a, craftR, late, ground) : null);
+        // lane fix-m90-gen: with the pilot's distances layByRoute lays a compact and a wide ask alike (GAP_SIZES, the box of
+        // the wide ask, no compact pre-lay), so the over-scan ask would repeat the same search to the same nothing (2 of
+        // the 5 layByRoute runs of a 'gaps' answer on 2f1ddf5f x1, 10-20 m): it is not run then
+        let laid = layByRoute(input, a, craftR, late, ground) ?? (overScan && !gaps && !late() ? routeOverScan(input, a, craftR, late, ground) : null);
         // lane n-route2 S4: no closed lap of the level fits (a room, an object, a small yard): the level's open course,
         // grown from the anchor, before the walk (whose turns of 112-157 deg a beginner must never get)
         stepAt = routeStepAt(begun, hooks.deadline?.at ?? Infinity);
