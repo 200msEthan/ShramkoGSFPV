@@ -51,6 +51,10 @@ for (let seed = seed0; seed < seed0 + seeds; seed++) {
     const fail = !s || s.underGround > 0 || s.nearGroundShare > 0.2;
     if (fail) bad++;
     const y = r.ok ? r.track.gates.map((g) => Math.round(g.pos[1] * 10) / 10) : [];
+    // the shortest and longest leg between consecutive gates and gate 1's distance from the spawn, m
+    const gs = r.ok ? r.track.gates.map((g) => g.pos as number[]) : [];
+    const legs = gs.map((p, i) => { const q = gs[(i + 1) % gs.length]!; return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!); });
+    if (legs.length) console.log(JSON.stringify({ seed, legMin: +Math.min(...legs).toFixed(2), legMax: +Math.max(...legs).toFixed(2), gate1M: +Math.hypot(gs[0]![0]! - spawn[0], gs[0]![2]! - spawn[2]).toFixed(2) }));
     console.log(JSON.stringify({ seed, gen: r.ok ? r.track.generator : null, ok: r.ok, s: (performance.now() - t0) / 1000 | 0, gates: s?.gates, kind: s?.kind, nearGroundShare: s?.nearGroundShare, underGround: s?.underGround, underTopShare: s?.underTopShare, core: s?.startToCoreM, openingM: s?.openingM, y, reason: r.ok ? undefined : (r as { reason?: string }).reason }));
 }
 console.log(JSON.stringify({ bad, seeds, generation, level, map: !!map }));

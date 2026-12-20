@@ -11,6 +11,8 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
       (e51b049e tools, this commit the cause)
 - [ ] S2 repair; unit test (12 seeds, nearGroundShare <= 0.2, underGround 0) with a negative control on 289a80fe;
       gen-quality per its reference; a6 hash holds
+  - [x] repair (plan.ts routeTiers, routeTakesTiny) + test tools/bench/test/gen5-lublin-city.test.ts 12/12 on head
+  - [ ] negative control on 289a80fe's plan.ts; gen-quality quick (head vs ref 289a80fe); a6 hash
 - [ ] S3 release build served locally: gen4-accept-probe 3 runs in a row all PASS; mouse 1536x730 picture; gates;
       gen-quality quick
 
@@ -52,6 +54,19 @@ tier >= 2); with no route lap there the open course and the walk run as now, and
 (tier 2 only when tier 0 lays nothing) stays the one place the rule is ever dropped. One named rule (routeTiers) for
 both the anchored and the old-link lists. Rooms and plants have the same gap (tier 2 drops 'under the ceiling' and
 'under the leaves'); not changed without a finding (beginner rooms would get the walk's sharp turns): for the lead.
+
+### S2 repair
+
+Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
+- routeTiers: the route keeps the kind rule (anchored [0], old link [0, 1]; other kinds unchanged). Alone it was not
+  enough: the tier-0 near pass then took a lap under TINY_SCALE (scale 0.063, openings 0.768 m, legs 0.35-0.7 m, gate 1
+  0.3 m from the pilot; nearGroundShare 0 but no flyable course), because the anchored near passes of every opening,
+  tiny ones included, run before the far laps.
+- routeTakesTiny: a city scan takes no lap under TINY_SCALE (the tiny ladder is for a scan too small for the level's
+  lap, route-tiny.test.ts). Result, `GEN5_LOG=... npx vitest run tools/bench/test/gen5-lublin-city.test.ts`: 12 of 12,
+  route laps at scale 0.197-0.272, openings 1.536 m, gates at y 18 (4.3 m over the drone), legs 1.35-3.0 m (seeds
+  1-3), 7-12 s a seed, nearGroundShare 0, underGround 0. ship-car7's walk: openings 0.922, legs 2.4-10 m.
+- Tests need Node 22 (`$HOME/node-v22` first in PATH; the shell's Node 20.10 cannot start vitest 5).
 
 ## What the owner does
 
