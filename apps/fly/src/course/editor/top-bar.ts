@@ -4,7 +4,8 @@
 // the cursor, as the editor's window.
 import { t } from '../../i18n';
 import type { KeyPress } from './keys';
-import { TOP_BUTTONS } from './bar-place';
+import { TOP_BUTTONS, rowUnderBar } from './bar-place';
+import { layoutTopRow } from '../../ui/top-row';
 import { LineHold } from './line-hold';
 import type { MenuItem } from './seam';
 import './parts/life.css';
@@ -124,7 +125,12 @@ export class TopBar {
         // the window is anchored by its right edge (editor.css: 64 px in on a low view, left of the sound button), so the
         // room is measured from that edge, which its width does not move
         const bar = this.root.getBoundingClientRect();
-        const win = this.ui.querySelector('.course-editor')?.getBoundingClientRect();
+        // fix-editor-bar: the page's top-row buttons go under the bar when it reaches into their columns (bar-place.ts)
+        const row = this.ui.querySelector<HTMLElement>(':scope > .top-actions');
+        const rowBox = row && row.offsetParent !== null ? row.getBoundingClientRect() : null;
+        const under = rowBox ? rowUnderBar(bar, rowBox) : null;
+        this.moveRow(row, under === null ? null : under - this.ui.getBoundingClientRect().top);
+        const win =this.ui.querySelector('.course-editor')?.getBoundingClientRect();
         const room = Math.floor((win && win.width > 0 ? win.right : window.innerWidth - 8) - bar.right - 8);
         if (bar.height > 0 && room < BESIDE_MIN) {
             this.ui.style.setProperty('--ce-topbar-bottom', `${Math.round(bar.bottom)}px`);
@@ -135,6 +141,19 @@ export class TopBar {
             else this.ui.style.removeProperty('--ce-beside');
         }
     };
+
+    /** fix-editor-bar: the top row's top under the bar (#ui.ce-row-under, --ce-row-top: editor.css), or back (null). The row's
+     * edges are measured again at once (ui/top-row.ts writes --top-row-bottom, which the editor's window and the left
+     * gutter read) and when its eased way back ends (fly.css transition) */
+    private moveRow(row: HTMLElement | null, top: number | null): void {
+        const v = top === null ? '' : `${Math.round(top)}px`;
+        if (this.ui.classList.contains('ce-row-under') === (top !== null) && this.ui.style.getPropertyValue('--ce-row-top') === v) return;
+        if (top === null) this.ui.style.removeProperty('--ce-row-top');
+        else this.ui.style.setProperty('--ce-row-top', v);
+        this.ui.classList.toggle('ce-row-under', top !== null);
+        layoutTopRow(this.ui);
+        row?.addEventListener('transitionend', () => layoutTopRow(this.ui), { once: true });
+    }
 
     /** the texts already said whole in the Messages list (host.cut), each once */
     private readonly cutSaid = new Set<string>();
@@ -250,5 +269,6 @@ export class TopBar {
         this.ui.style.removeProperty('--ce-topbar-bottom');
         this.ui.style.removeProperty('--ce-beside');
         this.root.remove();
+        this.moveRow(this.ui.querySelector<HTMLElement>(':scope > .top-actions'), null);
     }
 }

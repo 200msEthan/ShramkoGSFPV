@@ -31,6 +31,25 @@ export type BarRect = readonly [number, number, number, number];
 /** the gap kept between the bar and the page's edge or a box it keeps clear of, CSS px */
 const BAR_GAP_PX = 8;
 
+/** A box on the page as getBoundingClientRect gives it (only the edges are read), CSS px. */
+export interface Edges { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+
+/** fix-editor-bar: the gap kept between the editor's top bar and the page's top-row buttons, CSS px */
+export const ROW_GAP_PX = 6;
+
+/** fix-editor-bar (the owner: nothing lies over another thing; the acceptance of cars 15 and 16 at 1536x730 found the hint
+ * over Motor sound, Full screen, Messages and Share): the editor's top bar (top-bar.ts) is centred at the top and the page's
+ * top-row buttons (ui/top-row.ts .top-actions) grow from the right edge at nearly the same height. When the bar starts above
+ * the row and reaches, `gap` wider, into the row's columns, the row goes under the bar: the row's new top (page px) is
+ * returned, else null (the row stays where fly.css puts it). A bar that already sits under the row (a phone, editor.css)
+ * moves nothing, and so does a hidden bar or row (no width). The row moved under the bar keeps the answer the same. */
+export function rowUnderBar(bar: Edges, row: Edges, gap: number = ROW_GAP_PX): number | null {
+    if (!(bar.right > bar.left) || !(bar.bottom > bar.top) || !(row.right > row.left)) return null;
+    if (!(bar.top < row.top)) return null;
+    const sideways = bar.left < row.right + gap && row.left < bar.right + gap;
+    return sideways ? Math.ceil(bar.bottom + gap) : null;
+}
+
 function overlaps(x: number, y: number, bw: number, bh: number, r: BarRect): boolean {
     return x < r[0] + r[2] && r[0] < x + bw && y < r[1] + r[3] && r[1] < y + bh;
 }
