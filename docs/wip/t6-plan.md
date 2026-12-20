@@ -13,6 +13,7 @@ The owner's reports: R-20261219-0001, -0002, -0003 (scene d752c7bd, release 7b5b
 | 15 | m87-share | C:/dev/gsfpv-t7-n-save | opus | Share carries the course; the recipient flies it at once; the link waits for walls; the scene offset travels |
 | 15 | m87-exit | C:/dev/gsfpv-t7-hot | opus | the editor's Exit closes on the first press; unsaved changes ask Save / Leave without saving / Stay; the bar never stays behind |
 | 15 | fix-probes7 | C:/dev/gsfpv-t7-n-level | sonnet | the 7 stale live checks of 2026-12-06 judged and repaired |
+| 15 | gate-hitch | C:/dev/gsfpv-t6-eye-view | opus | the owner's message 89: the screen freezes for a second at every ring; measure, name the culprit, repair, read-only live check gate-hitch (branched from 52e3ab53) |
 | 16 | m87-default-admin | C:/dev/gsfpv-t6-gap-ui | opus | admin: a scene's default course picked from a list of the scene's courses (admin's and pilots') |
 | 16 | m87-default-page | C:/dev/gsfpv-t6-gap-save | opus | the page loads the scene's default course, on; an on-screen Course on/off; the pause menu's list of the scene's courses |
 | 16 | m87-scale | C:/dev/gsfpv-t6-gap-editor | sonnet | the admin's default scene size easy to find; the rule between the admin's default and the pilot's own scale |
@@ -29,6 +30,7 @@ Integration: C:/dev/gsfpv-v13-int, branch train4. Releases in order: car 15, car
 - course.ts load of the scene's default course on scene open, the on-screen course toggle, the pause menu's list of courses: m87-default-page.
 - apps/api/admin.py clean_scene (the new field), apps/api/tracks_admin.py, apps/fly/src/admin/** (scenes tab course picker, tracks tab marks): m87-default-admin. m87-scale touches only the scale field's place and label in apps/fly/src/admin/scenes-tab.ts and packages/i18n/locales/admin/*, plus apps/fly/src/app/prefs.ts: it merges after m87-default-admin.
 - tools/bench/** and deploy/live-checks.sh probe bodies: fix-probes7 (other lanes ADD their own new checks to live-checks.sh, they do not edit the seven).
+- course.ts gate-pass handler and what it calls (gate material, pass sound, lap and split clock, records, storage, effects): gate-hitch.
 - Texts for people only in packages/i18n/locales/** in en, es, pl, ru.
 
 ## Contract: the scene's default course (car 16; car 14 reuses the pattern)
