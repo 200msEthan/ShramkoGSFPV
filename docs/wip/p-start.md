@@ -90,34 +90,83 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
       Run: those + packages/prefs, packages/i18n, app-prefs, level-places, scene-scale-default, shared-settings-app,
       w2-pilot-scene-pick, app-play, sonic-int-lazy, int4-car9-seams: all pass; check-architecture ok; gen-catalog
       --check up to date; apps/fly typecheck: the same 27 errors, all in src/sonic (submodule checkout not its pin).
-- [ ] S4 THE ACCEPTANCE BY MOUSE (p-start-accept.mjs, local build PASS, live FAILs 'Start here'), the live check of the
-      scans' starts, gates, the status parts.
+- [x] S4 THE ACCEPTANCE BY MOUSE (40dedef9, f6b45dd3, a4daa4ea, 7d354e86 and this commit).
+      tools/bench/scripts/p-start-accept.mjs (headless Chrome through chrome.mjs pickBrowser, 1536x730 at 1.25, render
+      off, the pointer first by a click into the scene, targets by data-action / menu item id): on the local release
+      build of the head 8 of 8 PASS (evidence/2026-11-19/p-start/s4-accept-local.json): lock, startGood (the page's start
+      on 2f1ddf5f is Node's good start, 0 m, rank 10.57), fly20 (Space and W: 26 m), resetToStart (key R), startHere
+      (a second 26 m, key Esc, one wheel turn, the row "Start here": kept, the line said), resetToMine (5 m more, key R:
+      at his place, heading within 0.1 deg), reload (the start and the craft at his place, "You start at your own
+      place" said), useScanStart (the row now reads "Use the scan's own start": nothing kept, the scan's start again).
+      The same probe on the LIVE site (read only; only the aborted usage counter /api/e was asked for): startHere FAIL
+      (no such row), and the three steps after it (evidence s4-accept-live.json): the lane's negative control.
+      Found by the probe and repaired: (1) pilotStartCheck refused Lublin's street as 'ground' (no scan under it):
+      2f1ddf5f's walls hold the buildings but no street floor (772 of 939 well scanned 4 m columns round the start have
+      no wall under them), so "Start here" was refused over most of the scan. Now 'ground' means no wall under it AND
+      outside the walls' grid (Collision.isFreeAt: in the grid and not solid). Test p-start-here.test.ts (a floor with a
+      hole: accepted; outside the grid: refused); neg_control --ref 40dedef9: NEG OK. (2) At 1536x730 the pause menu's
+      item list starts at y 740: "Choose a scan" and "Start here" are below the window's edge and need one wheel turn
+      (picture U:/Temp/gsfpv-train4/shots/p-start-s4-menu.png: the drone card, Scene size, Save video and Course level
+      fill the window, only Continue, Restart and Rewind show). The menu scrolls; the layout is not this lane's file.
+      Live check of decision 1: p-start-scan-starts (deploy/live-checks.sh, beside tails4-start-moved):
+      `cd tools/bench && npx tsx scripts/p-start-live-starts.mjs "$SITE/en" out.json` (every catalogue scan opened in
+      the page, nothing pressed, render off: the page's start is Node's good start within 1 m, rank >= FORBID_SHARE).
+      On the local head build: pass: 593f8c06, 70b50d42, 2f1ddf5f good (ranks 2.31, 95.8, 10.57; 0 m from the good start), c67edb74 no map, 7 scans without walls, 5012e205 does not open (unsupported); evidence s4-scan-starts-local.json.
+      Gates: GATES_PENDING
 
 ## What the owner does
 
-(S4)
+1. Open Lublin (2f1ddf5f), click into the scene, fly with W and Space; you start on the street of the dense part.
+2. Fly to a place you like, press key Esc, turn the wheel once, click "Start here": the line says your start is here now.
+3. Crash or press key R, or reload the page: the drone stands at your place, facing where you faced.
+4. Key Esc, "Use the scan's own start": the drone goes back to the scan's start; nothing is sent to the server.
 
 ## Claims
 
-(S4)
+1. On the local release build of the head, the pilot's path by the mouse passes 8 of 8 steps (start in the good part,
+   key R, Start here, key R at his place, reload, Use the scan's own start). Proof: `cd tools/bench && npx tsx
+   scripts/p-start-accept.mjs http://localhost:<port>/en out.json` -> pass true (s4-accept-local.json).
+2. The live site has no "Start here": the same probe FAILs startHere there. Proof: the same command on
+   https://gsfpv.flyreelstudio.eu/en -> fails startHere, resetToMine, reload, useScanStart (s4-accept-live.json).
+3. A scan's start on a poor tile of the mass map moves into the well scanned part (d10c5638 5.44 m, ab5efa0e 2.69 m),
+   the good starts do not move. Proof: `npx vitest run tools/bench/test/p-start-good.test.ts` -> pass (S2, NEG OK).
+4. The kept start is per scan, survives a reload, key R and the next visit use it, a wall / outside the scan / a closed
+   pocket is refused, a placed course keeps its start before gate 1; over a hole of the walls inside the scan it is
+   taken. Proof: `npx vitest run tools/bench/test/p-start-here.test.ts` -> 10 pass (NEG OK on 9456208d and 40dedef9).
+5. No catalogue scan starts on a poor tile. Proof: p-start-scan-starts (command above) -> pass true (3 walled scans good, none poor).
+6. The flight is not changed: tools/bench/test/a6-reference.test.ts keeps its hash (in the gates' vitest).
 
 ## Not verified
 
-- No person, phone or real controller took part.
+- No person, phone or real controller took part. Every flight was the keyboard's game keys in headless Chrome.
 - Decision 1 acts only when the scan's mass map is already read when the start is placed (in a page session, after the
   course dialog was opened on that scan); on a first load the map is not read yet and the start is today's. Reading
-  the map at every scan load (a 4-20 s worker) was not added: a cost the lead decides on.
-- S3: "Start here" was tested on the real session and store in Node, not yet on the page (S4 does).
+  the map at every scan load (a 4-20 s worker) was not added: a cost the lead decides on. So d10c5638 and ab5efa0e
+  (not in the catalogue) still start on their poor tile on a first load; no catalogue scan starts poor today.
 - d10c5638's moved start (10.18, 25.1, -0.67) has all 8 sides open 50 m: it may stand on a roof or a large flat top;
-  not looked at in a picture.
+  not looked at in a picture. Lublin's start was looked at in S1 only (beside a roof's edge, from 45 m above).
+- Lublin's walls have no street floor: a drone flying low over the street meets no ground there. That is the walls'
+  quality (lane of the walls), not changed here; a kept start over such a hole is taken (the pilot chose it by eye).
+- With mesh walls isFreeAt is true in all free air, so 'ground' (outside the scan) is not refused there; no scan of
+  the catalogue has mesh walls today.
+- es, pl, ru texts were checked for keys and placeholders by the tests, not read by a native speaker.
 
 ## For the lead
 
-(S4)
-Files outside the lane's list (S3): packages/prefs/src/schema.ts (json kind 'pose'), defs/scene.ts, defs/index.ts,
-index.ts, defs/levels.ts (the new setting's def, exports, level), apps/fly/src/app/menu-levels.ts (the row at level
-first, beside Choose a scan), the generated catalogue files, three count tests. apps/fly/src/sonic/mode.ts sets
-session.spawn itself (a lesson's pose) without spawnFrom: harmless today (a built-in world refuses Start here).
+- Starts moved by decision 1 (map read): d10c5638 5.44 m, ab5efa0e 2.69 m; every other scan 0 m (Lublin stays). Deploy: page only.
+- Pause menu: one row beside "Choose a scan": "Start here", then "Use the scan's own start". At 730 px both rows are below the
+  window's edge (one wheel turn): the menu's layout (drone card, Scene size, video, Course level first) is worth a look.
+- Contract for p-start-server: pose {scene: id, p: [x, y, z] metres in the scan's own coordinates (walls' frame, before Scene
+  size), yawDeg -180..180 (atan2(dx, -dz)), v: scan version}, packages/prefs defs/scene.ts validatePilotStart (finite, v integer
+  >= 0). Checks: v is the scan's version; pilotStartCheck(col, p, boundRadius + 0.03) null on that version's walls (wall, ground =
+  outside the grid, air; @gsfpv/collision has no DOM: the server can run it). Place: session findSpawn (session/index.ts, scanSpawn):
+  an accepted start replaces goodStart(placeStart(...)) there; the pilot's own (start-here.ts useKeptStart) still wins.
+- Live checks, from tools/bench, read only: p-start-scan-starts `npx tsx scripts/p-start-live-starts.mjs "$SITE/en" o.json`;
+  acceptance `npx tsx scripts/p-start-accept.mjs "$SITE/en" o.json` (live today: FAILs startHere, as it must).
+- Files outside the list: packages/prefs (schema.ts, defs/scene.ts, defs/index.ts, index.ts, defs/levels.ts), apps/fly/src/app/
+  menu-levels.ts, the catalogue files, three count tests; session: spawnFrom, Scene size maps the start. Not verified: above.
+- First pilot: "Fly where you like, key Esc, Start here: that scan starts there, until Use the scan's own start." Second pilot:
+  "Key R always brings you to the start, which stands in the scanned town; or keep your own with Start here."
 
 ## Cost notes
 - S1: about 30 replies; most went to finding which scans have walls (only 4 of the 12 scans-open ids) and reading the
@@ -128,3 +177,5 @@ session.spawn itself (a lesson's pose) without spawnFrom: harmless today (a buil
 - S3: about 35 replies; finding where a per-scan value may live (the prefs scene scope needs a json kind) and the count
   tests a new setting and row move (defs, levels, menu4) took the most; a note in agent-map listing those count tests
   would save a run. neg_control needs the test command as ONE quoted string on Windows (npx is npx.cmd).
+- S4: about 45 replies; the probe found two real things (the walls hold no street floor, the row is below the fold) and
+  each cost a probe run of 3 min; a debug hook that returns the menu item under a point would have saved one run.
