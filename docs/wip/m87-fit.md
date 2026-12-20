@@ -5,7 +5,7 @@ the walls here, so it is not shown"). Base origin/main 88d41c41.
 
 ## Status
 
-- [x] S1 points 1, 2, 5: one shared rule (trackProblems) for the editor and the load check; the verdict never hides a
+- [x] S1 (7b596a6b, 738e8e7c) points 1, 2, 5: one shared rule (trackProblems) for the editor and the load check; the verdict never hides a
       saved course (fitShown, a warning line); tests on both owner courses and on analytic walls; negative control
 - [ ] S2 point 3: each wall step timed on a release build (d752c7bd, eb5f51dc); the progress line names the step and its
       time; faster where the walls stay byte-identical; walls kept in the browser for a second load
@@ -16,7 +16,8 @@ the walls here, so it is not shown"). Base origin/main 88d41c41.
 
 ## Progress
 
-S1: code and tests done; commit ids in the next commit's message.
+S1 done: 7b596a6b (code, tests), 7592258f + 738e8e7c (tracks2-fixes T2-1 follows the check). 58 test files that import the changed code: 439 of 439 PASS after the T2-1 fix. Negative control: neg_control.py --ref 5d1ea0fb --files worker.ts editor.ts course.ts en.json -- m87-fit-load.test.ts: NEG OK.
+Next (S2): time the wall steps on a release build (d752c7bd, eb5f51dc), progress line, second-load cache proof; publish steps for the baked walls.
 
 ## What the owner does
 
@@ -32,6 +33,9 @@ S1: code and tests done; commit ids in the next commit's message.
    where the baked walls are absent: set M87_WALLS to a folder with scene.voxel.json/bin).
 3. No verdict hides a checked course: a gate pushed into a wall shows the course with course.server.loadedWarned (en, es,
    pl, ru). Same command, rows 'a gate pushed into a wall' and 'no verdict maps to a refusal'.
+4. The new test fails on 5d1ea0fb: neg_control.py --repo . --ref 5d1ea0fb --files apps/fly/src/course/worker.ts
+   packages/tracks/src/editor.ts apps/fly/src/app/builtin/course.ts packages/i18n/locales/fly/course/en.json --
+   "npx vitest run tools/bench/test/m87-fit-load.test.ts": NEG OK.
 
 ## Not verified
 
@@ -52,4 +56,5 @@ S1: code and tests done; commit ids in the next commit's message.
 
 - S1: the most replies went to finding how real walls reach a Node test (the bake tool, flownCollision); a note in
   docs/agent-map.md naming tools/walls/bake-published.mjs as the way to get walls of a scan without published walls would
-  have saved three.
+  have saved three; a vitest --changed run on packages/tracks/src/editor.ts is too wide (killed at 20 min): list the
+  importing test files by grep instead.
