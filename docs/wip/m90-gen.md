@@ -34,6 +34,30 @@ Ctrl+Shift+G, not a later one while the drone flies on.
   - test tools/bench/test/m90-gaps.test.ts: link, bounds, gapsHold (everywhere); the scan part (M90_SCANS=1, baked walls
     of 2f1ddf5f and d752c7bd): 12 seeds x 3 levels x 2 scans, asked 8-20 and 15-40 m alternately. NEG OK on 289a80fe.
 - [ ] S3 points 8-10: dialog row, prefs, Reset, 844x390, browser acceptance, gates, status parts
+  - [x] point 8 (ed111764 + this commit): generate-dialog.ts `GapsRow` / `gapsRow` / `typedGaps`, the row 'Distance between
+    gates: from [ ] m to [ ] m' under the level line (fields 44 px, Reset only when the pilot's own values are set, the
+    corrected line `course.gen.gapsFixed`); request.ts `gapsFloorM` (the level's opening x the craft's diameter + 1 m) and
+    `fitGaps`; prefs `course.gaps` (json kind 'gaps', planned, default null = the level's); course.ts pick -> prefs, open
+    passes gaps and the craft radius. Test tools/bench/test/m90-gaps-dialog.test.ts 6 passed, NEG OK on 289a80fe.
+  - [x] 844x390: with the row the dialog scrolled (scrollHeight 441 in 356; gen4-accept step 10 FAIL on ed111764's build).
+    fly.css compact rule (this commit): the dialog takes min(800px, 100vw - 24px), tighter margins: measured 371 in 371, no
+    scroll (U:/Temp/gsfpv-train6/m90-gen/measure.mjs with the rule injected). Not yet run in a build.
+  - [x] probe tools/bench/scripts/m90-gen-accept.mjs (this commit); gen4-accept-probe step 10 now counts the inputs too.
+    Run on ed111764's build, no render: steps 1-5 PASS (Ctrl+Shift+G opens the dialog; Here: the drone did not move while
+    the dialog was open nor until the course showed, anchor 0.38 m and gate 1 0.38 m from the pressed place); step 6 FAIL:
+    10-20 m asked at d752c7bd x1 (the default craft: the level's own distances read 5-21 m there) laid ONE gate after the
+    page's 120 s deadline (link g4.dot743.bc.25.10.3.m2.d10-20).
+  - LEFT (exact list for the next run):
+    1. step 6: in plan.ts (my regions only: gapScales / GAP_SIZES / the gaps answer) find why 10-20 m inside the level's own
+       5-21 m lays 1 gate after 120 s; at least answer 'gaps' (the not-fit box) instead of a course of fewer than 2 gates
+       when distances were asked, and keep m90-gaps green (M90_SCANS=1 in 6 `-t` groups) and a6-reference.
+    2. rebuild once (`node scripts/build-release.mjs`; walls: the nine release folders + U:/Temp/gsfpv-train6/m87-fit/walls/
+       d752c7bd, manifests merged), serve on 7940; gen4-accept-probe: step 10 must PASS (step 9 Lublin nearGroundShare 1 is
+       gen5-lublin's regression, FAIL on 289a80fe too per the lead); m90-gen-accept with RENDER=on SHOT=U:/Temp/gsfpv-train6/
+       shots/m90-gen.png inside the GPU lock; look at the picture once.
+    3. m90-gen-accept against the live site (read only): steps 3-6 must FAIL there (the lane's negative control).
+    4. name the live check for deploy/live-checks.sh in For the lead; What the owner does; Claims 5-7; gates.py
+       --only typecheck,vitest,architecture,i18n,b18 (add catalog: a setting was added); kill the server; delete dist.
 
 ## What the owner does
 
@@ -84,6 +108,11 @@ request.ts and its types; new functions `gapsHold`, `gapSlackM`, `gapScales` rig
 `gapsHold` term of the candidate test in `atSize`. Also generate.ts (`CourseParams.legMaxFixed`, its use at the spread
 walk's legMaxM), request.ts (gaps, link codec, LEVEL_GAPS, 'gaps' answer), worker.ts (PlanNote 'gaps'), course.ts (the
 gaps box), generate-dialog.ts (`gapsModel`, `levelGapsOf`), locale course.gen.gapsNone / gapsLevel.
+S3 files outside the owned ones: packages/prefs/src/schema.ts (JsonDef kind 'gaps'), packages/prefs/src/defs/course.ts
+(`course.gaps`, `validateCourseGaps`), packages/prefs/src/defs/levels.ts, packages/prefs/test/defs.test.ts (95 settings),
+apps/fly/src/fly.css (.gen-gaps and the 844x390 compact rule of .gen-dialog), tools/bench/test/helpers/fake-dom.ts (a
+`value` property), tools/bench/scripts/gen4-accept-probe.mjs (step 10 counts inputs), locale fly/course gaps* and
+set.course.gaps in en es pl ru. No plan.ts region touched in S3.
 The scan part of m90-gaps.test.ts is opt-in (M90_SCANS=1: 72 plans, about 25 min in 6 parallel `-t` groups), so the
 gates' vitest run is not held by it.
 
@@ -94,3 +123,6 @@ gates' vitest run is not held by it.
 - S2: the most turns went to waiting on the 72 deadline-bound plans (and one stray run of fix-gen4's 12 Lublin plans);
   bash's `node` is v20 (vitest 5 needs v22: prefix PATH with /c/Users/andri/node-v22) and `python` is `py`. Splitting the
   scan test by `-t` into parallel groups from the start would have saved two reruns.
+- S3 run 1: the most calls went to finding the probe tooling (the page hook path window.__gsfpv.course, the state indexes,
+  neg_control needs `npx.cmd` on Windows) and to fitting the dialog at 844x390; measuring the layout with injected CSS
+  against one build (measure.mjs) saved a second build.

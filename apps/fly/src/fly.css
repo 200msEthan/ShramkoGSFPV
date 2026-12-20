@@ -410,4 +410,5 @@ body.cinema .rec-dot { display: none; }
 .gen-box-btn { min-height: 44px; min-width: 96px; font-size: 16px; } .gen-noroom-text { margin: 0; font-size: 17px; }
 .gen-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; } .gen-bar > span { display: block; height: 100%; width: 0; background: var(--accent, #3b82f6); transition: width .9s linear; }
 @media (max-height: 420px) { .gen-box { padding: 6px 10px; gap: 4px; } }
-@media (max-height: 420px) { .gen-dialog { padding: 10px 14px; } .gen-row { margin: 6px 0 2px; } .gen-line { margin: 2px 0 4px; } .gen-warn { margin: 4px 0; padding: 4px 8px; } .gen-actions { margin-top: 6px; } .gen-gaps { margin: 2px 0; } }
+/* lane m90-gen S3: with the distance row the dialog at 844x390 takes the width and tighter margins, so it fits without a scroll */
+@media (max-height: 420px) { .gen-dialog { width: min(800px, calc(100vw - 24px)); max-height: calc(100vh - 12px); padding: 6px 14px; } .gen-row { margin: 4px 0 2px; } .gen-dialog .gen-row .gen-choice { min-height: 44px; } .gen-line { margin: 1px 0 2px; } .gen-warn { margin: 2px 0; padding: 2px 8px; } .gen-gaps { margin: 0; } .gen-actions { margin-top: 4px; } }
