@@ -41,3 +41,4 @@ No person, phone or real controller took part; headless Chromium only.
 - S1+S2 second run: waiting for the shared GPU lock took the most time (a run queued 10+ min); run the three-run loops in one background script from the start.
 
 - S1 (partial): the lod probe took most turns (the probe's own patch hid the missing engine method); read the engine's dbg source earlier next time.
+- S3: the gates took 20+ min on a shared machine and my waiter loops timed out twice; start the gates once in the background with the longest timeout. No python on PATH makes 6 tests and the leaks gate fail: use py or fix PATH.
