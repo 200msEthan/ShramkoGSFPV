@@ -12,7 +12,7 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
   editor): None + every visible course (admin first, then newest) as title, who, date, gates, and 'open' (new tab); Tracks
   tab: mark 'Default course of this scene' (plus 'not live yet' until Publish), Make default / Remove default writing the
   draft, hide/delete says in the same line when it cleared the default; texts in locales/admin/tracks (en es pl ru);
-  model tracks/default-course.ts, test tools/bench/test/admin-default-course.test.ts (NEG OK). Commit S2_ID.
+  model tracks/default-course.ts, test tools/bench/test/admin-default-course.test.ts (NEG OK). Commit 3936432c.
 - [ ] S3 (points 6, 7): mouse acceptance at 1536x730 on a release build with the local API (live copy), gates, status file parts.
 
 ## Design notes (server)
