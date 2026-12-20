@@ -40,6 +40,11 @@ Independent check of head 4916b403: HOLD. Full list: U:/Temp/gsfpv-train4/review
 - Confirmed by own runs: the field position (old tab DOM read: hidden behind Edit, block 11 of 17); the new row is second; mouse run at 1536x730@1.25 (1.5 published, a fresh profile reads 1.5); an untouched pilot follows a new default (up to 60 s late because of the max-age=60 on /api/catalog); the own size wins; the field test fails 3/3 on 5d1ea0fb files.
 - Minors: the hint lacks the word 'key' before [ and ]; Claim 1 says 2 of 3 (it is 3 of 3); the acceptance script hard-codes its ports.
 
+Round 2, independent check of head 9bf3c639: SHIP (with one minor). Full list: U:/Temp/gsfpv-train4/reviews/m87-scale.md.
+- Closed by own runs: gitlink 9ac7876 in HEAD and in the submodule work tree; the in-flight Reset clicked with the mouse (release build, 1536x730@1.25, catalogue cache off) gives 3 with nothing stored, and a later admin 4 reaches the pilot (17/17 steps PASS); the new rule tests fail 3 of 6 on 4916b403's scale.ts; the 'key' wording in en es pl ru; the acceptance ports from env.
+- Gates at the head: typecheck, vitest (all green), architecture, i18n PASS; b18 FAIL the same way on 88d41c41 (main's files, none in the lane diff).
+- MINOR (pre-existing on 88d41c41): scale.ts:132/197 still stores again on an 'external' change, so a Reset in a second tab of the same scene makes the other tab store the default as the pilot's own size (two-tab unit case fails). Suggested repair: setSize(v.s, false) in the change handler.
+
 ## Fix after review
 Checklist (the review is round 1, findings 1-8; S1 = points 1-2, S2 = points 3-7 and this section):
 - [x] S1 point 1 (finding 1): gitlink packages/sonic-fpv back to 9ac7876 (git ls-tree HEAD and the submodule work tree both 9ac7876; the commit was fetched from the submodule's own remote, a local path, with protocol.file.allow). Commit "put the packages/sonic-fpv pin back".
@@ -64,3 +69,4 @@ Checklist (the review is round 1, findings 1-8; S1 = points 1-2, S2 = points 3-7
 - S1: the rule was already right and tested; reading store, scale.ts and the existing scene-scale-default test took the most turns. A one-line pointer to that test in agent-map would save them.
 - S2: the release build (4 min) and the pilot page waiting behind the Before-you-fly dialog took the most turns; a documented acceptance helper that clicks .level-answer would save them.
 - Fix S1: the neg_control script needs the test command as one quoted string on Windows; and git commit with a path on a submodule commits nothing (commit the staged gitlink without a path).
+- Review round 2: one background script (neg control, build, mouse probe, gates) kept it to about 30 calls; the 20 min vitest gate was most of the wall time.
