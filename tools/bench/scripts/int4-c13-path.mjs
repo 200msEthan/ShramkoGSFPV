@@ -133,14 +133,24 @@ async function open(w, h, url) {
     return P;
 }
 /** Esc, the row by the wheel, a click on it; the label before the click */
-async function startRowClick(P) {
+async function rowClick(P, sel) {
     await P.page.keyboard.press('Escape');
     await sleep(900);
+    if (!(await P.boxOf('#ui > .panel'))) await P.press('[data-action="pause"]', 900);
     const label = (await P.snap()).row;
-    if (!(await P.boxOf('[data-action="pause.startHere"]')) && (await P.boxOf('[data-action="menu-more"]'))) await P.press('[data-action="menu-more"]', 500);
-    await P.rowInView('[data-action="pause.startHere"]');
-    const clicked = await P.press('[data-action="pause.startHere"]', 900);
+    if (!(await P.boxOf(sel)) && (await P.boxOf('[data-action="menu-more"]'))) await P.press('[data-action="menu-more"]', 500);
+    await P.rowInView(sel);
+    const clicked = await P.press(sel, 900);
     return { label, clicked };
+}
+const startRowClick = (P) => rowClick(P, '[data-action="pause.startHere"]');
+const TOGGLE = '[data-action="pause.course.toggle"], [data-action="course.toggle"]';
+/** Esc, the menu's "Course off/on" row, Continue when the menu stays */
+async function toggleCourse(P) {
+    const c = await rowClick(P, TOGGLE);
+    await sleep(1500);
+    if (await P.boxOf('[data-action="pause.continue"]')) await P.press('[data-action="pause.continue"]', 800);
+    return c.clicked;
 }
 
 const scanUrl = (q) => `${base}/fly/?scene=${SCAN}&nowarn=1${q}`;
@@ -153,14 +163,18 @@ try {
         const s0 = await P.snap();
         await sleep(1000);
         const s1 = await P.snap();
-        if (env.SHOT_A) { mkdirSync(dirname(env.SHOT_A), { recursive: true }); await P.page.screenshot({ path: env.SHOT_A }); }
+        // the first view once the scan has streamed in (12 s more: the first seconds draw the coarse level only)
+        if (env.SHOT_A) { mkdirSync(dirname(env.SHOT_A), { recursive: true }); await sleep(12000); await P.page.screenshot({ path: env.SHOT_A }); }
         const dy = s0.here && s1.here ? Math.abs(s1.here[1] - s0.here[1]) : Infinity;
-        judge('a.ground', dy < 0.05 && (s1.v ?? 1) < 0.2 && !s1.crashed && s1.spawnFrom === 'scan' && across(s1.here, s1.spawn) < 0.5,
-            { start: s1.spawn?.map(r2), craft: s1.here?.map(r2), dy: r2(dy), v: r2(s1.v), spawnFrom: s1.spawnFrom, shot: env.SHOT_A ?? null });
+        // the craft's height over the scan's walls below it, and the free height above it (rays of the session's walls)
+        const room = await P.page.evaluate(() => { const s = window.__gsfpv.session, p = s.here(), c = s.collision; if (!c) return null; const d = c.queryRay(p[0], p[1], p[2], 0, -1, 0, 80), u = c.queryRay(p[0], p[1], p[2], 0, 1, 0, 80); return { over: d ? p[1] - d.y : null, free: u ? u.y - p[1] : 80 }; });
+        judge('a.ground', dy < 0.05 && (s1.v ?? 1) < 0.2 && !s1.crashed && s1.spawnFrom === 'scan' && across(s1.here, s1.spawn) < 0.5 && !!room && room.over !== null && room.over < 2.5 && room.free >= 3,
+            { start: s1.spawn?.map(r2), craft: s1.here?.map(r2), dy: r2(dy), v: r2(s1.v), spawnFrom: s1.spawnFrom, overGroundM: r2(room?.over), freeAboveM: r2(room?.free), shot: env.SHOT_A ?? null });
         await P.page.keyboard.down('Space'); await sleep(1500); await P.page.keyboard.up('Space');
         await sleep(600);
         const s2 = await P.snap();
         const climb = s2.here && s1.here ? s2.here[1] - s1.here[1] : -1;
+        if (env.SHOT_A) await P.page.screenshot({ path: env.SHOT_A.replace(/\.png$/, '-air.png') });
         judge('a.takeoff', climb >= 2 && !s2.crashed, { climb: r2(climb), craft: s2.here?.map(r2) });
         await P.ctx.close();
     }
@@ -181,16 +195,54 @@ try {
             { flight: f, ...c, kept: s.kept, start: s.spawn?.map(r2), pose: pose?.map(r2), said });
         const mine = kept ? pose : null;
 
-        // a crash into the scan, then key R from the crash toast
+        // a crash into the scan, then key R from the crash toast: the craft turned (keys E/Q) to the nearest wall the
+        // scan's walls show (rays across the circle, level and 20 degrees down), then W (and Shift when it lies below)
         if (!(await P.snap()).lock) await P.capture();
+        // down (Shift) to about 3 m over the ground: above the roofs no wall stands in reach, and a touch of the ground
+        // at the game keys' descent is a landing, not a crash (sim-core vCrashGround)
+        const overGround = () => P.page.evaluate(() => { const s = window.__gsfpv.session, p = s.here(); const h = s.collision?.queryRay(p[0], p[1], p[2], 0, -1, 0, 80); return h ? p[1] - h.y : null; });
+        res.overGround0 = await overGround();
+        await P.page.keyboard.down('ShiftLeft');
+        const td = Date.now();
+        while (Date.now() - td < 10000) { const g = await overGround(); if (g === null || g < 3) break; await sleep(60); }
+        await P.page.keyboard.up('ShiftLeft');
+        await sleep(1200);
+        res.overGround1 = await overGround();
+        const aim = await P.page.evaluate(() => {
+            const s = window.__gsfpv.session, col = s.collision, p = s.here();
+            if (!col) return null;
+            let best = null;
+            for (const el of [0, 0.08]) for (let i = 0; i < 36; i++) {
+                const a = (i * 10 * Math.PI) / 180, c = Math.cos(el);
+                const dx = Math.sin(a) * c, dy = Math.sin(el), dz = -Math.cos(a) * c;
+                const hit = col.queryRay(p[0], p[1], p[2], dx, dy, dz, 70);
+                if (!hit) continue;
+                const m = Math.hypot(hit.x - p[0], hit.y - p[1], hit.z - p[2]);
+                if (m >= 8 && (!best || m < best.m)) best = { heading: i * 10, down: el < 0, m };
+            }
+            return best;
+        });
+        res.aim = aim;
+        const tw = Date.now();
+        let sign = 1;
+        let lastErr = null;
+        while (aim && Date.now() - tw < 12000) {
+            const hd = (await P.snap()).here[3];
+            const err = (((aim.heading - hd) % 360) + 540) % 360 - 180;
+            if (Math.abs(err) < 4) break;
+            if (lastErr !== null && Math.abs(err) > Math.abs(lastErr) + 1) sign = -sign;
+            lastErr = err;
+            const k = err * sign > 0 ? 'KeyE' : 'KeyQ';
+            await P.page.keyboard.down(k); await sleep(Math.min(400, Math.max(60, Math.abs(err) * 6))); await P.page.keyboard.up(k);
+            await sleep(250);
+        }
+        res.aimHeading = (await P.snap()).here?.[3];
         await P.page.keyboard.down('KeyW');
         const t0 = Date.now();
         let shift = false;
+        if (aim?.down) { await P.page.keyboard.down('ShiftLeft'); shift = true; }
         s = await P.snap();
-        while (Date.now() - t0 < 45000 && !s.crashed) {
-            if (!shift && Date.now() - t0 > 25000) { await P.page.keyboard.down('ShiftLeft'); shift = true; }
-            await sleep(80); s = await P.snap();
-        }
+        while (Date.now() - t0 < 25000 && !s.crashed) { await sleep(40); s = await P.snap(); }
         await P.page.keyboard.up('KeyW');
         if (shift) await P.page.keyboard.up('ShiftLeft');
         const crashedAt = s.here?.map(r2);
@@ -221,9 +273,11 @@ try {
     // the pause menu's rows at two windows
     for (const [w, h] of [[1366, 768], [844, 390]]) {
         const P = await open(w, h, scanUrl('&render=off'));
-        await P.capture();
+        const locked = await P.capture();
         await P.page.keyboard.press('Escape');
         await sleep(1000);
+        // a window where the click does not take the pointer (Esc opens nothing then): the top bar's Pause button
+        if (!(await P.boxOf('#ui > .panel'))) await P.press('[data-action="pause"]', 1000);
         const out = await P.page.evaluate(async () => {
             const panel = document.querySelector('#ui > .panel');
             if (!panel) return { panel: false };
@@ -254,7 +308,7 @@ try {
             return { panel: true, rows: rows.length, bad };
         });
         if (env.SHOT_ROWS) { mkdirSync(env.SHOT_ROWS, { recursive: true }); await P.page.evaluate(() => document.querySelector('#ui > .panel')?.scrollTo(0, 0)); await P.page.screenshot({ path: join(env.SHOT_ROWS, `rows-${w}x${h}.png`) }); }
-        judge(`rows.${w}x${h}`, out.panel && out.rows >= 5 && out.bad.length === 0, out);
+        judge(`rows.${w}x${h}`, out.panel && out.rows >= 5 && out.bad.length === 0, { ...out, locked });
         await P.ctx.close();
     }
 
@@ -278,11 +332,12 @@ try {
             const said = await P.lines();
             facts.keep = { flight: f, ...c, kept: !!s.kept, spawnFrom: s.spawnFrom, start: s.spawn?.map(r2), said };
             const keepOk = c.clicked && !!s.kept && s.spawnFrom === 'course' && across(s.spawn, gate1) < 0.5 && said.some((x) => x.includes('key R starts before its gate 1'));
-            await P.press('[data-testid=course-switch]', 1500);
+            facts.offClicked = await toggleCourse(P);
             const off = await P.snap(cs);
             facts.off = { courseOn: off.courseOn, start: off.spawn?.map(r2), spawnFrom: off.spawnFrom, pose: pose?.map(r2) };
             const offOk = !off.courseOn && across(off.spawn, pose) < 0.5;
-            await P.press('[data-testid=course-switch]', 2500);
+            facts.onClicked = await toggleCourse(P);
+            await sleep(1000);
             const on = await P.snap(cs);
             facts.on = { courseOn: on.courseOn, start: on.spawn?.map(r2), spawnFrom: on.spawnFrom };
             const onOk = on.courseOn && on.spawnFrom === 'course' && across(on.spawn, gate1) < 0.5;

@@ -686,6 +686,31 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       sonic-course-wroclaw, car 16's m87-default-ui/m87-default-page/m87-exit-linked, the new path probe, accept-fly
       B6-B16 (template: U:/Temp/gsfpv-train4/int4/probes-c16.sh); (5) at most eight pictures int4-car13-*.png, each
       looked at once.
+      Run 2 (2026-12-20): origin/main e69b436f merged (docs only: one line of docs/wip/t6-lead.md). Left item (1) DONE:
+      gen-quality quick PASS, head breaks 0 (car 16's tree: 0; "vs last: all same"), ledger +2 committed. Item (2) DONE
+      on the local release: tools/bench/scripts/int4-c13-path.mjs (paths a and b by the mouse at 1536x730, the pause rows
+      at 1366x768 and 844x390, with COURSE=d752c7bd:d752c7bd-ca576231 the course-on step); release build 3d0e9b69 (2605
+      files, U:/Temp/gsfpv-train4/int4/build-c13.log) with the nine walls and d752c7bd's walls in dist, API on a fresh
+      live copy (U:/Temp/gsfpv-train4/int4/c13-data), served on :6180 (servers stopped at the end of run 2): 10/10 PASS,
+      evidence/2026-12-20/int4-car13/int4-c13-path.json: a.ground (spawnFrom scan, 1.5 m over the walls' ground, 80 m
+      free above, still for 1 s), a.takeoff (climb 7.19 m), b.startHere, b.crashBack (a crash at 7.4 m/s into a wall
+      41 m off; the toast names "R Back to start"; key R: at his place, 0 m, heading equal), b.reload, b.useScanStart,
+      rows.1366x768, rows.844x390 (there the click does not take the pointer: the top bar's Pause button opens the menu),
+      course.keep (24 gates on; Start here keeps the start before gate 1 and says so; the menu's Course off: his place;
+      on: gate 1; Use the scan's own start: nothing kept). Three pictures looked at: int4-car13-lublin-start.png (16 s)
+      and -air.png (7 m up) are both a blur of large close splats, so the PICTURE does not show a street: "inside the
+      scan" rests on the walls and p-start-accept's startGood; open question below.
+      LEFT (exact): (a) deploy/live-checks.sh: add `run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node
+      scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"`, p-start-accept (npx tsx scripts/p-start-accept.mjs),
+      p-drone-accept (node scripts/p-drone-accept.mjs "$SITE"); (b) gates.py once on the final tree, a6-reference hash,
+      packages/sonic-fpv tests once; (c) dist of 3d0e9b69 is still in place (only tools/bench and docs changed since):
+      restart API (DATA_DIR c13-data, port 6181) and serve-csp on :6180, then p-start-accept, p-start-scan-starts
+      (p-start-live-starts.mjs), p-drone-accept (SHOTS), lod-view-on-2f1ddf5f/70b50d42, gen4-generate-dialog,
+      tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis, sonic-course-wroclaw, m87-default-ui, m87-exit-path,
+      m87-exit-linked, accept-fly B6-B16 (logs to U:/Temp/gsfpv-train4/int4/logs-c13); (d) the Lublin first view: compare
+      the blur with lod-view-on-2f1ddf5f's picture of the same scan on this build; if lod-view's is sharp at the start,
+      the start (review finding 1) is the cause and needs a look at the splats above the start column; if it is as blurry,
+      it is the headless renderer: say so under Not verified; at most five more pictures.
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -2897,3 +2922,4 @@ Car 11 (n-level2)
 - Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.
 - Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
 - Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
+- Car 13 S2 run 2: about 50 calls; the most went to making a crash happen by the keys (above the roofs no wall in reach, a ground touch at the game keys' descent is a landing): aim by the session's queryRay at the nearest wall at about 3 m over the ground. Cheaper: a shared probe helper crashInto(page) next to capture() and fly().
