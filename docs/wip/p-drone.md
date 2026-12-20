@@ -16,7 +16,7 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
   - [x] local run: drones, level, save, settings, load, where: all PASS (U:/Temp/gsfpv-train4/p-drone/accept-local.json)
   - [x] the pictures showed the drone file's preview still saying "Replace: this browser gets exactly the file's settings" (wrong for a drone file): fixed with drone.file.modeHint (importPreviewParts option modeHint); p-drone-file.test.ts 6 PASS, NEG OK on 8bd22650 - 8843aaf0
   - [x] live run (https://gsfpv.flyreelstudio.eu): drones FAIL (the Drones page opens, "This drone's settings" is missing), every later step FAIL; nothing saved there; /api/e POSTs aborted in the browser
-  - [x] gates typecheck,vitest,architecture,i18n,b18,leaks,catalog (result under Claims); server killed; dist removed
+  - [x] gates typecheck,vitest,architecture,i18n,b18,leaks,catalog (result under Claims 7: all pass but b18, which names only files on the base); server killed; dist removed; tree clean
 
 ### S4 done (2026-12-20)
 
@@ -141,7 +141,7 @@ folder where your browser keeps downloads".
 4. By the mouse in a release build: angle 0 on the Drones page, the flight's camera level (session.cameraUptiltDeg 0), the saved bytes on disk hold kind drone and angle 0, Settings shows 0, a fresh browser loads it and flies at 0. Proof: `node tools/bench/scripts/p-drone-accept.mjs http://localhost:8160 U:/Temp/gsfpv-train4/p-drone/accept-local.json` (release of 8bd22650) - pass true, 6/6 PASS.
 5. The live site (before this lane) fails it: same command with https://gsfpv.flyreelstudio.eu - pass false, drones FAIL (part missing).
 6. A drone file's preview says Replace touches that drone only. Proof: p-drone-file.test.ts - PASS, NEG OK on 8bd22650.
-7. Gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks,catalog` - result below.
+7. Gates on be703e1a: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks,catalog` - typecheck, architecture, i18n, catalog PASS; vitest 540 files / 6407 tests PASS, 6 files FAIL only on `spawn python` ENOENT (this shell had no `python`, only `py`); with Python 3.11 on PATH those 6 files 29/29 PASS and `--only leaks` PASS. b18 FAIL only on files that are on the base unchanged (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md, tools/security/untrusted_scan*.py; placeholder in docs/wip/sound2-plan.md); docs/wip/p-drone.md is not named.
 
 ## Not verified
 
@@ -158,10 +158,13 @@ folder where your browser keeps downloads".
 - Files outside the owned list: apps/fly/src/ui/settings/screen.ts (number control shared, scope 'drone' view), apps/fly/src/app/builtin/settings.ts (openSettings scope param), apps/fly/src/ui/drone-tune.css, new apps/fly/src/ui/settings/number-control.ts and file-io.ts (data.ts uses them: one mechanism), new locale namespace packages/i18n/locales/fly/dronepage.
 - Decision 4: there are no custom drones, so "keep both under a new name" is "Save mine to a file first"; after loading another drone the page offers "Fly <drone>" rather than switching silently.
 - Deploy: the page only.
+- Gate b18 fails on files already on origin/main (other lanes' docs/wip plans, tools/security/untrusted_scan*.py), not on this lane's files: Claims 7.
 - Answer for the pilot: "Yes. Open Drones from the pause menu: the first setting there is Camera uptilt; set it to 0 for a level, cinematic camera. Each drone keeps its own angle, and Save this drone to a file keeps it with you."
 - Not verified: no person, no second real computer; the save dialog only in a unit test.
 
 ## Cost notes
+
+- S4: about 35 replies; the probe passed on its first run, but the environment cost the most: the shell's node is 20.10 (vite needs 22: PATH=/c/Users/andri/node-v22 first), no `python` on PATH (gates' vitest/leaks need Python311 on PATH), and the gates take over 20 minutes on the shared machine (run them with `py -u` in the background with a 1 h limit). A lane-runner PATH with node 22 and python would save ten replies.
 
 - S3: about 30 replies; moving the preview out of data.ts and the fake-DOM file input (a File and the private listeners) took the most. A fake-dom helper `choose(input, text)` would save three.
 
