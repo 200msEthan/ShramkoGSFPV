@@ -1,0 +1,116 @@
+{
+ "name": "lod-view/score-v7-lub-ref16",
+ "date": "2026-12-20T10:31:54.506Z",
+ "reference": "v7-lub-ref16",
+ "labels": [
+  "v7-lub-1-off-still",
+  "v7-lub-1-on-still",
+  "v7-lub-1-on-m3-still"
+ ],
+ "band": [
+  0,
+  1
+ ],
+ "measure": "PSNR on luma in dB against the reference run's picture of the same place (a turn's pictures against the reference at the end of that turn): psnr over the whole picture, psnrLit over the reference's lit pixels (the scan, not the black sky), psnrQuarter with 4x4 pixels averaged",
+ "rows": [
+  {
+   "label": "v7-lub-1-off-still",
+   "picture": "start",
+   "against": "v7-lub-ref16-start",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 26.47,
+   "psnrQuarter": 26.49,
+   "litShare": 0.765,
+   "psnrLit": 25.31
+  },
+  {
+   "label": "v7-lub-1-off-still",
+   "picture": "up140",
+   "against": "v7-lub-ref16-up140",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 20.47,
+   "psnrQuarter": 22.2,
+   "litShare": 0.596,
+   "psnrLit": 18.23
+  },
+  {
+   "label": "v7-lub-1-off-still",
+   "picture": "up40",
+   "against": "v7-lub-ref16-up40",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 20.73,
+   "psnrQuarter": 22,
+   "litShare": 0.681,
+   "psnrLit": 19.06
+  },
+  {
+   "label": "v7-lub-1-on-still",
+   "picture": "start",
+   "against": "v7-lub-ref16-start",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 27.56,
+   "psnrQuarter": 27.59,
+   "litShare": 0.765,
+   "psnrLit": 26.4
+  },
+  {
+   "label": "v7-lub-1-on-still",
+   "picture": "up140",
+   "against": "v7-lub-ref16-up140",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 20.71,
+   "psnrQuarter": 22.54,
+   "litShare": 0.596,
+   "psnrLit": 18.47
+  },
+  {
+   "label": "v7-lub-1-on-still",
+   "picture": "up40",
+   "against": "v7-lub-ref16-up40",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 21.32,
+   "psnrQuarter": 22.75,
+   "litShare": 0.681,
+   "psnrLit": 19.65
+  },
+  {
+   "label": "v7-lub-1-on-m3-still",
+   "picture": "start",
+   "against": "v7-lub-ref16-start",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 26.83,
+   "psnrQuarter": 26.85,
+   "litShare": 0.765,
+   "psnrLit": 25.66
+  },
+  {
+   "label": "v7-lub-1-on-m3-still",
+   "picture": "up140",
+   "against": "v7-lub-ref16-up140",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 20.74,
+   "psnrQuarter": 22.57,
+   "litShare": 0.596,
+   "psnrLit": 18.49
+  },
+  {
+   "label": "v7-lub-1-on-m3-still",
+   "picture": "up40",
+   "against": "v7-lub-ref16-up40",
+   "width": 3840,
+   "height": 1970,
+   "psnr": 20.87,
+   "psnrQuarter": 22.17,
+   "litShare": 0.681,
+   "psnrLit": 19.2
+  }
+ ]
+}

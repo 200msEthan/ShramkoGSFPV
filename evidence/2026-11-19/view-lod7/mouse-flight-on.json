@@ -1,0 +1,382 @@
+{
+ "address": "http://localhost:7500/en",
+ "scan": "2f1ddf5f",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "",
+ "flyS": 20,
+ "date": "2026-12-20T10:38:55.003Z",
+ "steps": {
+  "ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 5114
+  },
+  "lock": {
+   "ok": true,
+   "locked": true
+  },
+  "active": {
+   "ok": true,
+   "active": true,
+   "missing": [],
+   "failed": null
+  },
+  "counted": {
+   "ok": true,
+   "callsAtStart": 22,
+   "callsAtEnd": 98,
+   "asked": 34
+  },
+  "turned": {
+   "ok": true,
+   "headingTurnedDeg": 294
+  },
+  "moved": {
+   "ok": true,
+   "movedM": 20.1
+  },
+  "noErrors": {
+   "ok": true,
+   "errors": 8
+  }
+ },
+ "samples": [
+  [
+   0,
+   25,
+   1759,
+   -79,
+   [
+    91.9,
+    21.6,
+    -104
+   ],
+   true,
+   "A"
+  ],
+  [
+   1,
+   27,
+   1591,
+   -65,
+   [
+    90.8,
+    21.5,
+    -104.2
+   ],
+   true,
+   "A"
+  ],
+  [
+   2,
+   30,
+   1375,
+   -51,
+   [
+    89.9,
+    21.5,
+    -104.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   3,
+   34,
+   1481,
+   -65,
+   [
+    89.1,
+    21.5,
+    -105.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   4,
+   38,
+   1700,
+   -79,
+   [
+    88.2,
+    21.6,
+    -105.6
+   ],
+   true,
+   "A"
+  ],
+  [
+   5,
+   42,
+   1967,
+   -93,
+   [
+    87.3,
+    21.6,
+    -105.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   6,
+   44,
+   1850,
+   -79,
+   [
+    86.3,
+    21.6,
+    -105.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   7,
+   49,
+   1543,
+   -65,
+   [
+    85.2,
+    21.6,
+    -106
+   ],
+   true,
+   "A"
+  ],
+  [
+   8,
+   53,
+   1384,
+   -51,
+   [
+    84.3,
+    21.6,
+    -106.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   9,
+   55,
+   1511,
+   -65,
+   [
+    83.6,
+    21.6,
+    -107
+   ],
+   true,
+   "A"
+  ],
+  [
+   10,
+   60,
+   1780,
+   -79,
+   [
+    82.7,
+    21.6,
+    -107.4
+   ],
+   true,
+   "A"
+  ],
+  [
+   11,
+   64,
+   2040,
+   -93,
+   [
+    81.7,
+    21.6,
+    -107.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   12,
+   67,
+   1887,
+   -79,
+   [
+    80.8,
+    21.6,
+    -107.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   13,
+   72,
+   1550,
+   -65,
+   [
+    79.8,
+    21.6,
+    -107.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   14,
+   76,
+   1453,
+   -51,
+   [
+    78.9,
+    21.6,
+    -108.2
+   ],
+   true,
+   "A"
+  ],
+  [
+   15,
+   79,
+   1529,
+   -65,
+   [
+    78.1,
+    21.6,
+    -108.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   16,
+   82,
+   1780,
+   -79,
+   [
+    77.1,
+    21.6,
+    -109.1
+   ],
+   true,
+   "A"
+  ],
+  [
+   17,
+   87,
+   2021,
+   -93,
+   [
+    76.1,
+    21.6,
+    -109.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   18,
+   90,
+   1830,
+   -79,
+   [
+    75.2,
+    21.6,
+    -109.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   19,
+   95,
+   1549,
+   -65,
+   [
+    74.1,
+    21.6,
+    -109.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   20,
+   98,
+   1437,
+   -51,
+   [
+    73.3,
+    21.6,
+    -109.9
+   ],
+   true,
+   "A"
+  ]
+ ],
+ "log": [
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "start": {
+  "status": "ready",
+  "locked": true,
+  "view": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 22,
+   "asked": 4,
+   "inFrame": 2063,
+   "ring": 274,
+   "out": 125,
+   "lastMs": 0,
+   "turnDegS": 0
+  },
+  "pos": [
+   92.35171508789062,
+   19.39286231994629,
+   -104.01164245605469
+  ],
+  "yaw": -93.37044942911618,
+  "armed": true,
+  "crashed": false
+ },
+ "end": {
+  "status": "ready",
+  "locked": true,
+  "view": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 98,
+   "asked": 34,
+   "inFrame": 1437,
+   "ring": 779,
+   "out": 217,
+   "lastMs": 0,
+   "turnDegS": 5
+  },
+  "pos": [
+   73.2260513305664,
+   21.573158264160156,
+   -109.93984985351562
+  ],
+  "yaw": -51.370449654889335,
+  "armed": true,
+  "crashed": false
+ },
+ "fails": [],
+ "pass": true
+}

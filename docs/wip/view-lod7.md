@@ -9,12 +9,14 @@ lod-view-on-2f1ddf5f and lod-view-on-70b50d42 of ship-car15 reported {"active":f
 - [x] S0 branch view-lod7 from origin/main 475dca20 (contains 289a80fe), submodule at its pin, pnpm install (playcanvas 2.24.2)
 - [x] S1 diagnosis (below, "S1 answer")
 - [x] S2 repair of view-lod.ts for 2.24.2, unit tests on a 2.24.2-shaped stub, negative control on 289a80fe, a6 hash
-- [ ] S3 release build, LIVE_ONLY lod-view-on-* against the local server, region score and frame time on/off, mouse flight
-  picture, gates
+- [x] S3 release build, LIVE_ONLY lod-view-on-* against the local server, region score and frame time on/off, mouse flight
+  picture, gates (this commit; checkpoint 1f65ca74)
   - [x] release build of 6db9ff31 (dist sha256 620a9ca4...), walls copied, serve-csp on port 7500
   - [x] LIVE_ONLY lod-view-on/off-2f1ddf5f, -70b50d42 with SITE=http://localhost:7500: 4 PASS (on: calls 114 / 111)
-  - [ ] measurement on / off / ref16 (runner U:/Temp/gsfpv-train6/view-lod7/run-m.sh on off ref), score by region
-  - [ ] mouse flight 20 s at 1536x730, picture; gates; evidence; delete dist
+  - [x] measurement on / off / ref16 and a still repeat (runner U:/Temp/gsfpv-train6/view-lod7/run-m.sh on off ref still),
+    score by region against the 16 M reference
+  - [x] mouse flight 20 s at 1536x730 (tools/bench/scripts/view-lod7-mouse-flight.mjs), on and off, two pictures; gates;
+    evidence under evidence/2026-11-19/view-lod7/; dist deleted
 
 ## S1 answer
 
@@ -44,8 +46,10 @@ measureTreeNode and the rest; calls count the choices where measureTreeNode actu
 
 ## What the owner does
 
-Nothing new to press: the view LOD is on by default; the URL switches ?viewlod=0, ?viewlodfar=, ?lodmul=, ?viewlodrim=
-keep their meaning (filled in at S3).
+Nothing new to press. He opens a big streamed scan (for example the Lublin scan 2f1ddf5f), clicks into the scene and
+flies with the mouse: the detail loads first where he looks, and after a fast turn the new view sharpens sooner than
+on the live site today (there the view LOD is off since 2026-11-20). The URL switches ?viewlod=0 (the engine's own rule),
+?viewlodfar=, ?lodmul=, ?viewlodrim= keep their meaning.
 
 ## Claims
 
@@ -71,15 +75,59 @@ S2 (2026-12-20):
   vitest.mjs run packages/render-pc/test/view-lod.test.ts` -> NEG OK (old view-lod.ts fails the new tests).
 - tools/bench/test/a6-reference.test.ts: 1 passed (determinism hash holds). `pnpm -r typecheck`: exit 0.
 
+S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (never the live site), Lublin 2f1ddf5f at
+1 M splats unless named. Evidence JSON: evidence/2026-11-19/view-lod7/.
+
+1. The two failed live checks pass on the repair: `SITE=http://localhost:7500
+   LIVE_ONLY=lod-view-on-2f1ddf5f,lod-view-on-70b50d42,lod-view-off-2f1ddf5f,lod-view-off-70b50d42 bash
+   deploy/live-checks.sh U:/Temp/gsfpv-train6/view-lod7/live` -> 4 PASS; on: {"active":true,"missing":[],"calls":114} and
+   {"active":true,"missing":[],"calls":111} (live: active false, missing evaluateNodeDistances, calls 0). Off: penalty 5,
+   angle 90, multiplier 3, as before. Files local-live3-*.json.
+2. The frame's region gets full detail no later with view LOD on (score by region, PSNR on luma in dB against the
+   16 M reference v7-lub-ref16, `node tools/bench/scripts/lod-view-score.mjs --ref v7-lub-ref16 --rows <a:b> ...`, files
+   score-v7-*.json). Turns (v7-lub-1-on vs -off, whole picture): every one of the 14 turn pictures both runs have (off's
+   yaw95-0 came out at another size) is closer with on, at once and at the end, by 0.6 to 2.6 dB (yaw185 end 21.0 vs 18.46, pitchUp end 20.07 vs 17.49, pitchDown end 21.59
+   vs 19.01). Places (still runs): whole picture start 26.4 vs 25.31, up40 19.65 vs 19.06, up140 18.47 vs 18.23; near
+   half (0.5:1) and middle band (0.25:0.75) better at all three places; far half (0:0.5) better at start and up40, 0.17
+   dB worse at up140. The engine's own level over the frame after 1 s of each turn is finer with on in all six turns
+   (yaw185 4.92 vs 7.14). Time to within a quarter level of the turn's end: on is sooner in 5 of 6 turns (spin360 131 vs
+   1918 ms); pitchUp is 88 ms later (1068 vs 980 ms) but settles 2.4 levels finer.
+3. The frame time does not rise: matched still runs (v7-lub-1-on-still vs -off-still, same session) p95 34.6 / 34.6 /
+   34.9 ms vs 34.6 / 34.6 / 35.0 ms; turns (v7-lub-1-on vs -off) p95 on lower or equal in 5 of 6, spin360 +0.5 ms (40.2 vs
+   39.7). With the same multiplier as off (&lodmul=3, v7-lub-1-on-m3-still) also 34.7 to 34.9 ms.
+4. The pilot's mouse flight: `node tools/bench/scripts/view-lod7-mouse-flight.mjs http://localhost:7500/en 2f1ddf5f
+   <out>` (1536x730, device scale 1.25, GPU lock around it) -> pass: ready, pointer lock true after the click, view LOD
+   active with nothing missing, calls 22 -> 98 in 20 s of flight, heading turned 294 degrees, moved 20.1 m, no page
+   error. The same with QUERY=&viewlod=0 fails exactly active and counted (the negative control of the probe).
+   Picture U:/Temp/gsfpv-train6/shots/view-lod7.png: the drone armed at 7.9 m, the HUD and buttons in place, the view a
+   dark blurred low part of the night scan; view-lod7-off.png (view LOD off, the same flight) shows the same dark view, so
+   the darkness is the place, not the view LOD.
+5. Gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks` (result below in For the lead).
+
 ## Not verified
 
-- Nothing of S2 in a browser yet: the real 2.24.2 instance, the live checks and the measurement are S3.
+- No person, phone or real controller took part; the flights are headless Chrome on this laptop's NVIDIA GPU, mouse
+  movement sent as mousemove events with movementX under a real pointer lock.
+- The live site itself: the repair is not deployed; the live checks ran against the local release only.
+- The first on/off pair with turns (v7-lub-1-off) drew its three places at 60 frames/s and its place pictures came out
+  1920x953 instead of 3840x1970 (scale 1, step 0 in its own record): not explained; the same-session still repeat drew
+  on and off both at 30 frames/s with full-size pictures, and claim 3 uses that repeat. The 2.23.2 runs of laptop3/4
+  were at 30 frames/s both ways too.
+- Wroclaw 70b50d42 is covered by the live checks only, not by the region score.
 
 ## For the lead
 
-- tools/bench/scripts/lod-view-probe.mjs (the original lane's probe) still wraps evaluateNodeDistances; the region
-  score of S3 needs it on prepareDistances/measureTreeNode or a probe of its own (S3 decides).
-- (more at S3)
+- Files outside the owned view-lod.ts and its tests: new tools/bench/scripts/view-lod7-mouse-flight.mjs (probe, not
+  shipped); evidence/2026-11-19/view-lod7/*.json; this status file. deploy/live-checks.sh needed no change: it already
+  takes SITE from the environment (default the live address) and lodrun passes it to the probe.
+- tools/bench/scripts/lod-view-probe.mjs still carries its own --view wrapper on evaluateNodeDistances; with --product
+  (what lodrun and this lane use) it returns before it, so it does not matter for the checks. Its "wanted" level
+  (meanWanted) reads 0 on 2.24.2: the probe's own read of the wanted level is 2.23-shaped; the region score does not
+  use it.
+- Deploy: page only (the release build). Live checks to run after it: lod-view-on-2f1ddf5f, lod-view-on-70b50d42,
+  lod-view-off-2f1ddf5f, lod-view-off-70b50d42.
+- My local run overwrote two of ship-car15's tracked files (evidence/2026-12-20/lod-view/live3-*-on.json, the record of
+  the live failure); they were restored with git checkout and are not in any commit of this lane.
 
 ## Cost notes
 
