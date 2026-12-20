@@ -574,7 +574,13 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
 - [x] S1 the merges: origin/main 05ef0cf7 (fast-forward), fix-probes7 779e3409, m87-fit ce0fab58, m87-exit e6500251,
       m87-share e4b79509 (one course.ts conflict, b9af0fad), gate-hitch 62edbd06 (see Progress); held none; every lane
       head an ancestor of HEAD; sonic-fpv pin 9ac7876; pnpm -r typecheck rc 0.
-- [ ] S2 the seams (a) to (e), gates once, a6, package tests, release build, every lane's probe, accept-fly B6-B16.
+- [x] S2 the seams (a) to (e), gates once, a6, package tests, release build, every lane's probe, accept-fly B6-B16.
+      Closed in run 2: gates.py once on c1371fb4 (U:/Temp/gsfpv-gates-20261220-073516): typecheck, vitest (551 files,
+      6486 tests), api-unittest, architecture, i18n, catalog, leaks PASS; b18 FAIL naming ONLY the four Russian plans
+      of origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md;
+      origin/main itself fails the same way): the lead's files, not repaired here, by the common prompt's B18 note
+      (one line under Not verified). a6-reference.test.ts PASS, file unchanged since 66ca8d49 (car 12b's hash).
+      dist of d7b4cbcc kept for S3 (only docs and evidence changed after it).
       Run 1 (2026-12-20 ~06:20-): origin/main had nothing new. Seam (b) repaired b25ff969 (walls line of a loaded course),
       m87-exit-path LINKED=1 eb5894fe (seams c, d), b18 repairs 402a713e (scanner letters escaped, sound2-plan); release
       build of 402a713e's product (b25ff969, only tools/docs after) in dist with the nine walls (build-c15.log rc 0);
@@ -1236,9 +1242,18 @@ copy of U:/Temp/gsfpv-train6/live-copy on 6181; evidence/2026-12-20/int4-car15/,
   edit4s, repaired 8097555f: Leave without saving is a confirmed loss (exitEditor drop -> keeper.beforeLoss('exit-leave'),
   a DROP_STEP: the course stays in Versions, marked dropped, never restored over the next open); a page that hides or Esc
   still keeps its draft as before. tools/bench/test/int4-c15-exit-drafts.test.ts 3 tests, NEG on 5516a487 fires (2 fail).
-  To be re-run on a new build: m87-exit-path LINKED=1 and plain.
+  Re-run on the release build of d7b4cbcc (S2 run 2): m87-exit-path LINKED=1 13/13 PASS (3.open clean, 3.onePressCloses,
+  3.courseKept), plain on 70b50d42 15/15 PASS; edit4s-drafts and edit4b-course-life PASS on the same build (the drop
+  step did not break the drafts' own checks).
 - (d) the course chip and the pause row after each: 1.courseKept read the chip 'Course f3mv7m · Intermediate' and the
-  pause row 'Course: hide' after Leave. After round 3 (to re-run) the same check.
+  pause row 'Course: hide' after Leave; run 2: 3.courseKept the same after the one-press close.
+- Pictures (five, each looked at once, U:/Temp/gsfpv-train4/shots/int4-car15-*.png): share-recipient (the link's course
+  on, chip 'Course f3mv7m', walls line 'Now the course is loaded and checked against the walls', 'Click to fly'),
+  fit-step3 (24 gates, the warning line, same walls line), gate-hitch-link (in flight, Gate 9 of 24, timer running),
+  exit-linked and exit-plain (the dialog Stay / Leave without saving / Save). Seen, not of this car: in the editor
+  at 1920x913 the editor's top bar overlaps the top-row buttons (sound, full screen, mail, Share half covered), same
+  bar text since edit4b 893e3a9f, no car 15 lane touched the bar; on the recipient's first second four notes stack
+  over the START plate (they fade as ux4a's messages do; 'flies it at once' still PASS by the probe).
 - (e) gate-hitch's warm-up runs in stage.show (view.ts preparePlates + warmPaints), the one draw every course source goes
   through. gate-hitch-accept by the saved course's link (COURSE=d752c7bd-ca576231, the link m87-share now sends) PASS:
   8 passes, made at passes 0, worst 33.7 ms; by the pause menu's Load (COURSE=server, m87-fit's path) PASS: 8 passes,
@@ -2394,6 +2409,9 @@ Car 11 (n-level2)
   car): both for a later car. gen-quality quick has one break left (887f27aa add beginner wide 120.14 s over 120 s, an
   old row at the plan's deadline; owner lane w1-dialog, see Seams). Only the course reports are in scope here: the
   goggles reports R-20261202-0001/0002 were answered by car 12.
+- Car 15: b18 FAILs on the final tree naming only the four Russian plans the lead committed to origin/main (2c38ba59,
+  docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md); origin/main fails the same
+  way; not ours, not repaired (the common prompt's B18 note); every other gate PASS.
 
 ## Cost notes
 
@@ -2494,3 +2512,4 @@ Car 11 (n-level2)
 - Car 15 S1: five merges, one course.ts conflict (m87-fit x m87-share 'checked' branch) and one missing field it exposed; cheap because the plan's region list named the clash in advance; cheaper: lanes of one file branched from each other's head.
 - Car 15 S2 run 1: the most replies went to the shell (node 20 and no python on PATH: export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH first), to lock rules (lod-view-probe and accept-fly take C:/dev/.gpu-lock themselves: run them after letting it go) and to a found seam that forced a second build; cheaper: a probes script template per car with the PATH and lock rules built in, and SHOT paths never 0.
 - Car 15 S2 run 1 INCIDENT: probes-c15.sh's note() ran 'touch C:/dev/.gpu-lock' after the lock was let go, which made an empty FILE of that name: every lane's mkdir failed from 06:57:40 to 07:17 (accept-fly waited too). Found by the lock's age, the empty file removed at 07:17; the running script still held the old note() and made the file again at 07:23:33 after accept-fly (removed at once, about 6 min). note() now touches only an existing directory. Rule for scripts: never touch the lock path, only mkdir/rmdir.
+- Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
