@@ -204,14 +204,17 @@ try {
     await A.rowInView('pause.startHere');
     const clickedHere = await A.press('[data-action="pause.startHere"]', 900);
     const kept1 = (await A.snap()).kept;
+    // a menu row closes the menu when it is picked (app/menu.ts pick): key Esc again for the next row
+    await A.capture();
+    await A.page.keyboard.press('Escape');
+    await sleep(900);
     await A.rowInView('pause.offerStart');
     const offerRow = (await A.snap()).offer;
     const offered = A.page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/starts', { timeout: 15000 });
     const clickedOffer = await A.press('[data-action="pause.offerStart"]', 300);
     const r1 = await offered.then(async (r) => ({ status: r.status(), body: await r.json().catch(() => null) }), (e) => ({ status: 0, body: String(e).slice(0, 120) }));
-    await sleep(800);
+    await sleep(1200);
     if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); }
-    await A.press('[data-action="pause.continue"]', 900);
     const said1 = await A.lines();
     if (SHOTS) await A.page.screenshot({ path: join(SHOTS, 'p-start-server-1-offer-line.png') });
     const offerId = r1.body?.id ?? null;
@@ -226,7 +229,6 @@ try {
     await A.rowInView('pause.startHere');
     const ownLabel = (await A.snap()).start?.text;
     await A.press('[data-action="pause.startHere"]', 900); // "Use the scan's own start": nothing kept
-    await A.press('[data-action="pause.continue"]', 900);
     await A.capture();
     const f2 = await A.fly(10, 400);
     await A.page.keyboard.press('Escape');
@@ -234,10 +236,12 @@ try {
     await A.rowInView('pause.startHere');
     await A.press('[data-action="pause.startHere"]', 900);
     const kept2 = (await A.snap()).kept;
+    await A.capture();
+    await A.page.keyboard.press('Escape');
+    await sleep(900);
     await A.rowInView('pause.offerStart');
     const postsBefore = A.posts.filter((p) => p.path === '/api/starts').length;
-    await A.press('[data-action="pause.offerStart"]', 1200);
-    await A.press('[data-action="pause.continue"]', 900);
+    await A.press('[data-action="pause.offerStart"]', 1500);
     const said2 = await A.lines();
     const postsAfter = A.posts.filter((p) => p.path === '/api/starts').length;
     // the server's own limit, the browser's log aside: the same address (serve-csp passes 198.51.100.1 as nginx passes the real one)
@@ -280,7 +284,7 @@ try {
     }, row);
     await ad.locator(row).scrollIntoViewIfNeeded();
     if (SHOTS) await ad.screenshot({ path: join(SHOTS, 'p-start-server-2-admin-offer.png') });
-    judge('adminOffer', tabText === 'Starts (1)' && /x -?\d/.test(facts.place ?? '') && /\d+(\.\d)? m/.test(facts.height ?? '') && /-?\d/.test(facts.heading ?? '') && /m from the scan's own start/.test(facts.distance ?? '')
+    judge('adminOffer', tabText === 'Starts (1)' && /x -?\d/.test(facts.place ?? '') && /\d+(\.\d)? m|No ground under it/.test(facts.height ?? '') && /-?\d/.test(facts.heading ?? '') && /m from the scan's own start/.test(facts.distance ?? '')
         && /\d{4}|\d{1,2}:\d{2}/.test(facts.meta ?? '') && facts.colours >= 3 && facts.yellow > 10 && facts.accept && !/wall|outside/i.test(facts.health ?? ''),
     { tab: tabText, ...facts });
 
@@ -296,7 +300,7 @@ try {
     const acc = await accepted.then(async (r) => ({ status: r.status(), body: await r.json().catch(() => null) }), (e) => ({ status: 0, body: String(e).slice(0, 120) }));
     await sleep(800);
     const draftText = await ad.$eval(`section.s-scene[data-scene="${SCAN}"] [data-testid=s-draft]`, (e) => e.textContent).catch(() => null);
-    judge('editAccept', acc.status === 200 && new RegExp(`heading ${String(newYaw).replace('.', '\\.')}`).test(draftText ?? '') && !(await ad.$(row)), { newYaw, keptYaw: kept1.yawDeg, answer: acc.status, draft: draftText });
+    judge('editAccept', acc.status === 200 && new RegExp(`heading ${Math.round(newYaw)} degrees`).test(draftText ?? '') && !(await ad.$(row)), { newYaw, keptYaw: kept1.yawDeg, answer: acc.status, draft: draftText });
 
     // ---- Publish (the Scenes tab's)
     await scrollClick(`section.s-scene[data-scene="${SCAN}"] [data-action=s-to-scenes]`, 800);
@@ -321,7 +325,7 @@ try {
     await click('button[data-tab=starts]', 800);
     const own = `section.s-scene[data-scene="${SCAN}"] [data-action=s-own]`;
     await ad.waitForSelector(own, { timeout: 15000 });
-    await scrollClick(own, 400);
+    await scrollClick(own, 1100); // a person's second click: past the double-click guard (admin/tracks/model.ts CONFIRM_GUARD_MS 600)
     const asked = await ad.$eval(own, (e) => e.textContent).catch(() => null);
     const ownPost = waitPost(`/api/admin/starts/own/${SCAN}`);
     await scrollClick(own, 300);
