@@ -119,9 +119,11 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
 
 ## What the owner does
 
-1. Open Lublin (2f1ddf5f), click into the scene, fly with W and Space; you start on the street of the dense part.
+1. Open Lublin (2f1ddf5f), click into the scene, fly with W and Space; you start in the dense part of the town, but
+   (review) under a building's roof: the walls hold no building there, so the first view is dark until you fly out.
 2. Fly to a place you like, press key Esc, turn the wheel once, click "Start here": the line says your start is here now.
-3. Crash or press key R, or reload the page: the drone stands at your place, facing where you faced.
+3. Press key R, or reload the page: the drone stands at your place, facing where you faced. (A crash with the default
+   setting puts you 5 s back on your path, as before; key R then brings you to your place.)
 4. Key Esc, "Use the scan's own start": the drone goes back to the scan's start; nothing is sent to the server.
 
 ## Claims
@@ -185,3 +187,21 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
   would save a run. neg_control needs the test command as ONE quoted string on Windows (npx is npx.cmd).
 - S4: about 45 replies; the probe found two real things (the walls hold no street floor, the row is below the fold) and
   each cost a probe run of 3 min; a debug hook that returns the menu item under a point would have saved one run.
+- Review: about 30 replies; writing a probe of my own (crash detection, menu scrolling) took the most; a shared probe
+  helper module (open, capture, fly, pauseRow, snap) in tools/bench/scripts would make a review cheaper.
+
+## Review
+
+Verdict: SHIP (independent check, 2026-12-20, head 21ab0aa6; full text U:/Temp/gsfpv-train4/reviews/p-start.md).
+- PROVEN, not a regression (the live site places the same start): Lublin's start (92.35, 13.7, -104.01) stands under a
+  building's roof. Picture from 60 m above: the start's column is the middle of a red tiled roof; the pilot's eye at
+  the start: the lower half black, smeared splats above. The walls hold only a ground patch there (y 10.3-12.3, then free
+  to the grid's top 26.5; 18 of 20 rays down 5-30 m round it hit nothing), so goodStart sees ground and free air and the
+  mass map (2D) counts the roof's splats: rank 10.57. A repair needs a splat height layer or fuller walls (lead).
+- PROVEN: decision 1 never acts on a first visit (the map is not read): p-start-live-starts --scenes d10c5638 FAILs
+  "not the good start" on the head build (this is also the check's negative control; on 2f1ddf5f it cannot fire).
+- Repaired: 'What the owner does' lines 1 and 3 (the start is not on the street; a crash with the default setting
+  rewinds 5 s, key R brings him to his place). No code changed.
+- Checked: three table rows recomputed equal; 24 tests (p-start-good, p-start-here, w1-anchor, a6-reference) pass;
+  mouse path render off: Start here, reload, key R, second scan without leak, Use the scan's own start all pass; no
+  server request in the diff; 16 keys in en es pl ru; the generator and anchor files untouched (gen-quality not rerun).
