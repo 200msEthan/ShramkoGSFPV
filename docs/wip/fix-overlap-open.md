@@ -11,6 +11,9 @@ d752c7bd-ca576231, sometimes never opens the course editor.
   Done (1): page fix, course/edit-press.ts + course.ts (pressState, pressFallback, keepPress, wallsFor), key course.edit.coming
   en/es/pl/ru, vitest tools/bench/test/edit-press.test.ts (9 pass; negative control by hand, course.ts + locales at 570ec08d:
   3 fail; neg_control.py is not on this machine). Old plan of (1) kept below for reference.
+  Done (2): fix-editor-bar-overlap.mjs presses once, after the link course is shown (ARRIVE_MS, FAIL 'link course not
+  shown'), MOCK option; probe also needs editPress 'waits' for an early press; deploy/live-checks.sh: new check
+  editor-press-early (probe, LIST_DELAY_MS=8000).
   Left: (1) course.ts: a named "course on its way" state (link list pending, link/shared/default load waiting for walls or in
   flight); openEdit then sets reopenAfter, shows a short line (new key in fly en/es/pl/ru) and does not make a random course;
   refresh keeps a pending press (`reopenAfter ||= linkEdit`). Pure decision in a small module with a vitest.

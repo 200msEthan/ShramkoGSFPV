@@ -9,9 +9,14 @@
 //   - on the phone sizes every one of those buttons is at least 44 x 44 px.
 // Read-only: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed ('blocked'); render off (no GPU
 // lock needed). usage: node fix-editor-bar-overlap.mjs <site> <out.json> [scene]; env LANGS=en,ru, QUERY. Exit 1 on a FAIL.
+// Lane fix-overlap-open (train 6): with QUERY naming a course (&course=<id>) the press comes only when the page shows a
+// course (window.__gsfpv.course.track; ARRIVE_MS, default 240 s, else FAIL 'link course not shown'): this check measures the
+// bar, it does not race the course list (a press made before the course is up is fix-overlap-open-probe.mjs's job, run beside
+// it). The key is pressed ONCE, never repeated. env MOCK=<dir>: /api/tracks?scene= answers <dir>/list.json and
+// /api/tracks/<id>/v1 <dir>/course-v1.json (a local build has no API); live needs no MOCK.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pickBrowser } from '../src/chrome.mjs';
 
 const require = createRequire(import.meta.url);
@@ -24,6 +29,9 @@ if (!site || !outPath) {
 const env = process.env;
 const LANGS = (env.LANGS || 'en,es,pl,ru').split(',');
 const QUERY = env.QUERY || '';
+const LINK = (/[?&]course=([^&]+)/.exec(QUERY) || [])[1] || null;
+const ARRIVE_MS = Number(env.ARRIVE_MS || 240000);
+const FX = env.MOCK ? { list: readFileSync(join(env.MOCK, 'list.json'), 'utf8'), course: readFileSync(join(env.MOCK, 'course-v1.json'), 'utf8') } : null;
 const PROFILES = [
     { name: 'desktop', ctx: { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25, hasTouch: false, isMobile: false },
         sizes: [[1536, 730], [1920, 1080], [1280, 720]] },
@@ -86,6 +94,8 @@ try {
                 res.blocked.push(`${r.method()} ${u.slice(0, 120)}`);
                 return route.abort();
             }
+            if (FX && /\/api\/tracks\?scene=/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: FX.list });
+            if (FX && LINK && u.includes(`/api/tracks/${LINK}/v1`)) return route.fulfill({ status: 200, contentType: 'application/json', body: FX.course });
             return route.continue();
         });
         const page = await ctx.newPage();
@@ -102,6 +112,15 @@ try {
             if (await radio.count()) { await radio.first().click({ timeout: 5000 }).catch(() => null); await sleep(1200); }
             await page.mouse.click(prof.ctx.viewport.width / 2, prof.ctx.viewport.height * 0.6);
             await sleep(700);
+            if (LINK) {
+                // the link's course on the screen first (the bar is measured on it); never a second press
+                const ta = Date.now();
+                let tr = null;
+                while (Date.now() - ta < ARRIVE_MS) { tr = await page.evaluate(() => window.__gsfpv?.course?.track?.id ?? null); if (tr) break; await sleep(500); }
+                run.courseMs = Date.now() - ta;
+                run.course = tr;
+                if (!tr) throw new Error(`link course not shown in ${Math.round(ARRIVE_MS / 1000)} s`);
+            }
             const key = async (type, code, keyName, vk, mods) => cdp.send('Input.dispatchKeyEvent', { type, code, key: keyName, windowsVirtualKeyCode: vk, modifiers: mods, ...(type === 'keyDown' ? { text: keyName, unmodifiedText: keyName } : {}) });
             await key('rawKeyDown', 'ShiftLeft', 'Shift', 16, 8);
             await key('keyDown', 'KeyB', 'B', 66, 8);

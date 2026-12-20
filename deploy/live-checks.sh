@@ -637,7 +637,15 @@ run m87-share-recipient locked env MODE=built B_ROWS=fly,picture B_GATES=11 B_FL
 # phone at 844x390 and 390x844, key Shift+B opens the editor on the owner's link course d752c7bd-ca576231; the editor bar
 # meets no top-row button, the OSD mode line or the editor's window, every button's centre answers itself, the phone's
 # buttons are 44 px. Before the lane: FAIL 'bar over' the row's buttons at 1536x730 (the negative control).
+# Train 6 lane fix-overlap-open: the key is pressed once, only when the link's course is on the screen (else FAIL 'link
+# course not shown'); the bar is measured, the race with the course list is not (that is editor-press-early below).
 run editor-bar-overlap env QUERY="&course=d752c7bd-ca576231" node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json" d752c7bd
+# Train 6 lane fix-overlap-open (the release's editor-bar-overlap "editor bar not shown"): key Shift+B pressed once on the
+# link course's page d752c7bd-ca576231 while the scene's course list is still on its way (the probe holds the list's answer
+# 8 s, as a slow API did in the release run; read-only, every request but GET, HEAD and OPTIONS aborted), es, desktop
+# 1536x730 and phone 390x844: the page answers the press (course.editPress 'waits', a short line) and the editor opens on
+# THAT course. Before the lane: FAIL 'editor not open' (a random g4.* course was made, the press forgotten, no line).
+run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/editor-press-early.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD

@@ -3,7 +3,8 @@
 // runs the editor never opened. This probe opens the link page, clicks into the scene, presses Shift+B once (CDP, as the check
 // does) and records every second the page's state: the course hook (source, track, serverTracks: -1 while the scene's list is
 // not in, problem, progress), the editor, the walls (state, source), the screens up, the HUD line. Verdict per run: the editor
-// is open on the link course within WAIT_MS of the press.
+// is open on the link course within WAIT_MS of the press; a press made before that course was up (serverTracks -1, or no
+// course yet) must also have been answered by the page (course.editPress 'waits', its short line), never silence.
 // env: LANGS=es (comma list), PROFILES=desktop,phone, RUNS=1 (repeats of every lang x profile), WAIT_MS=60000,
 //   COURSE=d752c7bd-ca576231 (the link), SCENE=d752c7bd,
 //   MOCK=<fixture dir>: /api/tracks?scene=... answers <dir>/list.json and /api/tracks/<id>/v1 <dir>/course-v1.json (a local
@@ -48,7 +49,7 @@ const STATE = `(() => {
     return { status: g.status, source: c.source ?? null, track: c.track ? c.track.id : null, serverTracks: c.serverTracks ?? null,
         problem: c.problem ?? null, progress: c.progress ? String(c.progress).slice(0, 80) : null, open: !!(c.editor && c.editor.open),
         bar: vis(document.querySelector('.ce-topbar')), walls: w.state ?? null, wallsSource: w.source ?? null,
-        collision: !!(g.session && g.session.collision), screens, flash };
+        collision: !!(g.session && g.session.collision), editPress: c.editPress ?? null, screens, flash };
 })()`;
 
 const res = { site, course: COURSE, scene: SCENE, mock: !!MOCK, listDelayMs: LIST_DELAY_MS, date: new Date().toISOString(), runs: [], blocked: [], log: [] };
@@ -118,8 +119,10 @@ try {
             }
             run.openMs = m && m.open ? Date.now() - t1 : null;
             run.final = m;
-            run.ok = !!(m && m.open && m.bar && m.track === COURSE);
-            if (!run.ok) run.why = !m || !m.open ? 'editor not open' : m.track !== COURSE ? `editor on ${m.track}, not the link course` : 'bar not shown';
+            const early = run.atPress && !run.atPress.track;
+            run.answered = run.timeline.some((x) => x.editPress === 'waits');
+            run.ok = !!(m && m.open && m.bar && m.track === COURSE) && (!early || run.answered);
+            if (!run.ok) run.why = !m || !m.open ? 'editor not open' : m.track !== COURSE ? `editor on ${m.track}, not the link course` : !m.bar ? 'bar not shown' : 'early press got no line (editPress waits)';
         } catch (e) {
             run.ok = false;
             run.why = String(e && e.message || e).slice(0, 200);
@@ -131,7 +134,7 @@ try {
     await browser.close();
 }
 res.ok = fails === 0;
-res.summary = res.runs.map((r) => `${r.lang}/${r.profile}#${r.n}: ${r.ok ? 'PASS' : 'FAIL ' + r.why} (press ${r.pressMs} ms, list ${r.listAnsweredMs ?? '-'} ms, open ${r.openMs ?? '-'} ms, at press serverTracks ${r.atPress?.serverTracks}, walls ${r.atPress?.walls})`);
+res.summary = res.runs.map((r) => `${r.lang}/${r.profile}#${r.n}: ${r.ok ? 'PASS' : 'FAIL ' + r.why} (press ${r.pressMs} ms, list ${r.listAnsweredMs ?? '-'} ms, open ${r.openMs ?? '-'} ms, at press serverTracks ${r.atPress?.serverTracks}, walls ${r.atPress?.walls}, answered ${r.answered ?? '-'})`);
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(res, null, 1).replace(/[\u0080-￿]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 console.log(JSON.stringify({ ok: res.ok, site, blocked: res.blocked.length, summary: res.summary }));
