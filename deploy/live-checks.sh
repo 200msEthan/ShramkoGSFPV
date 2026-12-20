@@ -573,6 +573,24 @@ run fix-gen4-here-editor env VIA=editor node scripts/fix-gen4-here.mjs "$SITE/en
 # pilot: the drone's camera with its uptilt (a radio); easy: the game scheme's gimbal. Before the lane: 'ready' FAILs.
 run head-look-pilot env PLAY=pilot node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-pilot.json"
 run head-look-easy env PLAY=easy node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-easy.json"
+# Lane gate-hitch (the owner's message 89 of 2026-12-20: "the screen freezes for a second at every ring").
+# probe-gate-hitch.ts (about 3 min), drawn (GPU lock), scan d752c7bd with the owner's saved course (read by GET), his
+# settings (level medium, spread wide, uptilt 21, crash on), WebGPU uncapped; the scripted pilot flies 10 gates. Read-only:
+# every request but GET, HEAD and OPTIONS is aborted and listed. FAILs when a pass makes a canvas, texture, canvas copy,
+# pipeline or shader module, or a frame or a held screen within 0.5 s of a pass is over 50 ms. Before the lane: FAILs
+# (every pass made a number plate: a canvas, a texture and its copy).
+run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPPED=1 npx tsx src/probe-gate-hitch.ts "$OUT/gate-hitch.json"
+# Lane m87-exit (the owner's message 87: "I press Exit and it does not exit"), train 4 integration car 15.
+# m87-exit-path.mjs (about 3 min each), the mouse at 1536x730 x1.25, render off, wrapped in the GPU lock. Read-only on a
+# live site: round 2 (the save) is skipped there, every request but GET, HEAD and OPTIONS, and analytics, is aborted and
+# listed ('blocked' in the JSON). Round 1: move a gate, Exit asks Save / Leave without saving / Stay, Esc stays, Leave
+# closes; round 3: no change, one Exit press closes. m87-exit-linked opens the owner's saved course of d752c7bd by its
+# link (read by GET) and also wants the course on, with its chip and 'Course: hide', after every close (seam (c)).
+# Before the lane: round 1 FAILs (Exit did not close or ask). m87-exit-linked needs the published walls of d752c7bd
+# (/walls/d752c7bd/v1/, deploy/release-walls.sh): with render off the scan is never downloaded, so the page builds no
+# walls and the linked course never comes on (L.linkedOn FAILs after 480 s). Run it after those walls are published.
+run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" node scripts/m87-exit-path.mjs "$SITE/en" 70b50d42 "$OUT/m87-exit-path.json"
+run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"

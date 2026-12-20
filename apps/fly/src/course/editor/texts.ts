@@ -4,6 +4,7 @@
 import type { Course, CourseProblem, EditAction, EditRefusal } from '@gsfpv/tracks';
 import { CAM_ROWS, KEY_ROWS } from './keys';
 import { COURSE_MENU_HUB, TOP_BUTTONS } from './bar-place';
+import { EXIT_KEYS } from './exit-ask';
 
 /** the locale key of every refusal code: the test holds this table to EditRefusal and to the four languages */
 export const REFUSAL_KEYS: Record<EditRefusal['code'], string> = {
@@ -131,7 +132,7 @@ export function editorLocaleKeys(): string[] {
     const fixed = ['course.edit.title', 'course.edit.menu', 'keys.course.edit', 'course.edit.gate', 'course.edit.shape.ring', 'course.edit.shape.square',
         'course.edit.shape.cube-frame', 'course.edit.shape.dive', 'course.edit.ok', 'course.edit.problems', 'course.edit.did', 'course.edit.name',
         'course.edit.courseTitle', 'course.edit.saveMine', 'course.edit.saveAll', 'course.edit.close', 'course.edit.savedMine', 'course.edit.saveRefused',
-        'course.edit.allEdited', 'course.edit.allDone', 'course.edit.unsaved', 'course.edit.noCourse', 'course.edit.list', 'course.edit.listEmpty',
+        'course.edit.allEdited', 'course.edit.allDone', ...Object.values(EXIT_KEYS), 'course.edit.noCourse', 'course.edit.list', 'course.edit.listEmpty',
         'course.edit.by', 'course.edit.editedBy', 'course.edit.kind.generator', 'course.edit.kind.person', 'course.edit.kind.admin', 'course.edit.votes',
         'course.edit.voteUp', 'course.edit.voteDown', 'course.edit.open', 'course.edit.voted', 'course.edit.voteFailed', 'course.edit.opened',
         'course.edit.mine', 'course.edit.keys', 'course.edit.gates',

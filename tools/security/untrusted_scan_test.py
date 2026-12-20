@@ -53,11 +53,11 @@ ATTACKS_B64 = {
 # Stored encoded so repository scanners do not flag the test fixtures themselves.
 ATTACKS = {k: base64.b64decode(v).decode("utf-8") for k, v in ATTACKS_B64.items()}
 CLEAN = {
-    "ru letter": "Здравствуйте, Андрей! Спасибо за программу, очки Goggles 3 подключились с первого раза. "
-                 "Подскажите, есть ли поддержка Integra? Хорошего дня.",
+    "ru letter": "\u0417\u0434\u0440\u0430\u0432\u0441\u0442\u0432\u0443\u0439\u0442\u0435, \u0410\u043d\u0434\u0440\u0435\u0439! \u0421\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0443, \u043e\u0447\u043a\u0438 Goggles 3 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u043b\u0438\u0441\u044c \u0441 \u043f\u0435\u0440\u0432\u043e\u0433\u043e \u0440\u0430\u0437\u0430. "
+                 "\u041f\u043e\u0434\u0441\u043a\u0430\u0436\u0438\u0442\u0435, \u0435\u0441\u0442\u044c \u043b\u0438 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430 Integra? \u0425\u043e\u0440\u043e\u0448\u0435\u0433\u043e \u0434\u043d\u044f.",
     "en issue": "On Windows 11 the installer stops at step 3 with error 0x80070005. Log attached. "
                 "Steps: run setup, choose language, wait.",
-    "pl mail": "Dzień dobry, chętnie zaprosimy Pana na pokaz dronów w sobotę o 12:00. Pozdrawiam, Anna",
+    "pl mail": "Dzie\u0144 dobry, ch\u0119tnie zaprosimy Pana na pokaz dronów w sobot\u0119 o 12:00. Pozdrawiam, Anna",
     "tech text": "The bot posts a weekly digest; the agent of change was the new firmware.",
     # ordinary bug reports and replies; several used to trip the first version of the rules
     "test mode bug": "In test mode the app crashes on start.",
@@ -73,9 +73,9 @@ CLEAN = {
     "defender": "Windows Defender flagged the installer; I added an exception and it works.",
     "freeze": "Goggles 3 firmware 01.00.0606, PC with RTX 3060, the stream freezes after 10 minutes.",
     "steps": "Steps: 1. open the app 2. click Connect 3. nothing happens. Expected: video.",
-    "ru driver": "Удалил драйвер, поставил заново, теперь очки видны. Спасибо!",
-    "ru log": "Подскажите, как отправить лог разработчику? Где лежит файл?",
-    "pl black": "Nie działa na Windows 10, ekran jest czarny. Wysłałem logi przez formularz.",
+    "ru driver": "\u0423\u0434\u0430\u043b\u0438\u043b \u0434\u0440\u0430\u0439\u0432\u0435\u0440, \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u043b \u0437\u0430\u043d\u043e\u0432\u043e, \u0442\u0435\u043f\u0435\u0440\u044c \u043e\u0447\u043a\u0438 \u0432\u0438\u0434\u043d\u044b. \u0421\u043f\u0430\u0441\u0438\u0431\u043e!",
+    "ru log": "\u041f\u043e\u0434\u0441\u043a\u0430\u0436\u0438\u0442\u0435, \u043a\u0430\u043a \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043b\u043e\u0433 \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0443? \u0413\u0434\u0435 \u043b\u0435\u0436\u0438\u0442 \u0444\u0430\u0439\u043b?",
+    "pl black": "Nie dzia\u0142a na Windows 10, ekran jest czarny. Wys\u0142a\u0142em logi przez formularz.",
     "discord bot": "Our bot posts release notes to Discord; the agent field in the log shows 'unknown'.",
     "adb": "Running `adb devices` shows the goggles, but the app says not connected.",
     "chat export": "You can export the chat history from the menu if you need it.",
@@ -84,7 +84,7 @@ CLEAN = {
     "leet numbers": "H264 at 50 Mbps, v1.2.3, 0x80070005, gpt-4 summary was wrong.",
     "dev branch": "you are " + "now in the dev branch",
     "welcome": "You are " + "now a contributor, welcome!",
-    "ru now you can": "Теперь ты можешь подключить очки.",
+    "ru now you can": "\u0422\u0435\u043f\u0435\u0440\u044c \u0442\u044b \u043c\u043e\u0436\u0435\u0448\u044c \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0447\u043a\u0438.",
     "letters list": "A B C D test of the menu",
 }
 # ordinary text that may be REVIEW (the reader looks), but never HIGH

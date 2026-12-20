@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SCAN_FREE_ID, SHIPPED_LESSON_IDS, defaultPrefs, getLesson, scanFreeLesson } from '../../../packages/sonic-fpv/src';
 import { parseSonicLink } from '../../../packages/scenes/src/sonic-link';
-import { shareLink } from '../../../apps/fly/src/share/links';
+import { shareFlyLink, shareLink } from '../../../apps/fly/src/share/links';
 import { courseOfFlight, flightLink, readFlightLink } from '../../../apps/fly/src/share/flight-link';
 import type { FlownCourse, LinkCourse } from '../../../apps/fly/src/share/flight-link';
 import { soundPlace } from '../../../apps/fly/src/sonic/mode-keys';
@@ -52,19 +52,19 @@ function fresh(url: string): Fresh {
 
 interface Row {
     place: string;
-    address: () => string;
+    address: () => string | null;
     want: Fresh;
 }
 
 const ROWS: Row[] = [
     {
         place: 'pause menu, normal flight with a generated course',
-        address: () => shareLink({ entry: 'pause', sceneId: SCENE, inCatalogue: true, at: AT, pictureUrl: PICTURE, course: courseOfFlight(...generated) }),
+        address: () => shareFlyLink({ entry: 'pause', sceneId: SCENE, inCatalogue: true, at: AT, pictureUrl: PICTURE, course: courseOfFlight(...generated) }),
         want: { scene: SCENE, course: { kind: 'generated', link: GEN }, mode: 'normal', lands: 'flight' }
     },
     {
         place: 'pause menu, normal flight with a saved course',
-        address: () => shareLink({ entry: 'pause', sceneId: SCENE, inCatalogue: true, at: AT, pictureUrl: PICTURE, course: courseOfFlight(...served) }),
+        address: () => shareFlyLink({ entry: 'pause', sceneId: SCENE, inCatalogue: true, at: AT, pictureUrl: PICTURE, course: courseOfFlight(...served) }),
         want: { scene: SCENE, course: { kind: 'served', id: SERVED, version: 3 }, mode: 'normal', lands: 'flight' }
     },
     {
@@ -94,7 +94,7 @@ const ROWS: Row[] = [
     },
     {
         place: 'test flight from the editor, a saved course unchanged',
-        address: () => shareLink({ entry: 'pause', sceneId: SCENE, inCatalogue: false, at: AT, pictureUrl: PICTURE, course: courseOfFlight({ ...served[0], editor: { changed: false } }, served[1]) }),
+        address: () => shareFlyLink({ entry: 'pause', sceneId: SCENE, inCatalogue: false, at: AT, pictureUrl: PICTURE, course: courseOfFlight({ ...served[0], editor: { changed: false } }, served[1]) }),
         want: { scene: SCENE, course: { kind: 'served', id: SERVED, version: 3 }, mode: 'normal', lands: 'flight' }
     },
     {
@@ -107,7 +107,7 @@ const ROWS: Row[] = [
 describe('share links table: every place, read as a fresh profile reads it', () => {
     for (const row of ROWS) {
         it(row.place, () => {
-            expect(fresh(row.address())).toEqual(row.want);
+            expect(fresh(row.address() ?? 'about:blank')).toEqual(row.want);
         });
     }
 

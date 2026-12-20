@@ -105,6 +105,16 @@ createServer((req, res) => {
         req.pipe(up);
         return;
     }
+    // nginx `location ~ ^/s/<id>(.jpg|.json)?$` (lane m87-share): a shared link's page, picture and course, GET only, no cookie
+    if (/^\/s\/[A-Za-z0-9_-]{11}(\.jpg|\.json)?$/.test(p)) {
+        const target = process.env.API_PROXY;
+        if (!target) { res.writeHead(404).end(); return; }
+        if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(403).end(); return; }
+        const up = httpRequest(new URL(p, target), { method: req.method }, (r) => { res.writeHead(r.statusCode ?? 502, { ...r.headers, 'x-content-type-options': 'nosniff' }); r.pipe(res); });
+        up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+        up.end();
+        return;
+    }
     if (p === '/') { res.writeHead(302, { location: '/en/' }).end(); return; }
     // nginx `location = /fly/`: to the visitor's own language, the query kept (a Fly by Sound lesson link has no language in it,
     // v12-optin): the NEXT_LOCALE cookie, then the first language of Accept-Language (es, pl, ru, uk and be as ru), else en

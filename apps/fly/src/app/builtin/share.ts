@@ -22,7 +22,7 @@ import { PauseMenu } from '../menu';
 import { openSharePanel, shareState } from '../../share/panel';
 import type { ShareRequest, ShareState } from '../../share/panel';
 import { flightDrawing } from '../../share/links';
-import { courseOfFlight } from '../../share/flight-link';
+import { courseOfFlight, sceneTransformOf } from '../../share/flight-link';
 import type { ShareEntry } from '../../share/links';
 import { sharedOf } from '../../share/shared';
 import { sharePicture } from '../../share/picture';
@@ -53,13 +53,15 @@ export function flightShareRequest(ctx: FlightContext, entry: ShareEntry, extra:
         shared: sharedOf(ctx.prefs, ctx.scene.id, { meta: ctx.scene.meta, hasWalls: !!ctx.session.baseCollision }),
         // lane n-share: the course flown goes along (a saved one by id and version, a generated one by its link)
         course: courseOfFlight(ctx.hook.course, liveSearch()),
+        // lane m87-share (point 3): the scene placement flown, scale and offset (tf=), so a course laid here sits where it was seen
+        transform: sceneTransformOf(ctx.session.transform),
         ...extra,
-        picture: () => sharePicture(ctx.renderer, ctx.canvas, {
+        picture: (maxBytes) => sharePicture(ctx.renderer, ctx.canvas, {
             hook: t('share.hook'),
             tagline: t('share.tagline'),
             cta: `${t('share.cta')} →`,
             credit: t('share.scanBy', { credit: creditText(scene) })
-        })
+        }, maxBytes)
     };
 }
 

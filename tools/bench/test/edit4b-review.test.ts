@@ -28,7 +28,7 @@ describe('edit4b review: the editor keys wait while a question or a menu is open
 
     it('the hub asks the question and the Course menu before it routes a key', () => {
         const src = readFileSync(join(root, 'apps/fly/src/app/builtin/course.ts'), 'utf8');
-        expect(src).toMatch(/const overlay = askOpen\(\) \|\| top\?\.menuOpen\(\) === true;/);
+        // lane m87-exit S2: the Exit dialog (course/editor/exit-dialog.ts) is a question too\n        expect(src).toMatch(/const overlay = askOpen\(\) \|\| exitAskOpen\(\) \|\| top\?\.menuOpen\(\) === true;/);
         expect(src).toMatch(/keyRoute\(e, \{[^}]*overlay \}\)/);
         const bar = readFileSync(join(root, 'apps/fly/src/course/editor/top-bar.ts'), 'utf8');
         expect(bar).toMatch(/menuOpen\(\): boolean \{\s*return this\.openMenu !== null;/);

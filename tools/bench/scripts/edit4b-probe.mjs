@@ -117,6 +117,11 @@ const inView = (b) => !!b && b.l >= 0 && b.t >= 0 && b.r <= W2 && b.b <= H2;
 let W2 = W;
 let H2 = H;
 
+/** every number the editor draws: the big labels and the small path numbers (gate-numbers.ts: labels + small, both are .cl-num) */
+function shownNumbers(n) {
+    return [...(n?.labels ?? []), ...(n?.small ?? []).map((x) => x[0])];
+}
+
 try {
     await page.goto(`${base}/fly/?scene=${scan}&nowarn=1${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const ready = await until(() => page.evaluate(() => window.__gsfpv?.status ?? null), (v) => v === 'ready' || v === 'error', 300000, 1000);
@@ -142,7 +147,7 @@ try {
     if (op.v.open && op.v.mode === 'fly') await press('[data-top="fly"]', 1200);
 
     // 1 open: numbers in the hook and the same on screen
-    let s = await until(snap, (x) => x.open && x.mode === 'edit' && (x.b?.numbers?.labels?.length ?? 0) > 0, 4000);
+    let s = await until(snap, (x) => x.open && x.mode === 'edit' && shownNumbers(x.b?.numbers).length > 0, 4000);
     // int4 car 2: the editor opens at the flight camera (editor3 E2) and since edit4a nothing frames gate 1 on open (the
     // owner's rule E1: the view never moves by itself), so a drone that looked away from the course leaves no gate in view
     // (13 gates, no label: one run of three on 030d11d1). The pilot's way to the course is Home (edit4a frameAll).
@@ -150,10 +155,10 @@ try {
     if (!s.ok && s.v.open && s.v.mode === 'edit' && (s.v.ids?.length ?? 0) > 0) {
         home = true;
         await page.keyboard.press('Home'); // a key without text (key() sends text)
-        s = await until(snap, (x) => x.open && x.mode === 'edit' && (x.b?.numbers?.labels?.length ?? 0) > 0, 4000);
+        s = await until(snap, (x) => x.open && x.mode === 'edit' && shownNumbers(x.b?.numbers).length > 0, 4000);
     }
     const N = s.v.ids ? s.v.ids.length : 0;
-    const labels = s.v.b?.numbers?.labels ?? [];
+    const labels = shownNumbers(s.v.b?.numbers);
     const onScreen = s.v.nums.map(Number).sort((a, b) => a - b);
     judge('1-open-numbers', s.ok && N > 0 && labels.every((n) => n >= 1 && n <= N) && JSON.stringify([...labels].sort((a, b) => a - b)) === JSON.stringify(onScreen),
         { gates: N, labels, onScreen, mode: s.v.mode, home, numbers: s.v.b?.numbers ?? null });
@@ -191,8 +196,8 @@ try {
         const n1 = (await snap()).ids?.length ?? 0;
         tried.push([Math.round(x), Math.round(y), n1 > n0]);
     }
-    s = await until(snap, (x) => x.ids?.length === 2 && JSON.stringify(x.b?.numbers?.labels?.slice().sort()) === '[1,2]', 3000);
-    judge('6-two-gates', s.ok, { gates: s.v.ids?.length, labels: s.v.b?.numbers?.labels, onScreen: s.v.nums, tried });
+    s = await until(snap, (x) => x.ids?.length === 2 && JSON.stringify(shownNumbers(x.b?.numbers).sort((a, b) => a - b)) === '[1,2]', 3000);
+    judge('6-two-gates', s.ok, { gates: s.v.ids?.length, labels: shownNumbers(s.v.b?.numbers), numbers: s.v.b?.numbers ?? null, onScreen: s.v.nums, tried });
     const gate2At = tried.filter((x) => x[2])[1] ?? null;
     // 7 Fly the course
     await press('[data-top="fly"]', 0);

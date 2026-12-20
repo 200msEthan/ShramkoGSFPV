@@ -21,6 +21,8 @@ import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
 import { withWalls } from '../../walls-first';
+import { sharedCourseId } from '../../share/flight-link';
+import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
 import { CourseRun, courseLife } from '../../course/run';
 import { CourseStage } from '../../course/view';
@@ -32,6 +34,7 @@ import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
+import { fitShown } from '../../course/load-check';
 import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
@@ -51,6 +54,9 @@ import { dialogOpen } from '../../devices/keyboard';
 import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-core';
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
+import { closeInOrder } from '../../course/editor/close';
+import { exitEditor } from '../../course/editor/exit-ask';
+import { askExit, exitAskOpen } from '../../course/editor/exit-dialog';
 import { FRAME_GLIDE_MS, frameGate } from '../../course/editor/frame';
 import type { FixAnswer } from '../../course/editor/fixes';
 import { GateGhosts } from '../../course/editor/flash';
@@ -217,10 +223,14 @@ export const course: Feature = {
         /** a served course the link names (the admin's "Open in the editor", T4-admin) and whether its editor opens */
         let linkServer = servedOfLink(liveSearch());
         const linkEdit = editOfLink(liveSearch());
+        /** lane m87-share: the share record whose hand-built course the link names (`course=s.<share id>`, share/shared-course.ts) */
+        let linkShared = sharedCourseId(new URLSearchParams(liveSearch()).get('course'));
+        const linkScene = ctx.session.scene?.id ?? null;
         let pending: number | null = null;
         let checking: TrackFile | null = null;
-        /** what a 'check' job is for: the server's row `index`, or a course already shown that is re-proven (TR-5) */
-        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null } = { kind: 'server', index: 0 };
+        /** what a 'check' job is for: the server's row `index`, a course already shown that is re-proven (TR-5, `on`: shown or
+         *  hidden by the pilot, kept), or a share record's course (lane m87-share) */
+        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean } | { kind: 'shared' } = { kind: 'server', index: 0 };
         /** the walls the shown course was proven on (a new walls object: re-prove, lane review TR-5) */
         let provenOn: unknown = null;
         let watchdog: ReturnType<typeof setTimeout> | null = null;
@@ -312,7 +322,7 @@ export const course: Feature = {
                 panel?.fixedLine(null);
             }
         };
-        /** the step that dropping unsaved changes was asked for ('exit', 'regen', 'row:<id>'); doing it again goes on */
+        /** the step that dropping unsaved changes was asked for ('regen', 'row:<id>'); doing it again goes on (Exit: exit-ask.ts) */
         let askedFor: string | null = null;
         let reopenAfter = false;
         let unblock: (() => void) | null = null;
@@ -596,29 +606,33 @@ export const course: Feature = {
                 const why = checkFor;
                 checking = null;
                 if (!tr) return;
-                if (why.kind === 'again') {
-                    // TR-5: the scene was rescaled or its walls changed under a shown course
-                    if (!m.ok) return fail(`moved: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                    setTrack(tr, why.source, why.seed);
+                // lane m87-fit (the lead's decision of 2026-12-20): a checked course is never hidden by the wall check; the
+                // editor's rule (a route course by its route) decides, and where a wall still touches it one warning line
+                // says so (fitShown). TR-5 'again': the scene was rescaled or its walls changed under a shown course.
+                hook.problem = m.issues.length > 0 ? `touches: ${m.issues.join('; ')}`.slice(0, 200) : null;
+                // lane m87-share (merged with m87-fit by car 15): a share record's course is the pilot's own new course here
+                // (not saved on this server); it is a course a link names, so fitShown's 'named' line, never a refusal
+                if (why.kind === 'shared') {
+                    setTrack(tr, 'new', null);
+                    dropLink();
+                    const named = fitShown(m.verdict, 'named');
+                    if (named) tell({ text: t(named.key, { n: tr.gates.length }), kind: named.kind, key: COURSE_LINE });
                     return;
                 }
-                // a course that does not fit the pilot's own walls is never shown (the server cannot see walls); TR-3: the next
-                // saved course is tried instead of stopping at the newest
-                // lane n-save: a course the pilot named (a row's Open, a link) is shown even so: it was saved as it is with
-                // warnings (the owner's wish 1 of 2026-11-20); the editor names them and Save fixes them in one press
-                if (!m.ok && why.only) {
+                const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
+                if (why.kind === 'again') {
+                    setTrack(tr, why.source, why.seed);
+                    // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls, and silent
+                    if (!why.on) {
+                        hook.on = false;
+                        draw();
+                        return;
+                    }
+                } else {
                     setTrack(tr, 'server', tr.generator?.seed ?? null);
                     dropLink();
-                    tell({ text: t('course.edit.saveOpenedWarned', { n: tr.gates.length }), kind: 'info', key: COURSE_LINE });
-                    return;
                 }
-                if (!m.ok) {
-                    if (!why.only && why.index + 1 < rows.length) return void loadServer(why.index + 1);
-                    return fail(`refused: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                }
-                setTrack(tr, 'server', tr.generator?.seed ?? null);
-                dropLink();
-                tell({ text: t('course.server.loaded', { n: tr.gates.length }), kind: 'done', key: COURSE_LINE });
+                if (shown) tell({ text: t(shown.key, { n: tr.gates.length }), kind: shown.kind, key: COURSE_LINE });
                 return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'no-join') {
@@ -894,7 +908,9 @@ export const course: Feature = {
          * else the build with its progress line in the walls box), then `go` runs; no line that says walls are missing.
          */
         let wallsWait = false;
-        const wallsFirst = (go: () => void): void => {
+        // seam m87-share x m87-fit (car 15): `then` names what follows the walls in the one walls line; a saved or shared
+        // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
+        const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
             if (wallsWait) return;
             wallsWait = true;
             hook.problem = null;
@@ -902,7 +918,7 @@ export const course: Feature = {
             void withWalls({
                 has: () => !!ctx.session.collision,
                 // the lead line goes into the walls box above the progress (a HUD note would cover the box)
-                build: wh ? () => wh.build(t('course.wallsFirst'), t('progress.walls.thenCourse')) : null,
+                build: wh ? () => wh.build(t('course.wallsFirst'), t(then)) : null,
                 scene: () => ctx.session.scene.id,
                 // a failed build keeps the course waiting: the walls button brings the walls and then the course
                 later: wh ? (f) => wh.whenIn(f) : undefined
@@ -991,14 +1007,14 @@ export const course: Feature = {
             const tr = run?.track;
             const w = walls();
             if (!tr) return;
-            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed };
+            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on };
             setTrack(null, 'none', null);
             if (!w) return;
             job++;
             busy = true;
             checking = tr;
             checkFor = again;
-            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };
@@ -1010,7 +1026,7 @@ export const course: Feature = {
             const row = direct ?? rows[index];
             if (!row || (busy && index === 0)) return;
             const w = walls();
-            if (!w) return wallsFirst(() => void loadServer(index, only, direct));
+            if (!w) return wallsFirst(() => void loadServer(index, only, direct), 'progress.walls.thenLoad');
             busy = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
@@ -1025,7 +1041,7 @@ export const course: Feature = {
             }
             checking = got.track;
             checkFor = { kind: 'server', index, only };
-            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };
@@ -1057,8 +1073,10 @@ export const course: Feature = {
             rows = got;
             hook.serverTracks = got.length;
             if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
-            // the link's served course, once the walls are there (a refresh before them leaves it for the next one)
-            if (linkServer !== null && ctx.session.collision) {
+            // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
+            // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
+            // walls build never sends
+            if (linkServer !== null) {
                 const want = linkServer;
                 linkServer = null;
                 // review TK-5: the list holds only the first page of sort=top (no course with broken reports): a link with
@@ -1103,6 +1121,8 @@ export const course: Feature = {
             if (earGates?.of !== r) earGates = { of: r, gates: soundGates(r.gates) };
             return earGates.gates;
         };
+        // lane m87-share: what a Share carries of a course built or changed by hand (share/flight-link.ts courseOfFlight)
+        hook.shareTrack = () => (ed && edChanged ? toTrackV1(ed.course) : run?.track ?? null);
         hook.sound = {
             inUse: () => (run && hook.on ? { track: run.track, next: hook.next, gates: gatesByEar(run) } : null),
             generate: () => generate(pressSeed())
@@ -1227,7 +1247,9 @@ export const course: Feature = {
             hook.serverTracks = -1;
             setTrack(null, 'none', null);
             void refresh();
-            if (linkCourse !== null) tryLink();
+            // lane m87-share: a share record's course belongs to the scene the page opened with
+            if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
+            if (linkCourse !== null || linkShared !== null) tryLink();
             else dropLink();
         });
         // ---------------- the editor (T3-editor-ui)
@@ -1613,49 +1635,44 @@ export const course: Feature = {
         /** `quiet`: the course is replaced right after (no redraw for flight) */
         function closeEdit(quiet = false): void {
             if (!ed) return;
-            // lane edit4s: a waiting draft is written before the editor's course goes
-            keeper?.dispose();
-            keeper = null;
-            bus?.emit('closed', {});
-            partsOff?.();
-            partsOff = null;
+            // lane m87-exit: every step runs even when one throws (logged to the console and the report); the top bar and the
+            // flight's camera go first, so a throw later on never leaves the bar on the screen with the editor half closed
+            closeInOrder([
+                { name: 'top bar', run: () => { const t0 = top; top = null; t0?.destroy(); } },
+                { name: 'camera', run: () => { ctx.session.cameraOverride = false; } },
+                { name: 'keys', run: () => { const u = unblock; unblock = null; u?.(); } },
+                { name: 'panel', run: () => { const p = panel; panel = null; p?.destroy(); } },
+                { name: 'gate bar', run: () => { const b = bar; bar = null; b?.destroy(); } },
+                { name: 'warnings bar', run: () => { const w = warnBar; warnBar = null; warns = null; w?.destroy(); } },
+                { name: 'add chooser', run: () => { const c = chooser; chooser = null; c?.destroy(); } },
+                // lane edit4s: a waiting draft is written before the editor's course goes
+                { name: 'drafts', run: () => { const k = keeper; keeper = null; k?.dispose(); } },
+                { name: 'parts', run: () => { bus?.emit('closed', {}); } },
+                { name: 'parts off', run: () => { const off = partsOff; partsOff = null; off?.(); } },
+                { name: 'view', run: () => { const v = view; view = null; v?.dispose(); } },
+                { name: 'drag frame', run: () => { dragBase = null; cancelAnimationFrame(dragFrame); } },
+            ]);
             bus = null;
             menus.clear();
             ed = null;
             reopenAfter = false; // review TK-4: a generation or load asked from the editor does not reopen it after Esc
-            panel?.destroy();
-            panel = null;
-            unblock?.();
-            unblock = null;
             edHook.open = false;
             edHook.view = null;
             camForward = null;
             camView = null;
-            view?.dispose();
-            view = null;
-            bar?.destroy();
-            bar = null;
-            warnBar?.destroy();
-            warnBar = null;
-            warns = null;
-            chooser?.destroy();
-            chooser = null;
-            top?.destroy();
-            top = null;
             mode = 'edit';
             (edHook as { flying?: boolean }).flying = false;
-            dragBase = null;
-            cancelAnimationFrame(dragFrame);
-            ctx.session.cameraOverride = false;
             // review TK-1: unsaved changes are dropped, the course flown is the one editing started from (or was saved as)
-            if (!quiet && edSource) {
-                run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
-                provenOn = ctx.session.collision;
-            }
-            if (!quiet && run) {
-                run.reset();
-                draw();
-            }
+            closeInOrder([{ name: 'course for flight', run: () => {
+                if (!quiet && edSource) {
+                    run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
+                    provenOn = ctx.session.collision;
+                }
+                if (!quiet && run) {
+                    run.reset();
+                    draw();
+                }
+            } }]);
         }
         /** lane editor3 E2: a click took gate `i` (the camera stays: the pilot put it there) */
         const pickAt = (i: number): void => {
@@ -1931,12 +1948,29 @@ export const course: Feature = {
             say(text, true);
             return true;
         };
+        /** the dialog's Save: as the Save button (a missing name is asked for, the editor stays); true when the course is saved now */
+        const saveForExit = async (): Promise<boolean> => {
+            if (!ed || !panel) return false;
+            if (panel.askName()) {
+                say(t('course.edit.name'), true);
+                return false;
+            }
+            const { name, title } = panel.names();
+            // lane m87-exit S3: warnings open the Save dialog in the window first (n-save askSave); the save its Save as it is or
+            // Fix all leads to closes the editor then, so the pilot's one Exit still ends outside (a save done at once is closed
+            // by exitEditor)
+            let answeredLater = false;
+            await saveMine(name, title, false, () => {
+                if (answeredLater && ed) closeEdit();
+            });
+            answeredLater = true;
+            return !!ed && !edChanged;
+        };
         const command = (c: EditorCommand): void => {
             if (!ed || !panel) return;
-            if (c === 'exit') {
-                if (ask('exit', t('course.edit.unsaved'))) return;
-                return closeEdit();
-            }
+            // lane m87-exit S2: Exit (the top bar's button, key Esc) closes on the first press; unsaved changes ask Save / Leave
+            // without saving / Stay first (course/editor/exit-ask.ts)
+            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit(), drop: () => keeper?.beforeLoss('exit-leave') });
             if (c === 'focus-window') return panel.focusName();
             if (c === 'save-all') return void saveAll();
             if (panel.askName()) return say(t('course.edit.name'));
@@ -2143,8 +2177,11 @@ export const course: Feature = {
             panel?.offerAgain(w.again);
             say(t(w.key, w.args), true);
         };
-        /** `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again */
-        const saveMine = async (nameIn: string, titleIn: string, asIs = false): Promise<void> => {
+        /**
+         * `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again.
+         * `onSaved` (lane m87-exit S3): runs once when this save, or the one its Save dialog leads to, went through.
+         */
+        const saveMine = async (nameIn: string, titleIn: string, asIs = false, onSaved: (() => void) | null = null): Promise<void> => {
             if (!ed || !edSource || saving) return;
             await checked();
             if (!ed || !edSource) return;
@@ -2159,7 +2196,7 @@ export const course: Feature = {
             const v = verdictNow({ name, title });
             if (!v) return;
             if (v.blockers.length > 0) return blockedSave(v.blockers[0]!);
-            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true));
+            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true, onSaved));
             const edited = toTrackV1(ed.course);
             const baseVersion = hook.track?.version ?? edSource.version;
             const token = serverId ? myTokens()[serverId] ?? null : null;
@@ -2188,6 +2225,7 @@ export const course: Feature = {
             say(t('course.edit.savedMine', { title, v: r.version }));
             await refresh(true);
             renderList();
+            onSaved?.();
         };
         const saveAll = async (): Promise<void> => {
             if (!ed) return;
@@ -2279,7 +2317,7 @@ export const course: Feature = {
             const target = e.target;
             const inWindow = target instanceof Node && panel.root.contains(target);
             // review of lane edit4b: an open question or Course menu takes its own keys (Esc closes it first)
-            const overlay = askOpen() || top?.menuOpen() === true;
+            const overlay = askOpen() || exitAskOpen() || top?.menuOpen() === true;
             const route = keyRoute(e, { typing: panel.typing(target), inWindow, onButton: target instanceof HTMLButtonElement, overlay });
             if (route === 'pass') return;
             // the order key Esc closes things in (course/editor/warn.ts escTarget): the open question, armed adding, the editor
@@ -2309,8 +2347,42 @@ export const course: Feature = {
         });
         ctx.menu.add({ id: 'pause.course.edit', action: 'course.edit', labelKey: 'course.edit.menu', order: 76, section: 'tools', run: () => openEdit(), enabled: () => run !== null && !busy });
 
+        /** lane m87-share: the course a share record carries (`course=s.<share id>`): fetched, held to the contract, proven on
+         *  the walls (brought first when the scan has none), then shown as the pilot's own new course */
+        const loadShared = async (sid: string): Promise<void> => {
+            const w = walls();
+            if (!w) return wallsFirst(() => void loadShared(sid), 'progress.walls.thenLoad');
+            if (busy) return;
+            busy = true;
+            hook.problem = null;
+            ctx.hud.flash(t('course.server.loading'), 2500);
+            const mine = ++job;
+            const got = await loadSharedCourse(sharedCourseUrl(location.origin, sid), ctx.session.scene.id);
+            if (mine !== job) return;
+            if (!got.ok) {
+                busy = false;
+                return fail(`shared: ${got.problem}`, t(got.problem === 'another scene' ? 'course.server.refused' : 'course.server.failed'));
+            }
+            checking = got.track;
+            checkFor = { kind: 'shared' };
+            // seam m87-share x m87-fit (car 15): the shared course is judged by the editor's rule for the craft flown now,
+            // as a saved course is (a route course by its route), so a route course that came by link is never refused
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform(), craftRadiusM: craftOf() };
+            ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
+            arm(CHECK_LIMIT_MS);
+        };
+
+        /** The course the link names (a generated recipe or a share record's track), laid once the walls are in: lane m87-share,
+         *  a scan with no walls gets them first (wallsFirst), as a press would, instead of waiting for a 'session' event that a
+         *  walls build never sends. A saved course's id is refresh()'s. */
         const tryLink = (): void => {
-            if (linkCourse === null || !ctx.session.collision) return;
+            if (linkShared !== null) {
+                const sid = linkShared;
+                linkShared = null;
+                return void loadShared(sid);
+            }
+            if (linkCourse === null) return;
+            if (!ctx.session.collision) return wallsFirst(tryLink);
             const link = linkCourse;
             linkCourse = null;
             if (link.kind === 'legacy') return generate(link.seed, 'legacy');

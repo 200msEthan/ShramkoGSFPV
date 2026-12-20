@@ -64,7 +64,8 @@ const SIGNS = () => {
     const cam = r.camera.camera;
     const out = [];
     for (const name of ['course-banner', 'course-plate']) {
-        for (const e of r.app.root.find((n) => n.name === name)) {
+        // lane gate-hitch: the plate entity stays on the stage, hidden (enabled false) when no gate is next
+        for (const e of r.app.root.find((n) => n.name === name && n.enabled)) {
             const V = e.getPosition().constructor;
             const m = e.getWorldTransform();
             const xs = [], ys = [];

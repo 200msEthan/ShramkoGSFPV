@@ -3,8 +3,8 @@
 // mouse", "move around the scene with the usual W A S D, up, down". The math is pure and tested (fly-cam.ts, pick.ts,
 // drag.ts); this file only binds it to the canvas, the keys and PlayCanvas's gizmos. The mouse stays free in this mode: the
 // editor's window is one of mouse-look.ts CURSOR_WINDOWS, so no pointer lock is held.
-import { Color, Entity, Gizmo, Mat4, Quat as PcQuat, Ray as PcRay, RotateGizmo, ScaleGizmo, TranslateGizmo, Vec3 as PcVec3 } from 'playcanvas';
-import type { AppBase, CameraComponent, Layer } from 'playcanvas';
+import { AppBase, Color, Entity, Gizmo, Mat4, Quat as PcQuat, Ray as PcRay, RotateGizmo, ScaleGizmo, TranslateGizmo, Vec3 as PcVec3 } from 'playcanvas';
+import type { CameraComponent, Layer } from 'playcanvas';
 import { CAM_KEYS, camForward, camRay, camTarget, dollyCam, orbitCam, panCam, PIVOT_AHEAD_M, stepCam, turnCam, wheelNotches, wheelSpeed, type FlyCam, type V3 } from './fly-cam';
 import { fromPcQuat, scaledOpening, toPcQuat, type FlownPose, type HandleDrag } from './drag';
 import { pickGate, pickRadius, type Pickable, type Ray } from './pick';
@@ -133,7 +133,7 @@ export class EditView {
     private fast = false;
     private readonly layer: Layer;
     private readonly stand: Entity;
-    private readonly handles: HandleGizmo[];
+    private handles!: HandleGizmo[];
     private openingAtStart = 0;
     /** the selected gate's opening, flown m (the scale handle's factor multiplies it) */
     private opening = 0;
@@ -154,7 +154,7 @@ export class EditView {
     private suspended = false;
     private standPose: FlownPose | null = null;
     /** lane editor3 E4: the handles in press-owner.ts PRESS_ORDER (size, move, turn); the ones switched off for this press */
-    private readonly byPress: HandleGizmo[];
+    private byPress!: HandleGizmo[];
     private muted: HandleGizmo[] = [];
     /** lane edit4a A2: the part a drag holds now (null: none), the last one dragged (the top bar's words after it), the
      *  gate's pose when the drag began, and the part under the cursor (the hover tag) */
@@ -169,11 +169,13 @@ export class EditView {
     /** J1 (E2): the selected gate's shape kind ('ring', 'square', 'cube-frame') */
     private kind: string | null = null;
     /** H2-look: the Size set and the opening in metres shown beside it while it is dragged */
-    private readonly size: ScaleGizmo;
+    private size!: ScaleGizmo;
     private readonly tag: HTMLDivElement;
     /** I1 (D2): the Move and Turn sets (the tags beside them while dragged) */
-    private readonly move: TranslateGizmo;
-    private readonly turn: RotateGizmo;
+    private move!: TranslateGizmo;
+    private turn!: RotateGizmo;
+    /** the app the handles' entities belong to (makeHandles); not the flight's: they are made again (remakeHandles) */
+    private handlesApp: AppBase | null = null;
     /** the stand-in's pose when a drag began (the tags say how far from it) */
     private readonly startPos = new PcVec3();
     private readonly startRot = new PcQuat();
@@ -193,6 +195,39 @@ export class EditView {
         cc.layers = cc.layers.concat(this.layer.id);
         this.stand = new Entity('course-edit-stand', host.app);
         host.app.root.addChild(this.stand);
+        this.makeHandles();
+        this.tag = document.createElement('div');
+        this.tag.className = 'ce-size-tag';
+        this.tag.hidden = true;
+        document.body.appendChild(this.tag);
+        this.hoverTag = document.createElement('div');
+        this.hoverTag.className = 'ce-hover-tag';
+        this.hoverTag.hidden = true;
+        document.body.appendChild(this.hoverTag);
+        // capture on the window runs before the gizmos' own pointerdown on the canvas: one handle owns the press
+        window.addEventListener('pointerdown', this.onOwnPress, true);
+        this.canvas.addEventListener('pointerdown', this.onDown);
+        this.canvas.addEventListener('contextmenu', this.onMenu);
+        this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+        this.canvas.addEventListener('dblclick', this.onDouble);
+        // lane edit4a A2: after the gizmos' own pointermove (they were made above, so their listeners come first)
+        this.canvas.addEventListener('pointermove', this.onHoverMove);
+        // G2: capture, because a gizmo's own pointermove and pointerup stop propagation over its shapes (PlayCanvas 2.23.2
+        // Gizmo._onPointerUp), so a window listener in the bubble phase missed the up after every drag that ended on a handle
+        window.addEventListener('pointermove', this.onPointerMove, true);
+        window.addEventListener('pointerup', this.onUpCapture, true);
+        window.addEventListener('pointercancel', this.onUpCapture, true);
+        window.addEventListener('keydown', this.onKey, true);
+        window.addEventListener('keyup', this.onKeyUp, true);
+        window.addEventListener('blur', this.onBlur);
+        host.app.on('update', this.onUpdate);
+        this.apply();
+    }
+
+    /** The three handles (PlayCanvas gizmos), made in the engine's current app; `handlesApp` records which one. */
+    private makeHandles(): void {
+        const cc = this.host.camera.camera as CameraComponent;
+        this.handlesApp = AppBase.getApplication() ?? null;
         const move = new TranslateGizmo(cc, this.layer);
         const turn = new RotateGizmo(cc, this.layer);
         const size = new ScaleGizmo(cc, this.layer);
@@ -214,14 +249,6 @@ export class EditView {
         this.size = size;
         this.move = move;
         this.turn = turn;
-        this.tag = document.createElement('div');
-        this.tag.className = 'ce-size-tag';
-        this.tag.hidden = true;
-        document.body.appendChild(this.tag);
-        this.hoverTag = document.createElement('div');
-        this.hoverTag.className = 'ce-hover-tag';
-        this.hoverTag.hidden = true;
-        document.body.appendChild(this.hoverTag);
         // the centre belongs to the scale box: the move handle keeps its arrows and planes, the turn handle its three rings
         // PlayCanvas 2.23.2 shape names (build/playcanvas.mjs _shapes): the move handle's centre is the sphere 'xyz' (it took
         // the centre drag from the scale box in the smoke probe of E2 pass 2), the turn handle's are 'face' (f) and 'xyz'
@@ -256,24 +283,39 @@ export class EditView {
                 this.endDrag();
             });
         }
-        // capture on the window runs before the gizmos' own pointerdown on the canvas: one handle owns the press
-        window.addEventListener('pointerdown', this.onOwnPress, true);
+    }
+
+    /**
+     * m87-exit (R-0002, 20 errors "Cannot read properties of null (reading 'layers')" in RenderComponent.onEnable and
+     * onDisable): a PlayCanvas gizmo makes its entities with `new Entity(name)`, that is in the engine's current app, and
+     * the current app is the one that ticked last. While the drone card's own app ticks (drones3d/studio.ts, the settings
+     * card) a press that opens the editor falls between its tick and the flight's, so the handles were made in the card's
+     * app: they were not drawn in the flight, and after the card closed (its app destroyed, scene null) every show or hide
+     * of a handle threw. Here, in the flight app's own update, the handles are made again in the flight's app.
+     */
+    private remakeHandles(): void {
+        for (const h of this.handles) {
+            try {
+                h.detach();
+                h.destroy();
+            } catch (e) {
+                console.error('course editor: the handles made in another app', e);
+            }
+        }
+        this.muted = [];
+        this.hover = null;
+        const cc = this.host.camera.camera as CameraComponent;
+        cc.layers = cc.layers.filter((id) => id !== this.layer.id).concat(this.layer.id);
+        // the gizmos' own canvas listeners come before ours, as when they were made in the constructor
+        this.canvas.removeEventListener('pointerdown', this.onDown);
+        this.canvas.removeEventListener('pointermove', this.onHoverMove);
+        this.makeHandles();
         this.canvas.addEventListener('pointerdown', this.onDown);
-        this.canvas.addEventListener('contextmenu', this.onMenu);
-        this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
-        this.canvas.addEventListener('dblclick', this.onDouble);
-        // lane edit4a A2: after the gizmos' own pointermove (they were made above, so their listeners come first)
         this.canvas.addEventListener('pointermove', this.onHoverMove);
-        // G2: capture, because a gizmo's own pointermove and pointerup stop propagation over its shapes (PlayCanvas 2.23.2
-        // Gizmo._onPointerUp), so a window listener in the bubble phase missed the up after every drag that ended on a handle
-        window.addEventListener('pointermove', this.onPointerMove, true);
-        window.addEventListener('pointerup', this.onUpCapture, true);
-        window.addEventListener('pointercancel', this.onUpCapture, true);
-        window.addEventListener('keydown', this.onKey, true);
-        window.addEventListener('keyup', this.onKeyUp, true);
-        window.addEventListener('blur', this.onBlur);
-        host.app.on('update', this.onUpdate);
-        this.apply();
+        // the selected gate's handles shown again (put() with the pose it holds)
+        const pose = this.standPose;
+        this.standPose = null;
+        this.put(pose);
     }
 
     /** The stand-in at the selected gate (null: no gate, the handles hidden). Not while a drag holds it. `kind`: the
@@ -638,6 +680,8 @@ export class EditView {
     }
 
     private onUpdate = (dt: number): void => {
+        // inside the flight app's own tick the flight app is the engine's current app (AppBase.tick sets it)
+        if (this.handlesApp !== this.host.app && AppBase.getApplication() === this.host.app) this.remakeHandles();
         if (this.suspended) return;
         this.fit();
         if (this.glide) {

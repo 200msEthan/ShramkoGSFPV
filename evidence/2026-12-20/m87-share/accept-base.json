@@ -1,0 +1,163 @@
+{
+  "tag": "base",
+  "site": "http://localhost:7940",
+  "api": "http://127.0.0.1:7941",
+  "apiDir": "U:\\Temp\\gsfpv-train6\\m87-share\\api-base\\apps\\api",
+  "dist": "U:\\Temp\\gsfpv-train6\\m87-share\\dist-base",
+  "scene": "d752c7bd",
+  "size": [
+    1536,
+    730
+  ],
+  "dsf": 1.25,
+  "date": "2026-12-20T03:19:20.071Z",
+  "steps": {
+    "A.open": "PASS",
+    "A.makeAndSave": "PASS",
+    "A.share": "FAIL",
+    "B.fly.courseOn": "FAIL",
+    "B.picture.courseOn": "FAIL"
+  },
+  "facts": {
+    "keptSize": true,
+    "A.open": {
+      "first": {
+        "ready": true,
+        "answered": false,
+        "consent": false,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&nowarn=1&render=off",
+      "status": "ready",
+      "scene": "d752c7bd",
+      "on": false,
+      "source": "none",
+      "track": null,
+      "gates": 0,
+      "next": -1,
+      "serverTracks": 2,
+      "problem": null,
+      "progress": null,
+      "box": null,
+      "unit": 2.296999931335449,
+      "pause": false,
+      "locked": true,
+      "pos": [
+        12.241581194195533,
+        14.223362914719928,
+        9.69607089383544
+      ],
+      "ms": 4
+    },
+    "A.makeAndSave": {
+      "pause": true,
+      "generate": true,
+      "build": true,
+      "ms": 24219,
+      "gates": 12,
+      "problem": null,
+      "save": true,
+      "saved": "d752c7bd-7e5d37ae",
+      "said": [
+        "Course: reading where the scan holds the most detail. Step 1 of 4, 0 %. 0:00 so far, about 0:35 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"reading where the scan holds the most detail\",\"pct\":0,\"stepOf\":\"Step 1 of 4\",\"left\":\"About 0:35 left\",\"cancel\":\"Cancel\"}",
+        "Course: reading where the scan holds the most detail. Step 1 of 4, 3 %. 0:01 so far, about 0:35 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"reading where the scan holds the most detail\",\"pct\":3,\"stepOf\":\"Step 1 of 4\",\"left\":\"About 0:35 left\",\"cancel\":\"Cancel\"}",
+        "Course: finding the best scanned part. Step 2 of 4, 64 %. 0:02 so far, about 0:15 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"finding the best scanned part\",\"pct\":64,\"stepOf\":\"Step 2 of 4\",\"left\":\"About 0:15 left\",\"cancel\":\"Cancel\"}"
+      ]
+    },
+    "shareAt": {
+      "panelsAfterMenuClick": {
+        "now": [
+          "panel interactive share"
+        ],
+        "seen": [
+          "-panel interactive pause-menu summary has-stats 46885",
+          "+panel interactive share 46885"
+        ],
+        "clicks": [
+          "cap pointerdown BUTTON.btn block[pause.share] lock=false at 819.3515625,628.15625 46876",
+          "bub pointerdown BUTTON.btn block[pause.share] prevented=false",
+          "cap mousedown BUTTON.btn block[pause.share] lock=false at 819,628 46876",
+          "bub mousedown BUTTON.btn block[pause.share] prevented=false",
+          "cap pointerup BUTTON.btn block[pause.share] lock=false at 819.3515625,628.15625 46876",
+          "bub pointerup BUTTON.btn block[pause.share] prevented=false",
+          "cap mouseup BUTTON.btn block[pause.share] lock=false at 819,628 46876",
+          "bub mouseup BUTTON.btn block[pause.share] prevented=false",
+          "cap click BUTTON.btn block[pause.share] lock=false at 819,628 46876",
+          "bub click BUTTON.btn block[pause.share] prevented=false"
+        ],
+        "dialogs": [
+          "panel interactive share"
+        ],
+        "share": true
+      }
+    },
+    "shareSeen": {
+      "ui": [
+        "DIV.attribution interactive",
+        "DIV.bake-box interactive",
+        "DIV.hud",
+        "DIV.mode-chip interactive",
+        "DIV.top-actions",
+        "DIV.cinema-bar rec-bar interactive",
+        "DIV.rooms-tags",
+        "DIV.test-mode-tag",
+        "DIV.panel interactive share"
+      ],
+      "panel": "Share this scene×Your link is ready. Pick where to post it:Share…LinkedInFacebookXTelegramWhatsAppRedditInstagramCopy linkSave pictureInstagram has no share link: its button saves the picture or the video and copies the caption for you.",
+      "hud": "DISARMED · ANGLE12.6 V  4.2 sTHR 0%  0.0 m/s  ALT 0.0 mcrashes 0  ·  Space up · Shift down · K keys · F full screen · R respawn · Esc pause · H hide textARMTo armARMYour throttle stick is resting in the centre, so the motors cannot start the FPV way.To fly like FPV, lower the throttle stick all the "
+    },
+    "A.share": {
+      "clicked": true,
+      "picture": "http://localhost:7940/en/fly/?scene=d752c7bd&sz=2.297&course=g4.rbuugn.bc.12.14.10.m2",
+      "fly": null,
+      "status": "Your link is ready. Pick where to post it:",
+      "pageGo": "",
+      "course": "d752c7bd-7e5d37ae",
+      "tf": null
+    },
+    "B.fly.courseOn": {
+      "why": "no link from A"
+    },
+    "B.picture.courseOn": {
+      "first": {
+        "ready": true,
+        "answered": true,
+        "consent": true,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&sz=2.297&course=g4.rbuugn.bc.12.14.10.m2",
+      "ms": 150500,
+      "on": false,
+      "source": "none",
+      "track": null,
+      "gates": 0,
+      "problem": null,
+      "menuOpened": false,
+      "said": []
+    }
+  },
+  "errors": [
+    "A console error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A console error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A POST /api/share 200"
+  ],
+  "ok": false,
+  "failed": [
+    "A.share",
+    "B.fly.courseOn",
+    "B.picture.courseOn"
+  ]
+}

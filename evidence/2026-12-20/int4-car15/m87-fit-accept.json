@@ -1,0 +1,202 @@
+{
+ "address": "http://localhost:6184/en",
+ "api": "http://127.0.0.1:6185",
+ "dist": "C:\\dev\\gsfpv-v13-int\\dist",
+ "scan": "d752c7bd",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T05:41:38.721Z",
+ "steps": {
+  "open": {
+   "ok": true,
+   "status": "ready",
+   "ms": 5131,
+   "lock": "CANVAS",
+   "serverTracks": [
+    "d752c7bd-ca576231",
+    "d752c7bd-82adfc8d"
+   ]
+  },
+  "menu": {
+   "ok": true,
+   "how": "Esc",
+   "open": true,
+   "item": {
+    "x": 819.3515625,
+    "y": 451.265625,
+    "text": "Course: fly the course saved for this scene"
+   }
+  },
+  "progress": {
+   "ok": true,
+   "stepLines": 32,
+   "wallsStepLines": 32,
+   "first": "Walls: reading the scan, 0:00 on this step. Step 2 of 3, 1 %. 0:00 so far, about 0:20 left.",
+   "last": "Walls: building the walls on your graphics card, 0:14 on this step. Step 3 of 3, 81 %. 0:16 so far, about 0:05 left."
+  },
+  "shown": {
+   "ok": true,
+   "source": "server",
+   "gates": 24,
+   "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+   "walls": "in-use",
+   "wallsSource": "bake",
+   "refused": [],
+   "shownLine": "Course for everyone, gates: 24. Here some gates or the lines between them touch a wall: fly with care. Shift+G builds a new one",
+   "sFromClick": 20,
+   "sFromOpen": 34
+  }
+ },
+ "lines": [
+  {
+   "s": 0,
+   "text": "Walls: reading the scan, 0:00 on this step. Step 2 of 3, 1 %. 0:00 so far, about 0:20 left."
+  },
+  {
+   "s": 0,
+   "text": "This scene has a course saved by pilots: Shift+T flies it"
+  },
+  {
+   "s": 0.5,
+   "text": "Walls: reading the scan, 0:00 on this step. Step 2 of 3, 4 %. 0:01 so far, about 0:20 left."
+  },
+  {
+   "s": 1,
+   "text": "Walls: reading the scan, 0:01 on this step. Step 2 of 3, 6 %. 0:01 so far, about 0:20 left."
+  },
+  {
+   "s": 1.5,
+   "text": "Walls: building the walls on your graphics card, 0:00 on this step. Step 3 of 3, 9 %. 0:02 so far, about 0:20 left."
+  },
+  {
+   "s": 2.1,
+   "text": "Walls: building the walls on your graphics card, 0:00 on this step. Step 3 of 3, 12 %. 0:02 so far, about 0:20 left."
+  },
+  {
+   "s": 2.6,
+   "text": "Walls: building the walls on your graphics card, 0:01 on this step. Step 3 of 3, 14 %. 0:03 so far, about 0:20 left."
+  },
+  {
+   "s": 3.1,
+   "text": "Walls: building the walls on your graphics card, 0:01 on this step. Step 3 of 3, 17 %. 0:03 so far, about 0:20 left."
+  },
+  {
+   "s": 3.6,
+   "text": "Walls: building the walls on your graphics card, 0:02 on this step. Step 3 of 3, 19 %. 0:04 so far, about 0:20 left."
+  },
+  {
+   "s": 4.1,
+   "text": "Walls: building the walls on your graphics card, 0:02 on this step. Step 3 of 3, 22 %. 0:04 so far, about 0:20 left."
+  },
+  {
+   "s": 4.6,
+   "text": "Walls: building the walls on your graphics card, 0:03 on this step. Step 3 of 3, 24 %. 0:05 so far, about 0:20 left."
+  },
+  {
+   "s": 5.1,
+   "text": "Walls: building the walls on your graphics card, 0:03 on this step. Step 3 of 3, 27 %. 0:05 so far, about 0:15 left."
+  },
+  {
+   "s": 5.6,
+   "text": "Walls: building the walls on your graphics card, 0:04 on this step. Step 3 of 3, 30 %. 0:06 so far, about 0:15 left."
+  },
+  {
+   "s": 6.2,
+   "text": "Walls: building the walls on your graphics card, 0:04 on this step. Step 3 of 3, 32 %. 0:06 so far, about 0:15 left."
+  },
+  {
+   "s": 6.7,
+   "text": "Walls: building the walls on your graphics card, 0:05 on this step. Step 3 of 3, 35 %. 0:07 so far, about 0:15 left."
+  },
+  {
+   "s": 7.2,
+   "text": "Walls: building the walls on your graphics card, 0:05 on this step. Step 3 of 3, 37 %. 0:07 so far, about 0:15 left."
+  },
+  {
+   "s": 7.7,
+   "text": "Walls: building the walls on your graphics card, 0:06 on this step. Step 3 of 3, 40 %. 0:08 so far, about 0:15 left."
+  },
+  {
+   "s": 8.2,
+   "text": "Walls: building the walls on your graphics card, 0:06 on this step. Step 3 of 3, 42 %. 0:09 so far, about 0:15 left."
+  },
+  {
+   "s": 8.7,
+   "text": "Walls: building the walls on your graphics card, 0:07 on this step. Step 3 of 3, 45 %. 0:09 so far, about 0:15 left."
+  },
+  {
+   "s": 9.2,
+   "text": "Walls: building the walls on your graphics card, 0:07 on this step. Step 3 of 3, 48 %. 0:10 so far, about 0:15 left."
+  },
+  {
+   "s": 9.8,
+   "text": "Walls: building the walls on your graphics card, 0:08 on this step. Step 3 of 3, 50 %. 0:10 so far, about 0:10 left."
+  },
+  {
+   "s": 10.3,
+   "text": "Walls: building the walls on your graphics card, 0:08 on this step. Step 3 of 3, 53 %. 0:11 so far, about 0:10 left."
+  },
+  {
+   "s": 10.8,
+   "text": "Walls: building the walls on your graphics card, 0:09 on this step. Step 3 of 3, 55 %. 0:11 so far, about 0:10 left."
+  },
+  {
+   "s": 11.3,
+   "text": "Walls: building the walls on your graphics card, 0:10 on this step. Step 3 of 3, 58 %. 0:12 so far, about 0:10 left."
+  },
+  {
+   "s": 11.8,
+   "text": "Walls: building the walls on your graphics card, 0:10 on this step. Step 3 of 3, 60 %. 0:12 so far, about 0:10 left."
+  },
+  {
+   "s": 12.3,
+   "text": "Walls: building the walls on your graphics card, 0:11 on this step. Step 3 of 3, 63 %. 0:13 so far, about 0:10 left."
+  },
+  {
+   "s": 12.8,
+   "text": "Walls: building the walls on your graphics card, 0:11 on this step. Step 3 of 3, 65 %. 0:13 so far, about 0:10 left."
+  },
+  {
+   "s": 13.3,
+   "text": "Walls: building the walls on your graphics card, 0:12 on this step. Step 3 of 3, 68 %. 0:14 so far, about 0:10 left."
+  },
+  {
+   "s": 13.9,
+   "text": "Walls: building the walls on your graphics card, 0:12 on this step. Step 3 of 3, 71 %. 0:14 so far, about 0:10 left."
+  },
+  {
+   "s": 14.4,
+   "text": "Walls: building the walls on your graphics card, 0:13 on this step. Step 3 of 3, 73 %. 0:15 so far, about 0:10 left."
+  },
+  {
+   "s": 14.9,
+   "text": "Walls: building the walls on your graphics card, 0:13 on this step. Step 3 of 3, 76 %. 0:15 so far, about 0:05 left."
+  },
+  {
+   "s": 15.4,
+   "text": "Walls: building the walls on your graphics card, 0:14 on this step. Step 3 of 3, 78 %. 0:16 so far, about 0:05 left."
+  },
+  {
+   "s": 15.9,
+   "text": "Walls: building the walls on your graphics card, 0:14 on this step. Step 3 of 3, 81 %. 0:16 so far, about 0:05 left."
+  },
+  {
+   "s": 16.5,
+   "text": "Loading the course saved for this scene..."
+  },
+  {
+   "s": 17.8,
+   "text": "Course for everyone, gates: 24. Here some gates or the lines between them touch a wall: fly with care. Shift+G builds a new one"
+  }
+ ],
+ "serverTracks": [
+  "d752c7bd-ca576231",
+  "d752c7bd-82adfc8d"
+ ],
+ "shot": "U:/Temp/gsfpv-train4/shots/int4-car15-fit-step3.png",
+ "fails": [],
+ "log": []
+}

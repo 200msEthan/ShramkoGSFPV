@@ -1,0 +1,253 @@
+{
+ "site": "http://localhost:8282",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "gates": 10,
+ "limitMs": 50,
+ "webglForced": false,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "cpuThrottle": 1,
+ "owner": true,
+ "api": "webgpu",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": null,
+  "source": "server"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "frames": {
+  "count": 3797,
+  "held": 878,
+  "p50ms": 2.1,
+  "p99ms": 18.4,
+  "maxMs": 18.8,
+  "maxDrawnGapMs": 27.7,
+  "gpuDoneP50ms": 3.4
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 27.7,
+   "held": 53,
+   "gpuDoneMaxMs": 14.6,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 121052,
+    "createBuffer": 33,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 64448,
+    "createBuffer": 28
+   }
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 25.8,
+   "held": 56,
+   "gpuDoneMaxMs": 16.2,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 154030,
+    "createBuffer": 47,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 66580,
+    "createBuffer": 30
+   }
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 18.7,
+   "screenFrozenMs": 23.1,
+   "held": 52,
+   "gpuDoneMaxMs": 5.2,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 201016,
+    "createBuffer": 70,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 165024,
+    "createBuffer": 76
+   }
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 23.2,
+   "held": 52,
+   "gpuDoneMaxMs": 7.6,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 224192,
+    "createBuffer": 83,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 171900,
+    "createBuffer": 79
+   }
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 18.8,
+   "screenFrozenMs": 22.7,
+   "held": 58,
+   "gpuDoneMaxMs": 6.5,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 262600,
+    "createBuffer": 95
+   },
+   "opsBefore": {
+    "writeBuffer": 183360,
+    "createBuffer": 82
+   }
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 18.3,
+   "screenFrozenMs": 22.9,
+   "held": 56,
+   "gpuDoneMaxMs": 7.7,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 184972,
+    "createBuffer": 64,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 141002,
+    "createBuffer": 62,
+    "createSampler": 1
+   }
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 23.9,
+   "held": 52,
+   "gpuDoneMaxMs": 7.1,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 139132,
+    "createBuffer": 42,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 132936,
+    "createBuffer": 64
+   }
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 18.7,
+   "screenFrozenMs": 24,
+   "held": 81,
+   "gpuDoneMaxMs": 9.3,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 199870,
+    "createBuffer": 66,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 75636,
+    "createBuffer": 35
+   }
+  },
+  {
+   "gate": 9,
+   "next": 9,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 26.3,
+   "held": 44,
+   "gpuDoneMaxMs": 6,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 221644,
+    "createBuffer": 79,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 182214,
+    "createBuffer": 85
+   }
+  },
+  {
+   "gate": 10,
+   "next": 10,
+   "longestFrameMs": 18.6,
+   "screenFrozenMs": 25.4,
+   "held": 52,
+   "gpuDoneMaxMs": 6.4,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 226270,
+    "createBuffer": 81,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 168462,
+    "createBuffer": 76
+   }
+  }
+ ],
+ "madeAtPasses": 0,
+ "passesSeen": 10,
+ "medianWorstMs": 24,
+ "worstMs": 27.7,
+ "allPassed": true,
+ "hitch": false,
+ "verdict": "PASS"
+}

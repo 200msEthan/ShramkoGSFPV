@@ -121,6 +121,9 @@ export interface ProgressView {
     /** the course: which try of the obstacles (1 on the first) */
     readonly attempt: number;
     readonly elapsedS: number;
+    /** m87-fit (the owner's message 87: "step 3 of 3 hangs 2 minutes"): seconds spent in the running step, so the line
+     *  says how long this very step has taken, not only the whole build */
+    readonly stepS: number;
     /** seconds left by the estimate; null when the step already runs past its estimate */
     readonly leftS: number | null;
     readonly pct: number;
@@ -138,10 +141,15 @@ export class ProgressClock {
     /** G4: the highest percent shown so far; the line never goes back (message 51: "try 3 ... 75 %, then try 4 ... 63 %") */
     private shown = 0;
 
-    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number) {
+    /** m87-fit: the steps share one measured total (the walls build, wallsSteps): a step that ends before its estimate hands
+     *  the rest to the next step, so the total holds while its split (a guess) moves to what this scan really costs */
+    private readonly carry: boolean;
+
+    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number, o: { carry?: boolean } = {}) {
         this.steps = steps.slice();
         this.t0 = now();
         this.ti = this.t0;
+        this.carry = o.carry === true;
     }
 
     /** The step `key` starts now (a new estimate when given); a key not in the plan is ignored. Entering the running step
@@ -155,6 +163,14 @@ export class ProgressClock {
             const f = est > 0 ? Math.min(1, (this.now() - this.ti) / est) : 1;
             this.stepBase += (1 - this.stepBase) * f;
         } else if (j !== this.i) {
+            if (this.carry && j === this.i + 1 && estMs === undefined) {
+                // the finished step keeps what it took, the next one gets the rest of its estimate (measured on d752c7bd,
+                // m87-fit: estimated read 13.5 s and walls 5.5 s, took 2.9 s and 19.0 s; the total, 19 of 21.9 s, was right)
+                const took = Math.max(0, this.now() - this.ti);
+                const rest = Math.max(0, this.steps[this.i]!.estMs - took);
+                this.steps[this.i] = { key: this.steps[this.i]!.key, estMs: Math.min(this.steps[this.i]!.estMs, took) };
+                this.steps[j] = { key: this.steps[j]!.key, estMs: this.steps[j]!.estMs + rest };
+            }
             this.tries = 1;
             this.stepBase = 0;
         }
@@ -184,7 +200,7 @@ export class ProgressClock {
         if (this.done) {
             this.shown = 100;
             const last = this.steps[this.steps.length - 1] ?? { key: '', estMs: 0 };
-            return { what: this.what, key: last.key, n: this.steps.length, m: this.steps.length, attempt: this.tries, elapsedS: Math.floor((now - this.t0) / 1000), leftS: 0, pct: 100 };
+            return { what: this.what, key: last.key, n: this.steps.length, m: this.steps.length, attempt: this.tries, elapsedS: Math.floor((now - this.t0) / 1000), stepS: Math.floor(Math.max(0, now - this.ti) / 1000), leftS: 0, pct: 100 };
         }
         const step = this.steps[this.i] ?? { key: '', estMs: 0 };
         const inStep = Math.max(0, now - this.ti);
@@ -203,6 +219,7 @@ export class ProgressClock {
             m: this.steps.length,
             attempt: this.tries,
             elapsedS: Math.floor((now - this.t0) / 1000),
+            stepS: Math.floor(inStep / 1000),
             leftS: over ? null : Math.ceil((step.estMs - inStep + later) / 1000),
             pct: this.shown
         };
@@ -229,9 +246,9 @@ export function stepText(v: ProgressView, t: T): string {
     return t(`progress.step.${v.key}`);
 }
 
-/** The line on the screen: what, which step, n of m, percent, the time so far and what is left. */
+/** The line on the screen: what, which step and the time spent on it, n of m, percent, the time so far and what is left. */
 export function progressLine(v: ProgressView, t: T): string {
-    const p = { what: t(`progress.what.${v.what}`), step: stepText(v, t), n: v.n, m: v.m, pct: v.pct, elapsed: clock(v.elapsedS) };
+    const p = { what: t(`progress.what.${v.what}`), step: stepText(v, t), stepTime: clock(v.stepS), n: v.n, m: v.m, pct: v.pct, elapsed: clock(v.elapsedS) };
     return v.leftS === null ? t('progress.lineOver', p) : t('progress.line', { ...p, left: clock(roundLeft(v.leftS)) });
 }
 

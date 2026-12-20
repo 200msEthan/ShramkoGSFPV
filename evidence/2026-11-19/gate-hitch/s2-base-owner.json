@@ -1,0 +1,283 @@
+{
+ "site": "http://localhost:8280",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "gates": 10,
+ "limitMs": 50,
+ "webglForced": false,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "cpuThrottle": 1,
+ "owner": true,
+ "api": "webgpu",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": null,
+  "source": "server"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "frames": {
+  "count": 3966,
+  "held": 160,
+  "p50ms": 3.9,
+  "p99ms": 17.3,
+  "maxMs": 18.7,
+  "maxDrawnGapMs": 46.1,
+  "gpuDoneP50ms": 4.8
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 18.5,
+   "screenFrozenMs": 25.5,
+   "held": 9,
+   "gpuDoneMaxMs": 25.3,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 219880,
+    "createBuffer": 75,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 195694,
+    "createBuffer": 87
+   }
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 12.5,
+   "screenFrozenMs": 12.5,
+   "held": 1,
+   "gpuDoneMaxMs": 13.7,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 232000,
+    "createBuffer": 79,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 184618,
+    "createBuffer": 81
+   }
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 17.6,
+   "screenFrozenMs": 29.5,
+   "held": 4,
+   "gpuDoneMaxMs": 12.5,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 237944,
+    "createBuffer": 85,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 195966,
+    "createBuffer": 86
+   }
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 10.2,
+   "screenFrozenMs": 10.2,
+   "held": 2,
+   "gpuDoneMaxMs": 11.1,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 256024,
+    "createBuffer": 90,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 192528,
+    "createBuffer": 85
+   }
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 17.6,
+   "screenFrozenMs": 24.3,
+   "held": 3,
+   "gpuDoneMaxMs": 11.8,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 244264,
+    "createBuffer": 85,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 205134,
+    "createBuffer": 91
+   }
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 11.2,
+   "screenFrozenMs": 11.2,
+   "held": 5,
+   "gpuDoneMaxMs": 11.2,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 242000,
+    "createBuffer": 83,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 169652,
+    "createBuffer": 69,
+    "createSampler": 1
+   }
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 17.8,
+   "screenFrozenMs": 23.4,
+   "held": 6,
+   "gpuDoneMaxMs": 14.5,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 226500,
+    "createBuffer": 77,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 171900,
+    "createBuffer": 75
+   }
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 18.7,
+   "screenFrozenMs": 24.5,
+   "held": 9,
+   "gpuDoneMaxMs": 12.1,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 241126,
+    "createBuffer": 83,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 188216,
+    "createBuffer": 82
+   }
+  },
+  {
+   "gate": 9,
+   "next": 9,
+   "longestFrameMs": 18,
+   "screenFrozenMs": 27.6,
+   "held": 15,
+   "gpuDoneMaxMs": 9.3,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 238834,
+    "createBuffer": 82,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 186798,
+    "createBuffer": 83
+   }
+  },
+  {
+   "gate": 10,
+   "next": 10,
+   "longestFrameMs": 18.7,
+   "screenFrozenMs": 33.8,
+   "held": 25,
+   "gpuDoneMaxMs": 18.8,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 3,
+   "ops": {
+    "writeBuffer": 166636,
+    "createBuffer": 51,
+    "canvas": 1,
+    "createTexture": 1,
+    "copyExternalImageToTexture": 1,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 157002,
+    "createBuffer": 70
+   }
+  }
+ ],
+ "madeAtPasses": 30,
+ "passesSeen": 10,
+ "medianWorstMs": 24.5,
+ "worstMs": 33.8,
+ "allPassed": true,
+ "hitch": false,
+ "verdict": "FAIL"
+}
