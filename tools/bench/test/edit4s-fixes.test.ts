@@ -130,7 +130,7 @@ describe('lane edit4s: the corrections a refused Save offers (E7)', () => {
     // corrects, the corrections are fixAll's as one undo step, the window keeps its 44 px cross
     it('the page asks before it corrects: Save with warnings goes through the dialog, the window has its 44 px cross', () => {
         const page = readFileSync(join(root, 'apps/fly/src/app/builtin/course.ts'), 'utf8');
-        expect(page).toMatch(/return askSave\(v, \(\) => void saveMine\(nameIn, titleIn, true\)\)/);
+        expect(page).toMatch(/return askSave\(v, \(\) => void saveMine\(nameIn, titleIn, true, onSaved\)\)/);
         expect(page).toMatch(/panel\.askSave\(/);
         expect(page).toMatch(/applyEdit\(\{ kind: 'replace', gates: r\.course\.gates/);
         const css = readFileSync(join(root, 'apps/fly/src/course/editor/keep.css'), 'utf8');

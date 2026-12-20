@@ -1,0 +1,74 @@
+{
+ "address": "https://gsfpv.flyreelstudio.eu/en",
+ "scan": "d752c7bd",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "&render=off",
+ "live": true,
+ "date": "2026-12-20T00:53:26.237Z",
+ "steps": {
+  "0.ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 2051
+  },
+  "1.open": {
+   "ok": true,
+   "ms": 27914,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 11
+  },
+  "1.change": {
+   "ok": true,
+   "how": "none then add",
+   "topLine": "Add gate. Gate 9 of 12: square, 1.9 m"
+  },
+  "1.exitAsks": {
+   "ok": false,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "The changes are not saved. Esc again leaves without saving",
+   "said": "The changes are not saved. Esc again leaves without saving",
+   "askText": null,
+   "buttons": null,
+   "active": "BODY.flying"
+  }
+ },
+ "log": [
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 404 ()"
+ ],
+ "lock": true,
+ "error": "Error: no dialog at the first Exit with changes",
+ "final": {
+  "open": true,
+  "changed": true,
+  "said": "The changes are not saved. Esc again leaves without saving",
+  "courseGates": 12,
+  "courseOn": true,
+  "topbar": true,
+  "topLine": "The changes are not saved. Esc again leaves without saving",
+  "panel": true,
+  "ask": false,
+  "askText": null,
+  "askButtons": null,
+  "override": true,
+  "paused": false,
+  "active": "BODY.flying",
+  "status": "ready"
+ },
+ "fails": [
+  "1.exitAsks"
+ ]
+}

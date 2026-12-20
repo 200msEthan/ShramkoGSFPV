@@ -52,6 +52,9 @@ import { dialogOpen } from '../../devices/keyboard';
 import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-core';
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
+import { closeInOrder } from '../../course/editor/close';
+import { exitEditor } from '../../course/editor/exit-ask';
+import { askExit, exitAskOpen } from '../../course/editor/exit-dialog';
 import { FRAME_GLIDE_MS, frameGate } from '../../course/editor/frame';
 import type { FixAnswer } from '../../course/editor/fixes';
 import { GateGhosts } from '../../course/editor/flash';
@@ -313,7 +316,7 @@ export const course: Feature = {
                 panel?.fixedLine(null);
             }
         };
-        /** the step that dropping unsaved changes was asked for ('exit', 'regen', 'row:<id>'); doing it again goes on */
+        /** the step that dropping unsaved changes was asked for ('regen', 'row:<id>'); doing it again goes on (Exit: exit-ask.ts) */
         let askedFor: string | null = null;
         let reopenAfter = false;
         let unblock: (() => void) | null = null;
@@ -1602,49 +1605,44 @@ export const course: Feature = {
         /** `quiet`: the course is replaced right after (no redraw for flight) */
         function closeEdit(quiet = false): void {
             if (!ed) return;
-            // lane edit4s: a waiting draft is written before the editor's course goes
-            keeper?.dispose();
-            keeper = null;
-            bus?.emit('closed', {});
-            partsOff?.();
-            partsOff = null;
+            // lane m87-exit: every step runs even when one throws (logged to the console and the report); the top bar and the
+            // flight's camera go first, so a throw later on never leaves the bar on the screen with the editor half closed
+            closeInOrder([
+                { name: 'top bar', run: () => { const t0 = top; top = null; t0?.destroy(); } },
+                { name: 'camera', run: () => { ctx.session.cameraOverride = false; } },
+                { name: 'keys', run: () => { const u = unblock; unblock = null; u?.(); } },
+                { name: 'panel', run: () => { const p = panel; panel = null; p?.destroy(); } },
+                { name: 'gate bar', run: () => { const b = bar; bar = null; b?.destroy(); } },
+                { name: 'warnings bar', run: () => { const w = warnBar; warnBar = null; warns = null; w?.destroy(); } },
+                { name: 'add chooser', run: () => { const c = chooser; chooser = null; c?.destroy(); } },
+                // lane edit4s: a waiting draft is written before the editor's course goes
+                { name: 'drafts', run: () => { const k = keeper; keeper = null; k?.dispose(); } },
+                { name: 'parts', run: () => { bus?.emit('closed', {}); } },
+                { name: 'parts off', run: () => { const off = partsOff; partsOff = null; off?.(); } },
+                { name: 'view', run: () => { const v = view; view = null; v?.dispose(); } },
+                { name: 'drag frame', run: () => { dragBase = null; cancelAnimationFrame(dragFrame); } },
+            ]);
             bus = null;
             menus.clear();
             ed = null;
             reopenAfter = false; // review TK-4: a generation or load asked from the editor does not reopen it after Esc
-            panel?.destroy();
-            panel = null;
-            unblock?.();
-            unblock = null;
             edHook.open = false;
             edHook.view = null;
             camForward = null;
             camView = null;
-            view?.dispose();
-            view = null;
-            bar?.destroy();
-            bar = null;
-            warnBar?.destroy();
-            warnBar = null;
-            warns = null;
-            chooser?.destroy();
-            chooser = null;
-            top?.destroy();
-            top = null;
             mode = 'edit';
             (edHook as { flying?: boolean }).flying = false;
-            dragBase = null;
-            cancelAnimationFrame(dragFrame);
-            ctx.session.cameraOverride = false;
             // review TK-1: unsaved changes are dropped, the course flown is the one editing started from (or was saved as)
-            if (!quiet && edSource) {
-                run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
-                provenOn = ctx.session.collision;
-            }
-            if (!quiet && run) {
-                run.reset();
-                draw();
-            }
+            closeInOrder([{ name: 'course for flight', run: () => {
+                if (!quiet && edSource) {
+                    run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
+                    provenOn = ctx.session.collision;
+                }
+                if (!quiet && run) {
+                    run.reset();
+                    draw();
+                }
+            } }]);
         }
         /** lane editor3 E2: a click took gate `i` (the camera stays: the pilot put it there) */
         const pickAt = (i: number): void => {
@@ -1920,12 +1918,29 @@ export const course: Feature = {
             say(text, true);
             return true;
         };
+        /** the dialog's Save: as the Save button (a missing name is asked for, the editor stays); true when the course is saved now */
+        const saveForExit = async (): Promise<boolean> => {
+            if (!ed || !panel) return false;
+            if (panel.askName()) {
+                say(t('course.edit.name'), true);
+                return false;
+            }
+            const { name, title } = panel.names();
+            // lane m87-exit S3: warnings open the Save dialog in the window first (n-save askSave); the save its Save as it is or
+            // Fix all leads to closes the editor then, so the pilot's one Exit still ends outside (a save done at once is closed
+            // by exitEditor)
+            let answeredLater = false;
+            await saveMine(name, title, false, () => {
+                if (answeredLater && ed) closeEdit();
+            });
+            answeredLater = true;
+            return !!ed && !edChanged;
+        };
         const command = (c: EditorCommand): void => {
             if (!ed || !panel) return;
-            if (c === 'exit') {
-                if (ask('exit', t('course.edit.unsaved'))) return;
-                return closeEdit();
-            }
+            // lane m87-exit S2: Exit (the top bar's button, key Esc) closes on the first press; unsaved changes ask Save / Leave
+            // without saving / Stay first (course/editor/exit-ask.ts)
+            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit() });
             if (c === 'focus-window') return panel.focusName();
             if (c === 'save-all') return void saveAll();
             if (panel.askName()) return say(t('course.edit.name'));
@@ -2132,8 +2147,11 @@ export const course: Feature = {
             panel?.offerAgain(w.again);
             say(t(w.key, w.args), true);
         };
-        /** `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again */
-        const saveMine = async (nameIn: string, titleIn: string, asIs = false): Promise<void> => {
+        /**
+         * `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again.
+         * `onSaved` (lane m87-exit S3): runs once when this save, or the one its Save dialog leads to, went through.
+         */
+        const saveMine = async (nameIn: string, titleIn: string, asIs = false, onSaved: (() => void) | null = null): Promise<void> => {
             if (!ed || !edSource || saving) return;
             await checked();
             if (!ed || !edSource) return;
@@ -2148,7 +2166,7 @@ export const course: Feature = {
             const v = verdictNow({ name, title });
             if (!v) return;
             if (v.blockers.length > 0) return blockedSave(v.blockers[0]!);
-            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true));
+            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true, onSaved));
             const edited = toTrackV1(ed.course);
             const baseVersion = hook.track?.version ?? edSource.version;
             const token = serverId ? myTokens()[serverId] ?? null : null;
@@ -2177,6 +2195,7 @@ export const course: Feature = {
             say(t('course.edit.savedMine', { title, v: r.version }));
             await refresh(true);
             renderList();
+            onSaved?.();
         };
         const saveAll = async (): Promise<void> => {
             if (!ed) return;
@@ -2268,7 +2287,7 @@ export const course: Feature = {
             const target = e.target;
             const inWindow = target instanceof Node && panel.root.contains(target);
             // review of lane edit4b: an open question or Course menu takes its own keys (Esc closes it first)
-            const overlay = askOpen() || top?.menuOpen() === true;
+            const overlay = askOpen() || exitAskOpen() || top?.menuOpen() === true;
             const route = keyRoute(e, { typing: panel.typing(target), inWindow, onButton: target instanceof HTMLButtonElement, overlay });
             if (route === 'pass') return;
             // the order key Esc closes things in (course/editor/warn.ts escTarget): the open question, armed adding, the editor
