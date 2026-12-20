@@ -1,0 +1,167 @@
+{
+ "address": "http://localhost:6180/en",
+ "live": true,
+ "scan": "70b50d42",
+ "seed": 1,
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T06:30:45.679Z",
+ "steps": {
+  "open": {
+   "ok": true,
+   "lock": "CANVAS",
+   "courseMs": 15367,
+   "gates": 39,
+   "source": "generated"
+  },
+  "s1.moveGate2": {
+   "ok": true,
+   "select": "click",
+   "moved": {
+    "by": "gizmo",
+    "axis": "y",
+    "r": 85
+   },
+   "from": [
+    4.4,
+    2.6,
+    -2.4
+   ],
+   "to": [
+    4.4,
+    4.3,
+    -2.4
+   ],
+   "m": 1.7
+  },
+  "s2.draftIn3s": {
+   "ok": true,
+   "ms": 216,
+   "drafts": 1,
+   "newest": 1797748379600,
+   "edit4": true
+  },
+  "s3.restored": {
+   "ok": true,
+   "open": {
+    "ok": true,
+    "lock": "CANVAS",
+    "courseMs": 1,
+    "gates": 39,
+    "source": "generated"
+   },
+   "gate2": [
+    4.4,
+    4.3,
+    -2.4
+   ],
+   "want": [
+    4.4,
+    4.3,
+    -2.4
+   ],
+   "m": 0,
+   "restored": 1797748379600,
+   "line": "Your unsaved course from 07:32 is back (Versions: 1 kept). Key Ctrl+Z takes it away. | Your unsaved course from 07:32 is back (Versions: 1 kept). Key Ctrl+Z takes it away."
+  },
+  "s4.versions": {
+   "ok": true,
+   "openedBy": "its title",
+   "wheels": 2,
+   "n": 1,
+   "first": [
+    {
+     "text": "07:32 · gates: 39 · moved a gate",
+     "shown": true
+    }
+   ]
+  },
+  "s5.offer": {
+   "ok": true,
+   "lines": [
+    "Too close to another gate (gates: 5, 6, 7, 9, 10, 28, 29, 30, 31, 34, 35)",
+    "Faces the wrong way (gates: 3)"
+   ],
+   "select": "click",
+   "turned": true,
+   "text": "Warnings: 12. You can still save the course as it is.",
+   "cross": [
+    44,
+    44
+   ],
+   "line": "Warnings: 12. You can still save the course as it is."
+  },
+  "s6.correctAndSave": {
+   "ok": false,
+   "yes": true,
+   "gatesOnScreenMost": 39,
+   "gates": 39,
+   "selected": 2,
+   "done": null,
+   "line": "No connection to the site. Your course is kept as a draft. Check the internet and press Save again.",
+   "stored": [],
+   "problem": {
+    "status": null,
+    "key": "course.save.problem.network",
+    "againAt": null
+   }
+  },
+  "s9.generateDropsForReal": {
+   "ok": true,
+   "ms": 8,
+   "open": true,
+   "newCourse": true,
+   "restored": null,
+   "line": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once | Moved. Gate 3 of 39: ring, 1.2 m",
+   "drafts": 4
+  }
+ },
+ "posts": [
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST"
+  },
+  {
+   "aborted": "http://localhost:6180/api/tracks",
+   "method": "POST"
+  }
+ ],
+ "notRun": [
+  "s8",
+  "s7"
+ ],
+ "open": {
+  "ok": true,
+  "lock": "CANVAS",
+  "courseMs": 15367,
+  "gates": 39,
+  "source": "generated"
+ },
+ "fails": [
+  "s6.correctAndSave"
+ ],
+ "log": []
+}

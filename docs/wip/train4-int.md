@@ -594,7 +594,11 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); kill servers; then S2 is done.
       (The lod-view probe's JSONs of the seven are committed in evidence/2026-12-20/lod-view/, its jpgs not.)
       Run 2: origin/main had nothing new; U:/Temp/gsfpv-train4/int4/probes-c15b.sh (rebuild of bf336cf6, walls, the
-      m87-exit-path pair, edit4s-drafts, edit4b-course-life; logs-c15b/summary.txt) started in the background.
+      m87-exit-path pair, edit4s-drafts, edit4b-course-life; logs-c15b/summary.txt): release build of d7b4cbcc (product
+      = 8097555f; build-c15b.log rc 0, 2605 files) with the nine walls + d752c7bd's, port 6180, local API 6181 on a copy
+      of the live data: m87-exit-path LINKED=1 13/13 PASS (round 3 opens clean, one press closes, course kept), plain on
+      70b50d42 15/15 PASS, edit4b-course-life PASS, edit4s-drafts PASS (evidence/2026-12-20/int4-car15/run2,
+      m87-exit-*.json); packages/sonic-fpv 9ac7876: 1474 passed, 4 skipped. Five pictures looked at (Seams). Gates next.
 - [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
 
 ## Progress
