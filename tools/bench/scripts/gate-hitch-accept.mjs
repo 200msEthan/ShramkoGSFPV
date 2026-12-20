@@ -2,7 +2,8 @@
 // second"). The pilot's own path with the MOUSE at 1536x730, device scale 1.25, on a drawn page (the real graphics card):
 //   keyboard          Keyboard on the Controls screen, by the mouse
 //   escape            key Escape opens the pause menu
-//   load              the pause menu's Load a course, by the mouse: the scan's saved course from the API (8 gates or more)
+//   load              the owner's saved course by its link (COURSE, default d752c7bd-ca576231, 8 gates or more, source server);
+//                     COURSE=server: the pause menu's Load a course by the mouse (the walls check may refuse the scan's courses)
 //   clickIntoScene    a click into the scene (the pointer lock), key Space (arm)
 //   keysHeld          key W held, the arrows pressed at each gate, while the scripted place carries the drone through GATES gates
 //   flown             every one of the GATES gates passed
@@ -28,7 +29,8 @@ const env = {
     SITE: site,
     MOUSE: '1',
     SCENE: process.env.SCENE ?? 'd752c7bd',
-    COURSE: 'server',
+    // the owner's saved course by its link; COURSE=server: the pause menu's Load a course by the mouse instead
+    COURSE: process.env.COURSE ?? 'd752c7bd-ca576231',
     GATES: process.env.GATES ?? '8',
     OWNER: process.env.OWNER ?? '1',
     SHOT: process.env.SHOT ?? 'U:/Temp/gsfpv-train6/shots/gate-hitch.png'

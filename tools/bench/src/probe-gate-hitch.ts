@@ -38,7 +38,9 @@ const SCALE = process.env.SCALE ? Number(process.env.SCALE) : null;
 const WINDOW_MS = 500;
 const PASS_LEAD_MS = 150;
 /** the GPU work a pass must not start: each can stall a colder or busier card (a shader compile, a cross-context copy) */
-const MADE_AT_PASS = ['canvas', 'createTexture', 'copyExternalImageToTexture', 'createRenderPipeline', 'createRenderPipelineAsync', 'createShaderModule'];
+// S3: not every createTexture or canvas copy: a streamed scan (70b50d42) uploads its splat chunks' images as the drone flies,
+// before a pass as much as at it; a copy FROM A CANVAS (a drawn picture, the number plate's way) is the page's own
+const MADE_AT_PASS = ['canvas', 'canvasCopy', 'createRenderPipeline', 'createRenderPipelineAsync', 'createShaderModule'];
 const TRACE_SKIP_MS = Number(process.env.TRACE_SKIP_MS ?? 1000);
 /** CPU=4: the main thread 4x slower (CDP Emulation.setCPUThrottlingRate), a slower laptop's share of the pass's own work */
 const CPU = Number(process.env.CPU ?? 1);
@@ -68,6 +70,16 @@ const RECORDER = (webgl: boolean): void => {
     if (!webgl) {
         for (const n of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createShaderModule', 'createTexture', 'createSampler', 'createBuffer']) spy(G.GPUDevice?.prototype, n);
         spy(G.GPUQueue?.prototype, 'copyExternalImageToTexture');
+        // a copy whose source is a canvas: counted again as 'canvasCopy' (the plate's picture; a scan's chunk is an image)
+        const cq = G.GPUQueue?.prototype;
+        const cf = cq?.copyExternalImageToTexture;
+        if (typeof cf === 'function') {
+            cq.copyExternalImageToTexture = function (this: unknown, ...a: any[]) {
+                const s = a[0]?.source;
+                if (gh.on && (s instanceof HTMLCanvasElement || (typeof OffscreenCanvas !== 'undefined' && s instanceof OffscreenCanvas))) gh.ops.push([performance.now(), 'canvasCopy', 1]);
+                return cf.apply(this, a);
+            };
+        }
         spy(G.GPUQueue?.prototype, 'writeBuffer', (a) => (typeof a[4] === 'number' ? a[4] : (a[2]?.byteLength ?? 0)));
         spy(G.GPUQueue?.prototype, 'writeTexture');
     }
@@ -243,22 +255,63 @@ async function pilotPath(page: Page, r: Record<string, any>): Promise<void> {
     await page.waitForSelector(KB, { timeout: 15000 }).catch(() => 0);
     const kb = await clickSel(KB, 1500);
     r.steps.keyboard = { ok: kb !== null || !(await box('.screen.radio')), pressed: kb };
+    // the pilot looks at the scan a moment first: the walls in (session.collision). Run 1 of S3: the menu's Load pressed
+    // before the walls were in loaded nothing and said nothing (For the lead)
+    const t0 = Date.now();
+    for (; Date.now() - t0 < 120000; await page.waitForTimeout(500)) if (await page.evaluate(() => !!(window as any).__gsfpv.session?.collision)) break;
+    r.wallsInMs = Date.now() - t0;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(900);
     const escOpened = await menuOpen();
     if (!escOpened) { await page.keyboard.press('Escape'); await page.waitForTimeout(900); }
     r.steps.escape = { ok: await menuOpen(), openedAtFirstPress: escOpened };
+    if (COURSE !== 'server') {
+        // the course came by its link (the courses page's Fly, a shared link): the menu's Load tries the scan's courses
+        // through the walls check (S3 run 2: both saved courses of d752c7bd refused there, lane m87-fit's verdict)
+        let c = { gates: 0, drawn: 0, source: '', problem: null as unknown };
+        for (let t = Date.now(); Date.now() - t < 120000; await page.waitForTimeout(500)) {
+            c = await page.evaluate(() => { const h = (window as any).__gsfpv.course; return { gates: h.gates, drawn: h.drawn, source: h.source, problem: h.problem, id: h.track?.id ?? h.track ?? null }; });
+            if ((c.gates > 0 && c.drawn > 0) || c.problem) break;
+        }
+        r.steps.load = { ok: c.gates >= 8 && c.source === 'server', by: 'link', ...c };
+        if (await menuOpen()) { await page.keyboard.press('Escape'); await page.waitForTimeout(800); }
+        await click(768, 365, 900);
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(600);
+        const lk = await page.evaluate(() => (document.pointerLockElement ? document.pointerLockElement.tagName : null));
+        r.steps.clickIntoScene = { ok: lk !== null && !(await menuOpen()), lock: lk };
+        return;
+    }
     const LOAD = '[data-action="pause.course.load"]';
     if (!(await box(LOAD))) await clickSel('[data-action="menu-more"]', 600);
     if (!(await box(LOAD))) await clickSel('[data-action="menu-show-all"]', 600);
     for (let i = 0; i < 20 && !(await box(LOAD)); i++) await page.waitForTimeout(500); // the list of saved courses arrives from the API
+    // the item may stand below the window's fold: the mouse wheel over the menu until it is inside the window
+    for (let i = 0; i < 20; i++) {
+        const b = await box(LOAD);
+        if (!b || (b.y > 10 && b.y < 720)) break;
+        await page.mouse.move(768, 365);
+        await page.mouse.wheel(0, b.y < 10 ? -300 : 300);
+        await page.waitForTimeout(300);
+    }
+    const lb = await box(LOAD);
+    const at = lb ? await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x!, y!); const b = e?.closest('[data-action]') as HTMLElement | null; return e ? `${e.tagName}.${String(e.className).slice(0, 40)} ${b?.dataset.action ?? ''}` : null; }, [lb.x, lb.y]) : null;
+    r.loadAt = { box: lb, at };
     const pressed = await clickSel(LOAD, 1200);
+    const menuAfterLoad = await menuOpen();
+    if (menuAfterLoad) { await page.keyboard.press('Escape'); await page.waitForTimeout(800); }
     let c = { gates: 0, drawn: 0, source: '', problem: null as unknown };
-    for (let t = Date.now(); Date.now() - t < 60000; await page.waitForTimeout(500)) {
+    for (let t = Date.now(); Date.now() - t < 120000; await page.waitForTimeout(500)) {
         c = await page.evaluate(() => { const h = (window as any).__gsfpv.course; return { gates: h.gates, drawn: h.drawn, source: h.source, problem: h.problem, walls: (window as any).__gsfpv.walls?.state ?? null }; });
         if ((c.gates > 0 && c.drawn > 0) || c.problem) break;
     }
-    r.steps.load = { ok: pressed !== null && c.gates >= 8 && c.source === 'server', pressed, ...c };
+    r.steps.load = { ok: pressed !== null && c.gates >= 8 && c.source === 'server', pressed, menuAfterLoad, ...c,
+        page: await page.evaluate(() => {
+            const h = (window as any).__gsfpv;
+            const w = h.walls ?? {};
+            const prim = Object.fromEntries(Object.entries(h.course ?? {}).filter(([, v]) => v === null || ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, 60) : v]));
+            return { course: prim, collision: !!h.session?.collision, wallsSource: w.source ?? null, wallsLine: String(w.line ?? '').slice(0, 160), boxes: [...document.querySelectorAll('.bake-box, .hud-flash, .flash')].map((e) => (e.textContent ?? '').trim().slice(0, 160)).filter(Boolean) };
+        }) };
     if (await menuOpen()) { await page.keyboard.press('Escape'); await page.waitForTimeout(800); }
     await click(768, 365, 900);
     await page.keyboard.press('Space');
@@ -279,6 +332,10 @@ async function main(): Promise<void> {
     r.owner = OWNER;
     if (CPU > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
     page.on('pageerror', (e) => r.errors.push(String(e.message).slice(0, 200)));
+    r.console = [] as string[];
+    r.apiGets = [] as string[];
+    page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && r.console.length < 40) r.console.push(`${m.type()}: ${m.text()}`.slice(0, 200)); });
+    page.on('request', (q) => { const u = q.url(); if (u.includes('/api/') && q.method() === 'GET' && r.apiGets.length < 40) r.apiGets.push(u.replace(SITE, '').slice(0, 120)); });
     await page.route('**/*', (route) => {
         const m = route.request().method();
         if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return route.continue();
@@ -291,7 +348,7 @@ async function main(): Promise<void> {
     const ev = <T, A>(f: (a: A) => T, a?: A): Promise<T> => page.evaluate(f as any, a) as Promise<T>;
     let ok = false;
     try {
-        const course = COURSE === 'gen' || MOUSE ? '' : `&course=${COURSE}`;
+        const course = COURSE === 'gen' || COURSE === 'server' ? '' : `&course=${COURSE}`;
         // RENDER_OFF=1: ?render=off, only to try the steps without the GPU lock (no frame measure is judged from it)
         await page.goto(`${SITE}/en/fly/?scene=${SCENE}${process.env.RENDER_OFF === '1' ? '&render=off' : ''}&nowarn=1&set.input.howToFly=false${MOUSE ? '' : '&simradio=scenario'}${OWNER ? '&set.course.level=medium&set.course.spread=wide&set.camera.uptiltDeg=21' : '&set.crash.enabled=0'}${course}`, { waitUntil: 'load', timeout: 120000 });
         await page.waitForFunction(() => ['ready', 'error'].includes((window as any).__gsfpv?.status), null, { timeout: 180000 });
