@@ -621,7 +621,7 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
 
 - [x] S1 the merges: m87-default-admin, m87-scale, m87-default-page (all three reviews SHIP; held of car 15: none);
       one course.ts conflict resolved (63b8eafb); pin 9ac7876; typecheck rc 0; see Progress (Car 16).
-- [ ] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
+- [x] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
       (15e8e06f); U:/Temp/gsfpv-train4/int4/probes-c16.sh started (build of HEAD + walls, the seam probe, the three lane
       probes, car 15's course probes, edit4b/edit4s live checks, accept-fly; logs-c16/summary.txt). Gates after it.
       Run 1 on the build of 2569295e (evidence/2026-12-20/int4-car16/run1): seam probe d, a, b PASS; c FAIL only on the
@@ -633,7 +633,15 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
       d752c7bd's), evidence/2026-12-20/int4-car16: int4-c16-seams 6/6 PASS (d, a, c, e, b, no page errors),
       m87-default-page 5/5, m87-default-admin 9/9, m87-scale all PASS, m87-share, m87-fit, gate-hitch link + server,
       m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts PASS; accept-fly B6 B7 B9-B16 all PASS
-      (evidence/2026-12-20/b-fly-*.json). Two pictures looked at (Seams). Servers gone. Gates and package tests next.
+      (evidence/2026-12-20/b-fly-*.json). Two pictures looked at (Seams). Servers gone.
+      Gates once on 0fc13b6e (U:/Temp/gsfpv-gates-20261220-113910): typecheck, api-unittest, architecture, i18n,
+      catalog, leaks PASS; vitest 559 files, 6516 passed, 1 failed: walls-first.test.ts:143, car 15's pin of the walls
+      wait `loadServer(index, only, direct)`, which S1's merge (63b8eafb) rightly made `(index, only, direct, quiet)`:
+      the pin updated (the product line is the merge's), the file 24/24 PASS; b18 FAIL naming only the four Russian
+      plans of origin/main 2c38ba59 (as cars 15's S2 and S3). a6-reference.test.ts PASS, file unchanged since 66ca8d49
+      (car 15's hash). packages/sonic-fpv (9ac7876): sonic rc 0 (vitest in the package). Package pin untouched; api diff
+      since car 15 = apps/api/admin.py, apps/api/tracks_admin.py (+ apps/api/tests/test_default_course.py); no rooms,
+      no nginx.
 - [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
 
 ## Progress
@@ -813,6 +821,8 @@ Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and
   car 15's progress key 'progress.walls.thenLoad' and the lane's `quiet` argument both kept (63b8eafb).
 - After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; pnpm -r typecheck
   rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
+- S2: origin/main had nothing new. Seam probe int4-c16-seams.mjs; seam (e) repaired e86e0849 (PauseMenu.relabel);
+  car 15's walls-first pin updated for the merged `quiet` argument; final build 83345d2a: every probe and accept-fly PASS.
 
 ## Seams
 
@@ -2708,3 +2718,4 @@ Car 11 (n-level2)
 - Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
 - Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
 - Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
+- Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
