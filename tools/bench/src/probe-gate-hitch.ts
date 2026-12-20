@@ -64,7 +64,14 @@ const RECORDER = (webgl: boolean): void => {
     const spy = (proto: any, name: string, size: (a: any[]) => number = () => 1): void => {
         const f = proto?.[name];
         if (typeof f !== 'function') return;
-        proto[name] = function (this: unknown, ...a: any[]) { if (gh.on) gh.ops.push([performance.now(), name, size(a)]); return f.apply(this, a); };
+        proto[name] = function (this: unknown, ...a: any[]) {
+            if (gh.on) {
+                gh.ops.push([performance.now(), name, size(a)]);
+                // a shader or pipeline: its label and who asked (S3: the first pass's compile named)
+                if (/Pipeline|ShaderModule/.test(name)) gh.ops.push([performance.now(), `${name}:${String(a[0]?.label ?? '').slice(0, 80)} @ ${String(new Error().stack ?? '').split('\n').slice(2, 14).map((s) => s.trim().replace(/^at /, '')).join(' < ').slice(0, 900)}`, 0]);
+            }
+            return f.apply(this, a);
+        };
     };
     const G = globalThis as any;
     if (!webgl) {
@@ -144,6 +151,30 @@ const PILOT = (): { bot: boolean } => {
         }
     };
     return { bot: !!(sc && sc.bot) };
+};
+
+/** every mesh instance of the scene graph: 'entity path | material' -> the shaders it holds (MeshInstance._shaderCache) */
+const SHADERS = (): Record<string, number> => {
+    const s = (window as any).__gsfpv.session;
+    let app: any = null;
+    for (const k of Object.keys(s)) { const v = s[k]; if (v && typeof v === 'object' && v.app?.root) { app = v.app; break; } if (v?.root && v?.graphicsDevice) { app = v; break; } }
+    const out: Record<string, number> = {};
+    if (!app) return { 'no app found': 0 };
+    const walk = (n: any, path: string): void => {
+        const p = `${path}/${n.name}`.slice(-90);
+        for (const c of [n.render, n.model]) for (const mi of c?.meshInstances ?? []) {
+            const key = `${p} | ${mi.material?.name ?? '?'} #${mi.material?.id ?? ''}`;
+            out[key] = (out[key] ?? 0) + (mi._shaderCache?.size ?? 0);
+            // the engine's shader objects this instance draws with: a shader id never seen before the pass is a compile
+            for (const si of mi._shaderCache?.values?.() ?? []) {
+                const id = si?.shader?.id;
+                if (id !== undefined) out[`shader ${id} ${String(si.shader.name ?? '').slice(0, 40)} on ${key.slice(-70)} mesh ${mi.mesh?.id ?? ''} cull ${mi.cull}`] = 1;
+            }
+        }
+        for (const ch of n.children ?? []) walk(ch, p);
+    };
+    walk(app.root, '');
+    return out;
 };
 
 const rot = (q: readonly number[], v: V3): V3 => {
@@ -414,10 +445,18 @@ async function main(): Promise<void> {
             if (tracing) await cdp!.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,v8.cpu_profiler,disabled-by-default-v8.cpu_profiler,v8.execute,blink.user_timing,gpu', transferMode: 'ReturnAsStream' });
             await go(at, a, q, 10);
             if (tracing) await page.waitForTimeout(1500);
+            const before = k === 0 ? await ev(SHADERS) : null;
             const arrow = MOUSE ? (k % 2 ? 'ArrowLeft' : 'ArrowUp') : null;
             if (arrow) await page.keyboard.down(arrow);
             await go(a, b, q, 6);
             if (arrow) await page.keyboard.up(arrow);
+            if (before) {
+                await page.waitForTimeout(400);
+                const after = await ev(SHADERS);
+                // the mesh instances that got a shader at the first pass (drawn for the first time, or a new variant)
+                r.shaderIdsBefore = [...new Set(Object.keys(before).filter((key) => key.startsWith('shader ')).map((key) => Number(key.split(' ')[1])))].sort((a, b) => a - b);
+                r.firstPassShaders = Object.entries(after).filter(([key, n]) => n > (before[key] ?? 0)).map(([key, n]) => `${key} ${before[key] ?? 'new'}->${n}`).slice(0, 20);
+            }
             at = b;
             await page.waitForTimeout(700);
             if (tracing) {
