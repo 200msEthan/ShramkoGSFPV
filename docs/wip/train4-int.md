@@ -1775,6 +1775,29 @@ lead notes: docs/wip/t6-lead.md, docs/wip/t6-plan.md only), merged as fa7377da: 
    publishes (What the owner should try, Car 16 (a)); then `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh
    <outdir>` (with DEFAULT_COURSE / OTHER_COURSE when he picked d752c7bd-ca576231, see Live checks).
 
+Car 13 (what changed since car 16's head 83e5fe76, released (the live site answered release 83e5fe76, sonic 9ac7876 on
+2026-12-20): `git diff 83e5fe76 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives only deploy/live-checks.sh (p-start-accept, p-drone-accept,
+int4-c13-path); S3's `git fetch origin` found nothing on origin/main that is not in HEAD: no merge)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls and d752c7bd's (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: none (apps/api unchanged; no restart needed).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. p-start (packages/collision start.ts: the scan's start in the well scanned part;
+   session/start-map.ts, session/index.ts; app/builtin/start-here.ts: the pause menu's 'Start here' and 'Use the scan's
+   own start', the start kept per scan in this browser, packages/prefs defs/scene.ts, levels.ts), p-drone (ui/drone.ts,
+   drone-settings.ts, drone-file.ts, drone-tune.css: the Drones page's own settings with the camera uptilt first, the
+   line where the data is kept, 'Save this drone to a file' / 'Load a drone from a file'; packages/prefs io.ts,
+   schema.ts), view-lod7 (packages/render-pc view-lod.ts on engine 2.24.2), gen5-lublin (packages/tracks plan.ts,
+   autofix.ts: Lublin's 'city above'), car 13's seams 55f33fb3 (start-here.ts with a course on, course.ts
+   startWithoutCourse, ui/settings/data.ts a one-drone file); packages/i18n fly/start and fly/dronepage in four locales;
+   llms.txt and features.json regenerated. sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged
+   since 66ca8d49, its hash held in S2's gates).
+7. After the page: `LIVE_ONLY=<live_only of int4-car13.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 13).
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -2643,6 +2666,71 @@ window opened at once after Publish may still show the old state: wait a minute)
 
 For the answer to the pilots: nothing in this car.
 
+## How a pilot uses it
+
+Car 13 (a guide for the release note; every step below ran in the car's own headless browser, see Proved on the pilot's
+path; nothing here is a step for the owner)
+
+- Where a flight begins. Open a scan: the drone stands in the well scanned part of the scan, on the ground, with open
+  air above it (today this moves two scans' starts, d10c5638 by 5.4 m and ab5efa0e by 2.7 m; the others
+  already stood there). At Lublin (2f1ddf5f) the start lies under a part of a roof the scan barely holds, so the first view is
+  dark: take off and fly out, and the street is there.
+- Your own start. Fly to a place you like, press Esc and click 'Start here' (beside 'Choose a scan'; on a short
+  window turn the mouse wheel once to reach it). From then on key R, a crash's 'Back to
+  start' and your next visit to this scan start at that place, in this browser only. 'Use the scan's own start' in the
+  same menu undoes it. A place inside a wall, over nothing or in a crash is refused, and the line says why.
+- With a course on (the scene's default course, a linked one, one you loaded or generated) the drone still starts before
+  gate 1; your own start comes back when the course is hidden.
+- The drone's own settings. Esc, Drones: under the list, 'This drone's settings' with Camera uptilt first. 0 ° is a level
+  camera for cinematic flying; it is the same value as Settings, Camera, so a change in one place shows in the other.
+  'Show all settings' opens all of them for this drone.
+- Where your data is kept: the line on the Drones page says your drones and settings live in this browser on this
+  computer. 'Save this drone to a file' writes one file (in the downloads folder); on another computer or in another
+  browser, 'Load a drone from a file' brings the drone back with its settings. Settings, Data still saves and loads the
+  file of all settings, and a one-drone file opened there says that only that drone changes.
+- Courses at Lublin: the course generator (Shift+G) builds a city course over the roofs again, not a tiny lap down in
+  the street.
+- The far parts of large scans are drawn in less detail, so the view stays smooth (the view LOD now works on the
+  current engine).
+
+## Proved on the pilot's path
+
+Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
+
+- (a) Lublin 2f1ddf5f, on the ground inside the scan with room to take off: int4-c13-path a.ground (spawnFrom scan,
+  1.5 m over the walls' ground, 80 m free above, still for 1 s) and a.takeoff (climb 7.19 m): PASS on the local release
+  build 3d0e9b69 (S2 run 2, evidence/2026-12-20/int4-car13/int4-c13-path.json, 10/10). p-start-accept (the keyboard
+  path of the lane) PASS on the same build (S2 run 3, live-checks.sh on http://localhost:6180). The first view there is
+  dark under a roof (Seams, Car 13, for the lead; Not verified).
+- (b) fly, Esc, Start here; a crash; reload; Use the scan's own start: int4-c13-path b.startHere, b.crashBack (a crash
+  at 7.4 m/s into a wall 41 m off, the toast names 'R Back to start', key R: at his place, 0 m off, heading equal),
+  b.reload, b.useScanStart; course.keep with d752c7bd's course linked: PASS on 3d0e9b69 (same JSON).
+- (c) the Drones page: camera uptilt first, set to 0 (uptilt 20 -> 0), the line where the drones are kept (in view, not
+  clipped, nothing over it), Save this drone to a file, Load a drone from a file in a fresh browser context (a private
+  window): the drone and its settings are back: p-drone-accept 6/6 PASS on 3d0e9b69 (S2 run 3,
+  evidence/2026-12-20/int4-car13/p-drone-accept.json).
+- The pause menu's rows at 1366x768 and 844x390, nothing lying over another: int4-c13-path rows.1366x768, rows.844x390
+  PASS on 3d0e9b69.
+- After the release, the same three as read-only live checks: int4-c13-path, p-start-accept, p-drone-accept (and
+  p-start-scan-starts, the starts of all catalogue scans) in deploy/live-checks.sh and in live_only. Before the release
+  each FAILs on the live site (the negative control, Live checks, Car 13).
+- No admin step in this car (no lane touches the admin).
+
+For the answer to the pilots (Car 13; one answer an item, in plain words)
+
+- N-20261023-0001, the start in a bad place: a scan now starts you in its well scanned part, on the ground with free air
+  above. If you prefer another place, fly there, press Esc and click 'Start here': key R, the crash's Back to start and
+  your next visit start there (in this browser). 'Use the scan's own start' in the same menu takes it back.
+- R-20261121-0002 (its second part), Lublin outside the scan: we checked Lublin's start: you stand inside the scan, on
+  the street's ground, with open air above (the drone takes off from there). The first view is dark, because the
+  start is under the edge of a roof the scan holds only in part; take off and fly out a little, and the street opens.
+  Then press Esc, 'Start here', and Lublin will start you at that place from then on. A brighter
+  start for Lublin itself is on the developers' list; until then, your own start does the job.
+- R-20261115-0001, the camera angle: press Esc, Drones. Under your drone, 'Camera uptilt' is the first setting; 0 ° is a
+  level camera. Each drone keeps its own value, and it is the same as Settings, Camera. The line under it says your
+  drones are kept in this browser; 'Save this drone to a file' and 'Load a drone from a file' move a drone with all its
+  settings to another computer.
+
 ## Not verified
 
 Car 1
@@ -2849,6 +2937,19 @@ Car 11 (n-level2)
   skipped silently (course/default-course.ts); a Reset in a second tab of the same scene makes the other tab store the
   default as the pilot's own size (scale.ts, older than m87-scale); the catalogue's max-age=60 delays a new default up
   to a minute. b18 FAILs on the final tree naming only the four Russian plans of origin/main 2c38ba59 (as car 15).
+- Car 13: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the pilots who
+  wrote N-20261023-0001, R-20261121-0002 and R-20261115-0001 are the real check. Lublin's first view (2f1ddf5f) is a
+  dark blur of close splats: the scan's start stands under the edge of a roof the walls do not hold (p-start review
+  finding 1; the live site places the same start, so not a regression). The pilot stands on the ground with 80 m free
+  above and takes off (int4-c13-path a.ground, a.takeoff), but a bright first view needs a splat height layer in the
+  start's rule or fuller walls of 2f1ddf5f: for the lead (Seams, Car 13). p-start review finding 4 (a start kept
+  before a scan's walls arrive, then not free: the session falls back to the scan's start while the kept start stays)
+  was read in the code, not reproduced. Lublin's walls have no street floor (the walls' lane). At 730 px the pause
+  menu's 'Start here' rows lie below the window's edge (one wheel turn; the probe scrolls to them); nothing lies over
+  another (rows.1366x768, rows.844x390). es, pl, ru texts of fly/start and fly/dronepage were checked for keys and
+  placeholders by the tests, not read by a native speaker. m90-gen is held (review HOLD when S1 began; it says SHIP
+  now: the next car's). The view LOD (view-lod7) was measured on this machine's GPU only.
 
 ## Cost notes
 
