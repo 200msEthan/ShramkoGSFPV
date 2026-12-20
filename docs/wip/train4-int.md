@@ -755,10 +755,26 @@ copy C:/dev/gsfpv-v13-int, branch train4 on car 13's head 21fd3b0a (int4-car13.j
       fix-editor-bar = v1516-verify b33c0da9 (review SHIP; merge b7c7aa4c, one conflict). Held: p-start-server (no review
       file U:/Temp/gsfpv-train4/reviews/p-start-server.md when S1 began; the lane stands at its own S2, head 3391a065).
       Every merged lane head an ancestor of HEAD; gen-catalog up to date; pnpm -r typecheck rc 0 after each merge.
-- [ ] S2 the seams and the one full check.
-      Seam done: tools/bench/test/int4-c14-seams.test.ts (m90-gen's takeQueuedHere x p-start's own start, a course's
-      start before gate 1, the scan's own: key R keeps the start in force, never the pressed place) 3/3 PASS; NEG: with
-      `this.spawn = at` added before takeQueuedHere's newLife all 3 FAIL. No source change needed. Left: the full check.
+- [x] S2 the seams and the one full check, on 23119d0e (no source change was needed).
+      Seam: tools/bench/test/int4-c14-seams.test.ts (m90-gen's takeQueuedHere x p-start's own start, a course's start
+      before gate 1, the scan's own: key R keeps the start in force, never the pressed place) 3/3 PASS; NEG: with
+      `this.spawn = at` added before takeQueuedHere's newLife all 3 FAIL.
+      Gates (U:\Temp\gsfpv-gates-20261220-203350): typecheck, vitest (573 files, 6626 tests, 949 s, a6-reference within;
+      the file, packages/sim-core, apps/api, deploy/nginx and the package pin unchanged since 21fd3b0a), api-unittest,
+      architecture, i18n, catalog, b18, leaks: all PASS, rc 0. packages/sonic-fpv: 82 files, 1474 tests PASS.
+      One release build of 23119d0e (build-release rc 0) with the nine walls, served on :6180 with the API on a fresh
+      copy of the live data (c14-data, :6181); logs U:/Temp/gsfpv-train4/int4/logs-c14, evidence/2026-12-20/int4-car14/:
+      m90-gen-accept 6/6 PASS; fix-m90-gen-accept 3/3 PASS (W1-W3); fix-editor-bar-overlap run 1 19/20 (pl desktop:
+      the editor never opened in 240 s, pageerror 'mapAsync on GPUBuffer: no valid external Instance', the GPU lost while
+      a drawn live check of this car ran beside it), run 2 on the same build 20/20 PASS (editor-bar-overlap-2.json);
+      fix-editor-bar-mouse 8/8 PASS (1536x730, pointer lock; picture int4-car14-editor-mouse.png looked at: the editor
+      bar above the top row, nothing covered); m87-share-recipient profile B, fly row only (the picture link
+      qK3GxKyXtMU lives only in the live data) 3/3 PASS; v1516-admin-copy (admin on a second live-data copy, test
+      password of this car, ports 6182/6183) 17/17 PASS; live-checks.sh on :6180 (LIVE_ONLY p-start-accept,
+      p-start-scan-starts, p-drone-accept, int4-c13-path, gen4-generate-dialog, m87-default-ui, m87-exit-path,
+      m87-exit-linked, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis) all 11 PASS; accept-fly B6 B7
+      B9-B16 10/10 PASS. Negative control on the live site (21fd3b0a, read only): m90-gen-accept FAIL, editor-bar-overlap
+      FAIL, m87-share-recipient PASS (a guard). One picture; no large-text moment in this car's lanes.
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -965,6 +981,8 @@ Car 14 (head of car 13: 21fd3b0a, from U:/Temp/gsfpv-train4/int4-car13.json).
 - fix-editor-bar (v1516-verify b33c0da9, review SHIP): b7c7aa4c. Conflict: deploy/live-checks.sh both blocks
   (m90-gen-accept; m87-share-recipient, editor-bar-overlap); `bash -n` ok, no duplicate run name.
 - p-start-server (3391a065): held, no review file when S1 began (the lane is at its S2, not reviewed).
+- S2: seam test int4-c14-seams (23119d0e); the full check on 23119d0e, all PASS (overlap PASS on the second run, the
+  first lost the GPU); see Status.
 
 ## Seams
 
@@ -3137,3 +3155,4 @@ Car 11 (n-level2)
   two-line 'what a pilot sees now' that the car copies, and S2 could run the live negative control while the gates run.
 - Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).
 - Car 14 S1: 12 calls; the most went to the four m90-gen conflicts; cheaper: a lane that adds a setting could note the other open lanes that also add one (the pinned count).
+- Car 14 S2: about 30 calls; the most went to finding each probe's arguments and data (share link, admin secret, ports); cheaper: each lane's 'For the lead' could give the exact local command line of its acceptance probe.

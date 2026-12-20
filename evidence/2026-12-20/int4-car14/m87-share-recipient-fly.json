@@ -1,0 +1,111 @@
+{
+  "tag": "head",
+  "site": "http://localhost:6180",
+  "api": "http://localhost:6180",
+  "apiDir": "C:\\dev\\gsfpv-v13-int\\apps\\api",
+  "dist": null,
+  "scene": "d752c7bd",
+  "size": [
+    1536,
+    730
+  ],
+  "dsf": 1.25,
+  "date": "2026-12-20T20:12:36.470Z",
+  "steps": {
+    "B.fly.courseOn": "PASS",
+    "B.fly.beforeGate1": "PASS",
+    "B.fly.throughGate1": "PASS"
+  },
+  "facts": {
+    "B.fly.courseOn": {
+      "chip": null,
+      "first": {
+        "ready": true,
+        "answered": true,
+        "consent": true,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&course=g4.a4dlrk.bc.5.6.4.m2&render=off",
+      "ms": 30764,
+      "on": true,
+      "source": "generated",
+      "track": {
+        "id": "g4.a4dlrk.bc.5.6.4.m2",
+        "version": 1
+      },
+      "gates": 11,
+      "problem": null,
+      "menuOpened": false,
+      "said": [
+        "Course: reading where the scan holds the most detail, 0:00 on this step. Step 1 of 4, 0 %. 0:00 so far, about 0:35 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"reading where the scan holds the most detail\",\"pct\":0,\"stepOf\":\"Step 1 of 4\",\"left\":\"About 0:35 left\",\"cancel\":\"Cancel\",\"note\":null}",
+        "Course: reading where the scan holds the most detail, 0:01 on this step. Step 1 of 4, 3 %. 0:01 so far, about 0:35 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"reading where the scan holds the most detail\",\"pct\":3,\"stepOf\":\"Step 1 of 4\",\"left\":\"About 0:35 left\",\"cancel\":\"Cancel\",\"note\":null}",
+        "Course: reading where the scan holds the most detail, 0:02 on this step. Step 1 of 4, 6 %. 0:02 so far, about 0:30 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"reading where the scan holds the most detail\",\"pct\":6,\"stepOf\":\"Step 1 of 4\",\"left\":\"About 0:30 left\",\"cancel\":\"Cancel\",\"note\":null}",
+        "Course: finding the best scanned part, 0:00 on this step. Step 2 of 4, 64 %. 0:03 so far, about 0:15 left.",
+        "{\"kind\":\"progress\",\"title\":\"Building the course\",\"step\":\"finding the best scanned part\",\"pct\":64,\"stepOf\":\"Step 2 of 4\",\"left\":\"About 0:15 left\",\"cancel\":\"Cancel\",\"note\":null}"
+      ]
+    },
+    "B.fly.controlsLate": null,
+    "B.fly.howToFly": true,
+    "B.fly.chipAfterCards": "Course a4dlrk · Beginner",
+    "B.fly.kbClicks": {
+      "clicks": [],
+      "radio": false,
+      "pressed": []
+    },
+    "B.fly.beforeGate1": {
+      "chip": "Course a4dlrk · Beginner",
+      "pos": [
+        5.099999904632568,
+        6.300000190734863,
+        6.660348892211914
+      ],
+      "gate": [
+        5.1,
+        6.3,
+        4.1
+      ],
+      "side": 2.5603488922119144,
+      "dist": 2.560348892211923,
+      "unit": 1,
+      "next": 0,
+      "locked": false,
+      "sess": {
+        "radio": "",
+        "radioActions": "",
+        "holds": [],
+        "keys": "status,events,savedLogs,prefs,loading,session,scenes,controls,crash,governor,lod,setFrameDelay,saveLog,verifyLastLog,trajectoryText,walls,bakeTrial,runBake,downloadBaked,wallsSwitch,detail,still,voxels,cinema,rec,importDiff,stats,scale,floaters,videoExport,share,drawing,wind,ceiling,sceneDefault,crosshair,headLook,sound,play,throttle,howToFly,sharedSettings,gpuHint,rooms,radio,info,course,bake,bakedBytes",
+        "ui": "attribution interactive|bake-box interactive|hud|mode-chip interactive|hud-note msg-stack|top-actions|cinema-bar rec-bar interactive|rooms-tags|test-mode-tag|course-hud",
+        "spawn": [
+          5.1,
+          6.3,
+          6.660348963818315,
+          0
+        ],
+        "paused": false,
+        "flying": false,
+        "wallsOn": true,
+        "pendingWalls": false,
+        "tick": 4462,
+        "col": true
+      }
+    },
+    "B.fly.throughGate1": {
+      "nextBefore": 0,
+      "nextAfter": 1,
+      "clock": "0:01.50Lap 1 of 3\nGate 2 of 11\nLast -\nBest -",
+      "clockLater": "0:03.00Lap 1 of 3\nGate 2 of 11\nLast -\nBest -"
+    }
+  },
+  "errors": [],
+  "blocked": [
+    "POST http://localhost:6180/api/e",
+    "POST http://localhost:6180/api/e",
+    "POST http://localhost:6180/api/e",
+    "POST http://localhost:6180/api/e"
+  ],
+  "ok": true,
+  "failed": []
+}
