@@ -16,6 +16,7 @@ import { t, locale } from './i18n';
 import { ApiError } from './api';
 import type { AdminClient, CatalogState } from './api';
 import { placeEditor } from './place-editor';
+import { defaultCoursePicker } from './default-course-picker';
 
 const LANGS = ['en', 'es', 'pl', 'ru'] as const;
 const KINDS: CatalogKind[] = ['interior', 'exterior', 'other'];
@@ -334,6 +335,7 @@ export class ScenesTab {
             number('dropFloaters', 0, 64, 1), number('scale', CATALOG_SCALE_MIN, CATALOG_SCALE_MAX, 0.05), number('voxelCm', 0.1, 100, 0.1), number('sizeMb', 0.01, 100000, 0.1),
             number('version', 1, 999999, 1), text('thumb', 300),
             cols.length ? h('fieldset', { class: 'checks' }, h('legend', {}, t('admin.collections')), ...cols) : null,
+            defaultCoursePicker(s, this.api, () => this.changed(false)),
             placeEditor(s, this.api, () => this.changed(false))
         );
     }

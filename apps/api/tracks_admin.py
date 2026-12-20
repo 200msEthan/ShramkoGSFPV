@@ -7,6 +7,8 @@ course id, never a token or a voter).
   GET  /api/admin/tracks/<id>/v<n>            -> the file of a version, also of a hidden course (no-store)
   POST /api/admin/tracks/<id>/hide            {hidden: true|false}
   POST /api/admin/tracks/<id>/delete          {confirm: true}       the whole course
+  (hiding or deleting a course that a scene of the catalogue draft names as its `defaultCourse` clears that field in
+  the draft; the answer then carries defaultCleared: [scene ids], and Publish makes it live)
   POST /api/admin/tracks/<id>/v<n>/delete     {confirm: true}       one version (the last one takes the course)
   POST /api/admin/tracks/<id>/versions        a track file          a new version, edited by kind 'admin', the creator kept
   POST /api/admin/tracks/<id>/votes/reset     {confirm: true}
@@ -34,8 +36,12 @@ class TracksAdmin:
     def __init__(self, store: Callable[[], tracks.TrackStore], audit: Callable[[str, str, bool, str], None]) -> None:
         """`store` is asked each time (the server's tests replace it); `audit(client, action, ok, detail)` is AdminApi.audit."""
         self._store, self._audit = store, audit
+        self._catalog: admin.CatalogStore | None = None
 
     def register(self, api: admin.AdminApi) -> None:
+        """The routes, and the catalogue's check of a scene's `defaultCourse` (course_ok)."""
+        self._catalog = api.catalog
+        api.catalog.courses = self.course_ok
         api.add_route("GET", r"tracks", self.list)
         api.add_route("GET", rf"tracks/{TID}/v([0-9]{{1,4}})", self.file)
         api.add_route("POST", rf"tracks/{TID}/hide", self.hide)
@@ -61,6 +67,17 @@ class TracksAdmin:
         self._audit(client, f"tracks.{action}", True, tid)
         return _json(code, {"ok": True, "id": tid, **out})
 
+    def course_ok(self, scene: str, course: str) -> bool:
+        """admin.CourseCheck: `course` is a saved course of `scene` that pilots can see (not hidden, not deleted)."""
+        if not tracks.SCENE_ID.fullmatch(scene):
+            return False
+        return any(r["id"] == course for r in self._store().rows(scene))
+
+    def _forget(self, tid: str, out: dict) -> dict:
+        """After a hide or a delete of the whole course: the draft's scenes stop naming it as their default."""
+        cleared = self._catalog.forget_course(tid) if self._catalog is not None else []
+        return {**out, "defaultCleared": cleared} if cleared else out
+
     def list(self, m: re.Match, qs: str, read_body: Callable[[int], bytes], client: str) -> admin.Response:
         scene = (urllib.parse.parse_qs(qs).get("scene") or [""])[0]
         if not scene:
@@ -80,14 +97,20 @@ class TracksAdmin:
         tid, body = m.group(1), self._body(read_body)
         if body is None or not isinstance(body.get("hidden"), bool):
             return _json(400, {"ok": False, "reason": "bad-request"})
-        return self._do(client, "hide" if body["hidden"] else "unhide", tid, lambda: {"row": self._store().set_hidden(tid, body["hidden"])})
+        def act() -> dict:
+            out = {"row": self._store().set_hidden(tid, body["hidden"])}
+            return self._forget(tid, out) if body["hidden"] else out
+        return self._do(client, "hide" if body["hidden"] else "unhide", tid, act)
 
     def delete(self, m: re.Match, qs: str, read_body: Callable[[int], bytes], client: str) -> admin.Response:
         tid, body = m.group(1), self._body(read_body)
         n = int(m.group(2)) if m.lastindex and m.lastindex >= 2 else None
         if body is None or body.get("confirm") is not True:
             return _json(400, {"ok": False, "reason": "confirm"})
-        return self._do(client, "delete" if n is None else f"delete-v{n}", tid, lambda: self._store().delete(tid, n))
+        def act() -> dict:
+            out = self._store().delete(tid, n)
+            return self._forget(tid, out) if out.get("deleted") == "track" else out
+        return self._do(client, "delete" if n is None else f"delete-v{n}", tid, act)
 
     def version(self, m: re.Match, qs: str, read_body: Callable[[int], bytes], client: str) -> admin.Response:
         tid = m.group(1)
