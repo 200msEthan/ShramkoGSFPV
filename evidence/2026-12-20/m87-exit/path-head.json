@@ -1,0 +1,199 @@
+{
+ "address": "http://localhost:7500/en",
+ "scan": "d752c7bd",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "",
+ "live": false,
+ "date": "2026-12-20T01:11:27.024Z",
+ "steps": {
+  "0.ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 8074
+  },
+  "1.open": {
+   "ok": true,
+   "ms": 30289,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 12
+  },
+  "1.change": {
+   "ok": true,
+   "how": "drag move/y then add",
+   "topLine": "Add gate. Gate 10 of 13: square, 1.9 m"
+  },
+  "1.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. The way from gate 9 to gate 10 goes through a wall. Pull the arrows of gate 10 until the straight way between them is clear, or delete it w",
+   "askText": "×Leave the editor?Your changes to this course are not saved.StayLeave without savingSave",
+   "buttons": [
+    "close:×",
+    "stay:Stay",
+    "leave:Leave without saving",
+    "save:Save"
+   ],
+   "active": "BUTTON"
+  },
+  "1.escStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. The way from gate 9 to gate 10 goes through a wall. Pull the arrows of gate 10 until the straight way between them is clear, or delete it w"
+  },
+  "1.exitAsksAgain": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. The way from gate 9 to gate 10 goes through a wall. Pull the arrows of gate 10 until the straight way between them is clear, or delete it w"
+  },
+  "1.leaveCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "The new gate is red. The way from gate 9 to gate 10 goes through a wall. Pull the arrows of gate 10 until the straight way between them is clear, or delete it w"
+  },
+  "2.open": {
+   "ok": true,
+   "ms": 2,
+   "topLine": "Your unsaved course from 02:12 is back (Versions: 1 kept). Key Ctrl+Z takes it away.",
+   "gates": 13
+  },
+  "2.change": {
+   "ok": true,
+   "how": "drag move/x",
+   "topLine": "Moved. Gate 1 of 13: square, 1.9 m"
+  },
+  "2.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Moved. Gate 1 of 13: square, 1.9 m",
+   "said": "Moved. Gate 1 of 13: square, 1.9 m"
+  },
+  "2.saveNoNameStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Your name",
+   "said": "Your name",
+   "active": "INPUT.ce-name"
+  },
+  "2.exitAsksNamed": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "Your name"
+  },
+  "2.saveCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Saved as your course: Course oxebnh, version 1. It is in Courses on the top bar",
+   "posted": 1,
+   "ms": 3409,
+   "warnings": {
+    "s": {
+     "save": {
+      "problem": null,
+      "key": null,
+      "again": null
+     },
+     "fix": {
+      "kinds": [
+       "in-scan",
+       "too-close",
+       "leg-blocked",
+       "wrong-way"
+      ],
+      "answer": null,
+      "moved": null,
+      "left": null,
+      "undone": false
+     }
+    },
+    "offer": "Warnings: 6. You can still save the course as it is.In a wall of the scan or outside it (gates: 10)Too close to another gate (gates: 9)A wall on the way to the gate (gates: 10, 11)Faces the wrong way "
+   },
+   "asIs": true
+  },
+  "3.open": {
+   "ok": true,
+   "ms": 13,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 13
+  },
+  "3.onePressCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Editor open. Every key is under Keys."
+  }
+ },
+ "log": [
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "lock": true,
+ "final": {
+  "open": false,
+  "changed": false,
+  "said": "Editor open. Every key is under Keys.",
+  "courseGates": 13,
+  "courseOn": true,
+  "topbar": false,
+  "topLine": null,
+  "panel": false,
+  "ask": false,
+  "askText": null,
+  "askButtons": null,
+  "override": false,
+  "paused": false,
+  "active": "BODY.flying",
+  "status": "ready"
+ },
+ "fails": []
+}

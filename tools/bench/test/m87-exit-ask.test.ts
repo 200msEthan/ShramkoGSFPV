@@ -91,3 +91,16 @@ describe('m87-exit S2: the editor\'s wiring and texts', () => {
         expect(locale('course-life', 'en')['course.life.flySwitch']).toBe('Your controller arms with its switch: flip the arm switch to fly the course');
     });
 });
+
+describe('m87-exit S3: Save from the Exit dialog on a course with warnings', () => {
+    it('the save the window\'s Save question leads to (Save as it is, Fix all) closes the editor', () => {
+        // saveMine carries onSaved through its Save question and runs it once the save went through
+        expect(COURSE).toMatch(/const saveMine = async \(nameIn: string, titleIn: string, asIs = false, onSaved: \(\(\) => void\) \| null = null\)/);
+        expect(COURSE).toMatch(/askSave\(v, \(\) => void saveMine\(nameIn, titleIn, true, onSaved\)\)/);
+        expect(COURSE).toMatch(/renderList\(\);\n\s+onSaved\?\.\(\);\n\s+\};/);
+        // saveForExit closes only for an answer that came later (a save done at once is closed by exitEditor)
+        const save = COURSE.slice(COURSE.indexOf('const saveForExit'), COURSE.indexOf('const command = (c: EditorCommand)'));
+        expect(save).toMatch(/await saveMine\(name, title, false, \(\) => \{\n\s+if \(answeredLater && ed\) closeEdit\(\);/);
+        expect(save.indexOf('answeredLater = true')).toBeGreaterThan(save.indexOf('await saveMine('));
+    });
+});

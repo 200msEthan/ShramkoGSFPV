@@ -8,15 +8,17 @@ Diagnosis read: U:/Temp/gsfpv-m87/diag-course.md part 3. Plan: docs/wip/t6-plan.
 
 - [x] S1 (points 1, 2, 5): closeEdit always closes, top bar first; the cause of R-0002's "reading 'layers'" repaired; tests + negative control. Commit 5774cd2c.
 - [x] S2 (points 3, 4): Exit closes on the first press; unsaved changes ask Save / Leave without saving / Stay (en es pl ru, mouse and keys, Esc = Stay); Esc in the editor = Exit; the arm switch line kept (words checked). Commit f9091d53.
-- [ ] S3 (points 6, 7): the pilot's path with the mouse at 1536x730 (scale 1.25) on a release build of the head, one JSON, one picture; the same probe on a build of 5d1ea0fb fails at the first Exit with changes; gates; status file complete.
+- [x] S3 (points 6, 7): the pilot's path with the mouse at 1536x730 (scale 1.25) on a release build of the head: 15 of 15 PASS, one JSON, one picture; the same probe on the live site (the code before this train) fails at the first Exit with changes; the dialog's Save now also closes after the window's warning question (found by the path); gates. Commits 4002f06c and the status commit after it.
 
 ## Progress
 
-S1 and S2 done. Left for S3 (points 6, 7):
-- a probe tools/bench/scripts/m87-exit-path.mjs (chrome.mjs, 1536x730, scale 1.25, mouse): open fly/?scene=d752c7bd, open the editor (key or pause menu Course > Edit), drag a gate's handle, click the top bar's Exit (`.ce-topbar [data-id=exit]` or its label), expect `.ce-exit-ask`; click `[data-exit=leave]` -> no `.ce-topbar`, `__gsfpvEditView` / hook editor.open false; again with `[data-exit=save]` (a name must be typed into the panel's name field first, or Save asks for it and the editor stays); again with no change -> one press closes, no dialog. One JSON, exit 1 on a FAIL; one picture of the dialog U:/Temp/gsfpv-train6/shots/m87-exit-dialog.png.
-- Save from the dialog posts to the local API: on a release build served by serve-csp.mjs there may be no API; then judge Save by the dialog closing and the editor staying with the save problem line, and write it under Not verified.
-- the same probe on a build of 5d1ea0fb must fail at the first Exit with changes (no dialog, the bar stays).
-- gates (typecheck,vitest,architecture,i18n,b18,leaks), a6-reference hash, What the owner does, delete dist.
+All three stages done.
+
+## Findings (S3)
+
+- The path found one more dead end: Save in the Exit dialog on a course with warnings opens the window's Save question (n-save askSave: Fix all automatically / Save as it is / Show me); its answer saved the course but the editor stayed open (undrawn run on the first build: posted 1, "Saved as your course", open true). Repair: saveMine takes `onSaved` (runs once when this save, or the one its Save question leads to, went through); saveForExit passes one that closes the editor when the answer came later (a save done at once is closed by exitEditor as before). The drawn run then: Save -> warnings -> Save as it is -> posted, closed, the flight's screen back.
+- Code differs from the lane prompt in one place: the negative control of the path ran against the live site (train4-common.md point 5) instead of a second build of 5d1ea0fb (one build a stage); the live site holds the code before this train and shows the old two-press line.
+- The picture (shots/m87-exit-dialog.png, drawn, 1536x730 at 1.25): a person sees the scan dimmed, a dialog in the middle "Leave the editor? Your changes to this course are not saved." with Stay, Leave without saving (red frame), Save and a cross at its top right; the editor's top bar stays above it. The same picture shows the editor's top bar lying over the right-hand row of the page (the Share button and the icons above it are cut): older than this lane, see For the lead.
 
 ## Findings (S2)
 
