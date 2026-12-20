@@ -165,8 +165,8 @@ export function addStartHereRow(ctx: FlightContext): () => void {
             const id = ctx.session.scene.id;
             const kept = keptStart(ctx.prefs, id);
             if (!kept) return;
-            ctx.hud.flash(t('start.offer.sending'), SAY_MS);
-            void offerStart(id, kept, offerDeps()).then((o) => ctx.hud.flash(offerText(o), SAY_MS));
+            // "Sending your start..." only when it is sent: an offer this browser does not send says its one line
+            void offerStart(id, kept, offerDeps(() => ctx.hud.flash(t('start.offer.sending'), SAY_MS))).then((o) => ctx.hud.flash(offerText(o), SAY_MS));
         }
     });
     return () => {
@@ -177,9 +177,9 @@ export function addStartHereRow(ctx: FlightContext): () => void {
 }
 
 /** the page's side of an offer: the network, this browser's storage (when it may be used), the clock, the release */
-function offerDeps(): OfferDeps {
+function offerDeps(sending: () => void): OfferDeps {
     let storage: Storage | null = null;
     try { storage = localStorage; } catch { /* blocked storage */ }
     // the release id (diagnostics.ts) is read when an offer is sent: that module registers the page's test hook, too much for a menu row
-    return { fetch: (url, init) => fetch(url, init), storage, now: () => Date.now(), release: async () => (await import('../diagnostics')).releaseId() };
+    return { fetch: (url, init) => fetch(url, init), storage, now: () => Date.now(), release: async () => (await import('../diagnostics')).releaseId(), sending };
 }

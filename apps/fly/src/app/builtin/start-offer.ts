@@ -32,6 +32,8 @@ export interface OfferDeps {
     storage: Pick<Storage, 'getItem' | 'setItem'> | null;
     now(): number;
     release(): Promise<string>;
+    /** called just before the offer is sent (the page says "Sending your start..."); never for one this browser does not send */
+    sending?(): void;
 }
 
 /** the same pose, as the server keeps it (p to the mm, the heading to 0.01 degree) */
@@ -95,6 +97,7 @@ export async function offerStart(scene: string, start: PilotStart, d: OfferDeps)
     if (before) return before;
     let outcome: OfferOutcome = 'failed';
     try {
+        d.sending?.();
         const body = { scene, v: start.v, p: [start.p[0], start.p[1], start.p[2]], yawDeg: start.yawDeg, release: await d.release() };
         const r = await d.fetch(OFFER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
         let answer: unknown = null;

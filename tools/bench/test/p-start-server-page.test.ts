@@ -195,9 +195,11 @@ describe('decision 1: Offer this start to everyone', () => {
         const st = new FakeStorage();
         const now = { t: 1_000_000 };
         const srv = server(() => ({ status: 201, body: { ok: true, id: '0123456789ab' } }));
-        const d = { fetch: srv.fetch, storage: st, now: () => now.t, release: async () => 'abc123' };
+        const sending = { n: 0 };
+        const d = { fetch: srv.fetch, storage: st, now: () => now.t, release: async () => 'abc123', sending: () => { sending.n++; } };
         expect(await OF.offerStart(SCAN, START, d)).toBe('sent');
         expect(srv.sent).toHaveLength(1);
+        expect(sending.n).toBe(1);
         expect(srv.sent[0]!.url).toBe('/api/starts');
         expect(srv.sent[0]!.init.method).toBe('POST');
         expect((srv.sent[0]!.init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
@@ -209,6 +211,8 @@ describe('decision 1: Offer this start to everyone', () => {
         expect(await OF.offerStart(SCAN, { ...START, yawDeg: 90 }, d)).toBe('today');
         expect(await OF.offerStart('other-scan', START, d)).toBe('sent');
         expect(srv.sent).toHaveLength(2);
+        // "Sending" is said only for what is sent: the same pose and "today" said nothing of the kind
+        expect(sending.n).toBe(2);
         // a day later: sent
         now.t += DAY + 1;
         expect(await OF.offerStart(SCAN, { ...START, yawDeg: 90 }, d)).toBe('sent');
@@ -272,10 +276,13 @@ describe('decision 1: Offer this start to everyone', () => {
         expect(bodies[0]).toEqual({ scene: SCAN, v: VERSION, p: [25, 2, 10], yawDeg: 90, release: 'abc123' });
         expect(said[1]).toBe(I18N.t('start.offer.sent'));
         expect(said[1]).toContain('Your own start already works for you');
-        // the same pose again: the honest line, nothing sent
+        expect(said[0]).toBe(I18N.t('start.offer.sending'));
+        // the same pose again: the honest line alone (no "Sending your start..." for what is not sent), nothing sent
         row.run(true);
-        await vi.waitFor(() => expect(said).toHaveLength(4));
-        expect(said[3]).toBe(I18N.t('start.offer.same'));
+        await vi.waitFor(() => expect(said).toHaveLength(3));
+        await new Promise((r) => setTimeout(r, 20));
+        expect(said).toHaveLength(3);
+        expect(said[2]).toBe(I18N.t('start.offer.same'));
         expect(sent).toHaveLength(1);
         // a link's scan outside the catalogue has no row to press
         ctx.scene = { id: SCAN } as never;
