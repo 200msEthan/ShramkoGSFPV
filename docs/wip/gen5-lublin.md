@@ -29,6 +29,50 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
 - S2 done.
 - [ ] S3 release build served locally: gen4-accept-probe 3 runs in a row all PASS; mouse 1536x730 picture; gates;
       gen-quality quick
+  - [x] release build of 336b668c (`node scripts/build-release.mjs`, sha256 96748de8), walls of
+        U:/Temp/gsfpv-train3/walls/release in dist/walls, serve-csp.mjs on 7901 (killed after)
+  - [x] gen4-accept-probe.mjs http://localhost:7901/en, render off, 3 runs in a row: rc 0, steps 1-11 PASS, errors 0
+        (U:/Temp/gsfpv-train6/gen5-lublin/probe1-3.json). Step 9 Lublin: cityAbove, gates 12/12/11, underGround 0,
+        nearGroundShare 0, openingM 1.536 (live 289a80fe: nearGroundShare 1, openingM 0.77; ship-car7: 0, 0.922).
+        underTopShare 1 and goodShare 0 are as on ship-car7's passing run (not new).
+  - [x] drawn run (GPU lock), the same probe with Lublin as its scene, STEPS=6: the mouse path at 1536x730@1.25
+        (pointer lock, Escape, menu, dialog, Beginner, Here, Build) PASS 1-6; 13 gates, nearGroundShare 0, openingM
+        1.536. Picture U:/Temp/gsfpv-train6/shots/gen5-lublin.png, looked at once: rings above the drone, the line
+        climbing from it, 'start gate 5 m away'; the scan is soft at the spawn, so roofs are not readable in the
+        picture (the heights are the stats' and S2's: gates at y 18, 4.3 m over the drone).
+  - [ ] gates typecheck,vitest,architecture,i18n,b18: run once on 336b668c (U:/Temp/gsfpv-gates-20261220-124358),
+        exit 1: typecheck, architecture, i18n PASS; b18 FAIL and vitest FAIL:
+        - b18: 'outside' docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md, all
+          on 289a80fe and not touched by this lane: main's failure (for the lead).
+        - vitest: 6 files 'spawn python ENOENT' (this shell has no `python` on PATH; put
+          /c/Users/andri/AppData/Local/Programs/Python/Python311 first and run gates.py with `py`), and ONE REAL
+          REGRESSION: int4-car11-seams.test.ts 'pro: every leg clicked at its route's middle', 'leg 6: expected
+          [wrong-way] to deeply equal []'. 289a80fe's plan.ts swapped in: 11 of 11 pass. See "S3 finding" below.
+          BLOCKED on the lead's decision (For the lead, first item).
+  - [x] gen-quality --set quick: not re-run; it passed in S2 (c2cf3ba3) and plan.ts has not changed since a01cad3d.
+
+LEFT for S3 (exact): (1) the lead decides the seam (For the lead, first item); (2) whatever repair that decides,
+then int4-car11-seams.test.ts green; (3) gates.py with python on PATH exit 0 except b18's main-only files (or
+b18 fixed on main); (4) gen-quality --set quick again if plan.ts changes; (5) if plan.ts or the editor changes:
+rebuild, the probe 3 runs on a local build (the runs above hold for 336b668c only).
+
+### S3 finding: the repair exposes an editor seam on city route courses
+
+int4-car11-seams.test.ts lays a Pro course on the synthetic cityFromAbove world (seed 4242, anchor [27,3,-27]) and
+asserts that every gate the editor's Add accepts in a route leg's middle (placeCandidates, placeWarnings, addClear on
+a 3-gate slice of the course, check-core.ts:69) gets no Save warning from the whole course (courseWarnings).
+- 289a80fe's course for that seed sits on the street: nearGroundShare 1, gates at y 3.4, scale 1, goodShare 0.62 (the
+  Lublin fault on the synthetic city too). Head's: nearGroundShare 0, gates at y 6.6-7.1, scale 0.85, goodShare 0.77
+  (`cd tools/bench && npx tsx scripts/gen5-lublin-seam.ts pro`; out U:/Temp/gsfpv-train6/gen5-lublin/seam-head.json,
+  seam-ref.json). Its leg 6 is a 2.6 m hairpin ((23.21,20.66) to (20.6,20.66), between two runs along z); the gate Add
+  puts in its middle passes addClear's slice check but the whole course calls it wrong-way.
+- The seam was broken before this lane: the same test, seed set from an env var (temporary copy, deleted), on
+  289a80fe's plan.ts fails 4 of 8 seeds (2, 3, 6, 8; legs 1, 6, 10, 6; all 'wrong-way'); on head 8 of 8 (logs
+  seam-ref-<s>.log, seam-head-<s>.log). Seed 4242 only happened to pass on main. The repair makes every city route
+  course compact rooftop laps with hairpins, so Add there now hits the seam almost always.
+- Likely place (not proven): addTry checks a 3-gate slice (laps 1) whose flown line goes straight through the fresh
+  gate, while the whole route course's line (editor.ts:94-104, gate-direction kept only where the flown line misses the
+  gate) bends round the hairpin and misses it.
 
 ## Progress
 
@@ -88,7 +132,24 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
 
 ## Not verified
 
+- That the S3 seam's wrong-way refuses Save in the app: read from warn.ts:13 and saveVerdict, not clicked in a page.
+- The full vitest with python on PATH: only the seam test and the 6 ENOENT files are known; the 6 were not re-run.
+
+- The lane's negative control against the LIVE site for S3 was not re-run: the two live logs of the task (ship-car15,
+  train6 live-r2) already show step 9 FAIL on 289a80fe with the same probe, and S2's unit test fails 12 of 12 on
+  289a80fe's plan.ts.
+- 'Above the roofs' in the picture: not readable (soft scan at the spawn); held by the stats (nearGroundShare 0) only.
+
 ## For the lead
+
+- DECISION NEEDED (S3 blocked): the generator repair fixes Lublin and the synthetic city, but int4-car11-seams.test.ts
+  (pro) now fails: the editor's Add accepts a gate in a route hairpin's middle that the Save warnings call wrong-way.
+  The seam fails on 289a80fe too (4 of 8 other seeds), so the defect is in the editor's Add/Save seam
+  (apps/fly/src/course/editor: addTry/addClear check a 3-gate slice, not the whole course's flown line), outside
+  this lane's ownership. Options: (a) widen this lane to repair that seam (Add's check sees the whole course's line
+  near the fresh gate) and keep the test as it is; (b) give the seam to its own lane (n-save owners) and let this lane
+  merge with int4-car11-seams pro known-failing until then; (c) not recommended: change the test's seed, which hides a
+  defect that refuses Save in the app. My recommendation: (a), the slice check is the likely place (S3 finding above).
 
 - The route's other strict kinds (room, plants) still drop their kind rule at tier 2, and the anchored near passes still
   try laps under TINY_SCALE before any far lap for every kind but cityAbove; not changed without a finding.
@@ -105,3 +166,7 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
   density object actually passed, not of the cached file) before suspecting the page.
 - S2 (about 35 calls): the full gen-quality runs (3 x 13+ min) and attributing 2 extra breaks to timing. Cheaper: never
   run tests while gen-quality runs (its seconds/level breaks are CPU-bound), and run head and ref in one --versions run.
+- S3 (about 35 calls): the build and the probes were cheap (4 runs, all green the first time); the turns went to a
+  regression S2 missed because S2 ran only the plan/route/scan tests, not the full vitest, and to proving it is an
+  older editor seam (seed sweep on ref and head). Cheaper: run the full vitest (python on PATH) at the end of every
+  generator repair stage, before claiming the stage done; a 14-minute run then saves a stage.
