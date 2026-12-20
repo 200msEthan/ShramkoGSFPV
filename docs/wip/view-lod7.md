@@ -135,7 +135,38 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
 - My local run overwrote two of ship-car15's tracked files (evidence/2026-12-20/lod-view/live3-*-on.json, the record of
   the live failure); they were restored with git checkout and are not in any commit of this lane.
 
+## Review
+
+Independent check of head eb28282d (2026-12-20). Verdict: HOLD. Full report: U:/Temp/gsfpv-train4/reviews/view-lod7.md.
+
+- MAJOR, packages/render-pc/src/view-lod.ts:614-617: the frame's factor compounds down the tree outside the frame.
+  The engine's measureTreeNode clamps a child to its parent's stored value, which is already scaled
+  (playcanvas.dbg.mjs:145960). The wrapper then multiplies that clamped value by the child's own k^2 again.
+  - Run: a temp test with the lane's FakeInstance, a chain of three nodes behind the camera at 100/110/120 m.
+  - Result: 0.00, 4.62 and 9.25 levels coarser than the design (farFactor 27).
+  - Effect: ringLevels / farLevels lose their meaning. The lane's clamp test (view-lod.test.ts:397) covers only an
+    in-frame child.
+  - Repair: when the returned value is the parent's clamped value, return max(childOwnDistanceSq * k^2, parentScaled).
+    Add a test with an out-of-frame chain.
+- MINOR: own on/off pair, afterSpin p95 46.2 vs 34.6 ms. One 470 ms hitch; not seen in the lane's pair (34.5 vs 35.1).
+  The other five turn segments are within +0.7 ms.
+- MINOR: view-lod7-mouse-flight.mjs:116 noErrors counts only pageerror. The CDN 403/404 console lines are the same with
+  the view LOD off.
+- MINOR (base): b18 fails on four docs/wip plan files that origin/main 83e5fe76 carries too.
+- Held, by own runs:
+  - Engine members exist in the 2.24.2 build; no lockfile or version change.
+  - lod-view-on-2f1ddf5f / -70b50d42 on a local release of eb28282d: active true, calls 115 / 119. SITE still defaults
+    to the live site.
+  - Forced throw (measure part and prepare part): the wrapper switches off and the engine's LOD update still completes.
+  - Forced missing: nothing installed, both names listed, the scan draws.
+  - Frame level finer with the view LOD on at every sample of all six turns.
+  - Mouse flight at 1536x730: PASS.
+  - NEG OK on 289a80fe; a6 holds; typecheck, vitest, architecture and i18n PASS; gitlink equals origin/main.
+
 ## Cost notes
+
+- Review: the most time went to waiting (gates 21 min, drawn runs 8 min). My own harness fault (MSYS2_ARG_CONV_EXCL
+  exported globally) broke lodcheck's path; set it only on the probe command.
 
 - S1: the engine build is huge; extracting the class slice to a temp file and grepping its method list took 6 calls.
   Cheaper: grep `^  [a-zA-Z_]*(.*) {$` over the class range at once.
