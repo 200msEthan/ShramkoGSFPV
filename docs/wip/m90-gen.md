@@ -170,6 +170,22 @@ there in the negative control). Expect 6 of 6 PASS.
 The scan part of m90-gaps.test.ts is opt-in (M90_SCANS=1: 72 plans, about 25 min in 6 parallel `-t` groups), so the
 gates' vitest run is not held by it.
 
+## Review
+
+Independent check of 621ad004 (full text: U:/Temp/gsfpv-train4/reviews/m90-gen.md). Verdict: HOLD.
+- BLOCKER: course.ts:193 hold with :969 early return. On d752c7bd (walls built in the browser), Esc during the walls
+  build, then Shift+G, Here, Build: the drone goes to the spawn when the walls turn on and the flight stays paused 170 s
+  with no progress, no box, no course (reviewer probe, scenario E, reproduced twice).
+- MAJOR: on the same scan the drone jumps 15 m to the spawn when the browser walls turn on during the making (A1, D1);
+  the course still lands at the pressed place (gate 1 under 1 m from it).
+- minor: no progress box during the first part of a browser walls build; fitGaps reports rounding as 'order'; Lublin
+  'gaps' answer 97 s at x1; b18 FAIL only on four docs/wip files that origin/main b036c349 deletes.
+- Held by own runs: gate 1 at the pressed place (Shift+G and Ctrl+Shift+G); 10-20 m and 8-20 m courses on d752c7bd and
+  5dfeb49b within the distances by own measure; 55-60 m box names them and offers the level's; dialog row, correction,
+  Reset, remembered values; 844x390 en/pl/ru fit; address tables and a6-reference green; both neg controls NEG OK;
+  gen-quality quick PASS; gates typecheck, vitest, architecture, i18n PASS; gen4-accept 10/11 (step 9 Lublin, not this
+  lane); gitlink equals origin/main.
+
 ## Cost notes
 
 - S1: most replies went to tracing the pause, Esc and walls-wait paths in course.ts; a map of course.ts's job life
@@ -180,6 +196,8 @@ gates' vitest run is not held by it.
 - S3 run 1: the most calls went to finding the probe tooling (the page hook path window.__gsfpv.course, the state indexes,
   neg_control needs `npx.cmd` on Windows) and to fitting the dialog at 844x390; measuring the layout with injected CSS
   against one build (measure.mjs) saved a second build.
+- Review: three runs of the reviewer's own probe took most of the time; an Esc test after a course parked the drone cost
+  one rerun.
 - S3 run 2: most of the wall time went to waiting: the gates vitest (19 min on a machine shared with ~150 node processes)
   ran twice because int4-seams caught a field order. Running the seam tests that grep course.ts (int4-seams) right after
   any course.ts edit, before the full gates, would have saved one 20-minute rerun.
