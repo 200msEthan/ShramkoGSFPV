@@ -44,6 +44,10 @@ const TRACE_SKIP_MS = Number(process.env.TRACE_SKIP_MS ?? 1000);
 const CPU = Number(process.env.CPU ?? 1);
 /** the owner's settings (R-0001: course level medium, spread wide, camera uptilt 21) and the crash on: OWNER=1 */
 const OWNER = process.env.OWNER === '1';
+/** MOUSE=1 (the acceptance, scripts/gate-hitch-accept.mjs): the pilot's path at 1536x730 x1.25 - the scan opened with no
+ * course, Keyboard on the Controls screen by the mouse, key Escape, the pause menu's Load a course by the mouse, a click into
+ * the scene (the pointer lock), key Space (arm), keys W and the arrows held through the gates; each step PASS or FAIL in r.steps */
+const MOUSE = process.env.MOUSE === '1';
 
 /** in the page before any script: the frame clock, the long tasks, the pass times; WEBGL hides WebGPU from the engine */
 const RECORDER = (webgl: boolean): void => {
@@ -224,12 +228,52 @@ function analyseTrace(events: TraceEvent[]): Record<string, unknown> {
     return { longestTaskMs: r1(top.dur! / 1000), nextTasksMs: tasks.slice(1, 6).map((e) => r1(e.dur! / 1000)), inside, samples, self: share(self), inclusive: share(incl) };
 }
 
+/** MOUSE=1: the pilot's own path to a flying course, by the mouse and keys (1536x730 x1.25); each step into r.steps */
+async function pilotPath(page: Page, r: Record<string, any>): Promise<void> {
+    const box = (sel: string): Promise<{ x: number; y: number; text: string } | null> => page.evaluate((s) => {
+        const e = document.querySelector(s) as HTMLButtonElement | null;
+        if (!e || !e.getClientRects().length || e.closest('[hidden]') || e.disabled) return null;
+        const b = e.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2, text: (e.textContent ?? '').trim().slice(0, 80) };
+    }, sel);
+    const click = async (x: number, y: number, after = 700): Promise<void> => { await page.mouse.move(x, y, { steps: 4 }); await page.mouse.click(x, y); await page.waitForTimeout(after); };
+    const clickSel = async (sel: string, after = 700): Promise<string | null> => { const b = await box(sel); if (!b) return null; await click(b.x, b.y, after); return b.text; };
+    const menuOpen = (): Promise<boolean> => page.evaluate(() => !!document.querySelector('#ui .pause-menu') && !!document.querySelector('#ui .pause-menu')!.getClientRects().length);
+    const KB = '.screen.radio [data-action="radio-keyboard"]';
+    await page.waitForSelector(KB, { timeout: 15000 }).catch(() => 0);
+    const kb = await clickSel(KB, 1500);
+    r.steps.keyboard = { ok: kb !== null || !(await box('.screen.radio')), pressed: kb };
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(900);
+    const escOpened = await menuOpen();
+    if (!escOpened) { await page.keyboard.press('Escape'); await page.waitForTimeout(900); }
+    r.steps.escape = { ok: await menuOpen(), openedAtFirstPress: escOpened };
+    const LOAD = '[data-action="pause.course.load"]';
+    if (!(await box(LOAD))) await clickSel('[data-action="menu-more"]', 600);
+    if (!(await box(LOAD))) await clickSel('[data-action="menu-show-all"]', 600);
+    for (let i = 0; i < 20 && !(await box(LOAD)); i++) await page.waitForTimeout(500); // the list of saved courses arrives from the API
+    const pressed = await clickSel(LOAD, 1200);
+    let c = { gates: 0, drawn: 0, source: '', problem: null as unknown };
+    for (let t = Date.now(); Date.now() - t < 60000; await page.waitForTimeout(500)) {
+        c = await page.evaluate(() => { const h = (window as any).__gsfpv.course; return { gates: h.gates, drawn: h.drawn, source: h.source, problem: h.problem, walls: (window as any).__gsfpv.walls?.state ?? null }; });
+        if ((c.gates > 0 && c.drawn > 0) || c.problem) break;
+    }
+    r.steps.load = { ok: pressed !== null && c.gates >= 8 && c.source === 'server', pressed, ...c };
+    if (await menuOpen()) { await page.keyboard.press('Escape'); await page.waitForTimeout(800); }
+    await click(768, 365, 900);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(600);
+    const lock = await page.evaluate(() => (document.pointerLockElement ? document.pointerLockElement.tagName : null));
+    r.steps.clickIntoScene = { ok: lock !== null && !(await menuOpen()), lock };
+}
+
 async function main(): Promise<void> {
     if (!OUT) { console.error('usage: SITE=<origin> npx tsx src/probe-gate-hitch.ts <out.json>'); process.exit(2); }
-    const r: Record<string, any> = { site: SITE, scene: SCENE, course: COURSE, gates: GATES, limitMs: LIMIT_MS, webglForced: WEBGL, errors: [] as string[], posts: [] as string[] };
+    const r: Record<string, any> = { site: SITE, scene: SCENE, course: COURSE, gates: GATES, limitMs: LIMIT_MS, webglForced: WEBGL, errors: [] as string[], posts: [] as string[], steps: {} as Record<string, { ok: boolean }> };
     const { browser, which } = await launchChrome({ args: ['--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist'] });
     r.browser = which;
-    const context = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: MOUSE ? 1.25 : 1 });
+    r.mouse = MOUSE;
     const page = await context.newPage();
     r.cpuThrottle = CPU;
     r.owner = OWNER;
@@ -247,13 +291,17 @@ async function main(): Promise<void> {
     const ev = <T, A>(f: (a: A) => T, a?: A): Promise<T> => page.evaluate(f as any, a) as Promise<T>;
     let ok = false;
     try {
-        const course = COURSE === 'gen' ? '' : `&course=${COURSE}`;
-        await page.goto(`${SITE}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&simradio=scenario${OWNER ? '&set.course.level=medium&set.course.spread=wide&set.camera.uptiltDeg=21' : '&set.crash.enabled=0'}${course}`, { waitUntil: 'load', timeout: 120000 });
+        const course = COURSE === 'gen' || MOUSE ? '' : `&course=${COURSE}`;
+        // RENDER_OFF=1: ?render=off, only to try the steps without the GPU lock (no frame measure is judged from it)
+        await page.goto(`${SITE}/en/fly/?scene=${SCENE}${process.env.RENDER_OFF === '1' ? '&render=off' : ''}&nowarn=1&set.input.howToFly=false${MOUSE ? '' : '&simradio=scenario'}${OWNER ? '&set.course.level=medium&set.course.spread=wide&set.camera.uptiltDeg=21' : '&set.crash.enabled=0'}${course}`, { waitUntil: 'load', timeout: 120000 });
         await page.waitForFunction(() => ['ready', 'error'].includes((window as any).__gsfpv?.status), null, { timeout: 180000 });
         await page.waitForFunction(() => { const w = (window as any).__gsfpv?.walls; return w && w.state !== 'checking'; }, null, { timeout: 90000 }).catch(() => 0);
         await page.waitForTimeout(2000);
-        const x = page.locator('.screen.radio [data-action=radio-close]');
-        if (await x.count()) { await x.first().click(); await page.waitForTimeout(800); }
+        if (MOUSE) await pilotPath(page, r);
+        else {
+            const x = page.locator('.screen.radio [data-action=radio-close]');
+            if (await x.count()) { await x.first().click(); await page.waitForTimeout(800); }
+        }
         r.api = await ev(() => ((window as any).__gsfpv?.flight?.renderer?.isWebGPU ?? null));
         if (SCALE) {
             await ev((s: number) => (window as any).__gsfpv.scale.set(s), SCALE);
@@ -290,6 +338,9 @@ async function main(): Promise<void> {
         await go(a0, a0, yawTo([-ax[0]![0], 0, -ax[0]![2]]), 1);
         await page.waitForTimeout(1500);
         await ev(() => { (window as any).__gh.on = true; });
+        // the pilot's keys: W (throttle) held through the gates, an arrow pressed at each approach (the scripted place still
+        // carries the drone through each gate; the keys go through the page's KeyboardSource like the owner's)
+        if (MOUSE) await page.keyboard.down('KeyW');
         await page.waitForTimeout(1500);
         const cdp = TRACE ? await context.newCDPSession(page) : null;
         let at = a0;
@@ -306,7 +357,10 @@ async function main(): Promise<void> {
             if (tracing) await cdp!.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,v8.cpu_profiler,disabled-by-default-v8.cpu_profiler,v8.execute,blink.user_timing,gpu', transferMode: 'ReturnAsStream' });
             await go(at, a, q, 10);
             if (tracing) await page.waitForTimeout(1500);
+            const arrow = MOUSE ? (k % 2 ? 'ArrowLeft' : 'ArrowUp') : null;
+            if (arrow) await page.keyboard.down(arrow);
             await go(a, b, q, 6);
+            if (arrow) await page.keyboard.up(arrow);
             at = b;
             await page.waitForTimeout(700);
             if (tracing) {
@@ -327,6 +381,10 @@ async function main(): Promise<void> {
             builds.push(await ev(() => (window as any).__gsfpv.course.look?.()?.path?.builds ?? null));
         }
         await page.waitForTimeout(800);
+        if (MOUSE) {
+            await page.keyboard.up('KeyW');
+            r.steps.keysHeld = { ok: true, lock: await ev(() => (document.pointerLockElement ? document.pointerLockElement.tagName : null)) };
+        }
         const gh: { frames: number[]; held: number[]; gpu: [number, number][]; passes: [number, number, number][]; lt: [number, number][]; ops: [number, string, number][] } = await ev(() => (window as any).__gh);
         const deltas = gh.frames.slice(1).map((t, i) => [t, t - gh.frames[i]!] as const);
         const heldAt = new Set(gh.held);
@@ -362,14 +420,20 @@ async function main(): Promise<void> {
         r.worstMs = worst.length ? worst[worst.length - 1] : null;
         r.allPassed = r.table.length >= n;
         r.hitch = worst.some((w: number) => w > LIMIT_MS);
-        ok = r.allPassed && !r.hitch && r.madeAtPasses === 0 && r.errors.length === 0;
+        if (MOUSE) {
+            r.steps.flown = { ok: r.allPassed, passes: r.passesSeen, of: n };
+            r.steps.noFreeze = { ok: !r.hitch, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, limitMs: LIMIT_MS };
+            r.steps.nothingMadeAtPass = { ok: r.madeAtPasses === 0, madeAtPasses: r.madeAtPasses };
+        }
+        const stepsOk = Object.values(r.steps as Record<string, { ok: boolean }>).every((s) => s.ok);
+        ok = r.allPassed && !r.hitch && r.madeAtPasses === 0 && r.errors.length === 0 && stepsOk;
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     } catch (e) {
         r.failure = String((e as Error).stack ?? e).slice(0, 600);
     } finally {
         r.verdict = ok ? 'PASS' : 'FAIL';
         writeFileSync(OUT, JSON.stringify(r, null, 1));
-        console.log(JSON.stringify({ verdict: r.verdict, api: r.api, passes: r.passesSeen, madeAtPasses: r.madeAtPasses, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, frames: r.frames, failure: r.failure, posts: r.posts.length, errors: r.errors.slice(0, 3) }));
+        console.log(JSON.stringify({ verdict: r.verdict, site: SITE, steps: Object.fromEntries(Object.entries(r.steps as Record<string, { ok: boolean }>).map(([k, s]) => [k, s.ok ? 'PASS' : 'FAIL'])), api: r.api, passes: r.passesSeen, madeAtPasses: r.madeAtPasses, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, frames: r.frames, failure: r.failure, posts: r.posts.length, errors: r.errors.slice(0, 3) }));
         await browser.close();
         process.exit(ok ? 0 : 1);
     }
