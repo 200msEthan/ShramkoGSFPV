@@ -62,11 +62,16 @@ const page = await ctx.newPage();
  * Console errors that are expected (review of view-lod7, finding 3): the scene loader looks for the scan's version on the
  * CDN (packages/scenes/src/index.ts probeSettings: CDN/<id>/v<N>/settings.json over VERSION_WINDOWS) and for its walls
  * (CDN/<id>/v<N>/scene.voxel.json); a version or a walls file that is not there answers 403 or 404, and the browser logs
- * "Failed to load resource" for each. The same lines come with the view LOD off. Any other console error fails noErrors.
+ * "Failed to load resource" for each; the content files are looked up the same way (packages/scenes/src/content.ts
+ * CONTENT_FILES: lod-meta.json, meta.json; a streamed scan has no meta.json). The same lines come with the view LOD off.
+ * Also expected: the browser's own request for /favicon.ico on the page's host (the release has no favicon; not the page's
+ * code). Any other console error fails noErrors.
  */
 const EXPECTED_CONSOLE = [
     /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/settings\.json(\?.*)?$/,
-    /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/scene\.voxel\.json(\?.*)?$/
+    /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/scene\.voxel\.json(\?.*)?$/,
+    /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/(lod-)?meta\.json(\?.*)?$/,
+    new RegExp(`^${new URL(base).origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/favicon\\.ico$`)
 ];
 const consoleErrors = { expected: 0, other: 0 };
 function expectedConsole(m) {
