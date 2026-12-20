@@ -270,11 +270,15 @@ try {
     await sleep(500);
     const q1 = (await snap()).equats?.[2] ?? null;
     await pressSave();
-    const off = await until(async () => ({ b: await boxOf('.course-editor .ce-fix-offer'), s: await snap() }), (x) => !!x.b || (x.s.s4?.fix?.offered?.length ?? 0) > 0, 30000, 300);
+    const off = await until(async () => ({ b: await boxOf('.course-editor .ce-fix-offer'), s: await snap() }), (x) => !!x.b, 30000, 300);
     const offer = await boxOf('.course-editor .ce-fix-offer .ce-fix-text');
+    // since lane n-save the offer is the Save-with-warnings box (testid save-warnings): its title counts the warnings, one
+    // list line per kind names its gates ('Faces the wrong way (gates: 3)'); the hook edit4.s.fix.offered is the old refusal's
+    const lines = await page.evaluate(() => [...document.querySelectorAll('.course-editor [data-testid="save-warnings"]:not([hidden]) .ce-fix-list li')].map((l) => l.textContent.trim()));
+    const names3 = lines.some((l) => /\(\s*gates?:\s*(?:\d+,\s*)*3(?:,|\s*\))/.test(l));
     const cross = await boxOf('.course-editor .ce-fix-offer .ce-fix-close');
-    judge('s5.offer', !!offer && /\b3\b/.test(offer.text) && (off.v.s.s4?.fix?.offered ?? []).some((f) => f.gates.includes(3)),
-        { select: by3, turned: !!q0 && !!q1 && JSON.stringify(q0) !== JSON.stringify(q1), text: offer?.text ?? null, offered: off.v.s.s4?.fix?.offered ?? null, cross: cross ? [Math.round(cross.w), Math.round(cross.h)] : null, line: off.v.s.topLine || off.v.s.said });
+    judge('s5.offer', !!offer && /\d/.test(offer.text) && names3,
+        { lines, select: by3, turned: !!q0 && !!q1 && JSON.stringify(q0) !== JSON.stringify(q1), text: offer?.text ?? null, cross: cross ? [Math.round(cross.w), Math.round(cross.h)] : null, line: off.v.s.topLine || off.v.s.said });
 
     // s6: Correct and save: the overview, gate 3 selected, the change listed, the version stored
     const yes = await boxOf('.course-editor .ce-fix-yes');
