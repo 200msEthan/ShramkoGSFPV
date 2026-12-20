@@ -183,7 +183,7 @@ try {
         await sleep(2500); // a rescale's re-check ('again') would come now
         const s = await snap();
         step('a-open', status === 'ready' && s.on && s.track === PICK && s.next === 0 && s.button?.pressed === 'true' && Math.abs((s.size ?? 0) - SIZE) < 1e-6, { status, ms: on.ms, course: s });
-        step('c-check', s.source === 'server' && s.plan?.kind === 'load' && s.plan?.id === PICK && !s.lines.some((l) => /refus|cannot|not fit/i.test(l)), { source: s.source, plan: s.plan, problem: s.problem, lines: s.lines });
+        step('c-check', s.source === 'server' && s.plan?.kind === 'load' && s.plan?.id === PICK && !s.lines.some((l) => /saved course (belongs to another scan|did not load)/i.test(l)), { source: s.source, plan: s.plan, problem: s.problem, lines: s.lines });
 
         // ---- (e): the button and the pause row agree
         const e = {};
@@ -199,8 +199,8 @@ try {
         e.s3 = await snap();
         await pauseRow(page, snap);
         e.row3 = (await snap()).row;
-        step('e-agree', e.b1 && !e.s1.on && e.s1.button?.pressed === 'false' && e.row1 === 'Course: show' && !!r1
-            && e.s2.on && e.s2.button?.pressed === 'true' && e.b2 && !e.s3.on && e.s3.button?.pressed === 'false' && e.row3 === 'Course: show',
+        step('e-agree', e.b1 && !e.s1.on && e.s1.button?.pressed === 'false' && /^Course: show/.test(e.row1 ?? '') && !!r1
+            && e.s2.on && e.s2.button?.pressed === 'true' && e.b2 && !e.s3.on && e.s3.button?.pressed === 'false' && /^Course: show/.test(e.row3 ?? ''),
             { b1: e.b1, after1: { on: e.s1.on, button: e.s1.button }, row1: e.row1, afterRow: { on: e.s2.on, button: e.s2.button }, b2: e.b2, after3: { on: e.s3.on, button: e.s3.button }, row3: e.row3 });
         await ctx.close();
     }

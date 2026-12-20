@@ -1131,6 +1131,8 @@ export const course: Feature = {
             run.reset();
             if (!hook.on) ctx.hud.flash(t('course.off'), 2500);
             draw();
+            // integration car 16, seam (e): the on-screen Course on/off pressed beside the open pause menu: its row follows
+            ctx.menu.relabel?.();
         };
         // the top row's Course on/off (built by builtin/top.ts, installed before this lazy feature): after Share, before the gear
         const switchCaps = (): string => ctx.keys.caps('course.toggle').map((c) => c.cap).join(', ');
@@ -1270,6 +1272,8 @@ export const course: Feature = {
         let arrowsThin = false;
         ctx.events.on('frame', () => {
             paintSwitch();
+            // integration car 16: a course laid or gone under the open pause menu (a load ends) enables its rows
+            if (ctx.menu.isOpen) ctx.menu.relabel?.();
             // review EJ-5: only the course stage's own roots (course/view.ts 'course-stage', children of the app's root), not
             // the whole scene graph every frame; EJ-4: an arrow near the edit eye thinner still (arrow-share.ts nearShare)
             const stages = (ctx.renderer.app.root as unknown as ScaleNode).children.filter((c) => c.name === STAGE_NAME);
