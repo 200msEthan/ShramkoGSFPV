@@ -1,5 +1,8 @@
 # Train 5: lead note (start here)
 
+Incoming 2026-12-12 (not started, no branch): `docs/wip/app-usage.md`, a task from the Shramko Goggles Link analytics
+lane: visits and flights that come from the program (`via=app`, `session_end` with flight seconds, `GET /api/app-usage`).
+
 Written 2026-11-26 12:50 UTC by the lead of train 4, whose chat had grown to about 60 % of its context. The owner's
 rule (vault brief, message 78): a lead whose context grows hands the work to a new chat; the lead keeps the smallest
 context it can and gets short, exact results from the workers. History, only when needed: docs/wip/train4-lead.md
