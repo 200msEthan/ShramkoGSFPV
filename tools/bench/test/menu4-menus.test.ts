@@ -34,7 +34,7 @@ describe('pause menu levels', () => {
         // the way in for blind pilots and the first steps stay at every level
         for (const id of ['pause.continue', 'pause.restart', 'pause.settings', 'pause.howtofly', 'pause.radio', 'pause.flyBySound']) expect(inMore(id, 'first')).toBe(false);
         const shown = (l: MenuLevel): number => ITEM_IDS.filter((id) => !inMore(id, l)).length;
-        expect([shown('first'), shown('sim'), shown('expert')]).toEqual([9, 19, ITEM_IDS.length]);
+        expect([shown('first'), shown('sim'), shown('expert')]).toEqual([10, 20, ITEM_IDS.length]);
     });
 
     const doc = { cookie: '', documentElement: { lang: '' }, visibilityState: 'visible', querySelector: () => null };

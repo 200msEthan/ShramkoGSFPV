@@ -12,6 +12,7 @@ export const PAUSE_LEVELS: Readonly<Record<string, MenuLevel>> = {
     'pause.continue': 'first',
     'pause.restart': 'first',
     'pause.scene': 'first',
+    'pause.startHere': 'first',
     'pause.radio': 'first',
     'pause.howtofly': 'first',
     'pause.settings': 'first',

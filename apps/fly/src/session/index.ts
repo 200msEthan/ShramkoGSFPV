@@ -10,7 +10,9 @@
 // R and Y), so every respawn is a log record and lands on the same tick at any frame split.
 import { Sim, Runner, S, compileParams, SIM_CORE_VERSION, sha256Hex, attitude, FlightStats, RespawnDirector, StateHistory, DEFAULT_RESPAWN_POLICY, hoverStickOf, makeLifeHeader, WIND_SEED_MAX } from '@gsfpv/sim-core';
 import type { SimParams, ParamOverrides, SimEvent, Life, LifeHeader, RespawnOpts, RespawnPolicy, RespawnReason, WindConfig } from '@gsfpv/sim-core';
-import { VoxelContactWorld, goodStart, openVoxelCollision, placeStart } from '@gsfpv/collision';
+import { VoxelContactWorld, goodStart, openVoxelCollision, pilotStartCheck, placeStart } from '@gsfpv/collision';
+import type { PilotStartWhy } from '@gsfpv/collision';
+import type { PilotStart } from '@gsfpv/prefs';
 import { validCeiling, validMinBlocks } from '@gsfpv/collision';
 import type { FloaterFilter, VoxelCollision, VoxelMetadata } from '@gsfpv/collision';
 import { resolveScene, headingFromCamera, noContentError } from '@gsfpv/scenes';
@@ -41,7 +43,7 @@ import type { WindSpec } from './wind-source';
 import { NO_LATENCY, PoseDelay, cleanLatency } from './latency';
 import type { DelayedPose, LinkLatency } from './latency';
 import type { StartPose } from '@gsfpv/tracks';
-import { startMapNow } from './start-map';
+import { flownOfPilotStart, pilotStartOf, startMapNow } from './start-map';
 
 export type { LoadStage, LoadPart, LoadProgress, LoadView } from './loader';
 export { FlyNow } from './reveal';
@@ -69,6 +71,16 @@ export interface BuiltinWorld {
      */
     overrides?: ParamOverrides;
 }
+
+/**
+ * Where the session's start (key R, the automatic respawn 'start') came from (lane p-start): the scan's own (findSpawn),
+ * the pilot's own ("Start here", app/builtin/start-here.ts), a course's straight before its gate 1 (placeAtStart), a
+ * built-in world's lesson.
+ */
+export type SpawnFrom = 'scan' | 'pilot' | 'course' | 'world';
+
+/** Why a place is not taken as the pilot's own start (FlightSession.pilotStartHere). */
+export type PilotStartRefusal = PilotStartWhy | 'crashed' | 'world' | 'replay';
 
 export interface SessionOptions {
     sceneId: string;
@@ -242,6 +254,10 @@ export class FlightSession {
     overrides: ParamOverrides = {};
     runner!: Runner;
     spawn: [number, number, number, number] = [0, 0, 0, 0];
+    /** where `spawn` (the start of key R and of the automatic respawn 'start') came from (lane p-start) */
+    spawnFrom: SpawnFrom = 'scan';
+    /** the scan's own start (findSpawn: placeStart, then goodStart), the flown world; "Use the scan's own start" goes back to it */
+    private scanSpawn: [number, number, number, number] = [0, 0, 0, 0];
     presetId = DEFAULT_PRESET;
     /** the flight's statistics (design D.1): life, session; one count per flight model, lives included */
     stats!: FlightStats;
@@ -443,6 +459,8 @@ export class FlightSession {
         }
         // a built-in world's start is its lesson's: placed by the world's author, not searched for
         this.spawn = built ? [built.spawn[0], built.spawn[1], built.spawn[2], built.spawn[3]] : this.findSpawn();
+        this.spawnFrom = built ? 'world' : 'scan';
+        this.scanSpawn = [...this.spawn];
         this.windGroundM = this.groundUnderSpawn();
         // the wind (a live one was asked for while the scan loaded): the first life flies in it
         this.windSpec = await abortable(Promise.resolve(o.wind ?? null).catch(() => null), signal);
@@ -502,7 +520,57 @@ export class FlightSession {
             pos = st.pos;
             if (st.yawDeg !== undefined) yaw = st.yawDeg;
         }
+        this.scanSpawn = [pos[0], pos[1], pos[2], yaw];
         return [pos[0], pos[1], pos[2], yaw];
+    }
+
+    /** The scan's own start (findSpawn's), the flown world: x, y, z (metres), heading (degrees). */
+    get scanStart(): readonly [number, number, number, number] {
+        return this.scanSpawn;
+    }
+
+    /**
+     * Lane p-start, "Start here": the craft's place and heading now as a pilot's own start of this scan (the scan's own
+     * coordinates, its version), or why it cannot be one: 'wall', 'ground', 'air' (@gsfpv/collision pilotStartCheck,
+     * over the scan's walls even when they are switched off), 'crashed' (a wreck is no start), 'world' (a built-in
+     * world keeps its lesson's start), 'replay' (the place of a replay is not the pilot's).
+     */
+    pilotStartHere(): { ok: true; start: PilotStart } | { ok: false; why: PilotStartRefusal } {
+        if (this.builtin) return { ok: false, why: 'world' };
+        if (this.replay) return { ok: false, why: 'replay' };
+        if (this.sim.s[S.crashed] !== 0) return { ok: false, why: 'crashed' };
+        const h = this.here();
+        const why = this.pilotStartWhy(h);
+        if (why) return { ok: false, why };
+        return { ok: true, start: pilotStartOf(h, this.transform, this.scene.version) };
+    }
+
+    /**
+     * Lane p-start: `start` (a pilot's own, the scan's own coordinates) becomes the start of key R and of the automatic
+     * respawn 'start'; null goes back to the scan's own. The craft does not move here (the caller decides). A start of
+     * another version of the scan ('version') or one that fails the checks of pilotStartHere now (other walls: the
+     * floater filter, a new version of the walls) is not used, the start stays as it was, and the answer says why.
+     * The pilot's choice wins over a course's start (placeAtStart); loading a course sets the drone before its gate 1 again.
+     */
+    usePilotStart(start: PilotStart | null): PilotStartRefusal | 'version' | null {
+        if (this.builtin) return 'world';
+        if (!start) {
+            this.spawn = [...this.scanSpawn];
+            this.spawnFrom = 'scan';
+            return null;
+        }
+        if (start.v !== this.scene.version) return 'version';
+        const at = flownOfPilotStart(start, this.transform);
+        const why = this.pilotStartWhy(at);
+        if (why) return why;
+        this.spawn = at;
+        this.spawnFrom = 'pilot';
+        return null;
+    }
+
+    /** pilotStartCheck over the scan's walls (switched off or not); a scan without walls has nothing to check */
+    private pilotStartWhy(p: readonly number[]): PilotStartWhy | null {
+        return this.collision ? pilotStartCheck(this.collision, p, this.params.boundRadius + 0.03) : null;
     }
 
     /** on / off (the pilot's switch on a scan with walls) or none (the scan has no walls). */
@@ -825,6 +893,7 @@ export class FlightSession {
         const at: [number, number, number, number] = [pose.pos[0], pose.pos[1], pose.pos[2], pose.yawDeg];
         const out = this.wallsOn ? pushOut(this.collision, at, this.params.boundRadius + 0.03) : null;
         this.spawn = out ?? at;
+        this.spawnFrom = 'course';
         this.respawnStart();
     }
 
@@ -1038,7 +1107,10 @@ export class FlightSession {
         this.baseWorld = new VoxelContactWorld(collision);
         this.scaleWalls();
         this.collisionSha256 = digest;
-        if (!this.spawnIsFree()) this.spawn = this.findSpawn();
+        if (!this.spawnIsFree()) {
+            this.spawn = this.findSpawn();
+            this.spawnFrom = 'scan';
+        }
         // new walls, a new floor under the spawn: the next flight model's wind measures from it
         this.windGroundM = this.groundUnderSpawn();
     }
@@ -1183,6 +1255,8 @@ export class FlightSession {
         this.scaleWalls();
         const sp = map(this.spawn[0], this.spawn[1], this.spawn[2]);
         this.spawn = [sp[0], sp[1], sp[2], this.spawn[3]];
+        const ss = map(this.scanSpawn[0], this.scanSpawn[1], this.scanSpawn[2]);
+        this.scanSpawn = [ss[0], ss[1], ss[2], this.scanSpawn[3]];
         if (!this.runner) return { transform: to, pushed: false };
         this.replay = null;
         this.history.mapPositions(map);

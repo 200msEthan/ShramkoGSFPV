@@ -24,6 +24,26 @@ export function validateTransform(v: unknown): SceneTransform | null {
     return { s, t: [o.t[0], o.t[1], o.t[2]], v: ver as number };
 }
 
+/**
+ * A pilot's own start on a scan (lane p-start, "Start here" in the pause menu): the place `p` in the scan's own
+ * coordinates (metres, y up, before Scene size: the size can change and the start stays on the same spot of the scan),
+ * the heading `yawDeg` (degrees, atan2(dx, -dz), -180..180) and `v`, the scan version it was set on (a newer version
+ * of the scan may have moved: the session does not use a start of another version).
+ */
+export interface PilotStart { p: [number, number, number]; yawDeg: number; v: number }
+
+/** A stored pilot's start, or null; the heading is folded into -180..180. */
+export function validatePilotStart(v: unknown): PilotStart | null {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const o = v as Record<string, unknown>;
+    if (!Array.isArray(o.p) || o.p.length !== 3 || !o.p.every(fin) || !fin(o.yawDeg) || !Number.isInteger(o.v) || (o.v as number) < 0) return null;
+    let yaw = o.yawDeg % 360;
+    if (yaw > 180) yaw -= 360;
+    if (yaw <= -180) yaw += 360;
+    if (yaw === 0) yaw = 0; // -0 stores as 0: one value for the same heading
+    return { p: [o.p[0], o.p[1], o.p[2]], yawDeg: yaw, v: o.v as number };
+}
+
 /** The walls switch's values, as showcase.json's "walls" field and main's gsfpv.walls.<scene> key write them. */
 export const WALLS_OPTIONS: readonly string[] = ['on', 'off'];
 
@@ -54,5 +74,8 @@ export const SCENE_DEFS: readonly SettingDef[] = [
     // the height, in the scan's own coordinates (the world before Scene size, scale 1, metres up),
     // like the catalogue's ceilingM, which is its default. Set in the ceiling panel, where it reads as
     // metres above the start at the size flown; the raw number is an advanced row.
+    // lane p-start: the pilot's own start on this scan (the pause menu's "Start here"; "Use the scan's own start" resets
+    // it). The reset to the start and the next visit use it (app/builtin/start-here.ts). Kept in this browser only.
+    { id: 'scene.start', group: 'scenes', scope: 'scene', type: 'json', kind: 'pose', validate: validatePilotStart, default: null, apply: 'live', shown: ['pause'], status: 'shipped', since: 2 },
     { id: 'scene.ceilingM', group: 'voxels', scope: 'scene', type: 'number', min: -CEILING_LIMIT_M, max: CEILING_LIMIT_M, step: 0.1, unit: 'm', default: { curated: 'ceilingM', fallback: CEILING_LIMIT_M }, apply: 'live', shown: ['settings'], advanced: true, status: 'shipped', since: 2 }
 ];

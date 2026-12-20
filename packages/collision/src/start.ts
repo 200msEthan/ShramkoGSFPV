@@ -161,3 +161,21 @@ export function goodStart(col: Collision, place: StartPlace, poor: PoorAt | null
     }
     return place;
 }
+
+/** A pilot's own start (lane p-start, decision 2) needs at least one side open this far (metres, horizontally). */
+export const START_PILOT_OPEN_M = 2;
+
+/**
+ * Why a place cannot be a pilot's own start ("Start here"): 'wall', the craft's sphere of radius `r` touches a wall;
+ * 'ground', no wall under it at all (outside the scan, over a hole of it); 'air', no side open START_PILOT_OPEN_M
+ * (a closed pocket the craft would crash out of at once).
+ */
+export type PilotStartWhy = 'wall' | 'ground' | 'air';
+
+/** null when `p` (the flown world, metres) may be a pilot's own start for a craft of bound radius `r`, else why not. */
+export function pilotStartCheck(col: Collision, p: readonly number[], r: number): PilotStartWhy | null {
+    const push = { x: 0, y: 0, z: 0 };
+    if (col.querySphere(p[0]!, p[1]!, p[2]!, r, push)) return 'wall';
+    if (!col.queryRay(p[0]!, p[1]!, p[2]!, 0, -1, 0, RAY_M)) return 'ground';
+    return openSide(col, p).m < START_PILOT_OPEN_M ? 'air' : null;
+}

@@ -20,7 +20,7 @@ describe('menu levels of the settings', () => {
         expect(shippedAt('sim')).toEqual([...FIRST, ...SIM].sort());
         expect(shippedAt('first')).toHaveLength(15);
         expect(shippedAt('sim')).toHaveLength(41);
-        expect(shippedAt('expert')).toHaveLength(85);
+        expect(shippedAt('expert')).toHaveLength(86);
         expect(shippedAt('expert')).toEqual(SCHEMA.defs.filter((d) => d.status === 'shipped').map((d) => d.id).sort());
     });
 

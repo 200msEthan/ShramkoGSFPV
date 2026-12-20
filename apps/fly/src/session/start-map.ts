@@ -7,6 +7,7 @@
 import { densityFootprint, massAt } from '@gsfpv/tracks/splat-density';
 import type { DensityWalls, SplatDensity } from '@gsfpv/tracks/splat-density';
 import type { PoorAt } from '@gsfpv/collision';
+import type { PilotStart } from '@gsfpv/prefs';
 import { densityNow } from '../course/density';
 import type { SceneTransform } from './world';
 
@@ -25,4 +26,20 @@ export function poorAtOf(d: SplatDensity, tr: SceneTransform): PoorAt | null {
 export function startMapNow(contentUrl: string, walls: DensityWalls, tr: SceneTransform): PoorAt | null {
     const m = densityNow(contentUrl, densityFootprint(walls));
     return m ? poorAtOf(m.density, tr) : null;
+}
+
+/**
+ * Lane p-start, decision 2: the craft's pose `here` (the flown world: x, y, z metres, heading degrees) as a pilot's own
+ * start: the place in the scan's own coordinates (the transform `tr` undone, so a later Scene size keeps the spot), the
+ * heading, the scan version `version`.
+ */
+export function pilotStartOf(here: readonly number[], tr: SceneTransform, version: number): PilotStart {
+    const s = tr.s;
+    return { p: [(here[0]! - tr.t[0]) / s, (here[1]! - tr.t[1]) / s, (here[2]! - tr.t[2]) / s], yawDeg: here[3]!, v: version };
+}
+
+/** A pilot's own start in the flown world of `tr`: x, y, z (metres), heading (degrees). */
+export function flownOfPilotStart(start: PilotStart, tr: SceneTransform): [number, number, number, number] {
+    const s = tr.s;
+    return [s * start.p[0] + tr.t[0], s * start.p[1] + tr.t[1], s * start.p[2] + tr.t[2], start.yawDeg];
 }
