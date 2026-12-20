@@ -579,7 +579,19 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       m87-exit-path LINKED=1 eb5894fe (seams c, d), b18 repairs 402a713e (scanner letters escaped, sound2-plan); release
       build of 402a713e's product (b25ff969, only tools/docs after) in dist with the nine walls (build-c15.log rc 0);
       U:/Temp/gsfpv-train4/int4/probes-c15.sh started in the background (one GPU lock hold; summary in
-      U:/Temp/gsfpv-train4/int4/logs-c15/summary.txt, evidence/2026-12-20/int4-car15/).
+      U:/Temp/gsfpv-train4/int4/logs-c15/summary.txt, evidence/2026-12-20/int4-car15/). Results in 'Seams' (Car 15):
+      m87-share-accept 9/9, m87-fit-accept 4/4, gate-hitch link and server PASS; m87-exit-path LINKED found the seam
+      m87-exit x edit4s (repaired 8097555f, product changed after the build); the seven: 4 PASS (tutor-say-start was
+      running), 3 FAIL = the lane's two PAGE DEFECTs. accept-fly was to run on that build after the seven.
+      LEFT (exact): read logs-c15 summary (tutor-say-start, accept-fly B6-B16 on the eb5894fe build: flight untouched
+      since, valid); rebuild dist from HEAD (product changed 8097555f) with the nine walls + m87-fit's d752c7bd walls
+      (U:/Temp/gsfpv-train6/m87-fit/walls/d752c7bd -> dist/walls/d752c7bd), serve 6180 + local API 6181 as probes-c15.sh
+      phase 2; under one GPU lock rerun m87-exit-path LINKED=1 (QUERY '&render=off&course=d752c7bd-ca576231') and plain on
+      70b50d42 (SHOT must be a png path, not 0), edit4s-drafts and edit4b-course-life (LIVE_ONLY via deploy/live-checks.sh);
+      gates.py once with node 22 + Python on PATH (export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH; b18 will fail
+      only on the four Russian plans unless they are translated), a6 grep in its vitest log, packages/sonic-fpv tests once;
+      look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); decide whether the evidence of the
+      lod-view probe (evidence/2026-12-20/lod-view/, written by the seven) is committed; kill servers; then S2 is done.
 - [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
 
 ## Progress
@@ -744,6 +756,8 @@ lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 
 - gate-hitch: merged 62edbd06, no conflict; gate-hitch.test.ts PASS.
 - After the last merge: every lane head an ancestor of HEAD; packages/sonic-fpv at 9ac7876 (origin/main's pin);
   pnpm -r typecheck rc 0.
+- S2 run 1: origin/main had nothing new. Repairs: seam (b) b25ff969, m87-exit x edit4s 8097555f, b18 402a713e; probe
+  m87-exit-path LINKED=1 eb5894fe. Probes on the build: see 'Seams' (Car 15). Left: see Status.
 
 ## Seams
 
@@ -1193,6 +1207,42 @@ Car 12b (S2, release build of 09f173d0 on port 6181, render off).
   with four Chrome probes. The same row ran to the deadline in every earlier run: 119.58-119.76 s on n-level2's base
   d1f3525d, n-route2's review, fix-gen4's review (U:/Temp/gsfpv-train4/*/gq*/table.tsv): not new in this car, 0.5 s of
   CPU sharing put it over. Owner: Add here's no-join search on 887f27aa (packages/tracks extend.ts, lane w1-dialog).
+
+Car 15 (S2 run 1; release build of eb5894fe's product = b25ff969 in dist with the nine walls, port 6180, local API on a
+copy of U:/Temp/gsfpv-train6/live-copy on 6181; evidence/2026-12-20/int4-car15/, logs U:/Temp/gsfpv-train4/int4/logs-c15).
+- (a) m87-share's link of a saved ROUTE course x m87-fit's load check: loadShared and loadServer(direct) post the same
+  CheckJob with craftRadiusM (S1's craftOf) and both answers go through fitShown, which never hides ('named' line).
+  m87-share-accept MODE=saved (A loads the owner's saved course of d752c7bd, Share; B a fresh profile opens both links):
+  9 of 9 PASS (B.fly and B.picture: courseOn, beforeGate1, throughGate1).
+- (b) one walls wait, one line: m87-share's link and m87-fit's saved course both wait through the one wallsFirst (a second
+  ask while the walls come is dropped, wallsWait). Repaired b25ff969: the walls box's closing line said 'Now the course is
+  being built' under a LOADED course (named by m87-fit and m87-exit); wallsFirst now takes the line that follows, a saved
+  or shared course says 'Now the course is loaded and checked against the walls.' (progress.walls.thenLoad, en es pl ru).
+  walls-first.test.ts new case, NEG on 33b11466 fires. m87-fit-accept on d752c7bd without published walls: open, menu,
+  progress (32 step lines in the one walls box, 'Step 3 of 3, 81 %, 0:14 on this step'), shown (24 gates, source server,
+  the warning line, refused none) PASS.
+- (c) m87-exit's Exit on a course that came by link: m87-exit-path got LINKED=1 (eb5894fe). Run on the link
+  course=d752c7bd-ca576231 (walls published in dist): linkedOn, round 1 (change, Exit asks, Esc stays, Leave closes) PASS,
+  1.courseKept PASS (24 gates, source server). Round 3 FAILED: the editor opened again restored the changes just left
+  ('Your unsaved course from 06:43 is back') and Exit with no new change asked again. The same restore shows on the lane's
+  own head (evidence/2026-12-20/m87-exit/path-head.json 2.open), hidden there because round 2 saves. Seam m87-exit x
+  edit4s, repaired 8097555f: Leave without saving is a confirmed loss (exitEditor drop -> keeper.beforeLoss('exit-leave'),
+  a DROP_STEP: the course stays in Versions, marked dropped, never restored over the next open); a page that hides or Esc
+  still keeps its draft as before. tools/bench/test/int4-c15-exit-drafts.test.ts 3 tests, NEG on 5516a487 fires (2 fail).
+  To be re-run on a new build: m87-exit-path LINKED=1 and plain.
+- (d) the course chip and the pause row after each: 1.courseKept read the chip 'Course f3mv7m · Intermediate' and the
+  pause row 'Course: hide' after Leave. After round 3 (to re-run) the same check.
+- (e) gate-hitch's warm-up runs in stage.show (view.ts preparePlates + warmPaints), the one draw every course source goes
+  through. gate-hitch-accept by the saved course's link (COURSE=d752c7bd-ca576231, the link m87-share now sends) PASS:
+  8 passes, made at passes 0, worst 33.7 ms; by the pause menu's Load (COURSE=server, m87-fit's path) PASS: 8 passes,
+  made 0, worst 33.8 ms (its JSON also carries a screenshot error: SHOT=0 is not a path, my slip; verdict PASS).
+- fix-probes7's seven by deploy/live-checks.sh against the build: edit4b-course-life, edit4s-drafts, gap-gen-asked-course
+  PASS; lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog FAIL: the two PAGE DEFECTs the lane named (engine
+  2.24.2 has no evaluateNodeDistances; Lublin's Here course near the ground), not repaired by any lane of this car.
+- b18 on the merged tree: the scanner's letters escaped (402a713e: old and new scanner give byte-identical JSON on five
+  Cyrillic/Polish corpora, its 9 tests pass), sound2-plan's placeholder in code. Still FAIL on four Russian plans that
+  came from origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md,
+  sonic-keys-plan.md, 111 KB of Russian prose): translating them is a job of its own, not done here.
 
 ## Deploy order
 
@@ -2435,3 +2485,4 @@ Car 11 (n-level2)
 - Car 12b S2 run 1: the most replies went to the g3 address table (the CDN 403 on eb5f51dc's voxels until the baked walls were used, the -0 in JSON); cheaper: a shared Node helper that opens the baked walls (gen-quality's openWalls exported).
 - Car 12b S3: the most replies went to finding car 12's parts in the long status file to mirror them; cheaper: one hand-over template per car with its slots (deploy, live, owner, not verified).
 - Car 15 S1: five merges, one course.ts conflict (m87-fit x m87-share 'checked' branch) and one missing field it exposed; cheap because the plan's region list named the clash in advance; cheaper: lanes of one file branched from each other's head.
+- Car 15 S2 run 1: the most replies went to the shell (node 20 and no python on PATH: export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH first), to lock rules (lod-view-probe and accept-fly take C:/dev/.gpu-lock themselves: run them after letting it go) and to a found seam that forced a second build; cheaper: a probes script template per car with the PATH and lock rules built in, and SHOT paths never 0.
