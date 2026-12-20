@@ -102,7 +102,10 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
    Picture U:/Temp/gsfpv-train6/shots/view-lod7.png: the drone armed at 7.9 m, the HUD and buttons in place, the view a
    dark blurred low part of the night scan; view-lod7-off.png (view LOD off, the same flight) shows the same dark view, so
    the darkness is the place, not the view LOD.
-5. Gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks` (result below in For the lead).
+5. Gates on 52558a70 (staged tree): `python -X utf8 gates.py --repo C:/dev/gsfpv-t7-hot --only
+   typecheck,vitest,architecture,i18n,b18,leaks` -> typecheck PASS, vitest PASS (1252 s), architecture PASS, i18n PASS,
+   leaks PASS, b18 FAIL only on four files of origin/main this lane never touched (see Not verified); logs
+   U:/Temp/gsfpv-gates-20261220-120217.
 
 ## Not verified
 
@@ -114,6 +117,9 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
   on and off both at 30 frames/s with full-size pictures, and claim 3 uses that repeat. The 2.23.2 runs of laptop3/4
   were at 30 frames/s both ways too.
 - Wroclaw 70b50d42 is covered by the live checks only, not by the region score.
+- Gate b18 FAILs with outside = docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md
+  (Cyrillic text; all four came with origin/main 2c38ba59 of 2026-12-08, untouched here, so the base already fails b18
+  the same way). Not repaired: not this lane's files. Placeholders: none.
 
 ## For the lead
 
@@ -137,3 +143,8 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
   default node is 20), `python` is absent in Git Bash (use `py -3.11`), and neg_control.py cannot start `npx` on Windows
   (pass `C:/Users/andri/node-v22/node.exe node_modules/vitest/vitest.mjs run ...`). Cheaper: put those three lines in
   train4-common.md.
+- S3: the most turns went to waiting (four live checks 5 min, measurement 16 min, gates 21 min with vitest alone 1252
+  s; the first gates run was killed at 20 min with an empty log because python buffers) and to explaining one odd
+  60 frames/s run (an extra still repeat). Cheaper: run gates.py with `python -u` in the background from the start;
+  let lodrun's own on/off files be the measurement only if the probe runs both with turns (lodrun's off has
+  --no-turns, so a separate off run with turns was needed).
