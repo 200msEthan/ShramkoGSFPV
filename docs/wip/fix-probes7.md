@@ -4,7 +4,7 @@
 
 - [x] S1 the first four: lod-view-on (PAGE DEFECT), gap-gen-asked-course (3 PASS), gen4-generate-dialog (PAGE DEFECT), edit4b-course-life (repaired, 3 PASS)
 - [x] S2 edit4s-drafts (repaired, 3 PASS), tutor-say-start (3 PASS, no repair needed); both stages finished in one run
-- [ ] S3 gates, the table below final
+- [x] S3 gates run once (logs U:/Temp/gsfpv-gates-20261220-030528), table below final
 
 Setup: branch fix-probes7 from origin/main 88d41c41, build in dist (walls copied), server on port 8021 (pid in U:/Temp/gsfpv-train6/fix-probes7/serve.pid), SITE=http://localhost:8021.
 
@@ -26,6 +26,8 @@ Left list: S3 gates (typecheck not needed for probes; run gates per train4-commo
 None yet.
 
 ## Not verified
+
+- Gates: typecheck, architecture, i18n PASS. vitest 6393 passed, 6 test files failed only because this machine has no `python` on PATH (spawn python ENOENT: gap-gen-race, rooms-open-vote, rooms-race, rooms-socket, save-verdict-api, scene-default); the leaks gate failed for the same reason. B18 FAIL names docs/wip/{in-direction-spec,in-keys-plan,sonic-beacon-plan,sonic-keys-plan}.md and tools/security/untrusted_scan*.py: none touched by this lane (my diff: three probes and this file). Not rerun, per the once-only rule.
 
 No person, phone or real controller took part; headless Chromium only.
 
