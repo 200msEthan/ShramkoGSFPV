@@ -11,6 +11,10 @@ lod-view-on-2f1ddf5f and lod-view-on-70b50d42 of ship-car15 reported {"active":f
 - [x] S2 repair of view-lod.ts for 2.24.2, unit tests on a 2.24.2-shaped stub, negative control on 289a80fe, a6 hash
 - [ ] S3 release build, LIVE_ONLY lod-view-on-* against the local server, region score and frame time on/off, mouse flight
   picture, gates
+  - [x] release build of 6db9ff31 (dist sha256 620a9ca4...), walls copied, serve-csp on port 7500
+  - [x] LIVE_ONLY lod-view-on/off-2f1ddf5f, -70b50d42 with SITE=http://localhost:7500: 4 PASS (on: calls 114 / 111)
+  - [ ] measurement on / off / ref16 (runner U:/Temp/gsfpv-train6/view-lod7/run-m.sh on off ref), score by region
+  - [ ] mouse flight 20 s at 1536x730, picture; gates; evidence; delete dist
 
 ## S1 answer
 
