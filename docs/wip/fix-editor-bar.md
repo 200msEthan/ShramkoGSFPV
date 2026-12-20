@@ -27,7 +27,9 @@ buttons (Motor sound, Full screen, Messages, most of Share). The owner's rule: n
       evidence/2026-11-19/fix-editor-bar/mouse-local-977b8a52.json). Picture U:/Temp/gsfpv-train6/shots/fix-editor-bar.png
       looked at: bar on top (ends at x 1230 CSS), the row under it, the Course editor window under the row, nothing over
       anything.
-- [x] 5. Gates typecheck,vitest,architecture,i18n,b18: GATES_RESULT.
+- [x] 5. Gates typecheck,vitest,architecture,i18n,b18: all PASS, rc 0 on fa700efb (U:/Temp/gsfpv-gates-20261220-193419). The
+      first run on 8f8a8949 FAILed vitest (four editor source tests still read the text before run 2; python not on PATH
+      for the API tests) and b18 (pl/ru letters in the evidence JSON): repaired in fa700efb.
 
 Probe on local release 977b8a52 (66777465 + status): fix-editor-bar-overlap.mjs 20 of 20 PASS (en es pl ru x 1536x730,
 1920x1080, 1280x720, 390x844, 844x390; overlap-local-977b8a52.json). Live (b036c349 code), en, link course
