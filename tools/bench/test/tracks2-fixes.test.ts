@@ -21,7 +21,10 @@ describe('the course page wiring after review', () => {
         const body = openEditBody(COURSE_TS);
         // lane editor3 E2.1: the margin goes with each course to the editor's check worker
         expect(body).toMatch(/edMargin = marginOf\(run\.track\)/);
-        expect(WORKER_TS).toMatch(/checkTrack\(m\.track, walls, m\.transform, marginOf\(m\.track\), false\)/);
+        // lane m87-fit: the worker's load check is course/load-check.ts loadCheck, which proves at marginOf(track)
+        expect(WORKER_TS).toMatch(/loadCheck\(m\.track, walls, m\.transform, m\.craftRadiusM\)/);
+        const LOAD_TS = readFileSync(join(__dirname, '../../../apps/fly/src/course/load-check.ts'), 'utf8');
+        expect(LOAD_TS).toMatch(/trackProblems\(track, walls, \[[^\]]+\], marginOf\(track\), craftRadiusM\)/);
     });
 
     it('T2-4: Shift+B while busy asks for the editor when the course arrives', () => {
