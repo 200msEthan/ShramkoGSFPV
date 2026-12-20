@@ -621,7 +621,9 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
 
 - [x] S1 the merges: m87-default-admin, m87-scale, m87-default-page (all three reviews SHIP; held of car 15: none);
       one course.ts conflict resolved (63b8eafb); pin 9ac7876; typecheck rc 0; see Progress (Car 16).
-- [ ] S2 the seams (a)-(e), the one full check
+- [ ] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
+      (15e8e06f); U:/Temp/gsfpv-train4/int4/probes-c16.sh started (build of HEAD + walls, the seam probe, the three lane
+      probes, car 15's course probes, edit4b/edit4s live checks, accept-fly; logs-c16/summary.txt). Gates after it.
 - [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
 
 ## Progress
