@@ -9,7 +9,7 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
 
 - [x] S1 find the cause (reproduction without a browser, bisect or proof that the input changed), written below
       (e51b049e tools, this commit the cause)
-- [ ] S2 repair; unit test (12 seeds, nearGroundShare <= 0.2, underGround 0) with a negative control on 289a80fe;
+- [x] S2 repair; unit test (12 seeds, nearGroundShare <= 0.2, underGround 0) with a negative control on 289a80fe;
       gen-quality per its reference; a6 hash holds
   - [x] repair (plan.ts routeTiers, routeTakesTiny) + test tools/bench/test/gen5-lublin-city.test.ts 12/12 on head
   - [x] negative control: 289a80fe's plan.ts (the only differing tracks file) fails 12 of 12 (nearGroundShare 1,
@@ -20,8 +20,13 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
         gen5-lublin/gq-full.log. 2f1ddf5f 9 breaks, all gate1ToAnchorM 31-37 m at the 'good' and 'add' anchors: the
         same 9 as the 337e64e4 full row (2026-12-04, medGate1ToGoodM 36.9, medGate1ToAddM 33.11, unchanged now); its
         spawn courses are route laps at y 18, scale 0.232. Others: 70b50d42 16 (15 at 337e64e4), 39e63ce9 1, 887f27aa 2
-  - [ ] the same full set on ref:289a80fe --no-ledger to attribute 70b50d42/39e63ce9/887f27aa breaks
-        (U:/Temp/gsfpv-train6/gen5-lublin/gq-full-ref.log)
+  - [x] the same full set on ref:289a80fe --no-ledger (U:/Temp/gsfpv-train6/gen5-lublin/gq-full-ref.log, out gq-ref):
+        26 breaks; head's 28 = the same 26 + 887f27aa beginner compact add 'seconds' (its 36 courses identical to ref's:
+        time only, head's run shared the CPU with a vitest run) + 70b50d42 pro compact poor 'level.lap' (a walk at 102.8
+        s vs 88.1 s; a street scan, where routeTiers/routeTakesTiny return the old values). 70b50d42 re-run alone on head
+        (gq-70b): 36 of 36 courses identical to ref's, the level.lap break gone (a 'seconds' one instead). So the repair
+        changes courses on the city scan only; Lublin's breaks are unchanged (9 = 9). No threshold or expectation touched.
+- S2 done.
 - [ ] S3 release build served locally: gen4-accept-probe 3 runs in a row all PASS; mouse 1536x730 picture; gates;
       gen-quality quick
 
@@ -85,9 +90,18 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
 
 ## For the lead
 
+- The route's other strict kinds (room, plants) still drop their kind rule at tier 2, and the anchored near passes still
+  try laps under TINY_SCALE before any far lap for every kind but cityAbove; not changed without a finding.
+- Lublin's route laps now are compact (scale 0.197-0.272, legs 1.35-3 m with 1.536 m gates): the route's own design,
+  tighter than ship-car7's walk (legs 2.4-10 m).
+- gen-quality full fails on main too (289a80fe: 26 breaks, 70b50d42 15, 2f1ddf5f 9, 887f27aa 1, 39e63ce9 1).
+- neg_control.py is not in the skill's scripts folder (only gates.py, leakscan.py, train_cost.py); the control ran by hand.
+
 ## Cost notes
 
 - S1 (about 75 calls, over the stage size): most went to "Node lays a good course, the page a bad one with the same
   inputs" (walls hash, map hash, worker message, a local build, the bundle in Node), all caused by my own repro passing
   the map through JSON.stringify. Cheaper: start from gen-quality's own child code path (or print the hash of the
   density object actually passed, not of the cached file) before suspecting the page.
+- S2 (about 35 calls): the full gen-quality runs (3 x 13+ min) and attributing 2 extra breaks to timing. Cheaper: never
+  run tests while gen-quality runs (its seconds/level breaks are CPU-bound), and run head and ref in one --versions run.
