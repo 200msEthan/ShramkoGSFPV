@@ -29,6 +29,14 @@ No person, phone or real controller took part. The pilot Reset and [ ] were test
 ## For the lead
 Files changed: apps/fly/src/admin/scenes-tab.ts, packages/i18n/locales/admin/{en,es,pl,ru}.json (keys admin.field.scale reworded, admin.scale.hint/empty/set new), tools/bench/src/m87-scale-accept.ts, tools/bench/test/m87-scale-field.test.ts, docs/wip. prefs.ts untouched (the rule was right). Deploy: page only. Live check: admin Scenes, Edit, the size row is second. The lane m87-default-admin adds a course picker to the same editor() return: expect a one-line merge near this.scaleRow(s). vitest needs Node 22 (C:/Users/andri/node-v22); the default Node 20 cannot start it.
 
+## Review
+Independent check of head 4916b403: HOLD. Full list: U:/Temp/gsfpv-train4/reviews/m87-scale.md.
+- BLOCKER: commit 51d51621 moved the packages/sonic-fpv pin back from 9ac7876 (origin/main) to 53a5675. This causes the apps/fly typecheck errors and 9 sonic vitest failures, so they are not a problem on main. Put the gitlink back to 9ac7876.
+- MAJOR: the in-flight Reset (apps/fly/src/app/builtin/scale.ts:172, hook :236) saves the default as the pilot's own value, so a later admin default never reaches that pilot (browser run: admin 4 after Reset, pilot stays at 3). Only the Settings-row reset (prefs.reset) works, and only that one is tested (m87-scale-rule.test.ts:81).
+- Confirmed by own runs: the field position (old tab DOM read: hidden behind Edit, block 11 of 17); the new row is second; mouse run at 1536x730@1.25 (1.5 published, a fresh profile reads 1.5); an untouched pilot follows a new default (up to 60 s late because of the max-age=60 on /api/catalog); the own size wins; the field test fails 3/3 on 5d1ea0fb files.
+- Minors: the hint lacks the word 'key' before [ and ]; Claim 1 says 2 of 3 (it is 3 of 3); the acceptance script hard-codes its ports.
+
 ## Cost notes
+- Review: the full vitest gate (22 min) and two release builds took longest. Routing /api/catalog in the probe from the start would have saved one drawn run.
 - S1: the rule was already right and tested; reading store, scale.ts and the existing scene-scale-default test took the most turns. A one-line pointer to that test in agent-map would save them.
 - S2: the release build (4 min) and the pilot page waiting behind the Before-you-fly dialog took the most turns; a documented acceptance helper that clicks .level-answer would save them.
