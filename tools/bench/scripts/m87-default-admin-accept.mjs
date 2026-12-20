@@ -78,7 +78,7 @@ try {
     const openHiddenBefore = await page.$eval(`${row} [data-action=default-course-open]`, (a) => a.hidden);
     const label = await page.$eval(`${row} [data-testid=default-course] label span`, (e) => e.textContent);
     step('2-default-course-row-lists-owner-courses',
-        label === 'Default course' && options[0]?.value === '' && OWNER_COURSES.every((id) => options.some((o) => o.value === id && /Course \w+, generator, .*\d+ gates/.test(o.text))) && openHiddenBefore,
+        label === 'Default course' && options[0]?.value === '' && OWNER_COURSES.every((id) => options.some((o) => o.value === id && /^Course \w+ - generator, .+, \d+ gates$/.test(o.text))) && openHiddenBefore,
         { label, options, openHiddenBefore });
 
     const draftSaved = waitPost('/api/admin/catalog/draft');

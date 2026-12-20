@@ -256,4 +256,7 @@ table.data tr.is-bad td.first { background: var(--bad-bg); box-shadow: inset 3px
 }
 /* a scene's default course (m87-default-admin): the Tracks tab's mark, the Scenes tab's drop-down */
 .default-mark { color: var(--accent); font-weight: 600; }
-.default-course select { max-width: 100%; }
+.default-course { grid-column: 1 / -1; }
+.default-course .toolbar { flex-wrap: nowrap; }
+.default-course select { min-width: 0; max-width: 46em; flex: 1 1 auto; }
+.default-course p { margin: 4px 0 0; }
