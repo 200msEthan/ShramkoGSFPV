@@ -127,6 +127,7 @@
   "admin.key.render": "Dibujo de SuperSplat (presupuesto, estocástico)",
   "admin.key.about": "Nuestro texto para la página de la escena",
   "admin.key.origin": "Lo que dice SuperSplat",
+  "admin.key.defaultCourse": "Recorrido por defecto",
   "admin.field.format": "Formato",
   "admin.field.collision": "Tiene paredes (archivo de colisión)",
   "admin.field.extentM": "Tamaño del escaneo, m",

@@ -127,6 +127,7 @@
   "admin.key.render": "SuperSplat drawing (budget, stochastic)",
   "admin.key.about": "Our words for the scene page",
   "admin.key.origin": "What SuperSplat says",
+  "admin.key.defaultCourse": "Default course",
   "admin.field.format": "Format",
   "admin.field.collision": "Has walls (collision file)",
   "admin.field.extentM": "Size of the scan, m",
