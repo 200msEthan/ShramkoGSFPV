@@ -114,3 +114,23 @@ After the API restart and the page release (see For the lead):
   admin-parity's list before adding a locale folder).
 - S3: the gates took the longest (the full vitest outran the 10-minute foreground limit and the first run was killed);
   start gates.py with `python -u` in the background with a 2-hour limit from the start. The probe's own regex cost one re-run.
+- Review: about 30 calls; the full vitest (22 min) and the release build were the waits. A copy with the submodule at its
+  pin, made at the start, let one gates run and one build serve every check.
+
+## Review
+
+Independent check of head d5b46599: SHIP with four minors (full list: U:/Temp/gsfpv-train4/reviews/m87-default-admin.md).
+Runs were made in a temp worktree at the same head, with packages/sonic-fpv at the pinned 9ac7876.
+- Contract attacked on a local API (copy of live-copy, own test password): 11 bad values (missing, other scene, HTML,
+  path strings, wrong types) dropped; a hidden course dropped; a course of this scene set on another scene dropped; hide
+  and delete clear the draft and answer defaultCleared; Publish puts the course into GET /api/catalog and takes it out. PASS.
+- Mouse at 1536x730@1.25 on a full release build of d5b46599: 9 of 9 PASS (both of the owner's courses listed with
+  title, kind, date and gates).
+- Without the admin cookie every catalogue and tracks admin route answers 401; without X-CSRF 403. PASS.
+- Negative control on 5d1ea0fb: NEG OK.
+- Gates: typecheck, vitest, api-unittest, architecture, i18n and catalog PASS. b18 FAIL with only other lanes' files
+  (in-direction-spec, in-keys-plan, sonic-beacon-plan, sonic-keys-plan, untrusted_scan*, sound2-plan). The same list
+  fails on 88d41c41 and origin/main 05ef0cf7: not this lane's.
+- Minors: the owner's courses show as "generator" (default-course.ts:35); a bad id is dropped without a reason
+  (admin.py:317); the public catalogue names a hidden default until Publish (tracks_admin.py:76, documented); the
+  probe's ports are hard-coded (m87-default-admin-accept.mjs:23).
