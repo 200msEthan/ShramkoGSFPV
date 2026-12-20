@@ -129,7 +129,27 @@ folder). tools/bench/test/a6-reference.test.ts: 1 of 1 PASS (hash held). `cd too
   the page itself finds the file without it). The scan version is v1 (catalogue `version`); a new version needs a new
   bake. The two saved courses were checked on exactly these walls (Claims 2).
 
+## Review
+
+Independent check of a9744e8b (2026-12-20), full report U:/Temp/gsfpv-train4/reviews/m87-fit.md: SHIP with minors.
+- Node: own bake of d752c7bd byte-identical to the lane's; both owner courses from live-copy refused by the old rule,
+  accepted by loadCheck; a gate pushed 0.3 m into a real wall loads with course.server.loadedWarned; a route course of
+  planCourse on 70b50d42 (seed 9173, 6.mc.v0) loads as fits.
+- One function: wallsCheck and loadCheck both call trackProblems. Negative controls: neg_control.py --ref 5d1ea0fb NEG
+  OK; loadCheck mutated back to the old rule fails 7 rows; the review's mouse probe on a 5d1ea0fb build fails step3 and
+  shown (the refusal of message 87).
+- Mouse probe (1536x730, scale 1.25, fresh profile, release build of a9744e8b, local API on a copy of live-copy): open,
+  menu, step3 ('0:14 on this step. Step 3 of 3'), shown (24 gates, warning line), second load (walls from the store,
+  bakes 0, same sha) PASS.
+- gen-quality quick PASS (head breaks 0); gates typecheck, vitest (a6 included), architecture, i18n PASS; b18 FAIL only on
+  seven files of other lanes, unchanged by this lane and still the same on origin/main 05ef0cf7.
+- Minors: problemText prints the free-radius cap as 'N m from a wall' (load-check.ts:30-31); the owner's course shows
+  with a warning on browser-built walls until the d752c7bd walls are published; TR-3 (try the next saved course) gone.
+
 ## Cost notes
+
+- Review: the most time went to waiting (gen-quality 13 min, gates 33 min) and to the two builds; the lane's dist folders
+  were deleted, so both builds were redone. Keeping the 5d1ea0fb build for the reviewer would have saved one build.
 
 - S1: the most replies went to finding how real walls reach a Node test (the bake tool, flownCollision); a note in
   docs/agent-map.md naming tools/walls/bake-published.mjs as the way to get walls of a scan without published walls would
