@@ -326,6 +326,10 @@ run menu4-first-minute locked node scripts/menu4-first-minute-probe.mjs "$SITE/e
 # tails4-review-start.mjs (header: opens three scans in the page, one click into the scene, sticks still, render off; it
 # reads the start the page placed): on 2f1ddf5f, d10c5638 and ab5efa0e the drone starts near the ground, free of the walls.
 run tails4-start-moved locked node scripts/tails4-review-start.mjs "$SITE/en" "$OUT/tails4-start-moved.json"
+# p-start (docs/wip/p-start.md, decision 1) p-start-live-starts.mjs (header: opens every catalogue scan in the page, presses
+# nothing, render off: no GPU lock; Node reads the scans' public CDN files): the start the page placed is the start of the well scanned
+# part (placeStart, then goodStart over the splat mass map) and its tile's rank is >= FORBID_SHARE.
+run p-start-scan-starts npx tsx scripts/p-start-live-starts.mjs "$SITE/en" "$OUT/p-start-scan-starts.json"
 # hot-sog3 (docs/wip/hot-sog3.md): SuperSplat scans in SOG version 3 open and are DRAWN (engine 2.24.2). Reads only
 # (hot-sog3-scans.mjs header: opens /fly/?scene=<id>, presses nothing): each id passes when the page is ready, the engine
 # draws splats and over 5 % of the picture differs from the clear colour, with no console error and no CSP report.
