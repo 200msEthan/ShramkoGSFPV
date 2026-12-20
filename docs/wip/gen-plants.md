@@ -5,7 +5,7 @@ The plants rule at the owner's size: a plant tray's course keeps its gates betwe
 
 ## Status
 
-- [x] S1 diagnosis: seed sweep 1-200 on origin/main and on 83e5fe76 (tools/bench/src/gen-plants-sweep.ts), table, cause (ff34ec15, S1 commit)
+- [x] S1 diagnosis: seed sweep 1-200 on origin/main and on 83e5fe76 (tools/bench/src/gen-plants-sweep.ts), table, cause (ff34ec15, 4a8cdee9)
 - [ ] S2 repair: planCourse keeps underTopShare >= 0.8 at x15 for every seed; vitest of 40 seeds; negative control
 - [ ] S3 release build, gap-gen-accept 5 of 5, mouse picture, gates
 
@@ -58,3 +58,4 @@ largest lap on about 1 seed in 8.
 (written in S3)
 
 ## Cost notes
+- S1: most replies went to finding why the Node sweep did not fail (the page builds the mass map over the flown walls, not the x1 cache); reading apps/fly course.ts generate() first would have saved about 10.
