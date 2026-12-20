@@ -65,7 +65,13 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
         in-keys-plan, sonic-beacon-plan, sonic-keys-plan; on 289a80fe and origin/main, not this lane's): exit 1 for that.
   - [x] gen-quality --set quick on ef7eae4e: PASS, head breaks 0, ledger +2 (committed).
 
-LEFT for S3 (exact): (1) rebuild (course.ts changed), the probe 3 runs on a local build.
+  - [x] release build of 66e087c0 (sha256 be8d5a43), walls of U:/Temp/gsfpv-train3/walls/release in dist/walls,
+        serve-csp.mjs on 7901 (killed after); gen4-accept-probe 3 runs in a row: rc 0, 11 of 11 PASS, errors [] each
+        (U:/Temp/gsfpv-train6/gen5-lublin/probe2-1..3.json). Step 9: cityAbove, gates 11/11/13, underGround 0,
+        nearGroundShare 0, openingM 1.536.
+  - [x] mouse picture: kept from 336b668c (U:/Temp/gsfpv-train6/shots/gen5-lublin.png); since then plan.ts and the
+        dialog are unchanged (only autofix and course.ts fixWalls, the Save list), and the probe's Lublin stats match.
+- S3 done.
 
 ### S3 finding: the repair exposes an editor seam on city route courses
 
@@ -144,7 +150,9 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
 ## Not verified
 
 - That the S3 seam's wrong-way refuses Save in the app: read from warn.ts:13 and saveVerdict, not clicked in a page.
-- The full vitest with python on PATH: only the seam test and the 6 ENOENT files are known; the 6 were not re-run.
+- The mouse picture was not re-taken on 66e087c0 (see S3); the Save dialog on a route course was not clicked in a page:
+  routeForgives is held by int4-car11-seams and the autofix/save tests only.
+- b18 exit 0: it fails on main's four docs/wip plans, so the gate set exits 1 until main fixes them.
 
 - The lane's negative control against the LIVE site for S3 was not re-run: the two live logs of the task (ship-car15,
   train6 live-r2) already show step 9 FAIL on 289a80fe with the same probe, and S2's unit test fails 12 of 12 on
@@ -183,3 +191,7 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
   regression S2 missed because S2 ran only the plan/route/scan tests, not the full vitest, and to proving it is an
   older editor seam (seed sweep on ref and head). Cheaper: run the full vitest (python on PATH) at the end of every
   generator repair stage, before claiming the stage done; a 14-minute run then saves a stage.
+- S3 run 2 (about 30 calls): reading the seam through the call chain (test -> check-core addClear -> editor.ts
+  routeAccepted -> autofix courseWarnings) showed the Save side had no route rule and sat in this lane's package;
+  run 1 had stopped for a decision that one grep for courseWarnings's wrong-way would have made unnecessary. Cheaper:
+  before writing "outside ownership", grep where both sides of a mismatch compute the code (here 'wrong-way').
