@@ -7,15 +7,23 @@ Diagnosis read: U:/Temp/gsfpv-m87/diag-course.md part 3. Plan: docs/wip/t6-plan.
 ## Status
 
 - [x] S1 (points 1, 2, 5): closeEdit always closes, top bar first; the cause of R-0002's "reading 'layers'" repaired; tests + negative control. Commit 5774cd2c.
-- [ ] S2 (points 3, 4): Exit closes on the first press; unsaved changes ask Save / Leave without saving / Stay (en es pl ru, mouse and keys, Esc = Stay); Esc in the editor = Exit; the arm switch line kept (words checked).
+- [x] S2 (points 3, 4): Exit closes on the first press; unsaved changes ask Save / Leave without saving / Stay (en es pl ru, mouse and keys, Esc = Stay); Esc in the editor = Exit; the arm switch line kept (words checked). Commit: see the S2 commit (git log --grep 'm87-exit S2').
 - [ ] S3 (points 6, 7): the pilot's path with the mouse at 1536x730 (scale 1.25) on a release build of the head, one JSON, one picture; the same probe on a build of 5d1ea0fb fails at the first Exit with changes; gates; status file complete.
 
 ## Progress
 
-S1 done. Notes for S2:
-- The ask today: `ask('exit', t('course.edit.unsaved'))` in `command` (course.ts, the 'exit' branch); `ask` is also used for row loads (`course.edit.unsavedAgain`), leave that one alone.
-- Exit button: bar-place.ts `{ id: 'exit', press: { code: 'Escape' } }` -> top-bar.ts host.key -> applyKey -> editorKey Escape -> command('exit').
-- Save path: `saveMine(name, title)` (needs a name: `panel.askName()`), `saveAll()`.
+S1 and S2 done. Left for S3 (points 6, 7):
+- a probe tools/bench/scripts/m87-exit-path.mjs (chrome.mjs, 1536x730, scale 1.25, mouse): open fly/?scene=d752c7bd, open the editor (key or pause menu Course > Edit), drag a gate's handle, click the top bar's Exit (`.ce-topbar [data-id=exit]` or its label), expect `.ce-exit-ask`; click `[data-exit=leave]` -> no `.ce-topbar`, `__gsfpvEditView` / hook editor.open false; again with `[data-exit=save]` (a name must be typed into the panel's name field first, or Save asks for it and the editor stays); again with no change -> one press closes, no dialog. One JSON, exit 1 on a FAIL; one picture of the dialog U:/Temp/gsfpv-train6/shots/m87-exit-dialog.png.
+- Save from the dialog posts to the local API: on a release build served by serve-csp.mjs there may be no API; then judge Save by the dialog closing and the editor staying with the save problem line, and write it under Not verified.
+- the same probe on a build of 5d1ea0fb must fail at the first Exit with changes (no dialog, the bar stays).
+- gates (typecheck,vitest,architecture,i18n,b18,leaks), a6-reference hash, What the owner does, delete dist.
+
+## Findings (S2)
+
+- Exit is one mechanism: the top bar's Exit button and key Esc both reach `command('exit')` (bar-place.ts press Escape -> applyKey -> editorKey -> command), which now calls `exitEditor` (apps/fly/src/course/editor/exit-ask.ts, the model, no DOM) with `askExit` (exit-dialog.ts, the dialog in the look of parts/life.css). The old two-press line `course.edit.unsaved` is gone from the code and the four locales; `ask()` stays for a row's Edit (`course.edit.unsavedAgain`).
+- The dialog: Stay / Leave without saving / Save, the focus on Save, a 44 px cross; Esc, the cross and a click outside = Stay; Tab, Shift+Tab, left and right arrows walk the buttons; Enter or Space presses the focused one. While it is open the editor's key listener passes every key (`overlay` includes `exitAskOpen()`).
+- Save in the dialog does what the Save button does (`saveForExit`): a missing name opens the name field and says so, the editor stays; the editor closes only when the save went through (`!edChanged`).
+- Point 4: `course.life.flySwitch` ("Your controller arms with its switch: flip the arm switch to fly the course", said when the editor's Fly with a radio waits for the arm switch) is right as it is, in all four languages; kept.
 
 ## Findings (S1)
 
@@ -33,6 +41,9 @@ S1 done. Notes for S2:
 1. closeEdit runs every part of the close through `closeInOrder` (apps/fly/src/course/editor/close.ts) with the top bar first and the flight camera second; a throw in any step is logged with console.error (it reaches the report) and the rest still runs; the editor state is cleared after the steps. Proof: `npx vitest run tools/bench/test/m87-exit.test.ts` - 4 passed. Negative control: `neg_control.py --ref origin/main --files apps/fly/src/app/builtin/course.ts apps/fly/src/course/editor/view-mouse.ts -- npx.cmd vitest run tools/bench/test/m87-exit.test.ts` - NEG OK (also NEG OK with close.ts swapped out).
 2. The editor's handles live in the flight's app even when the drone card's app was current when the editor opened (the cause of R-0002's "reading 'layers'"). Proof: the same test file (source checks on view-mouse.ts), NEG OK as above. The editor's earlier tests (35 files, 263 tests: edit4*, editor3-*, editfix-*, int4-seams, n-save-top-row, save-dialog) pass.
 
+3. Exit closes on the first press: without changes at once; with changes the dialog's Save saves then closes (stays when the save did not go through), Leave without saving closes, Stay keeps the editor; Esc in the dialog is Stay, Tab and arrows walk the buttons. Proof: `npx vitest run tools/bench/test/m87-exit-ask.test.ts` - 11 passed. Negative control: `neg_control.py --ref 861e9bd9 --files course.ts texts.ts locales/fly/course/{en,es,pl,ru}.json -- npx.cmd vitest run tools/bench/test/m87-exit-ask.test.ts` - NEG OK.
+4. The dialog's texts are in en es pl ru and among the editor's keys (editorLocaleKeys); the arm switch line is kept. Proof: the same test file.
+
 ## Not verified
 
 - The handles' remake was not seen in a browser with the drone card open (no probe opens the settings drone card before the editor); the mechanism is from the engine source (playcanvas 2.23.2 app-base.js tick, gizmo.js, entity.js). No person, phone or real controller took part.
@@ -40,8 +51,10 @@ S1 done. Notes for S2:
 ## For the lead
 
 - Files outside apps/fly/src/course/editor*: apps/fly/src/app/builtin/course.ts (closeEdit only in S1; one import line).
+- S2, outside the owned files: tools/bench/test/edit4b-review.test.ts (its regex of the `overlay` line now includes `exitAskOpen()`), tools/bench/scripts/edit4a-probe.mjs (R.escTwice also counts the Exit dialog as an Esc that leaked from a drag), packages/i18n/locales/fly/course/{en,es,pl,ru}.json (six `course.edit.exit.*` keys added, `course.edit.unsaved` removed).
 - Deploy: page only.
 
 ## Cost notes
 
 - S1: most turns went to mapping the minified `lT` and finding which entity has a dead app (engine globals); the live bundle at the error columns settled the class in one fetch, the engine's gizmo.js and app-base.js the owner.
+- S2: most turns went to finding where the old two-press line and the dialog's look live (life-ask.ts, texts.ts, two older tests that pin the overlay line); a list of the tests that pin course.ts lines would have saved three turns.

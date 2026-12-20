@@ -347,7 +347,9 @@ try {
             said.push([b.open, b.mode, b.said, b.topLine]);
         }
         const b = await snap();
-        const asked = said.some((x) => /Esc again/.test(String(x[2])) || /Esc again/.test(String(x[3])));
+        // lane m87-exit S2: an Esc that reached the editor now opens the Exit dialog (.ce-exit-ask) instead of the line
+        const asked = said.some((x) => /Esc again/.test(String(x[2])) || /Esc again/.test(String(x[3])))
+            || await page.evaluate(() => document.querySelector('.ce-exit-ask') !== null);
         judge('R.escTwice', said.length === 2 && b.open && b.mode === 'edit' && !asked && !!b.stand && dist(b.stand.pos, a.stand.pos) < 0.01, { said, open: b.open, mode: b.mode, asked });
     }
 

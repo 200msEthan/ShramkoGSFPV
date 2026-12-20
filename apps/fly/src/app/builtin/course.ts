@@ -52,6 +52,8 @@ import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-cor
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
 import { closeInOrder } from '../../course/editor/close';
+import { exitEditor } from '../../course/editor/exit-ask';
+import { askExit, exitAskOpen } from '../../course/editor/exit-dialog';
 import { FRAME_GLIDE_MS, frameGate } from '../../course/editor/frame';
 import type { FixAnswer } from '../../course/editor/fixes';
 import { GateGhosts } from '../../course/editor/flash';
@@ -313,7 +315,7 @@ export const course: Feature = {
                 panel?.fixedLine(null);
             }
         };
-        /** the step that dropping unsaved changes was asked for ('exit', 'regen', 'row:<id>'); doing it again goes on */
+        /** the step that dropping unsaved changes was asked for ('regen', 'row:<id>'); doing it again goes on (Exit: exit-ask.ts) */
         let askedFor: string | null = null;
         let reopenAfter = false;
         let unblock: (() => void) | null = null;
@@ -1927,12 +1929,22 @@ export const course: Feature = {
             say(text, true);
             return true;
         };
+        /** the dialog's Save: as the Save button (a missing name is asked for, the editor stays); true when the course is saved now */
+        const saveForExit = async (): Promise<boolean> => {
+            if (!ed || !panel) return false;
+            if (panel.askName()) {
+                say(t('course.edit.name'), true);
+                return false;
+            }
+            const { name, title } = panel.names();
+            await saveMine(name, title);
+            return !!ed && !edChanged;
+        };
         const command = (c: EditorCommand): void => {
             if (!ed || !panel) return;
-            if (c === 'exit') {
-                if (ask('exit', t('course.edit.unsaved'))) return;
-                return closeEdit();
-            }
+            // lane m87-exit S2: Exit (the top bar's button, key Esc) closes on the first press; unsaved changes ask Save / Leave
+            // without saving / Stay first (course/editor/exit-ask.ts)
+            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit() });
             if (c === 'focus-window') return panel.focusName();
             if (c === 'save-all') return void saveAll();
             if (panel.askName()) return say(t('course.edit.name'));
@@ -2275,7 +2287,7 @@ export const course: Feature = {
             const target = e.target;
             const inWindow = target instanceof Node && panel.root.contains(target);
             // review of lane edit4b: an open question or Course menu takes its own keys (Esc closes it first)
-            const overlay = askOpen() || top?.menuOpen() === true;
+            const overlay = askOpen() || exitAskOpen() || top?.menuOpen() === true;
             const route = keyRoute(e, { typing: panel.typing(target), inWindow, onButton: target instanceof HTMLButtonElement, overlay });
             if (route === 'pass') return;
             // the order key Esc closes things in (course/editor/warn.ts escTarget): the open question, armed adding, the editor
