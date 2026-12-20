@@ -6,7 +6,8 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
 ## Status
 
 - [x] S1 (points 1, 5): the scene's default course loads on scene open (no `course=`, not off), quiet when it cannot be
-  fetched; unit tests; negative control on 5d1ea0fb (NEG OK). Commit: see git log (S1).
+  fetched; unit tests; negative control on 5d1ea0fb (NEG OK). Commits 0649b9f4, dddd3277 (gsfpv.course.off listed as a
+  machine-local storage key in packages/prefs/src/migrate.ts; packages/prefs/test/migrate.test.ts 27 passed).
 - [ ] S2 (points 2, 3, 4): on-screen Course on/off (button + key), off remembered per scene; pause menu 'Courses of this
   scene' list; texts en es pl ru; sound pages untouched.
 - [ ] S3 (points 6, 7): mouse acceptance at 1536x730 scale 1.25 on a release build with the local API; gates; status file.
@@ -39,8 +40,10 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
 
 ## For the lead
 
+- Changed outside the owned region: packages/prefs/src/migrate.ts (one MACHINE_LOCAL_KEYS entry) and its test.
 - The submodule packages/sonic-fpv had to be checked out at its pin (`git submodule update --init`) before the fly typecheck.
 
 ## Cost notes
 
-- S1: a vitest run of every test importing the course feature ran over 10 minutes; next time name only the few closest tests.
+- S1: an empty test-file list made vitest run the whole suite (killed at 10 min, but it found the storage-key test); a new
+  localStorage key needs packages/prefs/src/migrate.ts MACHINE_LOCAL_KEYS: knowing that would have saved two turns.
