@@ -1,0 +1,34 @@
+# Train 6 lead handoff (owner's messages 87 and 88, 2026-12-20)
+
+Read this first after a context compaction. The plan, lanes, file ownership and the defaultCourse contract: docs/wip/t6-plan.md.
+
+## On the live site
+Release 7b5bab91 (supporters pages); last function: head-look ac84c462. Car 12b released before train 6.
+
+## Owner's decisions (verbatim in the vault brief, messages 87 and 88)
+- Plan approved 2026-12-20 ~01:25 local. "Do cars 13 and 14 at once."
+- Budget: allow-zero until 2026-12-24 12:00 UTC (limit_reserve.py allow-zero, both lines lifted); 5-hour window line set to 100. After the weekly reset restore `limit_reserve.py priority --h5-line 97`.
+
+## Lead's decisions
+- A saved course is never hidden by the wall check: a warning at most.
+- A scene's default course shows ON; any course of the scene (admin's or a pilot's) can be the default.
+- Share with a course on always carries it, in both link kinds.
+- Conductor max_parallel 6, limit_stop 100 (owner allowed full spend). Car 16 takes default-admin and default-page together or neither.
+
+## Queue (train4.py, plan C:/dev/.gsfpv-lanes/train4.json; prompts t15-*, t16-*)
+1. Car 15: m87-fit, m87-share, m87-exit (opus), fix-probes7 (sonnet), each with r-*; car15; ship-car15 (int4-car15.json).
+2. Car 16: m87-default-admin, m87-default-page (opus), m87-scale (sonnet), with r-*; car16 after ship-car15; ship-car16.
+3. Car 13: p-start, p-drone (priority 3, run now in parallel); car13 after ship-car16 (header rebased: base int4-car16.json, TRAIN 6 NOTE).
+4. Car 14: p-start-server after ship-car13 and ship-car16 (TRAIN 6 NOTE: follow car 16's defaultCourse pattern); car14; ship-car14.
+
+## Lead by hand
+- After ship-car15: publish d752c7bd walls if m87-fit left them (steps in car 15's Deploy order, 'lead, by hand').
+- After all releases: close the owner's reports R-20261219-0001..0003 on the hub (ideas_cli.py status/summary), delete U:/Temp/gsfpv-train6/live-copy, update STATE.md, vault status note, Daily, short report to the owner.
+
+## On WAKE
+- HOLD: read the review's findings (first 15 lines), add fix-<lane> (prompt t15-fix-<lane>.md, same work copy, --wake) and r-fix-<lane>; car takes it.
+- FAILED: tail the run log, decide restart or fix.
+- DONE ship-carN: read the ship log tail and live checks; note here.
+
+## Log
+- 2026-12-20 00:31 UTC: car 15 lanes started (4). Queue set whole.
