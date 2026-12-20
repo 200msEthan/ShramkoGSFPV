@@ -7,9 +7,10 @@ The plants rule at the owner's size: a plant tray's course keeps its gates betwe
 
 - [x] S1 diagnosis: seed sweep 1-200 on origin/main and on 83e5fe76 (tools/bench/src/gen-plants-sweep.ts), table, cause (ff34ec15, 4a8cdee9)
 - [x] S2 repair: planCourse keeps underTopShare >= 0.8 at x15 for every seed; vitest of 40 seeds; negative control (d4be6047, 2691a90f, aa5c5869)
-- [ ] S3 release build, gap-gen-accept 5 of 5, mouse picture, gates
+- [x] S3 release build, gap-gen-accept 5 of 5, mouse picture, gates (bfe4fa0c; gates typecheck, vitest 911 s,
+  architecture, i18n, b18, leaks: all PASS, exit 0, logs U:/Temp/gsfpv-gates-20261220-211028)
 
-Left in S3: `gates.py --only typecheck,vitest,architecture,i18n,b18` exit 0 (Node 22 first on PATH), then this box.
+Nothing is left. dist deleted after S3.
 
 ### S3 result: the release
 
@@ -108,7 +109,7 @@ Every step is the path of gap-gen-accept step 3 (Claims 1 and 2); no person flew
    tools/bench/test/gen-plants-sweep.test.ts`. Last result: PASS (about 60 s); with 8c3d58c8's plan.ts in place it FAILS.
 4. Nothing else moved: `npx vitest run tools/bench/test/a6-reference.test.ts tools/bench/test/gen5-lublin-city.test.ts`
    13 of 13 PASS (a6 hash unchanged); gen-quality `--set quick` PASS, 0 breaks, exit 0 (ledger aa5c5869).
-5. The repo gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks`. Last result: in the S3 status line.
+5. The repo gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks`. Last result: all six PASS, exit 0.
 
 ## Not verified
 
@@ -135,3 +136,4 @@ Every step is the path of gap-gen-accept step 3 (Claims 1 and 2); no person flew
 ## Cost notes
 - S1: most replies went to finding why the Node sweep did not fail (the page builds the mass map over the flown walls, not the x1 cache); reading apps/fly course.ts generate() first would have saved about 10.
 - S2: about 30 tool calls; the 6 sweeps in parallel (wide about 1 h) were the wall time; neg_control.py is missing, done by hand.
+- S3: about 20 tool calls; the wall time was the 5 probe runs (7 min) and the full vitest in the gates (15 min, over the 10 min tool limit); a SHOT env on the existing probe saved writing a new one.
