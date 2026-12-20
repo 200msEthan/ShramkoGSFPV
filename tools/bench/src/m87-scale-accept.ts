@@ -96,7 +96,8 @@ async function main(): Promise<void> {
         // ---- the repair after review (finding 2): the in-flight Reset goes back to the admin's size and stores nothing
         const sizeNow = (): Promise<unknown> => fly.evaluate(() => (window as unknown as { __gsfpv?: { scale?: { size(): number } } }).__gsfpv?.scale?.size?.() ?? null).catch(() => null);
         // the pilot's own size lives in the one prefs document (localStorage 'gsfpv.prefs.v1'), under settings.scene.<id>
-        const stored = (): Promise<string[]> => fly.evaluate((id) => {
+        const stored = async (): Promise<string[]> => { await fly.waitForTimeout(1500); return storedNow(); };
+        const storedNow = (): Promise<string[]> => fly.evaluate((id) => {
             const raw = localStorage.getItem('gsfpv.prefs.v1');
             const doc = raw ? (JSON.parse(raw) as { settings?: { scene?: Record<string, Record<string, unknown>> } }) : {};
             return Object.keys(doc.settings?.scene?.[id] ?? {}).filter((k) => k.includes('transform'));
@@ -123,6 +124,9 @@ async function main(): Promise<void> {
         const own = await waitSize(2);
         const keptOwn = await stored();
         step('the pilot sets his own 2 (stored)', own === 2 && keptOwn.length === 1, { own, keptOwn });
+        const kb = fly.getByRole('button', { name: /keyboard/i }).first();
+        if (await kb.isVisible().catch(() => false)) { await kb.click(); await fly.waitForTimeout(800); }
+        await fly.mouse.click(768, 365);
         await fly.keyboard.press('KeyP');
         const resetBtn = fly.locator('[data-testid=scene-size] [data-action=scale-reset]');
         await resetBtn.waitFor({ timeout: 10000 });
