@@ -285,7 +285,7 @@ try {
     await ad.locator(row).scrollIntoViewIfNeeded();
     if (SHOTS) await ad.screenshot({ path: join(SHOTS, 'p-start-server-2-admin-offer.png') });
     judge('adminOffer', tabText === 'Starts (1)' && /x -?\d/.test(facts.place ?? '') && /\d+(\.\d)? m|No ground under it/.test(facts.height ?? '') && /-?\d/.test(facts.heading ?? '') && /m from the scan's own start/.test(facts.distance ?? '')
-        && /\d{4}|\d{1,2}:\d{2}/.test(facts.meta ?? '') && facts.colours >= 3 && facts.yellow > 10 && facts.accept && !/wall|outside/i.test(facts.health ?? ''),
+        && /\d{4}|\d{1,2}:\d{2}/.test(facts.meta ?? '') && facts.colours >= 3 && facts.yellow > 10 && facts.accept && facts.health === 'Clear of the walls',
     { tab: tabText, ...facts });
 
     // ---- Edit one number (the heading), Accept with these numbers
@@ -346,7 +346,7 @@ try {
     await C.ctx.close();
 
     // ---- the lane's negative control: a pose inside a wall, an unknown scan id (other addresses: no "today" in the way)
-    const wp = wallPointNear(kept1.p);
+    const wp = wallPointNear(scanStart.slice(0, 3)); // under the scan's own start stands ground (the offer's place may have none under it)
     const inWall = wp ? await post(`${API}/api/starts`, { scene: SCAN, v: 1, p: wp, yawDeg: 0, release: 'probe' }, { 'X-Forwarded-For': '203.0.113.21' }) : { status: 0 };
     const unknown = await post(`${API}/api/starts`, { scene: 'abcdef12', v: 1, p: kept1.p, yawDeg: 0, release: 'probe' }, { 'X-Forwarded-For': '203.0.113.22' });
     const stored = JSON.parse(readFileSync(join(DATA, 'starts', 'offers.json'), 'utf8'));
