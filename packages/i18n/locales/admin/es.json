@@ -128,6 +128,7 @@
   "admin.key.about": "Nuestro texto para la página de la escena",
   "admin.key.origin": "Lo que dice SuperSplat",
   "admin.key.defaultCourse": "Recorrido por defecto",
+  "admin.key.defaultStart": "Salida para todos los pilotos",
   "admin.field.format": "Formato",
   "admin.field.collision": "Tiene paredes (archivo de colisión)",
   "admin.field.extentM": "Tamaño del escaneo, m",

@@ -74,10 +74,11 @@ export interface BuiltinWorld {
 
 /**
  * Where the session's start (key R, the automatic respawn 'start') came from (lane p-start): the scan's own (findSpawn),
+ * the scan's start for every pilot that the owner accepted (lane p-start-server: the catalogue's defaultStart, useAcceptedStart),
  * the pilot's own ("Start here", app/builtin/start-here.ts), a course's straight before its gate 1 (placeAtStart), a
  * built-in world's lesson.
  */
-export type SpawnFrom = 'scan' | 'pilot' | 'course' | 'world';
+export type SpawnFrom = 'scan' | 'accepted' | 'pilot' | 'course' | 'world';
 
 /** Why a place is not taken as the pilot's own start (FlightSession.pilotStartHere). */
 export type PilotStartRefusal = PilotStartWhy | 'crashed' | 'world' | 'replay';
@@ -258,6 +259,8 @@ export class FlightSession {
     spawnFrom: SpawnFrom = 'scan';
     /** the scan's own start (findSpawn: placeStart, then goodStart), the flown world; "Use the scan's own start" goes back to it */
     private scanSpawn: [number, number, number, number] = [0, 0, 0, 0];
+    /** the scan's start for every pilot the owner accepted (useAcceptedStart), when it passed the checks; else null */
+    private accepted: PilotStart | null = null;
     presetId = DEFAULT_PRESET;
     /** the flight's statistics (design D.1): life, session; one count per flight model, lives included */
     stats!: FlightStats;
@@ -547,7 +550,8 @@ export class FlightSession {
 
     /**
      * Lane p-start: `start` (a pilot's own, the scan's own coordinates) becomes the start of key R and of the automatic
-     * respawn 'start'; null goes back to the scan's own. The craft does not move here (the caller decides). A start of
+     * respawn 'start'; null goes back to the scan's start (the accepted one when there is one, else the scan's own:
+     * baseStart). The craft does not move here (the caller decides). A start of
      * another version of the scan ('version') or one that fails the checks of pilotStartHere now (other walls: the
      * floater filter, a new version of the walls) is not used, the start stays as it was, and the answer says why.
      * The pilot's choice wins over a course's start (placeAtStart); loading a course sets the drone before its gate 1 again.
@@ -555,17 +559,46 @@ export class FlightSession {
     usePilotStart(start: PilotStart | null): PilotStartRefusal | 'version' | null {
         if (this.builtin) return 'world';
         if (!start) {
-            this.spawn = [...this.scanSpawn];
-            this.spawnFrom = 'scan';
+            this.baseStart();
             return null;
         }
-        if (start.v !== this.scene.version) return 'version';
-        const at = flownOfPilotStart(start, this.transform);
-        const why = this.pilotStartWhy(at);
+        const why = this.startWhy(start);
         if (why) return why;
-        this.spawn = at;
+        this.spawn = flownOfPilotStart(start, this.transform);
         this.spawnFrom = 'pilot';
         return null;
+    }
+
+    /**
+     * Lane p-start-server: `start` (the catalogue's defaultStart, the scan's own coordinates) is the scan's start for every
+     * pilot: key R and the automatic respawn 'start' go there instead of the scan's own start, and "back to the scan's
+     * start" (usePilotStart(null)) goes there too. One of another version or one that fails the checks of a pilot's start
+     * now (a wall after the walls changed) is not used: the scan's own start stands, and the answer says why. The start
+     * moves only when it was the scan's (a pilot's own or a course's start stays); the craft does not move here.
+     */
+    useAcceptedStart(start: PilotStart | null): PilotStartRefusal | 'version' | null {
+        if (this.builtin) return 'world';
+        const why = start ? this.startWhy(start) : null;
+        this.accepted = start && !why ? start : null;
+        if (this.spawnFrom === 'scan' || this.spawnFrom === 'accepted') this.baseStart();
+        return why;
+    }
+
+    /** the scan's start: the accepted one (useAcceptedStart) when there is one, else the scan's own (findSpawn) */
+    private baseStart(): void {
+        if (this.accepted) {
+            this.spawn = flownOfPilotStart(this.accepted, this.transform);
+            this.spawnFrom = 'accepted';
+        } else {
+            this.spawn = [...this.scanSpawn];
+            this.spawnFrom = 'scan';
+        }
+    }
+
+    /** why a start in the scan's own coordinates cannot be the start now: another version of the scan, or pilotStartWhy */
+    private startWhy(start: PilotStart): PilotStartWhy | 'version' | null {
+        if (start.v !== this.scene.version) return 'version';
+        return this.pilotStartWhy(flownOfPilotStart(start, this.transform));
     }
 
     /** pilotStartCheck over the scan's walls (switched off or not); a scan without walls has nothing to check */
@@ -1107,6 +1140,8 @@ export class FlightSession {
         this.baseWorld = new VoxelContactWorld(collision);
         this.scaleWalls();
         this.collisionSha256 = digest;
+        // an accepted start the new walls put into a wall is the scan's start no longer (lane p-start-server)
+        if (this.accepted && this.startWhy(this.accepted)) this.accepted = null;
         if (!this.spawnIsFree()) {
             this.spawn = this.findSpawn();
             this.spawnFrom = 'scan';

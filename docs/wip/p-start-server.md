@@ -26,8 +26,16 @@ Item N-20261023-0001 of the pilots' queue, the server part. Base: origin/main 21
       live accepted start that fails the check is shown broken. Texts: locales/admin/starts/{en,es,pl,ru}.json.
       tools/bench/test/p-start-server-admin.test.ts 13 tests + admin-parity 4: 17 OK; NEG OK against 3391a065 (model.ts,
       main.ts, the four locale files); fly typecheck OK; architecture ok. Commit: `git log --grep "p-start-server S3"`.
-- [ ] S4 THE PILOT'S STEP AND THE USE: "Offer this start to everyone"; an accepted start used on load, a broken one not,
-      the pilot's own outranks it; en, es, pl, ru
+- [x] S4 THE PILOT'S STEP AND THE USE: packages/scenes catalog.ts CatalogStart + readStart (the server's clean_start checks;
+      CATALOG_SCENE_FIELDS, admin.key.defaultStart in the four admin locales); session useAcceptedStart (SpawnFrom 'accepted';
+      usePilotStart(null) and the walls' swap go back to it, one in a wall or of another version is not used);
+      start-here.ts useSceneStarts (accepted before the scan's own, the pilot's own outranks it, a course keeps its start)
+      and the row "Offer this start to everyone" (pause.offerStart, order 32, level first, enabled only on a catalogue scan
+      with a kept start); start-offer.ts (POST /api/starts, the browser's log: the same pose never twice, one a scan a day;
+      the server's answers as one line). Texts: locales/fly/start start.offer.* in en, es, pl, ru.
+      tools/bench/test/p-start-server-page.test.ts 11 tests + p-start-here 9 + menu4-menus + admin-parity + catalog + S3's:
+      45 OK; NEG OK against 036b477f (catalog.ts, session, start-here.ts, start-offer.ts, the four start locales; menu-levels.ts
+      on menu4-menus; the four admin locales on admin-parity); typecheck fly and bench OK. Commit: `git log --grep "p-start-server S4"`.
 - [ ] S5 THE ACCEPTANCE on a local server, the gates, the hand-over parts
 
 ## Contract (S1)
@@ -85,7 +93,11 @@ The catalogue field (packages/scenes/src/catalog.ts CatalogScene, apps/api/admin
 
 ## How a pilot uses it
 
-(S4, S5)
+(S5 proves it by the mouse.) Fly to a good place over the scan, key Esc, "Start here": the start is kept for this browser.
+Key Esc again, "Offer this start to everyone": "Sending your start...", then "Sent. The author of the site will look at it;
+once accepted, every pilot starts here. Your own start already works for you." Pressed again: "This start was offered
+already..." (nothing sent). Once the owner accepts it, every pilot who opens that scan starts there; a pilot's own Start
+here still wins for that pilot, and "Use the scan's own start" brings the craft to the accepted start.
 
 ## Claims
 
@@ -100,7 +112,9 @@ The catalogue field (packages/scenes/src/catalog.ts CatalogScene, apps/api/admin
 (S5; known needs so far: nginx `location = /api/starts` (POST only, the real-IP lines and proxy headers of /api/tracks,
 client_max_body_size 4k); the API container: STARTS_WALLS_DIR=/srv/releases/walls with releases/walls mounted read-only,
 else offers stay "unchecked"; the API files starts.py, starts_admin.py, server.py, admin.py. Outside my files:
-packages/i18n/test/admin-parity.test.ts names the new admin locale folder 'starts' in its list of folders.)
+packages/i18n/test/admin-parity.test.ts names the new admin locale folder 'starts' in its list of folders;
+S4: apps/fly/src/session/index.ts (useAcceptedStart, SpawnFrom 'accepted'), apps/fly/src/app/menu-levels.ts (the offer row at
+level first) and tools/bench/test/menu4-menus.test.ts (the first and sim counts 11 and 22).)
 
 ## Cost notes
 
@@ -111,3 +125,6 @@ packages/i18n/test/admin-parity.test.ts names the new admin locale folder 'start
 - S3: about 22 replies; the most went to finding the page's start rules (session findSpawn, pilotStartCheck, the walls' URL)
   and two test fixes (the parity test lists the admin locale folders; a literal tab key trips its negative control).
   Cheaper: a line in docs/agent-map.md that a new admin locale folder must be added to admin-parity.test.ts.
+- S4: about 30 replies; the most went to finding where the scene's catalogue entry reaches the session (ctx.scene.meta) and
+  one test failure: diagnostics.ts (releaseId) registers the page's test hook on window, so start-here.ts loads it lazily.
+  Cheaper: releaseId in a small module of its own without the test hook.

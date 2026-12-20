@@ -2,13 +2,17 @@
 // One row of the pause menu, beside "Choose a scan" (pause.ts adds it): "Start here" keeps the craft's place and
 // heading for THIS scan in this browser (the setting scene.start, per scan); key R, the automatic respawn 'start' and
 // the next visit of the scan start there. Once he has one, the row reads "Use the scan's own start" and drops it.
-// A place inside a wall, over no scan or in a closed pocket is refused with the reason and the next step. Nothing is
-// sent anywhere: a start offered to every pilot (with the owner's review) is the server lane's (docs/wip/p-start.md,
-// "For the lead": the contract).
+// A place inside a wall, over no scan or in a closed pocket is refused with the reason and the next step.
+// Lane p-start-server: the row below it, "Offer this start to everyone", sends the kept start as an offer (start-offer.ts);
+// a start the owner accepted (the catalogue's defaultStart) is the scan's start for every pilot (useSceneStarts): it
+// stands before the scan's own start, and the pilot's own still outranks it.
 import type { PilotStart, PrefsStore } from '@gsfpv/prefs';
+import type { CatalogStart } from '@gsfpv/scenes';
 import type { FlightSession, PilotStartRefusal } from '../../session';
 import { t } from '../../i18n';
 import type { FlightContext } from '../context';
+import { offerStart, offerText } from './start-offer';
+import type { OfferDeps } from './start-offer';
 
 /** the setting that keeps the pilot's own start, per scan (packages/prefs defs/scene.ts) */
 export const START_SETTING = 'scene.start';
@@ -27,7 +31,7 @@ export type KeptStartResult =
     | { did: 'not-used'; why: PilotStartRefusal | 'version' };
 
 /** the session's side of the row (FlightSession; a fake in the tests) */
-export type StartHereSession = Pick<FlightSession, 'pilotStartHere' | 'usePilotStart' | 'respawnStart' | 'rebuildSim' | 'spawnFrom' | 'presetId' | 'overrides'> & { scene: { id: string } };
+export type StartHereSession = Pick<FlightSession, 'pilotStartHere' | 'usePilotStart' | 'useAcceptedStart' | 'respawnStart' | 'rebuildSim' | 'spawnFrom' | 'presetId' | 'overrides'> & { scene: { id: string } };
 
 /** the pilot's own start kept for scan `sceneId`, or null */
 export function keptStart(prefs: Pick<PrefsStore, 'get'>, sceneId: string): PilotStart | null {
@@ -84,6 +88,31 @@ export function useKeptStart(s: StartHereSession, prefs: Pick<PrefsStore, 'get'>
     return { did: 'used' };
 }
 
+/** the catalogue's accepted start of the scan (CatalogScene.defaultStart, read by @gsfpv/scenes readStart) as a pose, or null */
+export function acceptedStartOf(meta: { defaultStart?: CatalogStart } | undefined): PilotStart | null {
+    const d = meta?.defaultStart;
+    return d ? { p: [d.p[0], d.p[1], d.p[2]], yawDeg: d.yawDeg, v: d.v } : null;
+}
+
+/** what a visit did with the starts: the kept start's result, or the accepted start used (no line: it is the scan's start) */
+export type SceneStartResult = KeptStartResult | { did: 'accepted' };
+
+/**
+ * Lane p-start-server, decision 5. A session on a scan: the start the owner accepted (`accepted`, the catalogue's) becomes
+ * the scan's start for every pilot, before the scan's own; one that fails the checks now (a wall after the scan's walls
+ * changed, another version) is not used and the scan's own start stands. Then the pilot's own kept start, which outranks
+ * it (useKeptStart). A course already placed keeps its start before gate 1. The first life starts at the start chosen.
+ */
+export function useSceneStarts(s: StartHereSession, prefs: Pick<PrefsStore, 'get'>, accepted: PilotStart | null): SceneStartResult {
+    s.useAcceptedStart(accepted);
+    const r = useKeptStart(s, prefs);
+    if ((r.did === 'none' || r.did === 'not-used') && s.spawnFrom === 'accepted') {
+        s.rebuildSim(s.presetId, s.overrides);
+        if (r.did === 'none') return { did: 'accepted' };
+    }
+    return r;
+}
+
 /**
  * Integration car 13: the course went off (Course off, a course the pilot hid, a course closed). Key R's start was the
  * course's straight before gate 1; it goes back to the pilot's own start of this scan when he kept one that passes the
@@ -97,7 +126,7 @@ export function startWithoutCourse(s: Pick<StartHereSession, 'spawnFrom' | 'useP
 }
 
 /** the one line the page shows for a result (packages/i18n/locales/fly/start) */
-export function startHereText(r: StartHereResult | KeptStartResult): string | null {
+export function startHereText(r: StartHereResult | SceneStartResult): string | null {
     switch (r.did) {
         case 'kept': return t(r.course ? 'start.keptCourse' : 'start.kept');
         case 'dropped': return t(r.course ? 'start.droppedCourse' : 'start.dropped');
@@ -114,7 +143,7 @@ const SAY_MS = 7000;
 /** The row (pause.ts puts it in the menu, beside "Choose a scan") and the use of the kept start in every session. */
 export function addStartHereRow(ctx: FlightContext): () => void {
     const attach = (s: FlightSession): void => {
-        const r = useKeptStart(s, ctx.prefs);
+        const r = useSceneStarts(s, ctx.prefs, acceptedStartOf(ctx.scene.meta));
         const text = startHereText(r);
         if (text) ctx.hud.flash(text, SAY_MS);
     };
@@ -128,8 +157,29 @@ export function addStartHereRow(ctx: FlightContext): () => void {
             if (text) ctx.hud.flash(text, SAY_MS);
         }
     });
+    // lane p-start-server: the kept start offered to every pilot; only on a scan of the catalogue, once the pilot has a start there
+    const offOffer = ctx.menu.add({
+        id: 'pause.offerStart', action: null, labelKey: 'start.offer', order: 32, section: 'scene',
+        enabled: () => !!ctx.scene.meta && !!keptStart(ctx.prefs, ctx.session.scene.id),
+        run: () => {
+            const id = ctx.session.scene.id;
+            const kept = keptStart(ctx.prefs, id);
+            if (!kept) return;
+            ctx.hud.flash(t('start.offer.sending'), SAY_MS);
+            void offerStart(id, kept, offerDeps()).then((o) => ctx.hud.flash(offerText(o), SAY_MS));
+        }
+    });
     return () => {
+        offOffer();
         offItem();
         offSession();
     };
+}
+
+/** the page's side of an offer: the network, this browser's storage (when it may be used), the clock, the release */
+function offerDeps(): OfferDeps {
+    let storage: Storage | null = null;
+    try { storage = localStorage; } catch { /* blocked storage */ }
+    // the release id (diagnostics.ts) is read when an offer is sent: that module registers the page's test hook, too much for a menu row
+    return { fetch: (url, init) => fetch(url, init), storage, now: () => Date.now(), release: async () => (await import('../diagnostics')).releaseId() };
 }
