@@ -28,6 +28,8 @@ const V03_SHIPPED = [
     'display.stillDetail',
     // train 4 lane menu4 (the owner's three kinds of new pilot): the menu level, asked in Before you fly, Settings -> Display
     'ui.menuLevel',
+    // train 5 lane p-start: the pilot's own start on a scan (the pause menu's Start here)
+    'scene.start',
     // v0.7 lane E (owner's message 18 item 10): the wind of the place and the collision ceiling
     'wind.mode', 'wind.fromDeg', 'wind.speed', 'wind.gust', 'scene.ceiling', 'scene.ceilingM',
     // v0.7 D1 (docs/wip/v07-d1.md): the crosshair (Display), the motor sound (Sound), the scan author notice (Recording)
@@ -143,6 +145,7 @@ const A8: [string, string, string, string, unknown, string][] = [
     ['scenes.order', 'scenes', 'global', 'enum', 'sequential', 'live'],
     ['scenes.allowNoWalls', 'scenes', 'global', 'bool', false, 'live'],
     ['scene.transform', 'scenes', 'scene', 'json', null, 'live'],
+    ['scene.start', 'scenes', 'scene', 'json', null, 'live'],
     ['scene.dropFloaters', 'voxels', 'scene', 'number', 'curated:dropFloaters|0', 'life'],
     ['scene.walls', 'voxels', 'global', 'enum', 'curated:walls|on', 'life'],
     // v0.7 lane E: the collision ceiling (the admin's catalogue ceilingM per scan; 10 000 m ignores nothing)
@@ -202,8 +205,8 @@ const WAVE2_SETTINGS = [
 ];
 
 describe('SCHEMA is the A.8 table', () => {
-    it('has the 94 settings (with the goggles head look of lane head-look; the light path and arrows of lane n-route; the FPV link latency three of lane w6-latency; the ground-touch threshold of lane w2-pilot; the menu level of lane menu4; the course level and spread of lane gen4b; the lap time on screen of lane course4; the throttle style of lane center-throttle; train 3 lane loadq more detail at rest;the A.8 table of 53, the voxel opacity with the scan hidden, the walls switch, the latency guard, the v0.7 drawing, wind and ceiling, the v0.7 D1 seven, the v0.8 prop wash and lane A three, the v0.9 lane R splat budget, lane B three and lane D camera load, the v0.10 lane R device class and lane K How to fly card), each with its group, scope, type, default and apply', () => {
-        expect(SCHEMA.defs).toHaveLength(94);
+    it('has the 95 settings (with the pilot\'s own start of lane p-start; the goggles head look of lane head-look; the light path and arrows of lane n-route; the FPV link latency three of lane w6-latency; the ground-touch threshold of lane w2-pilot; the menu level of lane menu4; the course level and spread of lane gen4b; the lap time on screen of lane course4; the throttle style of lane center-throttle; train 3 lane loadq more detail at rest;the A.8 table of 53, the voxel opacity with the scan hidden, the walls switch, the latency guard, the v0.7 drawing, wind and ceiling, the v0.7 D1 seven, the v0.8 prop wash and lane A three, the v0.9 lane R splat budget, lane B three and lane D camera load, the v0.10 lane R device class and lane K How to fly card), each with its group, scope, type, default and apply', () => {
+        expect(SCHEMA.defs).toHaveLength(95);
         const got = SCHEMA.defs.map((d) => [d.id, d.group, d.scope, d.type, isPresetRef(d.default) ? `preset:${d.default.preset}` : isCuratedRef(d.default) ? `curated:${d.default.curated}|${String(d.default.fallback)}` : d.default, d.apply]);
         // order inside a group follows the def files, not the table's rows
         const byId = (a: unknown[], b: unknown[]) => String(a[0]).localeCompare(String(b[0]));

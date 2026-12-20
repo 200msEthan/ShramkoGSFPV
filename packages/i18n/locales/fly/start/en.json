@@ -1,0 +1,18 @@
+{
+  "start.here": "Start here",
+  "start.useScan": "Use the scan's own start",
+  "start.kept": "Your start on this scan is here now. Key R and your next visit start here. To undo: pause menu, Use the scan's own start.",
+  "start.dropped": "Your own start is gone. The drone is at the scan's own start.",
+  "start.used": "You start at your own place on this scan. To change back: pause menu, Use the scan's own start.",
+  "start.notUsed.version": "This scan has a new version, so your old start may be wrong: the scan's own start is used. Fly to a place and choose Start here again.",
+  "start.notUsed.place": "Your start on this scan is not free now: the scan's own start is used. Fly to an open place and choose Start here again.",
+  "start.refused.wall": "Not here: the drone touches a wall. Fly into open air, then choose Start here again.",
+  "start.refused.ground": "Not here: there is no scan under the drone. Fly over the scanned part, then choose Start here again.",
+  "start.refused.air": "Not here: there is no free air round the drone. Fly to a more open place, then choose Start here again.",
+  "start.refused.crashed": "Not here: the drone has crashed. Press key R, fly to the place, then choose Start here again.",
+  "start.refused.world": "A lesson world keeps its own start. Choose a scan to set your own start there.",
+  "start.refused.replay": "Not during a replay. Fly yourself, then choose Start here.",
+  "start.refused.version": "The scan changed while you flew. Choose Start here again.",
+  "set.scene.start": "Your own start on this scan",
+  "set.scene.start.help": "Set with Start here in the pause menu: key R and your next visit start there. Kept in this browser only."
+}
