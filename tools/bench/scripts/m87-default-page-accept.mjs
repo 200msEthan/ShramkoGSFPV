@@ -166,6 +166,13 @@ try {
         const catalogRead = !String(res.catalogDefault ?? '').startsWith('error');
         judge('list', catalogRead && opened && !!item && rows.length >= 2 && rows.some((r) => r.id === otherId) && (cd ? rows[0]?.id === cd && rows[0]?.isDefault : !rows.some((r) => r.isDefault)),
             { menu: { opened }, item, rows, catalogDefault: cd, catalogRead });
+        // PICK=1 (train 6 v1516-verify, car 16 d on a live site without a default): a click on otherId's row loads it, on
+        if (env.PICK === '1') {
+            const row = await clickSel(`[data-testid=course-list] [data-course="${otherId}"]`, 1000);
+            const on = await until(snap, (s) => (s.on && s.track?.id === otherId) || !!s.problem, 180000, 500);
+            const listGone = !(await boxOf('[data-testid=course-list]'));
+            judge('pick', !!row && on.ok && on.v.on && on.v.track?.id === otherId && on.v.gates > 0, { row, listGone, ms: on.ms, on: on.v.on, track: on.v.track, gates: on.v.gates, next: on.v.next, problem: on.v.problem, button: on.v.button });
+        }
         throw null; // done: the shared ending below writes the verdict
     }
 

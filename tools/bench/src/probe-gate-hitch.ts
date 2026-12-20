@@ -433,6 +433,8 @@ async function main(): Promise<void> {
         const cdp = TRACE ? await context.newCDPSession(page) : null;
         let at = a0;
         const builds: (number | null)[] = [];
+        // train 6 v1516-verify: the course HUD clock after each gate (it must run on through the rings)
+        const clocks: (string | null)[] = [];
         for (let k = 0; k < n; k++) {
             const g = poses[k]!, z = ax[k]!;
             const nb = Math.min(...[k - 1, k + 1].filter((m) => m >= 0 && m < poses.length).map((m) => dist(poses[m]!.pos, g.pos)), 4 * UNIT);
@@ -475,6 +477,7 @@ async function main(): Promise<void> {
                 r.trace = { gate: k + 1, file: TRACE, ...analyseTrace(Array.isArray(parsed) ? parsed : parsed.traceEvents) };
             }
             builds.push(await ev(() => (window as any).__gsfpv.course.look?.()?.path?.builds ?? null));
+            clocks.push(await ev(() => (window as any).__gsfpv.course.clockText?.() ?? null));
         }
         await page.waitForTimeout(800);
         if (MOUSE) {
@@ -521,6 +524,9 @@ async function main(): Promise<void> {
             r.steps.noFreeze = { ok: !r.hitch, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, limitMs: LIMIT_MS };
             r.steps.nothingMadeAtPass = { ok: r.madeAtPasses === 0, madeAtPasses: r.madeAtPasses };
         }
+        // the timer runs on: a clock after each gate, all different (it moved between every two gates)
+        r.clocks = clocks;
+        if (MOUSE) r.steps.timerRuns = { ok: clocks.length >= n && clocks.every((c) => !!c) && new Set(clocks).size === clocks.length, clocks: clocks.slice(0, 12) };
         const stepsOk = Object.values(r.steps as Record<string, { ok: boolean }>).every((s) => s.ok);
         ok = r.allPassed && !r.hitch && r.madeAtPasses === 0 && r.errors.length === 0 && stepsOk;
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });

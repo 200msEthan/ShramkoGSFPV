@@ -194,7 +194,11 @@ try {
     }
 
     // round 1: change, Exit -> dialog; Esc = Stay; Exit -> dialog; Leave without saving
+    // train 6 v1516-verify: the flown course's gates before the change (course.gatePoses), compared after Leave without saving
+    const poses = () => page.evaluate(() => JSON.stringify((window.__gsfpv?.course?.gatePoses?.() ?? []).map((g) => [...g.pos, ...g.quat].map((n) => Math.round(n * 1000)))));
+    const poses0 = await poses();
     if (!(await openEditor('1'))) throw new Error('editor did not open');
+    const posesOpen = await poses();
     await moveGate('1');
     let e = await exitPress();
     if (!judge('1.exitAsks', e.pressed && e.s.ask && e.s.open, { ...brief(e.s), askText: e.s.askText, buttons: e.s.askButtons, active: e.s.active })) throw new Error('no dialog at the first Exit with changes');
@@ -202,6 +206,11 @@ try {
     await sleep(600);
     let s = await snap();
     judge('1.escStays', !s.ask && s.open && s.topbar && s.changed, brief(s));
+    // train 6 v1516-verify: the dialog's own Stay, by the mouse (the Esc above is the key's way)
+    e = await exitPress();
+    const stayClicked = e.s.ask ? await clickSel('.ce-exit-ask [data-exit="stay"]', 800) : false;
+    s = await snap();
+    judge('1.stayClickStays', e.s.ask && stayClicked && !s.ask && s.open && s.topbar && s.changed, { asked: e.s.ask, stayClicked, ...brief(s) });
     e = await exitPress();
     judge('1.exitAsksAgain', e.s.ask && e.s.open, brief(e.s));
     mkdirSync(dirname(SHOT), { recursive: true });
@@ -209,6 +218,10 @@ try {
     await clickSel('.ce-exit-ask [data-exit="leave"]', 1200);
     s = await snap();
     judge('1.leaveCloses', closedOk(s), brief(s));
+    // the course as it was: the same gates, places and turns as before the editor opened (or as the editor first made it)
+    const posesAfter = await poses();
+    const want = poses0 !== '[]' ? poses0 : posesOpen;
+    judge('1.courseAsItWas', posesAfter === want && want !== '[]', { gatesBefore: JSON.parse(want).length, gatesAfter: JSON.parse(posesAfter).length, same: posesAfter === want, hadCourse: poses0 !== '[]' });
     if (LINKED) await courseKept('1');
 
     // round 2: Save from the dialog (localhost only)
