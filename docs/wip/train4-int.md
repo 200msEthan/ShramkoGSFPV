@@ -651,6 +651,21 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
       catalog, leaks PASS; b18 FAIL naming only the four Russian plans of origin/main (as in S2).
       U:/Temp/gsfpv-train4/int4-car16.json written for the commit that ticks this box (held: none).
 
+Car 13 (job int4, train 5 / train 6, the pilots' items p-start and p-drone, view-lod7, gen5-lublin, m90-gen; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, released) and origin/main b036c349).
+
+- [x] S1 the merges: origin/main b036c349 (fast-forward: docs only, the four Russian sound plans leave the repo, a lead
+      note), p-start 96417d0a (one conflict, menu4-menus.test.ts pinned counts: both kept, 10/21), p-drone fe9b79c3,
+      view-lod7 bf5c868e, gen5-lublin 941d59c3; held: m90-gen (review 'Verdict: HOLD' at S1: a BLOCKER, a frozen flight
+      with no answer after Esc during a browser walls build and a second Shift+G, and a MAJOR, the drone moves to the
+      spawn while walls are built); car 16's held list was empty. Every lane head an ancestor of HEAD; pin 9ac7876;
+      gen-catalog up to date; pnpm -r typecheck rc 0 (after the conflict merge and after the last merge).
+- [ ] S2 the seams (p-start: generator anchor and Here, tutorial and sound starts, rooms, crash card and reset, scans
+      without baked walls, car 16's default course; p-drone: Settings/Camera/Drones one value, the all-settings file,
+      menu levels, diff all; both: pause rows at 1366x768 and 844x390, locales), gen-quality quick once, gates once,
+      a6, package tests, release build, lane probes, accept-fly B6-B16.
+- [ ] S3 the hand-over.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -830,6 +845,18 @@ Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and
   rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
 - S2: origin/main had nothing new. Seam probe int4-c16-seams.mjs; seam (e) repaired e86e0849 (PauseMenu.relabel);
   car 15's walls-first pin updated for the merged `quiet` argument; final build 83345d2a: every probe and accept-fly PASS.
+
+Car 13:
+- origin/main b036c349 fast-forward (docs only).
+- p-start (1ddb5993, review SHIP): one conflict in tools/bench/test/menu4-menus.test.ts, the pinned menu counts: car 16's
+  m87-default-page row at sim and p-start's start row at first and sim both kept, [10, 21, all] (96417d0a); 5/5 PASS.
+- p-drone (4b52bf28, review SHIP): clean (fe9b79c3).
+- view-lod7 (5908db28, review SHIP): clean (bf5c868e).
+- gen5-lublin (01bc4eb9, review SHIP): clean (941d59c3).
+- m90-gen (9a037d34): held, review 'Verdict: HOLD' (BLOCKER frozen flight after Esc and a second Shift+G during a
+  browser walls build; MAJOR the drone jumps to the spawn while walls are built).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; typecheck rc 0.
+
 
 ## Seams
 
@@ -2822,3 +2849,4 @@ Car 11 (n-level2)
 - Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
 - Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
 - Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.
+- Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
