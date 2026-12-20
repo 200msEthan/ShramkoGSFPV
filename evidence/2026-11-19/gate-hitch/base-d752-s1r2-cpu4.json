@@ -1,0 +1,460 @@
+{
+ "site": "http://localhost:8280",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "gates": 8,
+ "limitMs": 50,
+ "webglForced": false,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "cpuThrottle": 4,
+ "owner": true,
+ "api": "webgpu",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": null,
+  "source": "server"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "trace": {
+  "gate": 4,
+  "file": "U:/Temp/gsfpv-train6/gate-hitch/trace-cpu4.json",
+  "longestTaskMs": 76.6,
+  "nextTasksMs": [
+   57.8,
+   55.2,
+   53.2,
+   53,
+   47.3
+  ],
+  "inside": [
+   {
+    "name": "FireAnimationFrame",
+    "ms": 64.3,
+    "data": "{\"frame\":\"0E08E55C6508CA3F77E89935606859C0\",\"id\":965}"
+   },
+   {
+    "name": "FunctionCall",
+    "ms": 64.1,
+    "data": "{\"columnNumber\":374,\"frame\":\"0E08E55C6508CA3F77E89935606859C0\",\"functionName\":\"tick\",\"isolate\":\"11569219000752655022\",\"lineNumber\":12285,\"sampleTraceId\":5616232"
+   },
+   {
+    "name": "RasterImplementation::RasterCHROMIUM",
+    "ms": 8.1
+   },
+   {
+    "name": "UpdateLayoutTree",
+    "ms": 3.2
+   },
+   {
+    "name": "V8.StackGuard",
+    "ms": 3.2
+   },
+   {
+    "name": "Layout",
+    "ms": 3.2
+   },
+   {
+    "name": "V8.HandleInterrupts",
+    "ms": 3
+   }
+  ],
+  "samples": 80,
+  "self": [
+   {
+    "fn": "(program) :NaN:NaN",
+    "pct": 18.8
+   },
+   {
+    "fn": "copyExternalImageToTexture :NaN:NaN",
+    "pct": 11.3
+   },
+   {
+    "fn": "fillText :NaN:NaN",
+    "pct": 5
+   },
+   {
+    "fn": "h packages/collision/src/world.ts:28",
+    "pct": 3.8
+   },
+   {
+    "fn": "setFromTransformedAabb node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/core/shape/bounding-box.js:180",
+    "pct": 3.8
+   },
+   {
+    "fn": "block packages/sim-core/src/sha256.ts:75",
+    "pct": 2.5
+   },
+   {
+    "fn": "reset node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/scene/materials/standard-material.js:139",
+    "pct": 2.5
+   },
+   {
+    "fn": "fire node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/core/event-handler.js:101",
+    "pct": 1.3
+   },
+   {
+    "fn": "getBoundingClientRect :NaN:NaN",
+    "pct": 1.3
+   },
+   {
+    "fn": "gyroFilter packages/sim-core/src/sim.ts:706",
+    "pct": 1.3
+   },
+   {
+    "fn": "setChannels packages/sim-core/src/sim.ts:338",
+    "pct": 1.3
+   },
+   {
+    "fn": "T.onFrame ../../src/app/flight.ts:278",
+    "pct": 1.3
+   },
+   {
+    "fn": "frameStats ../../src/session/index.ts:1314",
+    "pct": 1.3
+   },
+   {
+    "fn": "frame ../../src/app/flight.ts:131",
+    "pct": 1.3
+   },
+   {
+    "fn": " ../../src/course/view.ts:419",
+    "pct": 1.3
+   },
+   {
+    "fn": "get layoutVersion node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/scene/materials/material.js:168",
+    "pct": 1.3
+   },
+   {
+    "fn": "set material node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/scene/mesh-instance.js:313",
+    "pct": 1.3
+   },
+   {
+    "fn": "removeFromLayers node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/components/render/component.js:416",
+    "pct": 1.3
+   },
+   {
+    "fn": "onBeforeRemove node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/components/render/component.js:435",
+    "pct": 1.3
+   },
+   {
+    "fn": "set guid node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/entity.js:83",
+    "pct": 1.3
+   },
+   {
+    "fn": "At packages/tracks/src/route.ts:153",
+    "pct": 1.3
+   },
+   {
+    "fn": "_updateVertexBuffer node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/scene/mesh.js:479",
+    "pct": 1.3
+   },
+   {
+    "fn": "set skinInstance node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/scene/mesh-instance.js:360",
+    "pct": 1.3
+   },
+   {
+    "fn": "drawPathNumber ../../src/course/view.ts:459",
+    "pct": 1.3
+   },
+   {
+    "fn": "fillRect :NaN:NaN",
+    "pct": 1.3
+   }
+  ],
+  "inclusive": [
+   {
+    "fn": "(root) :NaN:NaN",
+    "pct": 100
+   },
+   {
+    "fn": "tick node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/app-base.js:73",
+    "pct": 81.3
+   },
+   {
+    "fn": "fire node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/core/event-handler.js:101",
+    "pct": 58.8
+   },
+   {
+    "fn": "update node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/app-base.js:495",
+    "pct": 56.3
+   },
+   {
+    "fn": "frame ../../src/session/index.ts:917",
+    "pct": 53.8
+   },
+   {
+    "fn": "f ../../src/session/index.ts:423",
+    "pct": 53.8
+   },
+   {
+    "fn": "T.onFrame ../../src/app/flight.ts:278",
+    "pct": 45
+   },
+   {
+    "fn": "frame ../../src/app/flight.ts:131",
+    "pct": 43.8
+   },
+   {
+    "fn": "un ../../src/app/builtin/course.ts:408",
+    "pct": 41.3
+   },
+   {
+    "fn": " ../../src/app/builtin/course.ts:1179",
+    "pct": 41.3
+   },
+   {
+    "fn": "emit ../../src/app/context.ts:172",
+    "pct": 41.3
+   },
+   {
+    "fn": "setNext ../../src/course/view.ts:415",
+    "pct": 40
+   },
+   {
+    "fn": "drawPath ../../src/course/view.ts:443",
+    "pct": 32.5
+   },
+   {
+    "fn": "drawPathNumber ../../src/course/view.ts:459",
+    "pct": 30
+   },
+   {
+    "fn": "picture ../../src/course/view.ts:303",
+    "pct": 26.3
+   },
+   {
+    "fn": "render node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/app-base.js:512",
+    "pct": 23.8
+   },
+   {
+    "fn": "renderComposition node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/framework/app-base.js:527",
+    "pct": 20
+   },
+   {
+    "fn": "(program) :NaN:NaN",
+    "pct": 18.8
+   },
+   {
+    "fn": "uploadData node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/platform/graphics/webgpu/webgpu-texture.js:204",
+    "pct": 15
+   },
+   {
+    "fn": "uploadImmediate node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/platform/graphics/webgpu/webgpu-texture.js:196",
+    "pct": 15
+   },
+   {
+    "fn": "upload node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/platform/graphics/texture.js:597",
+    "pct": 15
+   },
+   {
+    "fn": "setSource node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/platform/graphics/texture.js:493",
+    "pct": 15
+   },
+   {
+    "fn": "proto.<computed> :2:323",
+    "pct": 12.5
+   },
+   {
+    "fn": "copyExternalImageToTexture :NaN:NaN",
+    "pct": 11.3
+   },
+   {
+    "fn": "uploadExternalImage node_modules/.pnpm/playcanvas@2.24.2/node_modules/playcanvas/build/playcanvas/src/platform/graphics/webgpu/webgpu-texture.js:290",
+    "pct": 11.3
+   }
+  ]
+ },
+ "frames": {
+  "count": 494,
+  "held": 47,
+  "p50ms": 33.4,
+  "p99ms": 100.2,
+  "maxMs": 3100.2,
+  "maxDrawnGapMs": 3100.2,
+  "gpuDoneP50ms": 43.8
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 133.3,
+   "screenFrozenMs": 133.3,
+   "held": 3,
+   "gpuDoneMaxMs": 157.5,
+   "longTasksMs": [
+    94,
+    110
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 54739,
+    "createBuffer": 4,
+    "writeTexture": 1
+   }
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 100.2,
+   "screenFrozenMs": 100.2,
+   "held": 0,
+   "gpuDoneMaxMs": 87.8,
+   "longTasksMs": [
+    58,
+    72,
+    54,
+    51
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 10989,
+    "createBuffer": 5,
+    "createSampler": 1
+   }
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 67,
+   "screenFrozenMs": 67,
+   "held": 1,
+   "gpuDoneMaxMs": 89,
+   "longTasksMs": [
+    69,
+    52,
+    50
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 55896,
+    "createBuffer": 5,
+    "createSampler": 1,
+    "writeTexture": 1
+   }
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 99.8,
+   "screenFrozenMs": 99.8,
+   "held": 0,
+   "gpuDoneMaxMs": 97.7,
+   "longTasksMs": [
+    75,
+    53,
+    52
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 14424,
+    "createBuffer": 6,
+    "createSampler": 1
+   }
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 66.7,
+   "screenFrozenMs": 66.7,
+   "held": 3,
+   "gpuDoneMaxMs": 76.4,
+   "longTasksMs": [
+    50,
+    61,
+    51
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "copyExternalImageToTexture": 1,
+    "writeBuffer": 56933,
+    "createBuffer": 6,
+    "writeTexture": 1
+   }
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 66.6,
+   "screenFrozenMs": 66.9,
+   "held": 4,
+   "gpuDoneMaxMs": 81.1,
+   "longTasksMs": [
+    76
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 98056,
+    "createBuffer": 5,
+    "createSampler": 1,
+    "writeTexture": 2
+   }
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 66.6,
+   "screenFrozenMs": 100,
+   "held": 6,
+   "gpuDoneMaxMs": 112.8,
+   "longTasksMs": [
+    66
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 57193,
+    "createBuffer": 7,
+    "createSampler": 1,
+    "writeTexture": 1
+   }
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 66.7,
+   "screenFrozenMs": 66.8,
+   "held": 3,
+   "gpuDoneMaxMs": 73.8,
+   "longTasksMs": [
+    60
+   ],
+   "pathBuilds": 1,
+   "ops": {
+    "writeBuffer": 57276,
+    "createBuffer": 7,
+    "createSampler": 1,
+    "writeTexture": 1
+   }
+  }
+ ],
+ "steadyOpsPerHalfSecond": {
+  "writeBuffer": 20932.9,
+  "createBuffer": 4.5,
+  "createTexture": 1.7,
+  "copyExternalImageToTexture": 0.4,
+  "writeTexture": 0.7,
+  "createSampler": 0.1
+ },
+ "passesSeen": 8,
+ "medianWorstMs": 99.8,
+ "worstMs": 133.3,
+ "allPassed": true,
+ "hitch": true,
+ "verdict": "FAIL"
+}

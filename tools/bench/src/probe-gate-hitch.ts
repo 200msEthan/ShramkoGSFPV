@@ -8,9 +8,11 @@
 // (self and inclusive time, source-mapped through dist/**/*.map when the page is the local dist).
 //   SITE=http://localhost:8280 npx tsx src/probe-gate-hitch.ts <out.json>
 //   env SCENE=d752c7bd  COURSE=<saved id>|gen (gen: Shift+G, the page's own generator)  GATES=10  WEBGL=1 (no WebGPU)
-//       TRACE=<trace.json> TRACE_GATE=3  LIMIT_MS=50  SCALE=<scene size>  SHOT=<png>
+//       TRACE=<trace.json> TRACE_GATE=3  LIMIT_MS=50  SCALE=<scene size>  SHOT=<png>  CPU=4 (CPU throttle)  OWNER=1
 // Verdict (exit 1 on a FAIL): every gate of the GATES passed, and within 0.5 s of any pass no frame longer than LIMIT_MS
-// and no screen freeze (the time between two DRAWN frames: SplatRenderer.framesHeld counts the frames it held) over it.
+// and no screen freeze (the time between two DRAWN frames: SplatRenderer.framesHeld counts the frames it held) over it,
+// and no pass made a canvas, a texture, a canvas copy, a pipeline or a shader module (madeAtPasses; WebGPU): on a busier
+// or colder card that GPU work holds the picture (the owner's laptop: up to the renderer's HOLD_MAX_MS of one second).
 // Read-only (runnable against the live site after a release, deploy/live-checks.sh gate-hitch): every request but GET, HEAD
 // and OPTIONS is aborted and listed under 'posts'; nothing is pressed but Shift+G (COURSE=gen). Takes no GPU lock itself.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,6 +36,9 @@ const TRACE = process.env.TRACE ?? '';
 const TRACE_GATE = Number(process.env.TRACE_GATE ?? 3);
 const SCALE = process.env.SCALE ? Number(process.env.SCALE) : null;
 const WINDOW_MS = 500;
+const PASS_LEAD_MS = 150;
+/** the GPU work a pass must not start: each can stall a colder or busier card (a shader compile, a cross-context copy) */
+const MADE_AT_PASS = ['canvas', 'createTexture', 'copyExternalImageToTexture', 'createRenderPipeline', 'createRenderPipelineAsync', 'createShaderModule'];
 const TRACE_SKIP_MS = Number(process.env.TRACE_SKIP_MS ?? 1000);
 /** CPU=4: the main thread 4x slower (CDP Emulation.setCPUThrottlingRate), a slower laptop's share of the pass's own work */
 const CPU = Number(process.env.CPU ?? 1);
@@ -336,31 +341,34 @@ async function main(): Promise<void> {
             // the screen's own freeze: the longest time between two drawn frames (a held frame shows the picture before)
             const frozen = gaps.filter(([t]) => within(t, tp)).reduce((m, d) => Math.max(m, d[1]), 0);
             const lts = gh.lt.filter(([s, d]) => s + d >= tp - WINDOW_MS && s <= tp + WINDOW_MS).map(([, d]) => r1(d));
-            // the GPU objects made from the pass to 0.5 s after it (writeBuffer: bytes; the rest: calls)
-            const ops: Record<string, number> = {};
-            for (const [t, name, size] of gh.ops) if (t >= tp - 20 && t <= tp + WINDOW_MS) ops[name] = (ops[name] ?? 0) + size;
-            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, gpuDoneMaxMs: r1(gh.gpu.filter(([t]) => within(t, tp)).reduce((m, g) => Math.max(m, g[1]), 0)), longTasksMs: lts, pathBuilds: builds[i] ?? null, ops };
+            // the GPU objects made around the pass (writeBuffer: bytes; the rest: calls). The window opens PASS_LEAD_MS before
+            // the pass this recorder sees: its rAF callback may run before the page's own in the frame that passes.
+            // opsBefore: the same length of flight just before, to compare.
+            const count = (a: number, b: number): Record<string, number> => {
+                const o: Record<string, number> = {};
+                for (const [t, name, size] of gh.ops) if (t >= a && t < b) o[name] = (o[name] ?? 0) + size;
+                return o;
+            };
+            const ops = count(tp - PASS_LEAD_MS, tp + WINDOW_MS);
+            const made = MADE_AT_PASS.reduce((s, k) => s + (ops[k] ?? 0), 0);
+            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, gpuDoneMaxMs: r1(gh.gpu.filter(([t]) => within(t, tp)).reduce((m, g) => Math.max(m, g[1]), 0)), longTasksMs: lts, pathBuilds: builds[i] ?? null, made, ops, opsBefore: count(tp - PASS_LEAD_MS - WINDOW_MS - PASS_LEAD_MS, tp - PASS_LEAD_MS) };
         });
-        // the same per 0.5 s away from any pass (the steady flight's own uploads, to compare)
-        const far = gh.ops.filter(([t]) => passes.every(([tp]) => Math.abs(t - tp) > 1000));
-        const farMs = Math.max(1, gh.frames.length > 1 ? (gh.frames[gh.frames.length - 1]! - gh.frames[0]!) - passes.length * 2000 : 1);
-        const steady: Record<string, number> = {};
-        for (const [, name, size] of far) steady[name] = (steady[name] ?? 0) + size;
-        r.steadyOpsPerHalfSecond = Object.fromEntries(Object.entries(steady).map(([k, v]) => [k, r1((v * WINDOW_MS) / farMs)]));
+        // canvases, textures, canvas copies, pipelines and shader modules made at the passes (WebGPU; 0 on WebGL2)
+        r.madeAtPasses = r.table.reduce((s: number, x: any) => s + x.made, 0);
         const worst = r.table.map((x: any) => Math.max(x.longestFrameMs, x.screenFrozenMs) as number).sort((a: number, b: number) => a - b);
         r.passesSeen = r.table.length;
         r.medianWorstMs = worst.length ? worst[Math.floor(worst.length / 2)] : null;
         r.worstMs = worst.length ? worst[worst.length - 1] : null;
         r.allPassed = r.table.length >= n;
         r.hitch = worst.some((w: number) => w > LIMIT_MS);
-        ok = r.allPassed && !r.hitch && r.errors.length === 0;
+        ok = r.allPassed && !r.hitch && r.madeAtPasses === 0 && r.errors.length === 0;
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     } catch (e) {
         r.failure = String((e as Error).stack ?? e).slice(0, 600);
     } finally {
         r.verdict = ok ? 'PASS' : 'FAIL';
         writeFileSync(OUT, JSON.stringify(r, null, 1));
-        console.log(JSON.stringify({ verdict: r.verdict, api: r.api, passes: r.passesSeen, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, frames: r.frames, failure: r.failure, posts: r.posts.length, errors: r.errors.slice(0, 3) }));
+        console.log(JSON.stringify({ verdict: r.verdict, api: r.api, passes: r.passesSeen, madeAtPasses: r.madeAtPasses, medianWorstMs: r.medianWorstMs, worstMs: r.worstMs, frames: r.frames, failure: r.failure, posts: r.posts.length, errors: r.errors.slice(0, 3) }));
         await browser.close();
         process.exit(ok ? 0 : 1);
     }
