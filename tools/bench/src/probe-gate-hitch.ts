@@ -7,14 +7,14 @@
 // Tracing, devtools.timeline + v8.cpu_profiler) of gate TRACE_GATE's pass and names the functions inside its longest task
 // (self and inclusive time, source-mapped through dist/**/*.map when the page is the local dist).
 //   SITE=http://localhost:8280 npx tsx src/probe-gate-hitch.ts <out.json>
-//   env SCENE=d752c7bd  COURSE=<saved id>|gen (gen: the page hook course.generate(), the key Shift+G)  GATES=10  WEBGL=1 (no WebGPU)
+//   env SCENE=d752c7bd  COURSE=<saved id>|gen (gen: the page hook course.sound.generate(), the key Shift+G)  GATES=10  WEBGL=1 (no WebGPU)
 //       TRACE=<trace.json> TRACE_GATE=3  LIMIT_MS=50  SCALE=<scene size>  SHOT=<png>  CPU=4 (CPU throttle)  OWNER=1
 // Verdict (exit 1 on a FAIL): every gate of the GATES passed, and within 0.5 s of any pass no frame longer than LIMIT_MS
 // and no screen freeze (the time between two DRAWN frames: SplatRenderer.framesHeld counts the frames it held) over it,
 // and no pass made a canvas, a texture, a canvas copy, a pipeline or a shader module (madeAtPasses; WebGPU): on a busier
 // or colder card that GPU work holds the picture (the owner's laptop: up to the renderer's HOLD_MAX_MS of one second).
 // Read-only (runnable against the live site after a release, deploy/live-checks.sh gate-hitch): every request but GET, HEAD
-// and OPTIONS is aborted and listed under 'posts'; nothing is pressed (COURSE=gen calls the page hook course.generate()). Takes no GPU lock itself.
+// and OPTIONS is aborted and listed under 'posts'; nothing is pressed (COURSE=gen calls the page hook course.sound.generate()). Takes no GPU lock itself.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
@@ -263,7 +263,7 @@ async function main(): Promise<void> {
         let c = await until(page, want, (v) => v.gates > 0 && v.drawn > 0, COURSE === 'gen' ? 5000 : 90000, 500);
         if (!(c.gates > 0) && COURSE === 'gen') {
             // the page hook's generate() (the key Shift+G's own action): a key press needs the page's focus first
-            await ev(() => (window as any).__gsfpv.course.generate());
+            await ev(() => (window as any).__gsfpv.course.sound.generate());
             c = await until(page, want, (v) => (v.gates > 0 && v.drawn > 0) || !!v.problem, 420000, 500);
         }
         r.loaded = c;
