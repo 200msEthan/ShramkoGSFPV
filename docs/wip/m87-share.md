@@ -86,8 +86,20 @@ the link as course=s.<share id>). A wrong course part refuses the share (400/413
   tools/bench/test/share-links-table.test.ts (three rows read the plain link now), packages/i18n/locales/fly/share/* (share.fly,
   share.fly.copy, share.unsaved reworded).
 
+## Review
+
+Independent check of head 8a715c09, by the reviewer's own runs (full file: U:/Temp/gsfpv-train4/reviews/m87-share.md). Verdict: SHIP.
+- Both links carry the saved id and tf=2.297,-36.4,-3.2,-3.8; the server record holds transform and course {id, version}.
+- Recipient path by the mouse at 1536x730 (release build, local API on a copy of live-copy, MODE=generate): 9 of 9 PASS, both links.
+- Attack on the local share endpoint: oversize 413; bad schema, HTML in a track, another scene's id, a hidden id: 400, nothing stored.
+- Negative controls: NEG OK vs 5d1ea0fb; a 5d1ea0fb build gives B no course. Old share records: pages identical to the base.
+- Gates: typecheck, vitest, api-unittest, architecture, i18n PASS; b18 FAIL on base files only; a6-reference holds.
+- Cross-lane: the owner's own saved courses are refused by the load check (lane m87-fit); run MODE=saved on the merged train.
+- Minors: server.py:1165 accepts {link, id} (keeps the link only); course.ts:1016/1059 stale lines while a linked course is on.
+
 ## Cost notes
 - S1: most replies went to reading the share path (server, links, panel, flight-link) and to the course hook's track access; a map entry for 'share record -> /s/<id> -> fly link' in docs/agent-map.md would have cut five reads. S2 starts at course.ts refresh (linkServer, about 1061) and tryLink (about 2312): replace the collision guards by wallsFirst, add the s.<sid> load (fetch /s/<sid>.json, check, show as 'new'), and apply tf= (boot.ts applyShared / scene.transform).
 - S2: most replies went to tracing where the walls hook and the transform's `v` are set (features order, session/index.ts); point 4 needed only the hide kept through proveAgain. S3 needs serve-csp to pass /s/<id> and /s/<id>.json to the local API: check tools/bench/scripts/serve-csp.mjs first.
 - S3 run 1: most replies went to debugging the probe one 4-minute dry run at a time (Controls screen, the owner's course refused by the fit check, Share opening nothing after a generated course); a page-side trace (MutationObserver plus click listeners) in the first dry run would have cut four runs.
+- Review: the most time went to waiting on long runs (two release builds, gates vitest 20 min, four probe runs); a review that may reuse the lane's dist and a shared base build would save about 25 minutes.
 - S3 run 2: one click trace (capture listeners plus elementFromPoint) named each blocker at once (the shared chip, the cookie card, the how-to-fly card); the B-only mode (B_FLY, DATA_REUSE) cut a check from 6 to 1.5 minutes. Git Bash here has no working `python` (use Python311) and Node 20 cannot run vitest 5 (use node-v22).
