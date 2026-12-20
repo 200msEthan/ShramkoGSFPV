@@ -638,6 +638,11 @@ run m87-share-recipient locked env MODE=built B_ROWS=fly,picture B_GATES=11 B_FL
 # meets no top-row button, the OSD mode line or the editor's window, every button's centre answers itself, the phone's
 # buttons are 44 px. Before the lane: FAIL 'bar over' the row's buttons at 1536x730 (the negative control).
 run editor-bar-overlap env QUERY="&course=d752c7bd-ca576231" node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json" d752c7bd
+# Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
+# scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
+# the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
+# and OPTIONS aborted). Before the lane: FAIL at the first top-row button the editor's bar covers (the negative control).
+run editor-bar-mouse locked env SHOT="$OUT/editor-bar-mouse.png" node scripts/fix-editor-bar-mouse.mjs "$SITE" "$OUT/editor-bar-mouse.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"
