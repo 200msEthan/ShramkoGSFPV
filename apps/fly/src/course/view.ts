@@ -407,6 +407,36 @@ export class CourseStage {
             this.gates.push({ id: g.id, instances, dark, role, top, width, yaw, pos: g.pos });
         });
         this.drawnCount = n;
+        this.preparePlates(root, gates.length);
+    }
+
+    /** lane gate-hitch (the owner's message 89: "the screen freezes for a second at every ring"): every number plate picture
+     *  of the shown course (canvas, mipmapped texture, material) is made HERE, at the course's show, and the two plate
+     *  entities (the next gate's plate, the small number on the light path) are made once, hidden; a gate pass (setNext)
+     *  only looks the pictures up and moves the entities (placeSign): no canvas, texture, material or entity is made then. */
+    private preparePlates(root: Entity, count: number): void {
+        // a page without a document (the Node tests of the stage) draws no number plate
+        if (count < 1 || typeof document === 'undefined') return;
+        for (let i = 0; i < count; i++) this.platePicture(i);
+        this.plate = this.sign(root, 'course-plate', this.platePicture(0), [0, 0, 0], 0, 1, 1, 1);
+        this.plate.enabled = false;
+        this.pathNumber = this.sign(root, 'course-path-number', this.platePicture(0), [0, 0, 0], 0, 1, 1, 1);
+        this.pathNumber.enabled = false;
+    }
+
+    /** the number plate of gate `i` (0-based), black on lime; cached across shows */
+    private platePicture(i: number): StandardMaterial {
+        return this.picture(`plate:${i + 1}`, () => plateCanvas(i + 1));
+    }
+
+    /** shows a sign made by preparePlates with picture `m`, w x h, `depth` thick, centred at pos, turned by yaw about world Y */
+    private placeSign(e: Entity, m: StandardMaterial, pos: Vec3, yaw: number, w: number, h: number, depth: number): void {
+        const mi = e.render?.meshInstances[0];
+        if (mi && mi.material !== m) mi.material = m;
+        e.setLocalScale(w, h, depth);
+        e.setPosition(pos[0], pos[1], pos[2]);
+        e.setRotation(new PcQuat(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
+        e.enabled = true;
     }
 
     /** Colours the gates for `next` (0-based; -1: all later), puts its number plate over it, and the chevrons from the gate
@@ -421,16 +451,16 @@ export class CourseStage {
                 mi.material = this.material(paint);
             });
         });
-        this.plate?.destroy();
-        this.plate = null;
+        if (this.plate) this.plate.enabled = false;
         this.look.plate = -1;
         const g = next >= 0 && plate ? this.gates[next] : undefined;
-        // a page without a document (the Node tests of the stage) draws no number plate
-        if (g && typeof document === 'undefined') this.look.plate = next;
-        else if (g) {
-            const side = g.width * PLATE_SHARE;
-            const over = g.role ? 0.1 * g.width + g.width * BANNER_HEIGHT_SHARE : 0;
-            this.plate = this.sign(this.root, 'course-plate', this.picture(`plate:${next + 1}`, () => plateCanvas(next + 1)), [g.pos[0], g.top + over + 0.1 * g.width + side / 2, g.pos[2]], g.yaw, side, side, Math.max(0.02, side * 0.04));
+        if (g) {
+            // the plate entity exists only on a page with a document (preparePlates); the Node tests still read look.plate
+            if (this.plate) {
+                const side = g.width * PLATE_SHARE;
+                const over = g.role ? 0.1 * g.width + g.width * BANNER_HEIGHT_SHARE : 0;
+                this.placeSign(this.plate, this.platePicture(next), [g.pos[0], g.top + over + 0.1 * g.width + side / 2, g.pos[2]], g.yaw, side, side, Math.max(0.02, side * 0.04));
+            }
             this.look.plate = next;
         }
         this.last = { next, path, closed, plate };
@@ -457,21 +487,20 @@ export class CourseStage {
     /** lane n-path S3 (brief Decision 6): in flight the gate after the next (the next carries its plate) shows its number
      *  small on the light path PATH_NUMBER_M before it, standing on the ribbon, under the flight line; `k` -1: none. */
     private drawPathNumber(k: number): void {
-        this.pathNumber?.destroy();
-        this.pathNumber = null;
+        if (this.pathNumber) this.pathNumber.enabled = false;
         this.look.pathNumber = -1;
         const o = this.shownGates[k];
         const g = this.gates[k];
         if (!this.root || !o || !g) return;
         this.look.pathNumber = k;
-        // a page without a document (the Node tests of the stage) draws no canvas
-        if (typeof document === 'undefined') return;
+        // the entity exists only on a page with a document (preparePlates: the Node tests of the stage draw no canvas)
+        if (!this.pathNumber) return;
         const rg = stageRouteGates([o])[0]!;
         const top = approachPoint(rg, PATH_NUMBER_M, null);
         const ground = this.ground ? this.ground(top[0], rg.pos[1] - rg.normal[1] * PATH_NUMBER_M, top[2]) : null;
         const at = approachPoint(rg, PATH_NUMBER_M, ground !== null && Number.isFinite(ground) ? ground : null);
         const side = Math.max(0.12, PATH_NUMBER_SHARE * (rg.openingM > 0 ? rg.openingM : g.width));
-        this.pathNumber = this.sign(this.root, 'course-path-number', this.picture(`plate:${k + 1}`, () => plateCanvas(k + 1)), [at[0], at[1] + side / 2, at[2]], g.yaw, side, side, Math.max(0.01, side * 0.04));
+        this.placeSign(this.pathNumber, this.platePicture(k), [at[0], at[1] + side / 2, at[2]], g.yaw, side, side, Math.max(0.01, side * 0.04));
     }
 
     /** The chevrons from the gate before `next` to two ahead, when `course.arrows` is on or the light path is off. */

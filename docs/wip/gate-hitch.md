@@ -6,7 +6,7 @@ The owner: "When I fly through a ring the screen freezes for a second. Then we f
 ## Status
 
 - [x] S1 measurement: probe tools/bench/src/probe-gate-hitch.ts (b12606a9, eb451473, S1 run 2 commit), per-pass frame and GPU-object table, traces at 1x and 4x CPU, culprit named (see Culprit)
-- [ ] S2 repair of the cause, proof (no frame and no screen freeze over 50 ms within 0.5 s of a pass), probe FAILs on base and PASSes on head, unit test, live check gate-hitch
+- [ ] S2 (step 1 done: the repair in course/view.ts preparePlates/placeSign and the unit test tools/bench/test/gate-hitch.test.ts, NEG OK on origin/main) repair of the cause, proof (no frame and no screen freeze over 50 ms within 0.5 s of a pass), probe FAILs on base and PASSes on head, unit test, live check gate-hitch
 - [ ] S3 acceptance by the mouse at 1536x730 x1.25, picture, gates, status file complete
 
 ## Progress
