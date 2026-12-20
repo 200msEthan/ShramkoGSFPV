@@ -11,7 +11,7 @@
 //       TRACE=<trace.json> TRACE_GATE=3  LIMIT_MS=50  SCALE=<scene size>  SHOT=<png>  CPU=4 (CPU throttle)  OWNER=1
 // Verdict (exit 1 on a FAIL): every gate of the GATES passed, and within 0.5 s of any pass no frame longer than LIMIT_MS
 // and no screen freeze (the time between two DRAWN frames: SplatRenderer.framesHeld counts the frames it held) over it,
-// and no pass made a canvas, a texture, a canvas copy, a pipeline or a shader module (madeAtPasses; WebGPU): on a busier
+// and no pass made a canvas, a copy from a canvas, a pipeline or a shader module (madeAtPasses; WebGPU): on a busier
 // or colder card that GPU work holds the picture (the owner's laptop: up to the renderer's HOLD_MAX_MS of one second).
 // Read-only (runnable against the live site after a release, deploy/live-checks.sh gate-hitch): every request but GET, HEAD
 // and OPTIONS is aborted and listed under 'posts'; nothing is pressed (COURSE=gen calls the page hook course.sound.generate()). Takes no GPU lock itself.
