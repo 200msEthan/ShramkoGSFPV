@@ -2,11 +2,13 @@
 // flown walls' octree, runs freeSpace and generateCourse of @gsfpv/tracks and answers the track. Measured in Node
 // (docs/wip/tracks.md, Findings): 0.7-1.4 s a course on Winter Garden, 21.5-23.9 s on 887f27aa, so never on the page's thread.
 import { VoxelCollision, FlippedVoxelCollision } from '@gsfpv/collision';
-import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, checkTrack, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, marginOf, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
+import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
 import type { CourseRequest, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
 import type { TrackFile } from '@shramko/sonic-fpv';
 import { FREE_SPACE_MS, courseTryMs, layTries, planStepMs } from './progress';
 import { metadataOf } from './grid';
+import { loadCheck, problemText } from './load-check';
+import type { FitVerdict } from './load-check';
 import type { CourseGrid } from './grid';
 
 export type { CourseGrid } from './grid';
@@ -42,7 +44,8 @@ export type PlanNote =
     | { readonly ok: true; readonly stats: PlanStats; readonly shrunk: boolean }
     | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' };
 
-/** T3: prove a course from the server on the pilot's own walls before it is shown (checkTrack, unmeasured, as the generator). */
+/** T3: prove a course from the server on the pilot's own walls before it is shown. Lane m87-fit: by the editor's rule
+ *  (load-check.ts loadCheck): a route course is held to its route; the verdict never hides it (fitShown). */
 export interface CheckJob {
     t: 'check';
     job: number;
@@ -51,13 +54,15 @@ export interface CheckJob {
     leaf: Uint32Array;
     track: TrackFile;
     transform: [number, number, number, number];
+    /** lane m87-fit: the flown craft's boundRadius (a route course's limits, as the editor's checks); null: a 5-inch */
+    craftRadiusM: number | null;
 }
 
 export type FromCourseWorker =
     /** stage G1-progress: a step starts ('free': the free space; 'lay': one try of the obstacles), with its expected ms */
     | { t: 'progress'; job: number; step: PlanStep; estMs: number }
     | { t: 'track'; job: number; track: TrackFile | null; short?: boolean; proven?: boolean; ms: number; plan?: PlanNote }
-    | { t: 'checked'; job: number; ok: boolean; issues: string[]; ms: number }
+    | { t: 'checked'; job: number; verdict: FitVerdict; issues: string[]; ms: number }
     | { t: 'error'; job: number; message: string };
 
 interface WorkerScope {
@@ -73,9 +78,9 @@ scope.onmessage = (e) => {
         try {
             const meta = metadataOf(m.grid, m.nodes.length, m.leaf.length);
             const walls = m.grid.flip ? new FlippedVoxelCollision(meta, m.nodes, m.leaf) : new VoxelCollision(meta, m.nodes, m.leaf);
-            // a smaller course (K1.2, fitCourse) is proven at the margin it was laid with
-            const r = checkTrack(m.track, walls, m.transform, marginOf(m.track), false);
-            scope.postMessage({ t: 'checked', job: m.job, ok: r.ok, issues: r.issues.slice(0, 4), ms: Math.round(performance.now() - t0) });
+            const verdict = loadCheck(m.track, walls, m.transform, m.craftRadiusM);
+            const issues = verdict.fit === 'touches' ? verdict.problems.slice(0, 4).map(problemText) : [];
+            scope.postMessage({ t: 'checked', job: m.job, verdict, issues, ms: Math.round(performance.now() - t0) });
         } catch (err) {
             scope.postMessage({ t: 'error', job: m.job, message: err instanceof Error ? err.message : String(err) });
         }
