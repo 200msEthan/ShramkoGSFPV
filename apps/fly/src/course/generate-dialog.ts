@@ -9,7 +9,7 @@
 // S2 (idea c): Add here, offered only over a course: it keeps the course's gates and adds more round the drone
 // (packages/tracks extend.ts); the line beside it says that Here and Whole scan replace the course.
 import { LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, courseAsk } from '@gsfpv/tracks';
-import type { CourseAsk, CourseLevel, LevelRules, LevelTarget } from '@gsfpv/tracks';
+import type { CourseAsk, CourseGaps, CourseLevel, LevelRules, LevelTarget } from '@gsfpv/tracks';
 import { keysFor } from '@gsfpv/prefs';
 import { h } from '../ui/dom';
 import { levelName, levelSwitch } from './level-switch';
@@ -109,6 +109,18 @@ export function dialogModel(s: DialogState, t: Words, rules: Readonly<Record<Cou
  *  page builds the same ask over the whole scan) */
 export function notHereModel(t: Words): { kind: 'noRoom'; text: string; action: string; to: null; close: string } {
     return { kind: 'noRoom', text: t('course.gen.notHere'), action: t('course.gen.notHereWide'), to: null, close: t('course.gen.close') };
+}
+
+/** lane m90-gen: the answer when no course with the pilot's distances between gates fits where asked (planCourse 'gaps'),
+ *  in the same box: the distances named, and the one press on builds the same ask with the level's own distances */
+export function gapsModel(t: Words, gaps: CourseGaps, level: CourseGaps): { kind: 'noRoom'; text: string; action: string; to: null; close: string } {
+    return { kind: 'noRoom', text: t('course.gen.gapsNone', { min: gaps.minM, max: gaps.maxM }), action: t('course.gen.gapsLevel', { min: level.minM, max: level.maxM }), to: null, close: t('course.gen.close') };
+}
+
+/** lane m90-gen: the ask the gaps box's press builds: the same ask with the level's own distances */
+export function levelGapsOf(ask: CourseAsk): CourseAsk {
+    const { gaps: _drop, ...rest } = ask;
+    return rest;
 }
 
 /** lane fix-gen3: the ask the not-here box's press builds: the same level, over the whole scan */

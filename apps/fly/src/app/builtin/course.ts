@@ -41,13 +41,13 @@ import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
 import type { CourseAsk, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
 import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
-import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
+import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
 import { PauseMenu } from '../menu';
 import { dialogOpen } from '../../devices/keyboard';
@@ -493,13 +493,17 @@ export const course: Feature = {
         // old HUD note hid itself 2 s after a late tick
         /** lane fix-gen3: the seed of a Here ask answered 'not-here' while its box shows (its press builds it over the whole scan) */
         let notHereSeed: number | null = null;
+        /** lane m90-gen: the box shown is the gaps box (planCourse 'gaps'): its press drops the pilot's distances */
+        let gapsBox = false;
         const box = new CourseBox(ctx.ui, {
             cancel: () => cancelBuild(),
             grow: (to) => {
                 if (notHereSeed !== null) {
                     const seed = notHereSeed;
                     notHereSeed = null;
-                    request = wideOf(request);
+                    // lane m90-gen: the gaps box's press: the same ask with the level's own distances (the dialog keeps his)
+                    request = gapsBox ? levelGapsOf(request) : wideOf(request);
+                    gapsBox = false;
                     // lane m90-gen: the box's press is a press too; its place is read now
                     return generate(seed, 'request', pressHere());
                 }
@@ -652,6 +656,17 @@ export const course: Feature = {
                 // lane w1-dialog: Add here found no join; the course shown stays as it was and the line says what to do
                 linkAdds = [];
                 return fail('no join', t('course.addNone'));
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'gaps' && m.plan.gaps) {
+                // lane m90-gen: no course with his distances where asked; the box names them and its press builds the same
+                // ask with the level's own (never laid without them by itself)
+                const level = hook.request?.level ?? request.level;
+                const model = gapsModel(t, m.plan.gaps, levelGaps(level, craftScaleOf(craftOf())));
+                fail('gaps', null, model.text);
+                notHereSeed = hook.request?.seed ?? randomSeed();
+                gapsBox = true;
+                box.show(model);
+                return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'not-here') {
                 // lane fix-gen3: no course of the level round the drone; the box says so and its one press builds the same
@@ -977,6 +992,7 @@ export const course: Feature = {
             hook.problem = null;
             box.close();
             notHereSeed = null;
+            gapsBox = false;
             pending = seed;
             // lane w1-anchor, m90-gen: the place of the press, carried into the frame of now (a resize after the press moves
             // the flown world round the drone); a link's or a room's named place stays as it is
