@@ -83,7 +83,10 @@ export const MACHINE_LOCAL_KEYS: Readonly<Record<string, string>> = {
     'gsfpv.superspl.failed.v1': "the SuperSplat scans that failed to load in this tab, kept in its session storage only; a fact about this visit",
     // apps/fly ui/scenes-superspl.ts: the SuperSplat tab's sort and filters. A view state the settings schema has no
     // setting for (docs/wip/tails4.md 'For the lead': a schema setting would let it travel); until then kept here.
-    'gsfpv.superspl.filters.v1': "the SuperSplat tab's last sort and filters in this browser, a view state the settings schema holds no setting for yet"
+    'gsfpv.superspl.filters.v1': "the SuperSplat tab's last sort and filters in this browser, a view state the settings schema holds no setting for yet",
+    // apps/fly app/builtin/start-offer.ts (lane p-start-server): the starts this browser offered to everyone, so that the same
+    // pose is not sent twice and one scan gets one offer a day. A record of what was sent from here, not a pilot's choice.
+    'gsfpv.startOffers.v1': "the starts this browser offered to every pilot (scan, pose, time), so the same one is not sent twice; a record of this browser, not a choice"
 };
 
 /**
