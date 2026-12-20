@@ -82,3 +82,8 @@ e4ce929803526f707ccb80ef01cb5151b19517c8:tools/security/untrusted_scan_test.py:g
 e4ce929803526f707ccb80ef01cb5151b19517c8:tools/security/untrusted_scan_test.py:generic-api-key:24
 aacc18c23519b36f8b2393a2403bb568a11751e3:tools/security/untrusted_scan_test.py:generic-api-key:21
 aacc18c23519b36f8b2393a2403bb568a11751e3:tools/security/untrusted_scan_test.py:generic-api-key:24
+# m87-fit walls-time evidence: the 'store' entry's "key" is the walls cache key (a content hash of the baked walls,
+# hex), matched generic-api-key (entropy 3.8); not a secret (train 6, ship-car15 CI 2026-12-20).
+f4e39fac1b97901671bff637e98e684d1c99d73e:evidence/2026-11-19/m87-fit/walls-time.json:generic-api-key:175
+673eafcc9c40f80ca185956d696a7395c16a1224:evidence/2026-11-19/m87-fit/walls-time.json:generic-api-key:175
+673eafcc9c40f80ca185956d696a7395c16a1224:evidence/2026-11-19/m87-fit/walls-time.json:generic-api-key:407
