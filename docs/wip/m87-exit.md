@@ -70,8 +70,29 @@ All three stages done.
 - Seen in the picture, not repaired (older than this lane, needs its own drawn check): at 1536x730 the editor's top bar lies over the page's right-hand row (the Share button and the icons above it are cut); a line "Walls built ... Now the course is being built" stays under the bar after the course is made.
 - Deploy: page only. Live checks after the deploy: m87-exit-path.mjs against the live site (rounds 1 and 3 must PASS; round 2 is skipped on live).
 
+## Review
+
+Independent check of 7ee5ab63 (full text: U:/Temp/gsfpv-train4/reviews/m87-exit.md). Verdict: SHIP, no blocker or major.
+- Reviewer's own mouse probe (1536x730, scale 1.25, pointer lock, render off) on a release build of 7ee5ab63: 15 of 15
+  PASS (10 open/Exit cycles closed by one press, 0 'layers' errors; dialog; Stay button, cross, Esc stay; Esc in the
+  editor asks; Leave closes and drops the change; Save without a name stays; Save with warnings -> Save as it is ->
+  closed). A throw forced in the middle of EditView.dispose (served chunk patched in the probe, not committed): the bar
+  is gone, the camera is back, the throw is logged, reopen and Exit work.
+- Negative controls: the same probe on a build of the 5d1ea0fb sources fails at the first Exit with changes (the old
+  two-press line) and, with the forced throw, leaves the bar and the camera override for good (the owner's report);
+  neg_control.py --ref 5d1ea0fb on m87-exit.test.ts: NEG OK.
+- The 'layers' source checked in playcanvas 2.23.2 (Entity's default app is the current app, set on each tick; Gizmo
+  makes its entities without an app; only the drone card's app is destroyed while the page lives).
+- Gates: typecheck, vitest (6439 passed), architecture, i18n PASS; a6-reference holds; b18 FAIL names only base files
+  this lane never touched (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md,
+  sound2-plan.md, tools/security/untrusted_scan*.py).
+- Minors: W A S D E Q, F and Home still reach the editor's camera behind the open Exit dialog (exit-dialog.ts:55, the
+  view's listener comes first); R-0002's drone card trigger not reproduced in a browser (the 10-cycle probe gives 0 on
+  both builds); the unit throw test holds closeEdit's use of closeInOrder by regex; Claims numbered out of order.
+
 ## Cost notes
 
 - S1: most turns went to mapping the minified `lT` and finding which entity has a dead app (engine globals); the live bundle at the error columns settled the class in one fetch, the engine's gizmo.js and app-base.js the owner.
 - S2: most turns went to finding where the old two-press line and the dialog's look live (life-ask.ts, texts.ts, two older tests that pin the overlay line); a list of the tests that pin course.ts lines would have saved three turns.
 - S3: most turns went to waiting (two builds, a drawn run behind the shared GPU lock, the gates killed at 20 min on a loaded machine) and to the Save round (the warning question); an undrawn run first on the build found the Save dead end cheaply; a probe that judges the save hooks from the start, and the gates started at once in the background with the 2 h limit, would have saved four turns.
+- Review: most time went to waiting (two release builds about 5 min each, the gates 25 min); patching the served chunk by a Playwright route gave the forced-throw run without a third build.
