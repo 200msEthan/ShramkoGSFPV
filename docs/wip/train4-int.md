@@ -568,6 +568,15 @@ sha 7655a74ce0c930182fff8d4bc4dfa927a9d55c27; lanes fix-lvl12, fix-gen3, fix-gen
       reports are about goggles), Not verified written; b18 run on this file; dist deleted, no server left.
       U:/Temp/gsfpv-train4/int4-car12b.json written for the head that carries them (held: none).
 
+Car 15 (job int4, train 6, the owner's message 87; work copy C:/dev/gsfpv-v13-int, branch train4 on car 12b's head
+a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-exit, m87-share, gate-hitch).
+
+- [x] S1 the merges: origin/main 05ef0cf7 (fast-forward), fix-probes7 779e3409, m87-fit ce0fab58, m87-exit e6500251,
+      m87-share e4b79509 (one course.ts conflict, b9af0fad), gate-hitch 62edbd06 (see Progress); held none; every lane
+      head an ancestor of HEAD; sonic-fpv pin 9ac7876; pnpm -r typecheck rc 0.
+- [ ] S2 the seams (a) to (e), gates once, a6, package tests, release build, every lane's probe, accept-fly B6-B16.
+- [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -711,6 +720,25 @@ Car 12b (head of car 12: 7655a74c, from U:/Temp/gsfpv-train4/int4-car12.json).
 - S3: origin/main had nothing new. Hand-over parts written (Deploy order, Live checks, What the owner should try, Not
   verified); int4-car12b.json: held none (fix-lvl12, fix-gen3, fix-gen4 all in), live_only car 12's 21 names plus
   fix-gen4-here, fix-gen4-here-switch, fix-gen4-here-editor. dist deleted.
+
+Car 15 (head of car 12b: a8a2739d, released; origin/main merged first as a fast-forward to 05ef0cf7: head-look ac84c462
+and its STATE notes, the supporters' pages up to 7b5bab91 and the press section 92dcd5b1, README 5d1ea0fb, the untrusted
+intake scanner 5de49445 (tools/security, .gitleaksignore), the sound lane plans 2c38ba59, the train 6 plan 88d41c41, its
+lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 'Verdict: SHIP' when S1 started.
+
+- fix-probes7: merged 779e3409, no conflict (4 files: the seven repaired probes, live-checks.sh bodies).
+- m87-fit: merged ce0fab58, no conflict.
+- m87-exit: merged e6500251, no conflict.
+- m87-share: merged e4b79509 (b9af0fad); one conflict in apps/fly/src/app/builtin/course.ts, the 'checked' branch of
+  the worker's answer: m87-fit's one rule (fitShown, never hidden) kept, m87-share's 'shared' case kept and mapped through
+  fitShown(verdict, 'named'), m87-share's 'again' keeps a hidden course hidden (and silent); m87-share's old refusals
+  (TR-3 next row, 'moved', 'refused') dropped as m87-fit removed them. loadShared's CheckJob had no craftRadiusM (m87-fit
+  made it required): added craftOf() (seam (a)). fly typecheck rc 0; the tests of all three lanes 12 files 103 PASS.
+  It also changes apps/api/server.py (the share record, expected) and deploy/nginx.conf (one location line: /s/<id>.json
+  reaches the API): NOT expected by the header, named for the hand-over.
+- gate-hitch: merged 62edbd06, no conflict; gate-hitch.test.ts PASS.
+- After the last merge: every lane head an ancestor of HEAD; packages/sonic-fpv at 9ac7876 (origin/main's pin);
+  pnpm -r typecheck rc 0.
 
 ## Seams
 
@@ -2401,3 +2429,4 @@ Car 11 (n-level2)
 - Car 12b S2 run 2: the most replies went to waiting on long runs and to two own slips (p-save-msg-accept run with a URL instead of 'dist'; accept-fly wrapped in the GPU lock it takes itself: a deadlock); cheaper: a one-line usage table of every probe's mode and whether it takes the lock.
 - Car 12b S2 run 1: the most replies went to the g3 address table (the CDN 403 on eb5f51dc's voxels until the baked walls were used, the -0 in JSON); cheaper: a shared Node helper that opens the baked walls (gen-quality's openWalls exported).
 - Car 12b S3: the most replies went to finding car 12's parts in the long status file to mirror them; cheaper: one hand-over template per car with its slots (deploy, live, owner, not verified).
+- Car 15 S1: five merges, one course.ts conflict (m87-fit x m87-share 'checked' branch) and one missing field it exposed; cheap because the plan's region list named the clash in advance; cheaper: lanes of one file branched from each other's head.
