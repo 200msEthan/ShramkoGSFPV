@@ -12,7 +12,7 @@
 // Every plan's row: the gates, underTopShare, and per gate above the leaves' top its index, height over the tile's top
 // and the leg it ends. The verdict: how many seeds fall under PLANTS_UNDER_TOP.
 //   npx tsx src/gen-plants-sweep.ts [--ref <sha>|head] [--seeds 1-200] [--scale 15] [--level beginner] [--spread compact]
-//       [--scan ab5efa0e] [--out FILE.jsonl]
+//       [--scan ab5efa0e] [--map page|x1] [--out FILE.jsonl]
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -69,6 +69,35 @@ export function flownFrame(scene: SweepScene, scale: number): SceneTransform {
     return [Math.fround(t.s), Math.fround(t.t[0]), Math.fround(t.t[1]), Math.fround(t.t[2])];
 }
 
+/**
+ * Which mass map a plan is handed. 'page': the one the page reads at this size (apps/fly course.ts generate:
+ * densityFootprint(ctx.session.collision), the FLOWN walls, so at x15 a 90 m box of 0.7 m cells over a 6 m tray, where
+ * gen-quality's map covers the x1 walls in 0.047 m cells); 'x1': gen-quality's cached map of the x1 walls.
+ */
+export type SweepMap = 'page' | 'x1';
+export const PAGE_MAP_CACHE = 'U:/Temp/gsfpv-train6/gen-plants/maps';
+
+/** the folder of the page's map over the flown walls `walls` (forbid-map.ts caches one map a scan a folder) */
+export function pageMapDir(walls: VoxelCollision): string {
+    const f = head.densityFootprint(walls);
+    const r = (v: number): string => (Math.round(v * 1000) / 1000).toFixed(3);
+    return join(PAGE_MAP_CACHE, `foot_${r(f.x0)}_${r(f.z0)}_${r(f.x1)}_${r(f.z1)}`);
+}
+
+/** the page's map of `scene` at `scale`: read from the splats on the public CDN once (forbid-map.ts), then from its file */
+export async function ensurePageMap(scene: SweepScene, scale: number): Promise<void> {
+    const walls = scale === 1 ? scene.base : head.flownCollision(scene.base, flownFrame(scene, scale));
+    const { forbidMap } = await import('./forbid-map');
+    mkdirSync(pageMapDir(walls), { recursive: true });
+    await forbidMap(scene.id, pageMapDir(walls), walls);
+}
+
+function mapJson(scene: SweepScene, walls: VoxelCollision, map: SweepMap): SweepScene['densityJson'] | null {
+    if (map === 'x1') return scene.densityJson;
+    const file = join(pageMapDir(walls), `forbid-v2-${scene.id}.json`);
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { density: SweepScene['densityJson'] }).density : null;
+}
+
 export interface GateAbove { readonly i: number; readonly overM: number; readonly element: string; readonly leg: string }
 export interface SweepRow {
     readonly seed: number;
@@ -82,11 +111,13 @@ export interface SweepRow {
 }
 
 /** a planner for one scene at one size: plan(seed) gives the page's course and its row */
-export function plantsPlanner(T: Tracks, scene: SweepScene, scale: number, level: CourseLevel, spread: CourseSpread): (seed: number) => { row: SweepRow; answer: PlanAnswer } {
+export function plantsPlanner(T: Tracks, scene: SweepScene, scale: number, level: CourseLevel, spread: CourseSpread, map: SweepMap = 'page'): (seed: number) => { row: SweepRow; answer: PlanAnswer } {
     const tf = flownFrame(scene, scale);
     const walls = scale === 1 ? scene.base : T.flownCollision(scene.base, tf);
     const a = T.analyzeScan(walls, tf);
-    const density = T.densityFromJson(scene.densityJson);
+    const json = mapJson(scene, walls, map);
+    if (!json) throw new Error(`no page map in ${pageMapDir(walls)} (ensurePageMap first)`);
+    const density = T.densityFromJson(json);
     const anchor: [number, number, number] = [Math.round(scene.spawn[0]) + 0, Math.round(scene.spawn[1]) + 0, Math.round(scene.spawn[2]) + 0];
     return (seed) => {
         const request = { seed, level, spread, anyQuality: false, anchor, forbid: 'mass', generation: T.ROUTE_GENERATION } as CourseRequest;
@@ -151,7 +182,9 @@ async function main(): Promise<void> {
     if (!scene) throw new Error(`no baked walls, spawn or mass map for the scan (${BAKED}, ${MAP_CACHE})`);
     const T = ref === 'head' ? head : await refTracks(ref, 'U:/Temp/gsfpv-train6/gen-plants/refs');
     const out = arg('--out');
-    const plan = plantsPlanner(T, scene, scale, level, spread);
+    const map = (arg('--map') ?? 'page') as SweepMap;
+    if (map === 'page') await ensurePageMap(scene, scale);
+    const plan = plantsPlanner(T, scene, scale, level, spread, map);
     const bad: number[] = [];
     for (let seed = lo; seed <= (hi ?? lo); seed++) {
         const { row } = plan(seed);
