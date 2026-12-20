@@ -42,3 +42,14 @@ No person, phone or real controller took part; headless Chromium only.
 
 - S1 (partial): the lod probe took most turns (the probe's own patch hid the missing engine method); read the engine's dbg source earlier next time.
 - S3: the gates took 20+ min on a shared machine and my waiter loops timed out twice; start the gates once in the background with the longest timeout. No python on PATH makes 6 tests and the leaks gate fail: use py or fix PATH.
+- Review: the release build (12 min) and the gates (20 min) took the most wall time; starting both in the background at the first reply and running all seven checks in one LIVE_ONLY call kept it to about 30 calls.
+
+## Review
+
+Independent check, 2026-12-20, of code head 951f5a53 (diff 88d41c41...fix-probes7). Verdict: SHIP, minors only. Full file: U:/Temp/gsfpv-train4/reviews/fix-probes7.md.
+
+- Verdicts hold against the page: lod-view-on PAGE DEFECT (playcanvas 2.24.2 in packages/render-pc has no evaluateNodeDistances; local run: active false, missing evaluateNodeDistances, calls 0); gen4-generate-dialog PAGE DEFECT (local run: only step 9 fails, 12 gates, nearGroundShare 1, goodShare 0, startToCoreM 453); edit4b and edit4s repairs read what the page now draws (gate-numbers.ts hook labels + small; panel.ts save-warnings list).
+- Local release build of 951f5a53 on port 8041, one run each: edit4b-course-life PASS, edit4s-drafts PASS, gap-gen-asked-course PASS, tutor-say-start PASS, lod-view-off-2f1ddf5f PASS (the probe change keeps it green), lod-view-on-2f1ddf5f FAIL and gen4-generate-dialog FAIL as reported.
+- Negative control: the page bundle broken in a temp copy (small path numbers drawn as the next gate; the warning lines without digits): edit4b-course-life FAIL at 1-open-numbers (hook [3..8], screen [4..9]), edit4s-drafts FAIL at s5.offer (lines 'Faces the wrong way (gates: )').
+- Gates typecheck,vitest,b18 with python on PATH: typecheck PASS; vitest 6425 passed, 1 failed (tools/bench/test/app-dji-rc2.test.ts:188, a timing test, not importing any changed file); B18 FAIL on six files present at base 88d41c41 and untouched by the lane. Neither failure comes from this diff.
+- Minors: Claims says 'None yet.' and the part 'What the owner does' is missing; the Left list above is stale; untracked evidence/2026-12-20/ is left in the work copy (not committed).
