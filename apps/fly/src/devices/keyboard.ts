@@ -102,6 +102,14 @@ export function dialogOpen(): boolean {
 }
 
 /**
+ * fix-editor-bar: a window of its own is up (the radio pick, a panel, Drones, Scenes, Fly by Sound's start or menu). The edit
+ * mode is not one: the page's top-row buttons work over it (the top row's Share did nothing in the editor, a dead control).
+ */
+export function windowOpen(): boolean {
+    return !!document.querySelector(DIALOGS);
+}
+
+/**
  * Review ED-2: Space in the edit mode is the keyboard pilot's way to fly the course at once (the controller's arm switch does
  * the same for a pad): only with no other dialog open and not on a control of the editor (Space presses a focused button).
  */
