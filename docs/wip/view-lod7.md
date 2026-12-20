@@ -8,7 +8,7 @@ lod-view-on-2f1ddf5f and lod-view-on-70b50d42 of ship-car15 reported {"active":f
 
 - [x] S0 branch view-lod7 from origin/main 475dca20 (contains 289a80fe), submodule at its pin, pnpm install (playcanvas 2.24.2)
 - [x] S1 diagnosis (below, "S1 answer")
-- [ ] S2 repair of view-lod.ts for 2.24.2, unit tests on a 2.24.2-shaped stub, negative control on 289a80fe, a6 hash
+- [x] S2 repair of view-lod.ts for 2.24.2, unit tests on a 2.24.2-shaped stub, negative control on 289a80fe, a6 hash
 - [ ] S3 release build, LIVE_ONLY lod-view-on-* against the local server, region score and frame time on/off, mouse flight
   picture, gates
 
@@ -45,17 +45,43 @@ keep their meaning (filled in at S3).
 
 ## Claims
 
-(filled in at S2 and S3)
+S2 (2026-12-20):
+
+- packages/render-pc/src/view-lod.ts now wraps 2.24.2's GSplatOctreeInstance#prepareDistances (engine first, then the
+  frame of this choice in the octree's space, kept PER INSTANCE in a WeakMap, since the balancer measures several scans in
+  turn; with rimLevels > 0 also one pass for the nearest in-frame node) and #measureTreeNode (engine first, then its
+  RETURNED value times the node's factor squared, written back to nodeInfos[n].worldDistanceSq and returned to the
+  balancer). requestFile (near-first order), tick/ask (_lodUpdateRequested, markInstancesNeedLodUpdate) and every param
+  (ringDeg, ringLevels, farDeg, farLevels, predictS, refreshDeg, nearFirst, lodMultiplier, rimLevels; URL viewlodfar,
+  lodmul, viewlodrim) unchanged. evaluateNodeDistances support dropped (the engine stays at 2.24.2).
+- viewLodMissing names prepareDistances and measureTreeNode (plus the old nodeInfos.worldDistanceSq,
+  octree.nodes.boundingSphere, placement.node, markInstancesNeedLodUpdate, _lodUpdateRequested).
+- stats().calls counts the choices in which at least one node was measured through the wrapper after a prepare (a
+  prepare with no measure counts nothing); inFrame/ring/out count the nodes the cut measured (not every node any more);
+  lastMs is the prepare part only (documented in ViewLodStats).
+- Tests: packages/render-pc/test/view-lod.test.ts, 40 pass (node 22). The stub is shaped like the 2.24.2 instance
+  (prepareDistances, measureTreeNode with the parent clamp, octree.parentIndex) and `choose()` plays world + balancer. New:
+  a 2.23-shaped instance is named and not wrapped; the balancer gets the scaled value; a choice counts once and an empty
+  one not at all; the parent clamp reads the parent's scaled value; two scans keep their own frames; the far rim.
+- Negative control: `neg_control.py --repo . --ref 289a80fe --files packages/render-pc/src/view-lod.ts -- node
+  vitest.mjs run packages/render-pc/test/view-lod.test.ts` -> NEG OK (old view-lod.ts fails the new tests).
+- tools/bench/test/a6-reference.test.ts: 1 passed (determinism hash holds). `pnpm -r typecheck`: exit 0.
 
 ## Not verified
 
-(filled in at S3)
+- Nothing of S2 in a browser yet: the real 2.24.2 instance, the live checks and the measurement are S3.
 
 ## For the lead
 
-(filled in at S3)
+- tools/bench/scripts/lod-view-probe.mjs (the original lane's probe) still wraps evaluateNodeDistances; the region
+  score of S3 needs it on prepareDistances/measureTreeNode or a probe of its own (S3 decides).
+- (more at S3)
 
 ## Cost notes
 
 - S1: the engine build is huge; extracting the class slice to a temp file and grepping its method list took 6 calls.
   Cheaper: grep `^  [a-zA-Z_]*(.*) {$` over the class range at once.
+- S2: most turns went to tooling, not code: vitest needs node 22 (`export PATH=/c/Users/andri/node-v22:$PATH`; the
+  default node is 20), `python` is absent in Git Bash (use `py -3.11`), and neg_control.py cannot start `npx` on Windows
+  (pass `C:/Users/andri/node-v22/node.exe node_modules/vitest/vitest.mjs run ...`). Cheaper: put those three lines in
+  train4-common.md.
