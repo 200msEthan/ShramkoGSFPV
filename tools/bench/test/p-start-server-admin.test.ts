@@ -130,4 +130,11 @@ describe('the tab is wired and every word it asks for exists', () => {
             expect(keys.filter((k) => !(k in d)), l).toEqual([]);
         }
     });
+    it('a count reads right for one offer in every language (the number after a colon, no "1 offers")', () => {
+        const read = (p: string): string => readFileSync(join(ROOT, p), 'utf8');
+        for (const l of ['en', 'es', 'pl', 'ru']) {
+            const d = JSON.parse(read(`packages/i18n/locales/admin/starts/${l}.json`)) as Record<string, string>;
+            for (const k of ['admin.starts.offers', 'admin.starts.dropped']) expect(d[k], `${l} ${k}`).toMatch(/: \{n\}/);
+        }
+    });
 });
