@@ -124,6 +124,7 @@
   "admin.key.render": "Rysowanie w SuperSplat (budżet, stochastyczne)",
   "admin.key.about": "Nasz tekst na stronę sceny",
   "admin.key.origin": "Co podaje SuperSplat",
+  "admin.key.defaultCourse": "Domyślny tor",
   "admin.field.format": "Format pliku",
   "admin.field.collision": "Ma ściany (plik kolizji)",
   "admin.field.extentM": "Rozmiar skanu, m",

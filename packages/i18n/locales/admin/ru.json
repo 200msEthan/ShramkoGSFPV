@@ -124,6 +124,7 @@
   "admin.key.render": "Отрисовка в SuperSplat (бюджет, стохастическая)",
   "admin.key.about": "Наш текст для страницы сцены",
   "admin.key.origin": "Что сообщает SuperSplat",
+  "admin.key.defaultCourse": "Трасса по умолчанию",
   "admin.field.format": "Формат",
   "admin.field.collision": "Есть стены (файл столкновений)",
   "admin.field.extentM": "Размер скана, м",

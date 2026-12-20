@@ -110,12 +110,24 @@ try {
         await click(W / 2, H / 2, 900);
         return { status: ready.v.status, ms: ready.ms };
     }
-    /** a mouse click on the flight screen's Course button (the lock state is in each step's snapshot) */
+    /**
+     * A mouse click on the flight screen's Course button. With the pointer locked the pilot sees no cursor: key Escape
+     * lets the mouse go first (the page opens its pause menu then), and the button is clicked where it stands.
+     */
     async function clickSwitch() {
+        const before = await snap();
+        let freed = null;
+        if (before.lock) {
+            await page.keyboard.press('Escape');
+            const u = await until(snap, (s) => !s.lock, 4000, 200);
+            freed = { unlocked: u.ok, menu: !!(await boxOf('#ui .pause-menu')) };
+        }
         const b = await stableBox('[data-testid=course-switch]');
-        if (!b) return null;
+        if (!b) return { box: null, freed };
+        // the element under the cursor is the button itself (nothing lies over it)
+        const top = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e?.closest('[data-testid=course-switch]'); }, [b.x, b.y]);
         await click(b.x, b.y, 1500);
-        return b;
+        return { ...b, top, freed };
     }
 
     // ---- open: the default course on, the drone before gate 1
@@ -127,7 +139,7 @@ try {
     // ---- the on-screen button turns it off
     const b1 = await clickSwitch();
     const off1 = await until(snap, (s) => !s.on, 5000, 250);
-    judge('buttonOff', !!b1 && off1.ok && off1.v.button?.pressed === 'false' && String(off1.v.off ?? '').includes(scan), { button: b1, course: off1.v });
+    judge('buttonOff', !!b1?.top && off1.ok && off1.v.button?.pressed === 'false' && String(off1.v.off ?? '').includes(scan), { button: b1, course: off1.v });
 
     // ---- reload: still off
     const o2 = await openPage(false);
@@ -138,7 +150,7 @@ try {
     // ---- the button on again
     const b2 = await clickSwitch();
     const on2 = await until(snap, (s) => (s.on && s.track?.id === defId) || !!s.problem, 60000, 400);
-    judge('buttonOn', !!b2 && on2.ok && on2.v.on && on2.v.track?.id === defId && on2.v.button?.pressed === 'true', { button: b2, course: on2.v, ms: on2.ms });
+    judge('buttonOn', !!b2?.top && on2.ok && on2.v.on && on2.v.track?.id === defId && on2.v.button?.pressed === 'true', { button: b2, course: on2.v, ms: on2.ms });
 
     // ---- Escape, Courses of this scene, the other course
     const menuOpen = async () => !!(await boxOf('#ui .pause-menu'));
