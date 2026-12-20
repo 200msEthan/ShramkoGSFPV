@@ -61,8 +61,35 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
       Found: start-map.ts must not import the @gsfpv/tracks index (it reaches the sound package; sonic-int-lazy failed),
       so it holds START_FORBID_SHARE = 1 with a test that keeps it equal to plan.ts FORBID_SHARE.
       apps/fly typecheck: 27 errors, all in src/sonic (the submodule checkout 719aaf54 is not its pin), none in this lane.
-- [ ] S3 DECISIONS 2 and 3 (Start here / Use the scan's own start; the one press back to the start), en es pl ru, unit
-      tests with negative controls.
+- [x] S3 DECISIONS 2 and 3 (3e2d7ad2 and this commit). The pose lives in a NEW per-scan setting scene.start (scope
+      scene, json kind 'pose', shown pause, level expert; catalogue regenerated: docs/settings.md, features.json, README,
+      llms.txt): {p: [x, y, z] metres in the scan's own coordinates (before Scene size), yawDeg (-180..180, atan2(dx,
+      -dz)), v: the scan version} (packages/prefs defs/scene.ts validatePilotStart). Why a setting: the per-scan store IS
+      the prefs store's scene scope; a json def is the only way into it (kind 'pose' added to schema.ts KINDS).
+      packages/collision start.ts pilotStartCheck(col, p, r): 'wall' (the craft's sphere touches a wall), 'ground' (no
+      wall under it: outside the scan), 'air' (no side open START_PILOT_OPEN_M 2 m), else null.
+      session: spawnFrom 'scan' | 'pilot' | 'course' | 'world', scanStart, pilotStartHere() (refuses wall/ground/air,
+      crashed, world, replay), usePilotStart(start | null) (also 'version'); placeAtStart marks 'course'; Scene size maps
+      the scan's start too. start-map.ts pilotStartOf / flownOfPilotStart (the transform undone / applied).
+      apps/fly/src/app/builtin/start-here.ts: the row 'pause.startHere' (order 31, beside 'pause.scene' 30; label "Start
+      here" / "Use the scan's own start"), pressStartHere, useKeptStart (every session: the kept start becomes the start
+      and the first life starts there, unless a course placed its start; a start that fails the checks now stays kept and
+      is not used, the line says so), one line by hud.flash for 7 s. pause.ts calls addStartHereRow (the one new row).
+      Texts: packages/i18n/locales/fly/start/{en,es,pl,ru}.json (16 keys each).
+      DECISION 3: no new key and no new code was needed: key R (respawn.start) goes to session.spawn whatever
+      respawn.target says, and the spawn is now the scan's good start or the pilot's own; the crash toast's hint and the
+      crash card's button read "Back to start", the pause menu's Restart runs the same action and shows key R; the kept
+      line says "Key R and your next visit start here". The test pins these names and R with target 'rewind'.
+      Test tools/bench/test/p-start-here.test.ts (8 tests, the real FlightSession on a synthetic scan, the real PrefsStore
+      over one memory backend as the browser's storage across a reload): per scan, survives a reload, key R and the next
+      visit start there turned as he was (90 deg), Use the scan's own start drops it and sends the craft to the scan's
+      start, wall / ground / air refused (nothing kept), a kept start no longer free or of another version not used, a
+      placed course keeps its start before gate 1, every line in en es pl ru. neg_control --ref 9456208d: NEG OK.
+      Count tests moved with the new setting and row: packages/prefs/test/defs.test.ts (95 settings, the row of A8 and
+      the shipped list), levels.test.ts (expert 86), tools/bench/test/menu4-menus.test.ts (first 10, sim 20 items).
+      Run: those + packages/prefs, packages/i18n, app-prefs, level-places, scene-scale-default, shared-settings-app,
+      w2-pilot-scene-pick, app-play, sonic-int-lazy, int4-car9-seams: all pass; check-architecture ok; gen-catalog
+      --check up to date; apps/fly typecheck: the same 27 errors, all in src/sonic (submodule checkout not its pin).
 - [ ] S4 THE ACCEPTANCE BY MOUSE (p-start-accept.mjs, local build PASS, live FAILs 'Start here'), the live check of the
       scans' starts, gates, the status parts.
 
@@ -80,12 +107,17 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
 - Decision 1 acts only when the scan's mass map is already read when the start is placed (in a page session, after the
   course dialog was opened on that scan); on a first load the map is not read yet and the start is today's. Reading
   the map at every scan load (a 4-20 s worker) was not added: a cost the lead decides on.
+- S3: "Start here" was tested on the real session and store in Node, not yet on the page (S4 does).
 - d10c5638's moved start (10.18, 25.1, -0.67) has all 8 sides open 50 m: it may stand on a roof or a large flat top;
   not looked at in a picture.
 
 ## For the lead
 
 (S4)
+Files outside the lane's list (S3): packages/prefs/src/schema.ts (json kind 'pose'), defs/scene.ts, defs/index.ts,
+index.ts, defs/levels.ts (the new setting's def, exports, level), apps/fly/src/app/menu-levels.ts (the row at level
+first, beside Choose a scan), the generated catalogue files, three count tests. apps/fly/src/sonic/mode.ts sets
+session.spawn itself (a lesson's pose) without spawnFrom: harmless today (a built-in world refuses Start here).
 
 ## Cost notes
 - S1: about 30 replies; most went to finding which scans have walls (only 4 of the 12 scans-open ids) and reading the
@@ -93,3 +125,6 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
 - S2: about 30 replies; `vitest --changed` took 9.5 min (fix-gen4-here alone is minutes) and found the sound-package
   import through the @gsfpv/tracks index; a note in agent-map that the session must import only tracks subpaths
   would have saved a run.
+- S3: about 35 replies; finding where a per-scan value may live (the prefs scene scope needs a json kind) and the count
+  tests a new setting and row move (defs, levels, menu4) took the most; a note in agent-map listing those count tests
+  would save a run. neg_control needs the test command as ONE quoted string on Windows (npx is npx.cmd).

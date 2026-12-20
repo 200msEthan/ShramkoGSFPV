@@ -8,7 +8,7 @@
 // Negative control: the base has no pilotStartCheck, no scene.start, no start-here.ts and no usePilotStart.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { START_PILOT_OPEN_M, pilotStartCheck } from '@gsfpv/collision';
-import { MemoryBackend, PrefsStore, SCHEMA, validatePilotStart } from '../../../packages/prefs/src';
+import { KEYMAP, MemoryBackend, PrefsStore, SCHEMA, V02_PAUSE_ITEMS, validatePilotStart } from '../../../packages/prefs/src';
 import type { PilotStart } from '../../../packages/prefs/src';
 import type { ResolvedScene } from '../../../packages/scenes/src';
 import { S, attitude } from '@gsfpv/sim-core';
@@ -133,7 +133,8 @@ describe('Start here / Use the scan\'s own start on the real session', () => {
         expect(ses.spawn.slice(0, 3)).toEqual([25, 2, 10]);
         expect(SH.startHereLabelKey(prefs, SCAN)).toBe('start.useScan');
         expect(SH.keptStart(prefs, 'another-scan')).toBeNull();
-        // key R: back to his start
+        // key R: back to his start, also with the default automatic respawn 'rewind' (the second pilot's setting)
+        ses.setRespawnPolicy({ ...ses.policy, target: 'rewind' });
         ses.sim.s[S.px] = 35; ses.sim.s[S.pz] = 35;
         ses.respawnStart();
         run(ses, 50);
@@ -187,6 +188,16 @@ describe('Start here / Use the scan\'s own start on the real session', () => {
         expect(SH.useKeptStart(ses, prefs)).toEqual({ did: 'course' });
         expect(ses.spawnFrom).toBe('course');
         expect(ses.spawn.slice(0, 3)).toEqual([10, 1.5, 30]);
+    });
+
+    it('decision 3: the way back to the start is one press, key R, named by the pause menu and the crash card', () => {
+        expect(JSON.stringify(KEYMAP.find((b) => b.action === 'respawn.start')?.keys)).toContain('KeyR');
+        // the pause menu's Restart runs and shows the same action (and its key R)
+        expect(V02_PAUSE_ITEMS.restart).toBe('respawn.start');
+        I18N.setLocale('en');
+        // the crash toast's hint and the crash card's button (ui/crash-overlay.ts) read "Back to start"
+        expect(I18N.t('respawn.start')).toBe('Back to start');
+        expect(I18N.t('start.kept')).toContain('Key R');
     });
 
     it('every line the row can show exists in en, es, pl and ru', () => {
