@@ -111,7 +111,10 @@ Ctrl+Shift+G, not a later one while the drone flies on.
    against https://gsfpv.flyreelstudio.eu/en: steps 3-5 FAIL, step 6 cannot run (no distance row). accept-fly B6 B7
    B9-B16 10 of 10 PASS on the same build. evidence/2026-12-20/m90-gen/.
 8. Gates: `python -X utf8 C:/Users/andri/.claude/skills/gsfpv/scripts/gates.py --repo C:/dev/gsfpv-t7-n-save --only
-   typecheck,vitest,architecture,i18n,b18,catalog` GATES_RESULT
+   typecheck,vitest,architecture,i18n,b18,catalog` on d2ab5224 (after the int4-seams fix): typecheck,
+   vitest (1138 s), architecture, i18n, catalog PASS; b18 FAIL, only on files this lane never touched: Cyrillic in
+   docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md (commit 2c38ba59, already in
+   289a80fe). Exit 1 for that reason alone; logs U:/Temp/gsfpv-train6/m90-gen/gates2.log.
 
 ## Not verified
 
@@ -121,7 +124,10 @@ Ctrl+Shift+G, not a later one while the drone flies on.
   another browser that reserves it would keep it (Shift+G still opens the dialog there).
 - Claim 3's per-scan numbers were measured on 0b3ea873, before b9d3bbed. Since then a route generation with distances no
   longer walks, so the walked courses listed there (Lublin spawn 2-4 gates, d752c7bd medium/pro 1-gate) now answer 'gaps'.
-  The test accepts either answer; SCAN_RERUN
+  The test accepts either answer. Re-run on d2ab5224 for d752c7bd only (M90_SCANS=1, 3 groups by level, logs
+  U:/Temp/gsfpv-train6/m90-gen/rerun-*.jsonl): 36 of 36 passed; 8-20 m: beginner 6 laid (5-12 gates), medium 5 laid (9-10)
+  and 1 not-here, pro 4 laid (8) and 2 not-here; 15-40 m: beginner 5 laid (5-6) and 1 not-here, medium 5 gaps and 1
+  not-here, pro 6 gaps. No 1-gate course any more; every box answered within 49 s. Lublin (2f1ddf5f) not re-run.
 - A plan with distances that ends in 'gaps' still takes about 50-60 s at d752c7bd x1 (every loop size is tried before the
   box); the progress line shows meanwhile. Lublin 15-40 m 'gaps' answers ran to about 120 s on 0b3ea873; not re-timed.
 - Add here, and old g2 links with distances, still use the walk: a short course (even 1 gate) can be laid there. Add here
@@ -154,6 +160,9 @@ S3 plan.ts region (b9d3bbed, one statement): in `planCourse`, inside the generat
 `if (laid) { ... }` block: `if (gaps) return ... not-here / gaps` (a route generation with distances never walks). Nothing
 of gen5-lublin's height or band logic. Also S3: deploy/live-checks.sh (one new run line and its comment, at the end),
 tools/bench/scripts/m90-gen-accept.mjs (new probe), evidence/2026-12-20/m90-gen/ (JSON only).
+Gate b18 fails on main itself: four docs/wip files of commit 2c38ba59 (the sound lane plans of 11-13 Nov) hold
+Cyrillic; this lane did not touch them (not owned). The first gates run also caught int4-seams (unsaved must stay last in
+genDialog.open), fixed in course.ts.
 Deploy order: page only (no API, rooms, nginx or sound package change).
 Live check to run after the deploy: `m90-gen-accept` (deploy/live-checks.sh; read only: non-GET requests and analytics
 aborted, no save pressed; needs the published walls of d752c7bd, which the live site already serves: its course built
@@ -171,3 +180,6 @@ gates' vitest run is not held by it.
 - S3 run 1: the most calls went to finding the probe tooling (the page hook path window.__gsfpv.course, the state indexes,
   neg_control needs `npx.cmd` on Windows) and to fitting the dialog at 844x390; measuring the layout with injected CSS
   against one build (measure.mjs) saved a second build.
+- S3 run 2: most of the wall time went to waiting: the gates vitest (19 min on a machine shared with ~150 node processes)
+  ran twice because int4-seams caught a field order. Running the seam tests that grep course.ts (int4-seams) right after
+  any course.ts edit, before the full gates, would have saved one 20-minute rerun.
