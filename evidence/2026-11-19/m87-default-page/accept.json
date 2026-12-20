@@ -1,0 +1,194 @@
+{
+ "address": "http://localhost:7580/en",
+ "live": false,
+ "api": "http://127.0.0.1:7581",
+ "dataDir": "U:/Temp/gsfpv-train6/m87-default-page/data",
+ "scan": "d752c7bd",
+ "defId": "d752c7bd-82adfc8d",
+ "otherId": "d752c7bd-ca576231",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T02:26:51.752Z",
+ "steps": {
+  "open": {
+   "ok": true,
+   "page": {
+    "status": "ready",
+    "ms": 2123
+   },
+   "catalogDefault": "d752c7bd-82adfc8d",
+   "course": {
+    "status": "ready",
+    "on": true,
+    "gates": 26,
+    "next": 0,
+    "track": {
+     "id": "d752c7bd-82adfc8d",
+     "version": 1
+    },
+    "source": "server",
+    "problem": null,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on",
+     "title": "Hide the course (key Shift+T)"
+    },
+    "off": null,
+    "lock": "CANVAS"
+   },
+   "ms": 18404
+  },
+  "buttonOff": {
+   "ok": true,
+   "button": {
+    "x": 1149.1171875,
+    "y": 60,
+    "w": 116.640625,
+    "h": 44,
+    "text": "Course: on",
+    "top": true,
+    "freed": {
+     "unlocked": true,
+     "menu": true
+    }
+   },
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 26,
+    "next": 0,
+    "track": {
+     "id": "d752c7bd-82adfc8d",
+     "version": 1
+    },
+    "source": "server",
+    "problem": null,
+    "button": {
+     "pressed": "false",
+     "text": "Course: off",
+     "title": "Show the course (key Shift+T)"
+    },
+    "off": "[\"d752c7bd\"]",
+    "lock": null
+   }
+  },
+  "reloadOff": {
+   "ok": true,
+   "page": {
+    "status": "ready",
+    "ms": 1022
+   },
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": {
+     "pressed": "false",
+     "text": "Course: off",
+     "title": "Show the course (key Shift+T)"
+    },
+    "off": "[\"d752c7bd\"]",
+    "lock": "CANVAS"
+   }
+  },
+  "buttonOn": {
+   "ok": true,
+   "button": {
+    "x": 1148.671875,
+    "y": 60,
+    "w": 117.53125,
+    "h": 44,
+    "text": "Course: off",
+    "top": true,
+    "freed": {
+     "unlocked": true,
+     "menu": true
+    }
+   },
+   "course": {
+    "status": "ready",
+    "on": true,
+    "gates": 26,
+    "next": 0,
+    "track": {
+     "id": "d752c7bd-82adfc8d",
+     "version": 1
+    },
+    "source": "server",
+    "problem": null,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on",
+     "title": "Hide the course (key Shift+T)"
+    },
+    "off": "[]",
+    "lock": null
+   },
+   "ms": 261
+  },
+  "list": {
+   "ok": true,
+   "menu": {
+    "opened": true,
+    "how": "Escape twice (the first let the pointer lock go)"
+   },
+   "item": {
+    "x": 819.3515625,
+    "y": 518.65625,
+    "w": 342.421875,
+    "h": 40,
+    "text": "Course: courses of this scene"
+   },
+   "rows": [
+    {
+     "id": "d752c7bd-82adfc8d",
+     "text": "Course 6a4o6yby a pilot · gates: 26default",
+     "isDefault": true
+    },
+    {
+     "id": "d752c7bd-ca576231",
+     "text": "Course f3mv7mby a pilot · gates: 24",
+     "isDefault": false
+    }
+   ],
+   "row": {
+    "x": 768,
+    "y": 421.7421875,
+    "w": 406,
+    "h": 63.484375,
+    "text": "Course f3mv7mby a pilot · gates: 24"
+   },
+   "course": {
+    "status": "ready",
+    "on": true,
+    "gates": 24,
+    "next": 0,
+    "track": {
+     "id": "d752c7bd-ca576231",
+     "version": 1
+    },
+    "source": "server",
+    "problem": null,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on",
+     "title": "Hide the course (key Shift+T)"
+    },
+    "off": "[]",
+    "lock": "CANVAS"
+   },
+   "ms": 3,
+   "listGone": true
+  }
+ },
+ "catalogDefault": "d752c7bd-82adfc8d",
+ "fails": [],
+ "log": []
+}
