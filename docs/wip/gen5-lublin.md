@@ -60,8 +60,12 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
         test files of courseWarnings/fixAll/routeAccepted 63 passed; typecheck PASS. The generator does not use
         autofix (courses unchanged).
 
-LEFT for S3 (exact): (1) gates.py with python on PATH exit 0 except b18's main-only files (or b18 fixed on main);
-(2) gen-quality --set quick (a gate); (3) rebuild (course.ts changed), the probe 3 runs on a local build.
+  - [x] gates on ef7eae4e with python on PATH (U:/Temp/gsfpv-gates-20261220-131327): typecheck, vitest (926 s, the
+        whole suite), architecture, i18n PASS; b18 FAIL only on the four docs/wip plans of main (in-direction-spec,
+        in-keys-plan, sonic-beacon-plan, sonic-keys-plan; on 289a80fe and origin/main, not this lane's): exit 1 for that.
+  - [x] gen-quality --set quick on ef7eae4e: PASS, head breaks 0, ledger +2 (committed).
+
+LEFT for S3 (exact): (1) rebuild (course.ts changed), the probe 3 runs on a local build.
 
 ### S3 finding: the repair exposes an editor seam on city route courses
 
