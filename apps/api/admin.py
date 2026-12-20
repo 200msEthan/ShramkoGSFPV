@@ -58,6 +58,8 @@ from collections import deque
 from pathlib import Path
 from typing import Callable
 
+import starts
+
 COOKIE = "gsfpv_admin"
 COOKIE_PATH = "/api/admin"
 SESSION_TTL = 12 * 3600.0
@@ -292,7 +294,7 @@ def _number(v, lo: float, hi: float, whole: bool = False):
 def clean_scene(e, course_ok: CourseCheck | None = None) -> dict:
     """One catalogue entry in canonical form (the field list is in deploy/README.md, "Admin"). `defaultCourse`
     (the course the page shows ON when the scene opens) is kept only when `course_ok` says the course is this
-    scene's and visible."""
+    scene's and visible; `defaultStart` (an accepted pilot's start) only when starts.clean_start passes."""
     if not isinstance(e, dict):
         raise BadCatalog("a scene is not an object")
     sid = e.get("id")
@@ -318,6 +320,10 @@ def clean_scene(e, course_ok: CourseCheck | None = None) -> dict:
     if (course_ok is not None and isinstance(dc, str) and _COURSE_RE.fullmatch(dc) and dc.rsplit("-", 1)[0] == sid
             and course_ok(sid, dc)):
         out["defaultCourse"] = dc
+    # the start the owner accepted from the pilots' offers (starts_admin.py): a clean pose of THIS version of the scan
+    ds = starts.clean_start(e.get("defaultStart"), out.get("version"))
+    if ds is not None:
+        out["defaultStart"] = ds
     out["collision"] = e.get("collision") is not False
     ext = [_number(v, 0, 100000) for v in e["extentM"]] if isinstance(e.get("extentM"), list) and len(e["extentM"]) == 3 else []
     if ext and all(v is not None for v in ext):
