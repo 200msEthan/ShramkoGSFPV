@@ -1,9 +1,9 @@
 {
   "name": "b-repo-b18",
   "context": {
-    "date": "2026-12-20T02:37:19.035Z",
-    "gitHead": "a1e36b8c",
-    "gitDirty": true,
+    "date": "2026-12-20T06:57:40.480Z",
+    "gitHead": "c1371fb4",
+    "gitDirty": false,
     "node": "v22.13.0",
     "platform": "win32 10.0.19045",
     "cpu": "Intel(R) Core(TM) i9-7980XE CPU @ 2.60GHz"
@@ -87,13 +87,9 @@
     "docs/wip/in-direction-spec.md",
     "docs/wip/in-keys-plan.md",
     "docs/wip/sonic-beacon-plan.md",
-    "docs/wip/sonic-keys-plan.md",
-    "tools/security/untrusted_scan.py",
-    "tools/security/untrusted_scan_test.py"
+    "docs/wip/sonic-keys-plan.md"
   ],
-  "placeholdersInDocs": [
-    "docs/wip/sound2-plan.md"
-  ],
+  "placeholdersInDocs": [],
   "mainProtection": {
     "status": 200,
     "forcePushAllowed": false,
