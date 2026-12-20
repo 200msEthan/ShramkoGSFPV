@@ -908,7 +908,9 @@ export const course: Feature = {
          * else the build with its progress line in the walls box), then `go` runs; no line that says walls are missing.
          */
         let wallsWait = false;
-        const wallsFirst = (go: () => void): void => {
+        // seam m87-share x m87-fit (car 15): `then` names what follows the walls in the one walls line; a saved or shared
+        // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
+        const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
             if (wallsWait) return;
             wallsWait = true;
             hook.problem = null;
@@ -916,7 +918,7 @@ export const course: Feature = {
             void withWalls({
                 has: () => !!ctx.session.collision,
                 // the lead line goes into the walls box above the progress (a HUD note would cover the box)
-                build: wh ? () => wh.build(t('course.wallsFirst'), t('progress.walls.thenCourse')) : null,
+                build: wh ? () => wh.build(t('course.wallsFirst'), t(then)) : null,
                 scene: () => ctx.session.scene.id,
                 // a failed build keeps the course waiting: the walls button brings the walls and then the course
                 later: wh ? (f) => wh.whenIn(f) : undefined
@@ -1024,7 +1026,7 @@ export const course: Feature = {
             const row = direct ?? rows[index];
             if (!row || (busy && index === 0)) return;
             const w = walls();
-            if (!w) return wallsFirst(() => void loadServer(index, only, direct));
+            if (!w) return wallsFirst(() => void loadServer(index, only, direct), 'progress.walls.thenLoad');
             busy = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
@@ -2349,7 +2351,7 @@ export const course: Feature = {
          *  the walls (brought first when the scan has none), then shown as the pilot's own new course */
         const loadShared = async (sid: string): Promise<void> => {
             const w = walls();
-            if (!w) return wallsFirst(() => void loadShared(sid));
+            if (!w) return wallsFirst(() => void loadShared(sid), 'progress.walls.thenLoad');
             if (busy) return;
             busy = true;
             hook.problem = null;

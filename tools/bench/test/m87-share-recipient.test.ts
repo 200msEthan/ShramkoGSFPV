@@ -104,7 +104,7 @@ describe('m87-share: the link course waits for walls instead of giving up', () =
         expect(b).not.toMatch(/linkServer !== null && ctx\.session\.collision/);
     });
     it('the share record course is proven on walls brought first', () => {
-        expect(body('loadShared')).toMatch(/if \(!w\) return wallsFirst\(\(\) => void loadShared\(sid\)\)/);
+        expect(body('loadShared')).toMatch(/if \(!w\) return wallsFirst\(\(\) => void loadShared\(sid\), 'progress\.walls\.thenLoad'\)/);
     });
     it('a hidden course stays hidden after it is proven again', () => {
         expect(body('proveAgain')).toMatch(/on: hook\.on/);

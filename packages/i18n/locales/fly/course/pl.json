@@ -184,6 +184,7 @@
   "progress.spokenMin": "{what}: {step}, krok {n} z {m}. Zostało około {min} minut.",
   "progress.spokenOver": "{what}: {step}, krok {n} z {m}. Praca trwa.",
   "progress.walls.thenCourse": "Teraz budowany jest tor; jego postęp pojawi się tutaj.",
+  "progress.walls.thenLoad": "Teraz tor jest wczytywany i sprawdzany względem ścian.",
   "progress.course.soon": "Tor gotowy: {n} bramek. Pojawią się za {s} sekundy, leć dalej.",
   "progress.mayStop": "Obraz może teraz stanąć nawet na {s} sekund. Budowa trwa dalej: poczekaj, nie zamykaj strony.",
   "course.hud.toStart": "Przeleć przez START, aby włączyć zegar",

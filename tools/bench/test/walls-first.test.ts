@@ -138,6 +138,19 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
         expect(course).toMatch(/if \(!w\) return wallsFirst\(\(\) => void loadServer\(/);
         expect(course).toContain("t('course.wallsFirst')");
     });
+    it('seam m87-share x m87-fit (car 15): one walls line; a loaded or shared course says it is loaded, not built', () => {
+        expect(course).toContain("wh.build(t('course.wallsFirst'), t(then))");
+        expect(course).toMatch(/wallsFirst\(\(\) => void loadServer\(index, only, direct\), 'progress\.walls\.thenLoad'\)/);
+        expect(course).toMatch(/wallsFirst\(\(\) => void loadShared\(sid\), 'progress\.walls\.thenLoad'\)/);
+        expect(course).toMatch(/wallsFirst\(\(\) => generate\(seed, how, from, keep\)\)/); // a generated course keeps 'thenCourse'
+        // one walls wait at a time: a second ask while the walls come is dropped, so two progress lines never stand
+        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*if \(wallsWait\) return;/);
+        for (const l of LANGS) {
+            const crs = JSON.parse(text(`packages/i18n/locales/fly/course/${l}.json`)) as Record<string, string>;
+            expect(crs['progress.walls.thenLoad']).toBeTruthy();
+            expect(crs['progress.walls.thenLoad']).not.toBe(crs['progress.walls.thenCourse']);
+        }
+    });
     it('C and V on a scan without walls start the build', () => {
         expect(wallsFeature).toMatch(/if \(!ctx\.session\.collision\) void wallsThen\(ctx/);
         expect(wallsFeature).not.toMatch(/collision\) ctx\.hud\.flash\(t\('walls\.none'\)/);
