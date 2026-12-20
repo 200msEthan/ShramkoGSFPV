@@ -16,7 +16,8 @@
 //     (hook.request), not its own pick. The room service is not run: the hook is the one rooms.ts calls.
 // env ONLY=5 (a comma list): only those steps (the live control of step 5 needs no other).
 // Usage: node tools/bench/scripts/gap-gen-accept.mjs <base with /en> <out.json>
-// env: COURSE_MS (the wait for a course, default 240000). Read-only on any site: nothing is saved, sent or created (no
+// env: COURSE_MS (the wait for a course, default 240000); SHOT=<png> (lane gen-plants: the page is drawn, no render=off,
+// and step 3 saves one picture of the laid micro-greens course there; run it with ONLY=3 under the GPU lock). Read-only on any site: nothing is saved, sent or created (no
 // save button is pressed; a generated course and the Scene size live only in the tab's own profile). Exit 1 on a failure.
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -27,6 +28,7 @@ const { chromium } = require('playwright');
 const [base, outFile] = process.argv.slice(2);
 if (!base || !outFile) { console.error('usage: gap-gen-accept.mjs <base with /en> <out.json>'); process.exit(2); }
 const COURSE_MS = Number(process.env.COURSE_MS ?? 240000);
+const SHOT = process.env.SHOT || '';
 const SIZE = 15;
 /** the skull's place in the scan's own units: analyzeScan's core of 5dfeb49b ([-750.809, 139.5, -115.300] flown at x15 by
  *  the transform [15, 0, 0, 0]) */
@@ -77,7 +79,7 @@ async function openPage(id) {
     const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => out.errors.push(`${id}: ${String(e.message).slice(0, 160)}`));
-    await page.goto(`${base}/fly/?scene=${id}&nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off`, { waitUntil: 'load', timeout: 120000 });
+    await page.goto(`${base}/fly/?scene=${id}&nowarn=1&set.input.howToFly=false&set.input.play=easy${SHOT ? '' : '&render=off'}`, { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => ['ready', 'error'].includes(window.__gsfpv && window.__gsfpv.status), null, { timeout: 300000 });
     const kb = await page.waitForSelector('.screen.radio [data-action=radio-keyboard]', { timeout: 6000 }).then(() => true, () => false);
     if (kb) await page.locator('[data-action=radio-keyboard]').click();
@@ -194,6 +196,7 @@ try {
             Math.abs(sz.size - SIZE) / SIZE <= 0.01 && !g.refusal && g.s.gates >= GATES_MIN && !!st && st.outside === 0 && st.underTopShare >= UNDER_TOP_MIN,
             { size: sz.size, dialog: g.dialog, gates: g.s.gates, refusal: g.refusal, texts: g.s.texts, ms: g.ms,
               stats: st && { kind: st.kind, gates: st.gates, underTopShare: r3(st.underTopShare), startToCoreM: r3(st.startToCoreM), finishToCoreM: r3(st.finishToCoreM), outside: st.outside } });
+        if (SHOT) { await sleep(3000); await page.screenshot({ path: SHOT }); out.shot = SHOT; save(); }
         await ctx.close();
     }
     // 4 Hallstatt at x1, Pro, the whole scene
