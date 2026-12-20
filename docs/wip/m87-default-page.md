@@ -36,7 +36,9 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
 
 ## Not verified
 
-(S3)
+- S1 full vitest run (before dddd3277): 542 files passed, 2 failed: migrate.test.ts (the new key, repaired in dddd3277)
+  and tools/bench/test/rooms-open-vote.test.ts ('rooms.py did not start', the rooms server's start in this shell, not
+  touched by this lane); to be seen again in the S3 gates.
 
 ## For the lead
 
