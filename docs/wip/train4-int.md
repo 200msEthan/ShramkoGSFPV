@@ -747,6 +747,17 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       typecheck, architecture, i18n, catalog, b18, leaks PASS rc 0 (U:\Temp\gsfpv-gates-20261220-170549).
       U:/Temp/gsfpv-train4/int4-car13.json written for the commit that ticks this box (held: m90-gen).
 
+Car 14 (job int4, train 5, the pilots' item p-start-server: a start offered to everyone with the owner's review; work
+copy C:/dev/gsfpv-v13-int, branch train4 on car 13's head 21fd3b0a (int4-car13.json, released) and origin/main f8982917).
+
+- [x] S1 the merges: origin/main f8982917 (lead notes docs/wip/t6-lead.md and the test tools/bench/test/sonic-world.test.ts),
+      m90-gen 50710cca (review round 2 SHIP, the fix-m90-gen repair on the same branch; merge 3603e5e2, four conflicts),
+      fix-editor-bar = v1516-verify b33c0da9 (review SHIP; merge b7c7aa4c, one conflict). Held: p-start-server (no review
+      file U:/Temp/gsfpv-train4/reviews/p-start-server.md when S1 began; the lane stands at its own S2, head 3391a065).
+      Every merged lane head an ancestor of HEAD; gen-catalog up to date; pnpm -r typecheck rc 0 after each merge.
+- [ ] S2 the seams and the one full check.
+- [ ] S3 the hand-over.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -940,6 +951,17 @@ Car 13:
 - S2 run 1: seams repaired 55f33fb3 (p-start x courses, p-drone x Settings, Data); the full check is left (Status).
 - S3: no merge (origin/main in HEAD); held in the hand-over: m90-gen (HOLD at S1).
 
+
+Car 14 (head of car 13: 21fd3b0a, from U:/Temp/gsfpv-train4/int4-car13.json).
+- origin/main f8982917 merged (8c3d58c8, f8982917 lead notes; 21fd3b0a was already in): docs/wip/t6-lead.md and
+  tools/bench/test/sonic-world.test.ts.
+- m90-gen (50710cca, review SHIP round 2, with fix-m90-gen): 3603e5e2. Conflicts: deploy/live-checks.sh both blocks;
+  packages/prefs/src/schema.ts json kinds 'pose' (p-start) and 'gaps' (m90-gen); packages/prefs/test/defs.test.ts 96
+  settings (scene.start + course.gaps); packages/tracks/src/plan.ts imports CourseGaps and ScanKind, `gaps ? GAP_SIZES :
+  routeSizes(...).filter(tiny)` (the filter only drops 'scale' sizes, GAP_SIZES are 'gap'). vitest prefs+tracks 693 PASS.
+- fix-editor-bar (v1516-verify b33c0da9, review SHIP): b7c7aa4c. Conflict: deploy/live-checks.sh both blocks
+  (m90-gen-accept; m87-share-recipient, editor-bar-overlap); `bash -n` ok, no duplicate run name.
+- p-start-server (3391a065): held, no review file when S1 began (the lane is at its S2, not reviewed).
 
 ## Seams
 
@@ -3103,3 +3125,4 @@ Car 11 (n-level2)
   on the live negative control (three locked probes, ~20 min); cheaper: each lane's 'For the lead' could carry a
   two-line 'what a pilot sees now' that the car copies, and S2 could run the live negative control while the gates run.
 - Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).
+- Car 14 S1: 12 calls; the most went to the four m90-gen conflicts; cheaper: a lane that adds a setting could note the other open lanes that also add one (the pinned count).
