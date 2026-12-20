@@ -218,7 +218,10 @@ Checklist:
 - [x] S2 point 6: measured (CPU profile, measure6.ts on the Lublin walls, 2f1ddf5f x1 spawn place, beginner 10-20 m): 89 % of the time is layByRoute's free-space flood, 5 layByRoute runs a plan; with distances the 2nd (routeOverScan) repeats the 1st exactly. planCourse skips it then (plan.ts, one condition). Same 'gaps' answer, 70.8 -> 53.9 s and 68.9 -> 54.8 s (two seeds, node). Test tools/bench/test/fix-m90-gen-overscan.test.ts (floods counted), NEG OK on 621ad004 (30 floods vs 20)
 - [x] S2 gen-quality --set quick PASS (0 breaks, vs last: all same; ledger +2); gen4-accept-probe 10 of 11 PASS, step 9
   FAIL only (finding 8, not this lane)
-- [ ] S2 gates (typecheck, vitest, architecture, i18n, b18)
+- [x] S2 gates on c650c520 (`gates.py --only typecheck,vitest,architecture,i18n,b18`): typecheck, architecture, i18n, b18 PASS;
+  vitest first FAIL only by int4-car9-seams' beforeAll timing out at 120 s under load (alone: 3 passed in 12.8 s; it builds
+  a lesson world, no walls arrival), the vitest gate alone re-run: PASS (1186 s), exit 0. Logs
+  U:/Temp/gsfpv-train6/fix-m90-gen/gates.log, gates-v2.log
 
 Claims:
 - F1. Press, Esc while the walls build, press again: the second press is laid when the walls come in and its hold ends;
@@ -291,3 +294,7 @@ Finding 8 (not this lane): gen4-accept-probe step 9 (Lublin nearGroundShare) fai
 - S3 run 2: most of the wall time went to waiting: the gates vitest (19 min on a machine shared with ~150 node processes)
   ran twice because int4-seams caught a field order. Running the seam tests that grep course.ts (int4-seams) right after
   any course.ts edit, before the full gates, would have saved one 20-minute rerun.
+- fix-m90-gen S2: most wall time was waiting (gates vitest twice, about 20 min each: the first run lost int4-car9-seams'
+  beforeAll to the 120 s hook limit under load; a longer hookTimeout for that file would save a rerun). The probe's first
+  run passed without the drone flying (parked at the spawn, S.hold 49): a 'flown in 1 s' precondition in the probe caught
+  it; a shared velocity drive in tools/bench/src would save that rerun for the next lane.
