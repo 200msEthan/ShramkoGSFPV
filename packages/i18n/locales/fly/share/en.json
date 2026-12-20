@@ -17,7 +17,7 @@
   "share.button": "Share",
   "share.title.video": "Share your flight",
   "share.ready.page": "Your link is ready: it opens this scene. Pick where to post it:",
-  "share.unsaved": "This course was never saved, so the link opens the scene alone. To share the course, save it in the course editor and share again.",
+  "share.unsaved": "This course is not saved and could not go with the link, so the link opens the scene alone. Share again, or save the course in the course editor and share again.",
   "share.instagram.button": "Instagram",
   "share.instagram.note": "Instagram has no share link: its button saves the picture or the video and copies the caption for you.",
   "share.instagram.done": "Saved, and the caption is copied: open Instagram, post the file and paste the caption.",
@@ -34,5 +34,7 @@
   "share.text.video": "My FPV line through {scene}, flown in the browser over a real 3D scan. Free sim, your own radio works. Your turn:",
   "share.tags": "#fpv #fpvdrone #fpvfreestyle #cinewhoop #gaussiansplatting #ShramkoGSFPV",
   "share.crash": "Share this crash",
-  "share.picker": "Share {title}"
+  "share.picker": "Share {title}",
+  "share.fly": "The plain link: it opens the flight with the course at once, without the picture:",
+  "share.fly.copy": "Copy the plain link"
 }

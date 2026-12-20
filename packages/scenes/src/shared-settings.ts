@@ -43,8 +43,9 @@ export interface SharedSettings {
 /** The query parameter of each setting, in the order they are written. `drone` is the simulator's own parameter. */
 export const SHARED_PARAMS = { size: 'sz', walls: 'wl', floaters: 'fl', wind: 'wd', ceiling: 'ce', drone: 'drone' } as const;
 
-/** The parameters only this module reads (not `drone`, which the prefs URL layer owns): what a scene switch removes from the address. */
-export const SHARED_OWN_PARAMS: readonly string[] = [SHARED_PARAMS.size, SHARED_PARAMS.walls, SHARED_PARAMS.floaters, SHARED_PARAMS.wind, SHARED_PARAMS.ceiling];
+/** The parameters only this module reads (not `drone`, which the prefs URL layer owns): what a scene switch removes from the address.
+ *  `tf`: the scene placement a share carries (apps/fly/src/share/shared-course.ts, lane m87-share), ended with the size it refines. */
+export const SHARED_OWN_PARAMS: readonly string[] = [SHARED_PARAMS.size, SHARED_PARAMS.walls, SHARED_PARAMS.floaters, SHARED_PARAMS.wind, SHARED_PARAMS.ceiling, 'tf'];
 
 /** The ranges (also the server's, apps/api/server.py shared_settings). */
 export const SHARED_LIMITS = {

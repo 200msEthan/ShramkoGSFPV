@@ -64,6 +64,8 @@ export interface CourseHook {
     serverTracks: number;
     /** T3: the server's id of the course this tab saved for everyone; null before a save */
     saved: string | null;
+    /** lane m87-share: the course as a share record carries it (the editor's course while it holds changes, else the one in use); null without one */
+    shareTrack?: () => unknown;
     /** lane gen4b B1: open the 'Generate a course' dialog (the one way to a new course for the eyes' mode; the editor lanes call it) */
     generateDialog?: (from: GenerateFrom) => void;
     /** lane gen4b B1: the dialog's texts and buttons now (course/generate-dialog.ts dialogModel); null when it is closed */

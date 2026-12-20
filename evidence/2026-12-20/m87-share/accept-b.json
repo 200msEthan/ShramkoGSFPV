@@ -1,0 +1,98 @@
+{
+  "tag": "b",
+  "site": "http://localhost:7940",
+  "api": "http://127.0.0.1:7941",
+  "apiDir": "C:\\dev\\gsfpv-t7-n-save\\apps\\api",
+  "dist": "C:\\dev\\gsfpv-t7-n-save\\dist",
+  "scene": "d752c7bd",
+  "size": [
+    1536,
+    730
+  ],
+  "dsf": 1.25,
+  "date": "2026-12-20T02:33:28.010Z",
+  "steps": {
+    "B.fly.courseOn": "PASS",
+    "B.fly.beforeGate1": "PASS",
+    "B.fly.throughGate1": "PASS",
+    "B.picture.courseOn": "FAIL"
+  },
+  "facts": {
+    "B.fly.courseOn": {
+      "first": {
+        "ready": true,
+        "answered": true,
+        "consent": true,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&sz=2.297&tf=2.297%2C0%2C0%2C0&render=off",
+      "ms": 27345,
+      "on": true,
+      "source": "server",
+      "track": {
+        "id": "d752c7bd-6d33fdd8",
+        "version": 1
+      },
+      "gates": 13,
+      "problem": null,
+      "menuOpened": false,
+      "said": []
+    },
+    "B.fly.controlsLate": null,
+    "B.fly.howToFly": true,
+    "B.fly.kbClicks": {
+      "clicks": [],
+      "radio": false,
+      "pressed": []
+    },
+    "B.fly.beforeGate1": {
+      "pos": [
+        11.444900512695312,
+        14.241399765014648,
+        12.617952346801758
+      ],
+      "gate": [
+        11.944399642944337,
+        14.241399574279786,
+        10.106799697875978
+      ],
+      "side": 2.5603503235350673,
+      "dist": 2.5603490010790577,
+      "unit": 2.296999931335449,
+      "next": 0,
+      "locked": false,
+      "sess": {
+        "radio": "",
+        "radioActions": "",
+        "holds": [],
+        "keys": "status,events,savedLogs,prefs,loading,session,scenes,controls,crash,governor,lod,setFrameDelay,saveLog,verifyLastLog,trajectoryText,walls,bakeTrial,runBake,downloadBaked,wallsSwitch,detail,still,voxels,cinema,rec,importDiff,stats,scale,floaters,videoExport,share,drawing,wind,ceiling,sceneDefault,crosshair,headLook,sound,play,throttle,howToFly,sharedSettings,gpuHint,rooms,radio,info,course,bake,bakedBytes",
+        "ui": "attribution interactive|bake-box interactive|hud|mode-chip interactive|hud-note msg-stack|top-actions|cinema-bar rec-bar interactive|scene-notes|rooms-tags|test-mode-tag|course-hud",
+        "spawn": [
+          11.444900922014366,
+          14.241399574279786,
+          12.6179523902296,
+          11.249986700360928
+        ],
+        "paused": false,
+        "flying": false,
+        "wallsOn": true,
+        "pendingWalls": false,
+        "tick": 4461,
+        "col": true
+      }
+    },
+    "B.fly.throughGate1": {
+      "nextBefore": 0,
+      "nextAfter": 1,
+      "clock": "0:03.53Lap 1 of 3\nGate 2 of 13\nLast -\nBest -"
+    },
+    "B.picture.courseOn": {
+      "why": "no link from A"
+    }
+  },
+  "errors": [],
+  "ok": false,
+  "failed": [
+    "B.picture.courseOn"
+  ]
+}
