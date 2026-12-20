@@ -1,6 +1,6 @@
 {
  "name": "lod-view/live3-70b50d42-off",
- "date": "2026-12-20T09:58:33.926Z",
+ "date": "2026-12-20T12:25:09.866Z",
  "label": "live3-70b50d42-off",
  "scene": "70b50d42",
  "url": "http://localhost:7500/en/fly/?scene=70b50d42&nowarn=1&input=touch&governor=0&budget=1&viewlod=0",
@@ -17,19 +17,19 @@
   "more"
  ],
  "thermalBefore": {
-  "tempC": 44,
-  "powerW": 4.91,
-  "clockMHz": 210,
-  "pstate": "P8",
+  "tempC": 49,
+  "powerW": 23.13,
+  "clockMHz": 300,
+  "pstate": "P3",
   "throttleReasons": "0x0000000000000001",
   "thermalSlowdown": false,
-  "utilPct": 5
+  "utilPct": 1
  },
  "browser": {
   "product": "Chrome/159.0.8154.59",
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
  },
- "revealS": 5.02,
+ "revealS": 2.8,
  "scan": {
   "nodes": 7408,
   "levels": 10,
@@ -71,7 +71,7 @@
   "aspect": 1.949
  },
  "setup": {
-  "at": 1616,
+  "at": 1750,
   "cfg": {
    "view": false,
    "predict": 0,
@@ -91,7 +91,7 @@
    "cooldown": 100
   },
   "view": {
-   "installedAt": 1616,
+   "installedAt": 1750,
    "on": false,
    "calls": 0,
    "ms": 0,
@@ -104,31 +104,31 @@
  "places": [
   {
    "place": "start",
-   "settledS": 12.52,
+   "settledS": 10.17,
    "timedOut": false,
    "megabytes": 297.05,
    "frames": {
     "frames": 120,
-    "fps": 30.01,
+    "fps": 30,
     "p50ms": 33.3,
-    "p95ms": 34.5,
-    "p99ms": 35.3,
-    "maxMs": 35.9,
+    "p95ms": 34.6,
+    "p99ms": 35.1,
+    "maxMs": 35.7,
     "over25ms": 1,
     "over50ms": 0,
     "ticks": 120,
-    "tickFps": 30.01,
+    "tickFps": 30,
     "held": 0,
     "heldShare": 0
    },
    "state": {
-    "t": 20044,
+    "t": 15473,
     "loading": 0,
     "drawn": 958847,
     "budgetM": 1,
     "step": 0,
     "scale": 1,
-    "held": 25,
+    "held": 7,
     "place": "start",
     "pending": 0,
     "prefetch": 0,
@@ -200,31 +200,31 @@
    "place": "up0",
    "heightM": 0,
    "pitchDeg": -20,
-   "settledS": 0.14,
+   "settledS": 0.17,
    "timedOut": false,
    "megabytesHere": 0,
    "frames": {
-    "frames": 120,
+    "frames": 119,
     "fps": 30,
     "p50ms": 33.3,
     "p95ms": 34.5,
-    "p99ms": 35.2,
-    "maxMs": 35.2,
+    "p99ms": 34.7,
+    "maxMs": 34.7,
     "over25ms": 1,
     "over50ms": 0,
-    "ticks": 120,
+    "ticks": 119,
     "tickFps": 30,
     "held": 0,
     "heldShare": 0
    },
    "state": {
-    "t": 30892,
+    "t": 26334,
     "loading": 0,
     "drawn": 958847,
     "budgetM": 1,
     "step": 0,
     "scale": 1,
-    "held": 26,
+    "held": 9,
     "place": "up0",
     "pending": 0,
     "prefetch": 0,
@@ -292,7 +292,7 @@
    },
    "firstSeconds": [
     {
-     "ms": 263,
+     "ms": 267,
      "loading": 0,
      "pending": 0,
      "drawnM": 0.96,
@@ -306,7 +306,7 @@
      "behind": 3920
     },
     {
-     "ms": 1326,
+     "ms": 1346,
      "loading": 0,
      "pending": 0,
      "drawnM": 0.96,
@@ -320,7 +320,7 @@
      "behind": 3920
     },
     {
-     "ms": 2379,
+     "ms": 2405,
      "loading": 0,
      "pending": 0,
      "drawnM": 0.96,
@@ -340,7 +340,7 @@
  "megabytes": 297.05,
  "filesFetched": 1079,
  "viewStats": {
-  "installedAt": 1616,
+  "installedAt": 1750,
   "on": false,
   "calls": 0,
   "ms": 0,
@@ -374,13 +374,13 @@
   }
  },
  "thermalAfter": {
-  "tempC": 46,
-  "powerW": 22.38,
-  "clockMHz": 2565,
-  "pstate": "P0",
+  "tempC": 50,
+  "powerW": 17.71,
+  "clockMHz": 435,
+  "pstate": "P8",
   "throttleReasons": "0x0000000000000001",
   "thermalSlowdown": false,
-  "utilPct": 63
+  "utilPct": 67
  },
  "page": {
   "gpu": {
@@ -415,7 +415,7 @@
    "governorStep": 0,
    "governorBudgetM": 1,
    "settingBudgetM": 1,
-   "streamHitches": 0,
+   "streamHitches": 1,
    "view": {
     "active": false,
     "missing": [],
@@ -436,8 +436,8 @@
   "adapter": "nvidia lovelace",
   "scan": "7408 nodes, 10 levels, 43.09 M splats",
   "places": [
-   "start: 80 % of 0.96 M drawn splats in the frame (0.76 M), level over the picture 4.91 (by node 5.24, centre 4.06), empty 88 %, 30.01 frames/s, settled 12.52 s",
-   "up0: 78 % of 0.96 M drawn splats in the frame (0.75 M), level over the picture 4.89 (by node 5.23, centre 3.59), empty 87 %, 30 frames/s, settled 0.14 s"
+   "start: 80 % of 0.96 M drawn splats in the frame (0.76 M), level over the picture 4.91 (by node 5.24, centre 4.06), empty 88 %, 30 frames/s, settled 10.17 s",
+   "up0: 78 % of 0.96 M drawn splats in the frame (0.75 M), level over the picture 4.89 (by node 5.23, centre 3.59), empty 87 %, 30 frames/s, settled 0.17 s"
   ],
   "turns": [],
   "megabytes": 297.05

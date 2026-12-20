@@ -40,8 +40,10 @@ the same way as before (renderer.gsplatDirector -> world._octreeInstances).
 
 The repair (S2): wrap prepareDistances (engine first, then take the camera frame once per update; with rimLevels > 0 also
 the nearest in-frame node, one pass) and measureTreeNode (engine first, then multiply the RETURNED value by the frame's
-factor squared, write it back to nodeInfos[n].worldDistanceSq, return it). The parent clamp still holds: the engine
-clamps a child to its parent's already scaled value and the factor is >= 1. viewLodMissing names prepareDistances,
+factor squared, write it back to nodeInfos[n].worldDistanceSq, return it). CORRECTED after the review (finding 1):
+the engine clamps a child to its parent's already scaled value, and scaling that clamped value again compounded the
+factor down the tree outside the frame; since 0aed00ea the node is measured with the parent's value hidden and ends at
+max(own * k^2, parent's value) (see "Fix after review"). viewLodMissing names prepareDistances,
 measureTreeNode and the rest; calls count the choices where measureTreeNode actually ran after a prepare.
 
 ## What the owner does
@@ -59,7 +61,8 @@ S2 (2026-12-20):
   frame of this choice in the octree's space, kept PER INSTANCE in a WeakMap, since the balancer measures several scans in
   turn; with rimLevels > 0 also one pass for the nearest in-frame node) and #measureTreeNode (engine first, then its
   RETURNED value times the node's factor squared, written back to nodeInfos[n].worldDistanceSq and returned to the
-  balancer). requestFile (near-first order), tick/ask (_lodUpdateRequested, markInstancesNeedLodUpdate) and every param
+  balancer; CORRECTED: that compounded the factor through the engine's parent clamp, review finding 1; since 0aed00ea
+  the node ends at max(own distance^2 * k^2, parent's stored value), "Fix after review" claim 1). requestFile (near-first order), tick/ask (_lodUpdateRequested, markInstancesNeedLodUpdate) and every param
   (ringDeg, ringLevels, farDeg, farLevels, predictS, refreshDeg, nearFirst, lodMultiplier, rimLevels; URL viewlodfar,
   lodmul, viewlodrim) unchanged. evaluateNodeDistances support dropped (the engine stays at 2.24.2).
 - viewLodMissing names prepareDistances and measureTreeNode (plus the old nodeInfos.worldDistanceSq,
@@ -83,7 +86,8 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
    deploy/live-checks.sh U:/Temp/gsfpv-train6/view-lod7/live` -> 4 PASS; on: {"active":true,"missing":[],"calls":114} and
    {"active":true,"missing":[],"calls":111} (live: active false, missing evaluateNodeDistances, calls 0). Off: penalty 5,
    angle 90, multiplier 3, as before. Files local-live3-*.json.
-2. The frame's region gets full detail no later with view LOD on (score by region, PSNR on luma in dB against the
+2. (Measured before the repair of review finding 1; the numbers after it are under "Fix after review", claim 4.)
+   The frame's region gets full detail no later with view LOD on (score by region, PSNR on luma in dB against the
    16 M reference v7-lub-ref16, `node tools/bench/scripts/lod-view-score.mjs --ref v7-lub-ref16 --rows <a:b> ...`, files
    score-v7-*.json). Turns (v7-lub-1-on vs -off, whole picture): every one of the 14 turn pictures both runs have (off's
    yaw95-0 came out at another size) is closer with on, at once and at the end, by 0.6 to 2.6 dB (yaw185 end 21.0 vs 18.46, pitchUp end 20.07 vs 17.49, pitchDown end 21.59
@@ -169,9 +173,13 @@ Lane fix-view-lod7 (train 6, 2026-12-20): the repair of findings 1-3 of the revi
 docs/wip files) is not this lane's (the lead repairs it on main).
 
 - [x] F1 (finding 1, major): ViewLod#measured applies the frame's factor once per node; unit tests; NEG OK on eb28282d
-- [ ] F3 (finding 3): view-lod7-mouse-flight.mjs counts console errors, expected CDN lookups listed by URL pattern
-- [ ] F2 (finding 2): release build of the head, on/off frame-time pair on the lane's route, p95 per segment in evidence
-- [ ] gates typecheck,vitest,architecture,i18n; LIVE_ONLY lod-view-on/off checks on the build; one mouse flight
+  (0aed00ea)
+- [x] F3 (finding 3): view-lod7-mouse-flight.mjs counts console errors, expected lookups listed by URL pattern (65af9442,
+  b2e9d157)
+- [x] F2 (finding 2): release build of 65af9442, on/off frame-time pair on the lane's route, p95 per segment in evidence
+  (b2e9d157)
+- [x] LIVE_ONLY lod-view-on/off checks on the build: 4 PASS; one mouse flight at 1536x730: PASS; dist deleted (this commit)
+- [ ] gates typecheck,vitest,architecture,i18n
 
 ### Claims
 
@@ -194,14 +202,56 @@ docs/wip files) is not this lane's (the lead repairs it on main).
    scaled value and the factor is >= 1": the clamp did hold, but the wrapper then scaled the clamped value again, so
    outside the frame the factor compounded (review finding 1). The design note at the top of view-lod.ts now says
    what the code does.
+4. Frame time after the repair (finding 2), release build of 65af9442 (dist/release.json sha 65af9442, sonic 9ac7876)
+   on http://localhost:7500, never the live site. The lane's route and settings: `bash
+   U:/Temp/gsfpv-train6/fix-view-lod7/run-m.sh on off` (lod-view-probe --product, force-hp, Lublin 2f1ddf5f, budget 1,
+   sorted drawing, desktop-strong, off = &viewlod=0). Files evidence/2026-11-19/view-lod7/fv7-lub-1-on.json, -off.json,
+   fv7-p95-on-off.json. Turn p95 (ms) on vs off: yaw95 34.6 / 35.0, yaw185 34.7 / 35.0, pitchUp 35.4 / 35.6, pitchDown
+   34.6 / 34.9, spin360 40.5 / 41.0, afterSpin 34.7 / 34.6. No segment is more than 5 ms worse (the largest is +0.1
+   ms, afterSpin), so no second repeat was needed. Places p95 on vs off: start 34.5 / 35.8, up40 34.3 / 35.3, up140
+   34.5 / 34.7 (all at 30 frames/s). The product's view LOD in the on run: active, nothing missing, calls 94.
+   Level over the frame after 1 s of each turn (lower is finer), on vs off: yaw95 6.96 / 7.48, yaw185 5.19 / 7.14,
+   pitchUp 5.55 / 7.52, pitchDown 5.5 / 7.14, spin360 6.69 / 6.67, afterSpin 6.19 / 6.83. So on is finer in 5 of 6
+   turns, and spin360 is now level at 1 s and 0.19 coarser at its end (6.66 vs 6.47; before the repair the review
+   measured 6.48 vs 6.85). This fits the repair: nodes outside the frame are no longer pushed towards the coarsest
+   level, so less of the budget moves into the frame during a full spin.
+5. The mouse flight judges console errors (finding 3): `node tools/bench/scripts/view-lod7-mouse-flight.mjs
+   http://localhost:7500/en 2f1ddf5f <out>` (1536x730, device scale 1.25, pointer lock by a click, GPU lock around it)
+   -> pass, every step true: calls 20 -> 102, asked 45, heading turned 294 degrees, moved 20.4 m, pageErrors 0, console
+   errors 8 expected and 0 other. The expected ones are listed by URL pattern in EXPECTED_CONSOLE: CDN/<id>/v<N>/
+   settings.json (v2-v5), scene.voxel.json (v1) and meta.json (v1; the loader's content lookup,
+   packages/scenes/src/content.ts CONTENT_FILES), plus the browser's own /favicon.ico on the page's host (twice).
+   The same flight with QUERY=&viewlod=0 fails exactly active and counted, with the same 8 expected lines. Negative
+   control of the new check: the first run of this session, before meta.json and favicon.ico were listed, failed
+   noErrors with consoleOther 3. Files evidence/2026-11-19/view-lod7/mouse-flight-on.json, -off.json. Picture
+   U:/Temp/gsfpv-train6/shots/view-lod7.png: the drone armed at 7.8 m, the HUD and the buttons in place, nothing on top
+   of anything else, the view a dark blurred low part of the night scan (as in the lane's picture).
+6. The lane's live checks still pass on this build: `SITE=http://localhost:7500
+   LIVE_ONLY=lod-view-on-2f1ddf5f,lod-view-on-70b50d42,lod-view-off-2f1ddf5f,lod-view-off-70b50d42 bash
+   deploy/live-checks.sh U:/Temp/gsfpv-train6/fix-view-lod7/live` -> LIVE CHECKS: PASS, 4 PASS. On:
+   {"active":true,"missing":[],"calls":94} and {"active":true,"missing":[],"calls":105}; off: penalty 5, multiplier 3.
+   Every probe URL is localhost:7500. Files evidence/2026-11-19/view-lod7/local-live3-*.json (replaced with this run).
 
 ### Not verified
 
-- No person, phone or real controller took part.
+- No person, phone or real controller took part; flights are headless Chrome on this laptop's NVIDIA GPU.
+- The live site: nothing was deployed and the live site was never probed.
+- A small turn into the ring alone was not measured in the browser (the probe's turns are 95 degrees and more); the
+  ring's meaning is checked by the unit test only (claim 1, the ring chain).
+- Finding 4 (b18 on base docs/wip files with Russian text) is not this lane's; b18 was not run.
 
 ### For the lead
 
-- Files changed: packages/render-pc/src/view-lod.ts, packages/render-pc/test/view-lod.test.ts, this file.
+- Files changed: packages/render-pc/src/view-lod.ts, packages/render-pc/test/view-lod.test.ts,
+  tools/bench/scripts/view-lod7-mouse-flight.mjs (probe, not shipped), evidence/2026-11-19/view-lod7/ (fv7-*.json new;
+  mouse-flight-on/off.json and local-live3-*.json replaced with this head's runs), this file.
+- Deploy: page only (the release build). Live checks after it: lod-view-on-2f1ddf5f, lod-view-on-70b50d42,
+  lod-view-off-2f1ddf5f, lod-view-off-70b50d42.
+- The live checks' probe writes evidence/<today>/lod-view/live3-*.json, which on 2026-12-20 overwrote ship-car15's
+  tracked files; they were restored with git checkout and the run's untracked pictures removed (git clean on that one
+  folder); none is in any commit.
+- Small product finding outside this lane: the release has no /favicon.ico and no rel=icon, so every page logs one 404
+  in the console (seen on the local server; the live site was not probed).
 
 ## Cost notes
 
