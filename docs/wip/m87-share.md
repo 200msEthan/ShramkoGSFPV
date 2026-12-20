@@ -32,3 +32,4 @@ the link as course=s.<share id>). A wrong course part refuses the share (400/413
   share.fly.copy, share.unsaved reworded).
 
 ## Cost notes
+- S1: most replies went to reading the share path (server, links, panel, flight-link) and to the course hook's track access; a map entry for 'share record -> /s/<id> -> fly link' in docs/agent-map.md would have cut five reads. S2 starts at course.ts refresh (linkServer, about 1061) and tryLink (about 2312): replace the collision guards by wallsFirst, add the s.<sid> load (fetch /s/<sid>.json, check, show as 'new'), and apply tf= (boot.ts applyShared / scene.transform).
