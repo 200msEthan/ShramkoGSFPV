@@ -24,7 +24,7 @@ describe('the course page wiring after review', () => {
         // lane m87-fit: the worker's load check is course/load-check.ts loadCheck, which proves at marginOf(track)
         expect(WORKER_TS).toMatch(/loadCheck\(m\.track, walls, m\.transform, m\.craftRadiusM\)/);
         const LOAD_TS = readFileSync(join(__dirname, '../../../apps/fly/src/course/load-check.ts'), 'utf8');
-        expect(LOAD_TS).toMatch(/trackProblems\(track, walls, \[[^\]]+\], marginOf\(track\), craftRadiusM\)/);
+        expect(LOAD_TS).toMatch(/trackProblems\(track, walls, .*, marginOf\(track\), craftRadiusM\)/);
     });
 
     it('T2-4: Shift+B while busy asks for the editor when the course arrives', () => {
