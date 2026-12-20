@@ -91,6 +91,13 @@ function fixedText(n: number, places: number): string {
     return r === '-0' || r === '' ? '0' : r;
 }
 
+/** The session's scene placement as [scale, tx, ty, tz]; undefined when it is the scan as published (scale 1, no offset). */
+export function sceneTransformOf(tr: { s: number; t: readonly number[] } | null | undefined): number[] | undefined {
+    if (!tr) return undefined;
+    const v = [tr.s, tr.t[0] ?? 0, tr.t[1] ?? 0, tr.t[2] ?? 0];
+    return v[0] === 1 && v[1] === 0 && v[2] === 0 && v[3] === 0 ? undefined : v;
+}
+
 /** The `tf=` value of a scene transform [scale, tx, ty, tz], or null when it is not four finite numbers in range (server.py share_transform). */
 export function sceneTransformText(tf: readonly number[] | undefined): string | null {
     if (!tf || tf.length !== 4 || !tf.every((x) => Number.isFinite(x))) return null;

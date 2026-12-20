@@ -6,4 +6,7 @@
 .scene-note .sn-text { flex: 1 1 auto; min-width: 0; }
 .scene-note .sn-btn { min-height: 34px; padding: 4px 12px; }
 .shared-chip .sn-text b { color: var(--accent); font-weight: 600; }
+/* lane m87-share: a screen or a panel (the Controls screen, the pause menu, the share panel) covers the notes; z-index 4 put the
+   strip over their lower rows, and a shared link's chip took the click meant for Keyboard or Share at a 730 px view */
+#ui:has(> .screen:not([hidden]), > .panel:not([hidden])) > .scene-notes { visibility: hidden; }
 @media (max-width: 520px) { .scene-notes { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); } } /* above the touch pads' row */

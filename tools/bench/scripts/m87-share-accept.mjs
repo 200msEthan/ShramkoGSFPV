@@ -113,11 +113,13 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 const kids = [];
-const DATA = join(TEMP, `api-data-${tag}-${Date.now()}`);
+const DATA = env.DATA_REUSE || join(TEMP, `api-data-${tag}-${Date.now()}`);
+// B_FLY=<link> B_PICTURE=<link> B_COURSE=<saved id> B_GATES=<n> DATA_REUSE=<api data folder of that run>: profile B only, A skipped
+const B_ONLY = env.B_FLY ? { fly: env.B_FLY, picture: env.B_PICTURE || null, course: env.B_COURSE || null, gates: Number(env.B_GATES || 0) } : null;
 const pick = pickBrowser({ expected: chromium.executablePath() });
 let browser = null;
 try {
-    cpSync(LIVE_COPY, DATA, { recursive: true });
+    if (!env.DATA_REUSE) cpSync(LIVE_COPY, DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(where), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
     kids.push(spawn('python', [join(API_DIR, 'server.py')], { env: { ...env, DATA_DIR: DATA, PORT: String(API_PORT), PUBLIC_ORIGIN: ORIGIN, TG_BOT_TOKEN: '', TG_CHAT_ID: '', MIN_FREE_GB: '0' }, stdio: 'ignore' }));
     if (!(await until(() => fetch(`${API}/api/health`).then((r) => r.ok), (v) => v, 30000, 300)).ok) throw new Error('the local API did not answer /api/health');
@@ -165,11 +167,14 @@ try {
         // the Controls screen of a new profile: Keyboard by the mouse (the pilot's own choice of controller, not a menu)
         const KB = '.screen.radio [data-action="radio-keyboard"]';
         const kb = await page.waitForSelector(KB, { timeout: 15000 }).then(() => true, () => false);
-        if (kb) { const b = await T.boxOf(KB); if (b) await T.click(b.x, b.y, 1500); }
+        // the button can sit below a 730 px view: the wheel brings it in sight first (menuItem), as the pilot scrolls
+        if (kb) await T.menuItem(KB);
         return { ready: ready.ok, answered: !!ans, keyboard: kb };
     };
 
     // ---- profile A: the owner
+    let ownTrack = B_ONLY?.course ? { id: B_ONLY.course, version: 1 } : null, ownGates = B_ONLY?.gates ?? 0, L = B_ONLY ?? {}, wantCourse = B_ONLY?.course ?? null;
+    if (!B_ONLY) {
     const ctxA = await browser.newContext({ ...VIEW, permissions: ['clipboard-read', 'clipboard-write'] });
     const pageA = await ctxA.newPage();
     pageA.on('pageerror', (e) => res.errors.push(`A: ${String(e.message).slice(0, 200)}`));
@@ -178,6 +183,11 @@ try {
     const A = tools(pageA);
     await pageA.goto(`${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1${A_PARAMS ? `&${A_PARAMS}` : ''}${OFF ? '&render=off' : ''}`, { waitUntil: 'load', timeout: 120000 });
     const fsA = await firstScreen(pageA, A);
+    // the owner's Scene size is his own setting, not a link's: sz= in A's address shows the shared-settings note (Keep / Reset),
+    // which lies over the pause menu's lower rows (S3 run 2: the Share row's click landed on its Keep). Keep, by the mouse.
+    const keepBtn = await until(() => A.boxOf('[data-action="shared-keep"]'), (b) => !!b, 8000, 300);
+    if (keepBtn.ok) await A.click(keepBtn.v.x, keepBtn.v.y, 800);
+    res.facts.keptSize = keepBtn.ok;
     await A.click(W / 2, Math.round(H * 0.6), 800);
     const listed = await until(A.read, (v) => v.scene === SCENE && v.status !== 'loading' && (v.serverTracks ?? -1) > 0, 180000, 500);
     step('A.open', listed.ok, { first: fsA, ...listed.v, ms: listed.ms });
@@ -190,7 +200,6 @@ try {
     }
     const seen = new Set();
     const watch = async () => { const v = await A.read(); if (v.progress) seen.add(v.progress); if (v.box) seen.add(v.box); return v; };
-    let ownTrack = null, ownGates = 0;
     if (MODE === 'saved') {
         const loadBtn = await A.menuItem('[data-action="pause.course.load"]');
         const loaded = await until(watch, (v) => (v.on && v.source === 'server' && v.gates > 0) || !!v.problem, WAIT_MS, 1000);
@@ -216,8 +225,17 @@ try {
     await A.openPause();
     // diagnostics: every panel or screen added to or taken from the page from here on
     await pageA.evaluate(() => { window.__m87seen = []; new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.className && /panel|screen/.test(String(n.className))) window.__m87seen.push(`+${n.className} ${Math.round(performance.now())}`); for (const n of m.removedNodes) if (n.className && /panel|screen/.test(String(n.className))) window.__m87seen.push(`-${n.className} ${Math.round(performance.now())}`); } }).observe(document.body, { childList: true, subtree: true }); });
+    // diagnostics: every press and click as the window's capture phase sees it and whether it reached the bubble phase
+    await pageA.evaluate(() => {
+        window.__m87clicks = [];
+        const d = (e) => { const t = e.target instanceof Element ? e.target : null; return `${t ? `${t.tagName}.${String(t.className).slice(0, 30)}[${t.getAttribute('data-action') ?? ''}]` : String(e.target)}`; };
+        for (const ty of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+            addEventListener(ty, (e) => window.__m87clicks.push(`cap ${ty} ${d(e)} lock=${!!document.pointerLockElement} at ${e.clientX},${e.clientY} ${Math.round(performance.now())}`), true);
+            addEventListener(ty, (e) => window.__m87clicks.push(`bub ${ty} ${d(e)} prevented=${e.defaultPrevented}`), false);
+        }
+    });
     const shareBtn = await A.menuItem('[data-action="pause.share"]');
-    const panels = () => pageA.evaluate(() => ({ now: [...document.querySelectorAll('.panel, .screen, .course-editor, .sonic-start, .sonic-menu')].map((e) => `${e.className}${e.closest('[hidden]') ? ' (hidden)' : ''}`.slice(0, 60)), seen: window.__m87seen ?? [] }));
+    const panels = () => pageA.evaluate(() => ({ now: [...document.querySelectorAll('.panel, .screen, .course-editor, .sonic-start, .sonic-menu')].map((e) => `${e.className}${e.closest('[hidden]') ? ' (hidden)' : ''}`.slice(0, 60)), seen: window.__m87seen ?? [], clicks: (window.__m87clicks ?? []).slice(-24), dialogs: [...document.querySelectorAll('.screen.radio, .panel, .screen.drones, .screen.scenes, .sonic-start:not([hidden]), .sonic-menu, .course-editor:not(.ce-flying)')].map((e) => String(e.className).slice(0, 50)), share: !!window.__gsfpv?.share?.state?.() }));
     res.facts.shareAt = { panelsAfterMenuClick: await panels() };
     // the top bar's Share (data-action share-top) when the pause menu's row opened nothing: the pilot presses the other Share in sight
     if (!(await until(() => A.boxOf('[data-testid="share"]'), (b) => !!b, 4000, 300)).ok) {
@@ -229,7 +247,7 @@ try {
         res.facts.shareAt.panelsAfterTop = await panels();
     }
     const links = await until(() => pageA.evaluate(() => ({ picture: document.querySelector('[data-testid="share-url"]:not([hidden])')?.value || null, fly: document.querySelector('[data-testid="share-fly-url"]')?.value || null, status: document.querySelector('[data-testid="share-status"]')?.textContent || null })), (v) => !!v.picture && !!v.fly, 60000, 500);
-    const L = links.v ?? {};
+    L = links.v ?? {};
     if (!links.ok) {
         res.facts.shareSeen = { ui: await ui(), panel: await pageA.evaluate(() => (document.querySelector('[data-testid="share"]')?.textContent ?? '').slice(0, 300)), hud: await pageA.evaluate(() => (document.querySelector('.hud')?.textContent ?? '').slice(0, 300)) };
         await pageA.screenshot({ path: join(TEMP, `noshare-${tag}.png`) }).catch(() => undefined);
@@ -239,10 +257,11 @@ try {
     const pageHtml = sid ? await fetch(`${ORIGIN}/s/${sid}`).then((r) => r.text()).catch(() => '') : '';
     const goHref = (/id="go" href="([^"]+)"/.exec(pageHtml)?.[1] ?? '').replace(/&amp;/g, '&');
     const qGo = new URLSearchParams(goHref.split('?')[1] ?? '');
-    const wantCourse = ownTrack ? ownTrack.id : null;
+    wantCourse = ownTrack ? ownTrack.id : null;
     const carries = (q) => q.get('scene') === SCENE && !!wantCourse && (q.get('course') ?? '').startsWith(wantCourse) && /^[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+$/.test(q.get('tf') ?? '');
     step('A.share', !!shareBtn && carries(qFly) && !!sid && carries(qGo), { clicked: !!shareBtn, ...L, pageGo: goHref, course: wantCourse, tf: qFly.get('tf') });
     await ctxA.close();
+    }
 
     // ---- profile B: the friend, once per link
     const rows = [['fly', L.fly ? L.fly + (L.fly.includes('?') ? '&' : '?') + 'render=off' : null], ['picture', L.picture ?? null]];
@@ -264,6 +283,10 @@ try {
             const v = on.v ?? {};
             step(`B.${name}.courseOn`, on.ok && !pauseSeen && (!wantCourse || v.track?.id === wantCourse || v.source === 'server'), { first: fsB, href: v.href, ms: on.ms, on: v.on, source: v.source, track: v.track, gates: v.gates, problem: v.problem, menuOpened: pauseSeen, said: [...said].slice(0, 8) });
             if (!on.ok) continue;
+            // the Controls screen of a new profile can come after the first screen (S3 run 2: it stood over B's flight, the sim held at tick 0): Keyboard, by the mouse
+            const kbLate = await B.boxOf('.screen.radio [data-action="radio-keyboard"]');
+            if (kbLate) await B.menuItem('.screen.radio [data-action="radio-keyboard"]');
+            res.facts[`B.${name}.controlsLate`] = kbLate;
             await sleep(2500);
             if (name === 'picture') { await page.screenshot({ path: SHOT }).catch(() => undefined); res.facts.picture = SHOT; }
             await B.click(W / 2, Math.round(H * 0.6), 1000);
@@ -274,9 +297,9 @@ try {
             const u = r0.unit || 1;
             const rel = sub(r0.pos, g.pos);
             const side = dot(rel, z), dist = Math.hypot(...rel);
-            step(`B.${name}.beforeGate1`, side > 0 && dist < 80 * Math.max(1, u), { pos: r0.pos, gate: g.pos, side, dist, unit: u, next: r0.next, locked: r0.locked });
+            step(`B.${name}.beforeGate1`, side > 0 && dist < 80 * Math.max(1, u), { pos: r0.pos, gate: g.pos, side, dist, unit: u, next: r0.next, locked: r0.locked, sess: await page.evaluate(() => { const s = window.__gsfpv.session; return { radio: (document.querySelector(".screen.radio")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 500), radioActions: [...document.querySelectorAll(".screen.radio [data-action]")].map((e) => e.getAttribute("data-action")).join(","), holds: [...(s.holds ?? [])], keys: Object.keys(window.__gsfpv).join(","), ui: [...document.querySelectorAll("#ui > *")].filter((e) => e.getClientRects().length && !e.closest("[hidden]")).map((e) => e.className).join("|").slice(0, 300), spawn: s.spawn, paused: s.paused, flying: s.flying, wallsOn: s.wallsOn, pendingWalls: !!s.pendingWalls, tick: s.sim?.tick, col: !!s.collision }; }).catch((e) => String(e)) });
             const front = along(g.pos, z, 3 * u), back = along(g.pos, z, -6 * u);
-            const go = async (a, b) => { await page.evaluate(([p0, p1]) => { const cp = window.__cp, s = window.__gsfpv.session; cp.a = p0; cp.b = p1; cp.t0 = s.sim.tick; cp.mode = 'line'; }, [a, b]); return until(() => page.evaluate(() => window.__cp.mode), (m) => m === 'hold', 60000, 100); };
+            const go = async (a, b) => { await page.evaluate(([p0, p1]) => { const cp = window.__cp, s = window.__gsfpv.session; cp.a = p0; cp.b = p1; cp.t0 = s.sim.tick; cp.mode = 'line'; }, [a, b]); return until(() => page.evaluate(() => window.__cp.mode), (m) => m === 'hold', Number(env.GO_MS || 60000), 100); };
             const n0 = (await B.read()).next;
             await go(r0.pos, front);
             await go(front, back);

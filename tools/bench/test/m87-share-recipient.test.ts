@@ -111,3 +111,26 @@ describe('m87-share: the link course waits for walls instead of giving up', () =
         expect(src).toMatch(/if \(!why\.on\) \{\s*hook\.on = false;/);
     });
 });
+
+// S3 run 2 (found by the pilot's path at 1536 x 730): the flight's share request never set `transform`, so neither link carried
+// tf=; and the shared-settings chip (z-index 4) lay over the Controls screen and the pause menu, so a recipient's click on
+// Keyboard, or a sender's on Share, landed on the chip's Keep.
+describe('m87-share: the flight share sends the placement; the scene notes yield to screens', () => {
+    const fly = join(__dirname, '..', '..', '..', 'apps', 'fly', 'src');
+    it('sceneTransformOf gives [scale, tx, ty, tz], nothing for the scan as published', async () => {
+        const FL = await import('../../../apps/fly/src/share/flight-link');
+        expect(FL.sceneTransformOf({ s: 2.297, t: [-36.43, -3.16, -3.76] })).toEqual([2.297, -36.43, -3.16, -3.76]);
+        expect(FL.sceneTransformOf({ s: 2.297, t: [] })).toEqual([2.297, 0, 0, 0]);
+        expect(FL.sceneTransformOf({ s: 1, t: [0, 0, 0] })).toBeUndefined();
+        expect(FL.sceneTransformOf(null)).toBeUndefined();
+        expect(FL.parseSceneTransform(FL.sceneTransformText(FL.sceneTransformOf({ s: 2.297, t: [-36.43, -3.16, -3.76] })))).toEqual([2.297, -36.43, -3.16, -3.76]);
+    });
+    it("the flight's share request carries the session transform", () => {
+        const s = readFileSync(join(fly, 'app', 'builtin', 'share.ts'), 'utf8');
+        expect(s).toMatch(/transform: sceneTransformOf\(ctx\.session\.transform\)/);
+    });
+    it('a screen or a panel hides the scene notes', () => {
+        const css = readFileSync(join(fly, 'app', 'builtin', 'shared-settings.css'), 'utf8');
+        expect(css).toMatch(/#ui:has\(> \.screen:not\(\[hidden\]\), > \.panel:not\(\[hidden\]\)\) > \.scene-notes \{ visibility: hidden; \}/);
+    });
+});
