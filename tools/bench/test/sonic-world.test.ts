@@ -315,16 +315,19 @@ describe('the cost of the sweeps', () => {
         const lw = costHall();
         measureKinds(flight.queries, costKinds(lw.world), 1); // warm-up: the code paths are compiled before either measurement
         const here = measureKinds(flight.queries, costKinds(lw.world));
-        // the clock runs 2.1 times as fast as it should: every run of every way takes 2.1 times as long, as under a load that never lets go
+        // the clock runs k times as fast as it should (k at least 2.1): every run of every way takes k times as long, as under a load that never
+        // lets go. A fast runner (ship-car13, 2026-12-20: 18.7 ms after 2.1) never reached the old 20 ms, so k also lifts this machine's own
+        // time well over it: the proof is about a slowed machine, not about how fast the runner happens to be.
+        const k = Math.max(2.1, 30 / here.best.session);
         const real = performance.now.bind(performance);
-        const spy = vi.spyOn(performance, 'now').mockImplementation(() => real() * 2.1);
+        const spy = vi.spyOn(performance, 'now').mockImplementation(() => real() * k);
         let slow: typeof here;
         try {
             slow = measureKinds(flight.queries, costKinds(lw.world));
         } finally {
             spy.mockRestore();
         }
-        console.log(`sonic-world sweep cost, a clock 2.1 times as slow: session ${here.best.session.toFixed(2)} -> ${slow.best.session.toFixed(2)} ms, session / no cull ${(here.best.session / here.best.raw).toFixed(2)} -> ${(slow.best.session / slow.best.raw).toFixed(2)}`);
+        console.log(`sonic-world sweep cost, a clock ${k.toFixed(2)} times as slow: session ${here.best.session.toFixed(2)} -> ${slow.best.session.toFixed(2)} ms, session / no cull ${(here.best.session / here.best.raw).toFixed(2)} -> ${(slow.best.session / slow.best.raw).toFixed(2)}`);
         expect(slow.best.session).toBeGreaterThan(here.best.session * 1.7); // it really is slower: what the old bound was asked to survive
         expect(slow.best.session).toBeGreaterThan(20); // and over the 20 ms the old test held to, as the gate's 30.5 ms was
         expect(Math.abs(slow.best.session / slow.best.raw - here.best.session / here.best.raw)).toBeLessThan(0.25); // while the ratio is where it was
