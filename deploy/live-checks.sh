@@ -586,7 +586,9 @@ run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPP
 # listed ('blocked' in the JSON). Round 1: move a gate, Exit asks Save / Leave without saving / Stay, Esc stays, Leave
 # closes; round 3: no change, one Exit press closes. m87-exit-linked opens the owner's saved course of d752c7bd by its
 # link (read by GET) and also wants the course on, with its chip and 'Course: hide', after every close (seam (c)).
-# Before the lane: round 1 FAILs (Exit did not close or ask).
+# Before the lane: round 1 FAILs (Exit did not close or ask). m87-exit-linked needs the published walls of d752c7bd
+# (/walls/d752c7bd/v1/, deploy/release-walls.sh): with render off the scan is never downloaded, so the page builds no
+# walls and the linked course never comes on (L.linkedOn FAILs after 480 s). Run it after those walls are published.
 run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" node scripts/m87-exit-path.mjs "$SITE/en" 70b50d42 "$OUT/m87-exit-path.json"
 run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
 

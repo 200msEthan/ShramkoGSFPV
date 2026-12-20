@@ -605,7 +605,16 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       of the live data: m87-exit-path LINKED=1 13/13 PASS (round 3 opens clean, one press closes, course kept), plain on
       70b50d42 15/15 PASS, edit4b-course-life PASS, edit4s-drafts PASS (evidence/2026-12-20/int4-car15/run2,
       m87-exit-*.json); packages/sonic-fpv 9ac7876: 1474 passed, 4 skipped. Five pictures looked at (Seams). Gates next.
-- [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge; since S2's gates
+      only docs, deploy/live-checks.sh and the probe m87-exit-path.mjs changed). m87-exit-path.mjs got the read-only
+      guard for a live address; deploy/live-checks.sh got m87-exit-path and m87-exit-linked: negative control on the
+      live site (7b5bab91) both FAIL (1.exitAsks; L.linkedOn), positive side on the build of d7b4cbcc addressed by the
+      machine's name both PASS; m87-exit-linked needs d752c7bd's published walls (render off draws no scan, so no walls
+      are built in the browser: FAIL with them withheld), so it is run after the lead's step 7, not in live_only. Deploy
+      order (API server.py, nginx one line, page; walls of d752c7bd by the lead by hand after the release), Live checks,
+      What the owner should try (a)-(d), Not verified written. Gates architecture, catalog, leaks PASS; b18 FAIL naming
+      only the four Russian plans of origin/main (as in S2); loadq-hold and int4-c15-exit-drafts tests 8/8 PASS.
+      U:/Temp/gsfpv-train4/int4-car15.json written for the commit that ticks this box (held: none).
 
 ## Progress
 
@@ -771,6 +780,8 @@ lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 
   pnpm -r typecheck rc 0.
 - S2 run 1: origin/main had nothing new. Repairs: seam (b) b25ff969, m87-exit x edit4s 8097555f, b18 402a713e; probe
   m87-exit-path LINKED=1 eb5894fe. Probes on the build: see 'Seams' (Car 15). Left: see Status.
+- S3: origin/main had nothing new (no merge). m87-exit-path got the live read-only guard; m87-exit-path and
+  m87-exit-linked added to deploy/live-checks.sh; hand-over parts written; int4-car15.json (nginx true, api server.py).
 
 ## Seams
 
@@ -1521,6 +1532,8 @@ not in HEAD; the live site answered release 7b5bab91 on 2026-12-20)
    scene's walls flag (catalogue `collision`) to true, so the scene pages say 'walls' (apps/api/scenepages.py reads it;
    the page itself finds the file without it). The scan version is v1 (catalogue `version`); a new version needs a new
    bake. The two saved courses were checked on exactly these walls (Claims 2).
+   Then (car 15, not m87-fit's text): `LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>` (see Live checks:
+   it needs these walls published).
 
 ## Live checks
 
@@ -1936,8 +1949,20 @@ button is pressed (round 2 skipped); each honours LIVE_ONLY through run(); a fai
 - m87-exit-path (scan 70b50d42, render off): negative control against the live site (release 7b5bab91, before car 15):
   FAIL at 1.exitAsks ('no dialog at the first Exit with changes'), blocked 3 x POST /api/e (the page's events, aborted).
 - m87-exit-linked (scan d752c7bd with &course=d752c7bd-ca576231, LINKED=1: the course stays on, chip and 'Course: hide'
-  after every close): negative control against the live site: see Status (Car 15 S3).
-The positive side with the guard on: see Status (Car 15 S3).
+  after every close): negative control against the live site: FAIL at L.linkedOn (the course did not come on in
+  480 s: gates 0, source none; the old page; why it stayed off was not read further), blocked 3 x POST /api/e.
+The positive side with the guard on: the release build of d7b4cbcc (product = HEAD's) with the nine walls and
+d752c7bd's, local API on a copy of the live data, addressed as http://DESKTOP-7GARTHI:6180 so the probe takes it for a
+live site (live true; round 2 skipped), through `LIVE_ONLY=m87-exit-path,m87-exit-linked bash deploy/live-checks.sh`:
+both PASS, LIVE CHECKS: PASS (m87-exit-path 10 steps, m87-exit-linked 13 steps, course on with 24 gates, source server;
+each blocked 3 x POST /api/e and nothing else; U:/Temp/gsfpv-train4/int4/logs-c15s3).
+The same build with d752c7bd's walls withheld (as the live site will be between the release and the lead's step 7):
+m87-exit-linked FAIL at L.linkedOn (480 s, gates 0, source none; logs-c15s3b). With ?render=off the scan is never
+downloaded (session/index.ts drawScan), so the page cannot build the walls itself and the linked course waits for them:
+a limit of the logic-only test mode, not of the page (drawn, the same course without published walls comes on: S2's
+m87-fit-accept and gate-hitch by the link). So m87-exit-linked is NOT in live_only: the lead runs it
+(`LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>`) after publishing d752c7bd's walls (Deploy order 7);
+the comment above it in deploy/live-checks.sh says so. m87-exit-path (70b50d42, release walls) is in live_only.
 
 Not live checks (they write on the server, or need a dist folder): m87-share-accept (stores a share record; ran on the
 local build with a local API on a copy of the live data, 9/9 PASS) and m87-fit-accept (serves a dist folder itself;
@@ -1947,7 +1972,8 @@ The sound start screen and the tutorial's first step keep their read-only checks
 tutor-air-first-flight, tutor-say-start); no car 15 lane touches them.
 
 live_only (int4-car15.json, one line): car 12b's 24 names, then edit4b-course-life,edit4s-drafts,gap-gen-asked-course,
-tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path,m87-exit-linked.
+tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path (m87-exit-linked after
+the walls of d752c7bd, see above).
 
 ## What the owner should try
 
@@ -2515,7 +2541,9 @@ Car 11 (n-level2)
   site (they write, or serve a dist themselves): the lead's hand checks after the release are their first live run.
   The new nginx line was not run in a real nginx (no nginx here); the local server passed /s/<id>.json straight to the
   API. m87-fit's walls of d752c7bd were never published or fetched from the hub; once the lead publishes them, path (a)
-  shows no walls progress at all (expected). gate-hitch measured frames on this machine's GPU; on a weaker GPU a stall
+  shows no walls progress at all (expected). The live check gate-hitch (drawn) will meet d752c7bd without published
+  walls if it runs before the lead's step 7: its browser then builds the walls first; that order was not timed here.
+  gate-hitch measured frames on this machine's GPU; on a weaker GPU a stall
   elsewhere can still hold the picture up to HOLD_MAX_MS 1000 ms (renderer.ts, gate-hitch's note, not repaired: the
   renderer's owner). lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog fail as PAGE DEFECTs (see Live
   checks). Seen, not of this car: the editor's top bar overlaps the top-row buttons at 1536x730 and 1920x913; four
@@ -2621,3 +2649,4 @@ Car 11 (n-level2)
 - Car 15 S2 run 1: the most replies went to the shell (node 20 and no python on PATH: export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH first), to lock rules (lod-view-probe and accept-fly take C:/dev/.gpu-lock themselves: run them after letting it go) and to a found seam that forced a second build; cheaper: a probes script template per car with the PATH and lock rules built in, and SHOT paths never 0.
 - Car 15 S2 run 1 INCIDENT: probes-c15.sh's note() ran 'touch C:/dev/.gpu-lock' after the lock was let go, which made an empty FILE of that name: every lane's mkdir failed from 06:57:40 to 07:17 (accept-fly waited too). Found by the lock's age, the empty file removed at 07:17; the running script still held the old note() and made the file again at 07:23:33 after accept-fly (removed at once, about 6 min). note() now touches only an existing directory. Rule for scripts: never touch the lock path, only mkdir/rmdir.
 - Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
+- Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
