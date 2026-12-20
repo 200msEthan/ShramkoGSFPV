@@ -71,7 +71,7 @@
   "admin.field.walls": "Ściany domyślnie włączone",
   "admin.field.dropFloaters": "Usuń kawałki ścian mniejsze niż N bloków (0-64)",
   "admin.field.scale": "Domyślny rozmiar sceny (0.25-100)",
-  "admin.scale.hint": "Jak duża jest scena dla każdego pilota, który ją otwiera; pilot nadal może to zmienić klawiszami [ i ]",
+  "admin.scale.hint": "Jak duża jest scena dla każdego pilota, który ją otwiera; pilot nadal może to zmienić: klawisz [ i klawisz ]",
   "admin.scale.empty": "Puste: strona używa 1",
   "admin.scale.set": "Ustawione teraz dla wszystkich pilotów: {value}",
   "admin.field.voxelCm": "Rozmiar woksela, cm",

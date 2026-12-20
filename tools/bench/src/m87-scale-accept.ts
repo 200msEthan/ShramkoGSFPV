@@ -2,7 +2,9 @@
 // API on a copy of the catalogue and a test password of our own (never the live admin):
 //   admin login -> Scenes -> d752c7bd -> Edit: the size row stands near the top -> type 1.5 -> Publish ->
 //   a fresh profile opens fly/?scene=d752c7bd -> the page's scene size is 1.5 (window.__gsfpv.scale.size()).
-//   DIST=<release dist> DATA=<data copy> SECRET=<json {password,hash}> OUT=<json path> SHOT=<png path> PY=<python> npx tsx src/m87-scale-accept.ts
+//   Then the repair after review: admin 3 -> the pilot reloads at 3 -> sets his own 2 (stored) -> presses the in-flight
+//   Reset (pause menu, key P) -> 3 and nothing stored -> admin 4 -> the pilot reloads at 4. The HTTP cache is off for the pilot.
+//   DIST=<release dist> DATA=<data copy> SECRET=<json {password,hash}> OUT=<json path> SHOT=<png path> SHOT_FIX=<png path> PY=<python> [SITE_PORT=7620 API_PORT=7621] npx tsx src/m87-scale-accept.ts
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,8 +15,9 @@ import { REPO } from './evidence';
 const env = (k: string): string => { const v = process.env[k]; if (!v) throw new Error(`${k} missing`); return v; };
 const DIST = env('DIST'), DATA = env('DATA'), OUT = env('OUT'), SHOT = env('SHOT'), PY = env('PY');
 const secret = JSON.parse(readFileSync(env('SECRET'), 'utf8')) as { password: string; hash: string };
-const SITE_PORT = 7620, API_PORT = 7621, SCENE = 'd752c7bd', WANT = 1.5;
+const SITE_PORT = Number(process.env.SITE_PORT ?? 7620), API_PORT = Number(process.env.API_PORT ?? 7621), SCENE = 'd752c7bd', WANT = 1.5;
 const SITE = `http://127.0.0.1:${SITE_PORT}`, API = `http://127.0.0.1:${API_PORT}`;
+const SHOT_FIX = env('SHOT_FIX');
 const steps: { step: string; pass: boolean; got?: unknown }[] = [];
 const step = (name: string, pass: boolean, got?: unknown): void => { steps.push({ step: name, pass, ...(got === undefined ? {} : { got }) }); console.log(pass ? 'PASS' : 'FAIL', name, got ?? ''); };
 const children: ChildProcess[] = [];
@@ -70,14 +73,18 @@ async function main(): Promise<void> {
         const cat = (await (await fetch(`${API}/api/catalog`)).json()) as { scenes?: { id: string; scale?: number }[] };
         const live = cat.scenes?.find((s) => s.id === SCENE)?.scale;
         step('the published catalogue carries the scale', live === WANT, live);
-        await admin.close();
 
         const pilot = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
         const fly = await pilot.newPage();
         fly.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
         fly.on('requestfailed', (r) => console.log('reqfail', r.url().slice(0, 120)));
+        await (await pilot.newCDPSession(fly)).send('Network.setCacheDisabled', { cacheDisabled: true });
+        const enter = async (): Promise<void> => {
+            await fly.locator('.level-answer').first().click({ timeout: 30000 }).catch(() => undefined);
+            await fly.mouse.click(768, 365); // into the scene first: the pointer lock the pilot's mouse path starts with
+        };
         await fly.goto(`${SITE}/fly/?scene=${SCENE}`);
-        await fly.locator('.level-answer').first().click({ timeout: 30000 }).catch(() => undefined);
+        await enter();
         let size: unknown = null;
         const t0 = Date.now();
         while (Date.now() - t0 < 60000) {
@@ -87,7 +94,47 @@ async function main(): Promise<void> {
         }
         const why = size === WANT ? undefined : await fly.evaluate(() => { const h = (window as unknown as { __gsfpv?: { status?: string; events?: unknown[] } }).__gsfpv; return { status: h?.status, last: (h?.events ?? []).slice(-3), body: document.body.innerText.slice(0, 200) }; }).catch(() => null);
         step('a fresh profile opens the scene at the admin default', size === WANT, why ?? size);
+
+        // ---- the repair after review (finding 2): the in-flight Reset goes back to the admin's size and stores nothing
+        const sizeNow = (): Promise<unknown> => fly.evaluate(() => (window as unknown as { __gsfpv?: { scale?: { size(): number } } }).__gsfpv?.scale?.size?.() ?? null).catch(() => null);
+        const stored = (): Promise<string[]> => fly.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('scene.transform')));
+        const waitSize = async (v: number): Promise<unknown> => { let z: unknown = null; for (let i = 0; i < 40; i++) { z = await sizeNow(); if (typeof z === 'number' && Math.abs(z - v) < 1e-6) break; await fly.waitForTimeout(500); } return z; };
+        const publish = async (v: number): Promise<number | undefined> => {
+            await input.fill(String(v));
+            await page.locator('[data-action=publish]').click();
+            let got: number | undefined;
+            for (let i = 0; i < 30; i++) {
+                const c = (await (await fetch(`${API}/api/catalog`, { cache: 'no-store' })).json()) as { scenes?: { id: string; scale?: number }[] };
+                got = c.scenes?.find((x) => x.id === SCENE)?.scale;
+                if (got === v) break;
+                await page.waitForTimeout(500);
+            }
+            return got;
+        };
+        step('admin publishes 3', (await publish(3)) === 3);
+        await fly.reload();
+        await enter();
+        step('an untouched pilot reloads at 3 and stores nothing', (await waitSize(3)) === 3 && (await stored()).length === 0, { stored: await stored() });
+        await fly.evaluate(() => (window as unknown as { __gsfpv: { scale: { set(s: number): void } } }).__gsfpv.scale.set(2));
+        const own = await waitSize(2);
+        const keptOwn = await stored();
+        step('the pilot sets his own 2 (stored)', own === 2 && keptOwn.length === 1, { own, keptOwn });
+        await fly.keyboard.press('KeyP');
+        const resetBtn = fly.locator('[data-testid=scene-size] [data-action=scale-reset]');
+        await resetBtn.waitFor({ timeout: 10000 });
+        await fly.waitForTimeout(600);
+        await fly.screenshot({ path: SHOT_FIX });
+        await resetBtn.click();
+        const back = await waitSize(3);
+        const left = await stored();
+        step('the in-flight Reset returns to the admin size 3 and stores nothing', back === 3 && left.length === 0, { back, left });
+        step('admin publishes 4', (await publish(4)) === 4);
+        await fly.reload();
+        await enter();
+        const four = await waitSize(4);
+        step('after the Reset the pilot follows the new default 4 on reload', four === 4 && (await stored()).length === 0, { four, stored: await stored() });
         await pilot.close();
+        await admin.close();
     } finally {
         await browser.close();
     }
