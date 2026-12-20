@@ -14,6 +14,9 @@ d752c7bd-ca576231, sometimes never opens the course editor.
   Done (2): fix-editor-bar-overlap.mjs presses once, after the link course is shown (ARRIVE_MS, FAIL 'link course not
   shown'), MOCK option; probe also needs editPress 'waits' for an early press; deploy/live-checks.sh: new check
   editor-press-early (probe, LIST_DELAY_MS=8000).
+  Done (3): new build aaa63fa7 (U:/Temp/gsfpv-train6/fix-overlap-open/dist-new, walls copied, served 8641): probe MOCK list
+  held 6 s 2/2 PASS (line, open 5.7 s after the press on d752c7bd-ca576231); list at once 2/2 PASS (3 ms); no walls for
+  d752c7bd + list held 2/2 PASS (open 24-28 s on the link course). Old build: 2/2 FAIL (S1).
   Left: (1) course.ts: a named "course on its way" state (link list pending, link/shared/default load waiting for walls or in
   flight); openEdit then sets reopenAfter, shows a short line (new key in fly en/es/pl/ru) and does not make a random course;
   refresh keeps a pending press (`reopenAfter ||= linkEdit`). Pure decision in a small module with a vitest.
