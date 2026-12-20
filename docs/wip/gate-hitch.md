@@ -194,6 +194,22 @@ gate 9 of 24, the clock running at 0:12.30, crashes 0.
   second while the flight goes on. The owner's reports count 1389, 24156 and 7235 held frames. Worth a look by the renderer's
   owner (a shorter hold, or a log line with the time of each held run in the report).
 
+## Review
+
+Independent check of head 4521dc69 against base 52e3ab53 (full file: U:/Temp/gsfpv-train4/reviews/gate-hitch.md). Verdict:
+SHIP with minors. The reviewer's own release builds, headless Chrome on this machine's card, WebGPU, one GPU lock:
+- d752c7bd owner's course, 10 passes, uncapped: worst frame near a pass base 18.7 ms / head 18.8 ms; made at passes 20 / 0.
+- d752c7bd, 8 passes, CPU 4x: base 66.6, 50.0, 50.1 ms at gates 1, 2, 4 (probe FAIL); head every pass 33.3-33.5 ms (PASS).
+- 70b50d42 generated course, 8 passes: base worst 33.6 ms, made 14 (FAIL); head worst 33.4 ms, made 0 (PASS).
+- Trace of gate 4 at 4x: base pass frame led by copyExternalImageToTexture 13.2 %, fillText, StandardMaterial reset; head:
+  none of them in the pass frame (moved to the course's show).
+- Fly by Sound rings-line on head: gate cues 0, 1, 2 of 3, lap and praise play at the passes; frame times there not recorded.
+- Unit test NEG OK on 52e3ab53; gates: typecheck, vitest (a6-reference hash holds), architecture, i18n PASS; b18 FAIL on
+  files identical on 52e3ab53 and outside this lane's diff.
+Minor findings: F1 Fly by Sound frames unmeasured; F2 the course show's added cost not stated in ms (estimate about 70 ms
+once for 24 plates); F3 at 4x the head's pass frame still holds a 51.6 ms task (sim-core sha256 of the record, not this lane);
+F4 the 1 s hold itself not reproduced on this card; F5 warm boxes stay until gate 3; F6 b18 fails on files from main.
+
 ## Cost notes
 
 - S1 run 1: most replies went to the probe's first runs (the tsx __name helper, the bot needing walls, the profiler's own start in the trace, the release having no source maps) and to waiting for the shared GPU lock (10-15 min a run). Cheaper: a shared "fly the course's gates" helper in tools/bench (three probes copy the teleport pilot), and d752c7bd's walls in the train 3 walls folder.
@@ -205,3 +221,4 @@ gate 9 of 24, the clock running at 0:12.30, crashes 0.
   Cheaper: a probe helper that lists the shader ids per mesh instance (it named the cause in one run), and render-off
   runs for every non-picture question before a drawn batch.
 - S2 (about 40 replies): most went to the drawn batch's setup (servers, build, walls copy) and to the probe's generate hook (the key needs focus, the hook's name); the repair and its unit test took 8. Cheaper: the probe's flags for a generated course tried once in S1 with render off.
+- Review (about 45 replies): most went to a Fly by Sound ring probe of my own (the page hook and a frame recorder that never ran there) and to waits for builds and gates. Cheaper: a shared sonic ring-pass probe in tools/bench that records frames and cues, and a gate-pass load time in probe-gate-hitch.
