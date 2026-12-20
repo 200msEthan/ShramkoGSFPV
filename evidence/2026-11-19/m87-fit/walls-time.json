@@ -1,0 +1,426 @@
+[
+ {
+  "id": "d752c7bd",
+  "errors": [],
+  "steps": [
+   {
+    "at": 0,
+    "step": "1/3",
+    "name": "checking the scan size"
+   },
+   {
+    "at": 1.021,
+    "step": "2/3",
+    "name": "reading the scan"
+   },
+   {
+    "at": 4.079,
+    "step": "3/3",
+    "name": "building the walls on your graphics card"
+   }
+  ],
+  "lines": [
+   {
+    "at": 0,
+    "text": "Walls: checking the scan size, 0:00 on this step. Step 1 of 3, 0 %. 0:00 so far, about 0:20 left."
+   },
+   {
+    "at": 1.021,
+    "text": "Walls: reading the scan, 0:00 on this step. Step 2 of 3, 6 %. 0:01 so far, about 0:20 left."
+   },
+   {
+    "at": 2.038,
+    "text": "Walls: reading the scan, 0:01 on this step. Step 2 of 3, 11 %. 0:02 so far, about 0:20 left."
+   },
+   {
+    "at": 3.06,
+    "text": "Walls: reading the scan, 0:02 on this step. Step 2 of 3, 16 %. 0:03 so far, about 0:20 left."
+   },
+   {
+    "at": 4.079,
+    "text": "Walls: building the walls on your graphics card, 0:00 on this step. Step 3 of 3, 75 %. 0:04 so far, about 0:05 left."
+   },
+   {
+    "at": 4.59,
+    "text": "Walls: building the walls on your graphics card, 0:01 on this step. Step 3 of 3, 77 %. 0:04 so far, about 0:05 left."
+   },
+   {
+    "at": 5.097,
+    "text": "Walls: building the walls on your graphics card, 0:01 on this step. Step 3 of 3, 80 %. 0:05 so far, about 0:05 left."
+   },
+   {
+    "at": 5.603,
+    "text": "Walls: building the walls on your graphics card, 0:02 on this step. Step 3 of 3, 82 %. 0:05 so far, about 0:05 left."
+   },
+   {
+    "at": 6.642,
+    "text": "Walls: building the walls on your graphics card, 0:03 on this step. Step 3 of 3, 87 %. 0:06 so far, about 0:05 left."
+   },
+   {
+    "at": 7.666,
+    "text": "Walls: building the walls on your graphics card, 0:04 on this step. Step 3 of 3, 93 %. 0:07 so far, about 0:05 left."
+   },
+   {
+    "at": 8.678,
+    "text": "Walls: building the walls on your graphics card, 0:05 on this step. Step 3 of 3, 98 %. 0:08 so far, about 0:05 left."
+   },
+   {
+    "at": 9.692,
+    "text": "Walls: building the walls on your graphics card, 0:06 on this step. Step 3 of 3. 0:09 so far; longer than usual, still working."
+   },
+   {
+    "at": 10.199,
+    "text": "Walls: building the walls on your graphics card, 0:06 on this step. Step 3 of 3. 0:10 so far; longer than usual, still working."
+   },
+   {
+    "at": 10.705,
+    "text": "Walls: building the walls on your graphics card, 0:07 on this step. Step 3 of 3. 0:10 so far; longer than usual, still working."
+   },
+   {
+    "at": 11.723,
+    "text": "Walls: building the walls on your graphics card, 0:08 on this step. Step 3 of 3. 0:11 so far; longer than usual, still working."
+   },
+   {
+    "at": 12.749,
+    "text": "Walls: building the walls on your graphics card, 0:09 on this step. Step 3 of 3. 0:12 so far; longer than usual, still working."
+   },
+   {
+    "at": 13.779,
+    "text": "Walls: building the walls on your graphics card, 0:10 on this step. Step 3 of 3. 0:13 so far; longer than usual, still working."
+   },
+   {
+    "at": 14.798,
+    "text": "Walls: building the walls on your graphics card, 0:11 on this step. Step 3 of 3. 0:14 so far; longer than usual, still working."
+   },
+   {
+    "at": 15.306,
+    "text": "Walls: building the walls on your graphics card, 0:11 on this step. Step 3 of 3. 0:15 so far; longer than usual, still working."
+   },
+   {
+    "at": 15.815,
+    "text": "Walls: building the walls on your graphics card, 0:12 on this step. Step 3 of 3. 0:15 so far; longer than usual, still working."
+   },
+   {
+    "at": 16.835,
+    "text": "Walls: building the walls on your graphics card, 0:13 on this step. Step 3 of 3. 0:16 so far; longer than usual, still working."
+   },
+   {
+    "at": 17.849,
+    "text": "Walls: building the walls on your graphics card, 0:14 on this step. Step 3 of 3. 0:17 so far; longer than usual, still working."
+   },
+   {
+    "at": 18.875,
+    "text": "Walls: building the walls on your graphics card, 0:15 on this step. Step 3 of 3. 0:18 so far; longer than usual, still working."
+   },
+   {
+    "at": 19.898,
+    "text": "Walls: building the walls on your graphics card, 0:16 on this step. Step 3 of 3. 0:19 so far; longer than usual, still working."
+   },
+   {
+    "at": 20.409,
+    "text": "Walls: building the walls on your graphics card, 0:16 on this step. Step 3 of 3. 0:20 so far; longer than usual, still working."
+   },
+   {
+    "at": 20.923,
+    "text": "Walls: building the walls on your graphics card, 0:17 on this step. Step 3 of 3. 0:20 so far; longer than usual, still working."
+   },
+   {
+    "at": 21.941,
+    "text": "Walls: building the walls on your graphics card, 0:18 on this step. Step 3 of 3. 0:21 so far; longer than usual, still working."
+   },
+   {
+    "at": 22.961,
+    "text": "Walls: building the walls on your graphics card, 0:19 on this step. Step 3 of 3. 0:23 so far; longer than usual, still working."
+   },
+   {
+    "at": 23.983,
+    "text": "Walls: building the walls on your graphics card, 0:20 on this step. Step 3 of 3. 0:24 so far; longer than usual, still working."
+   },
+   {
+    "at": 25.006,
+    "text": "Walls: building the walls on your graphics card, 0:21 on this step. Step 3 of 3. 0:25 so far; longer than usual, still working."
+   }
+  ],
+  "readyS": 4.728,
+  "buildWallS": 26.121,
+  "first": {
+   "state": "in-use",
+   "source": "bake",
+   "voxelM": 0.05,
+   "sha": "670d89478ce8913adf4e4adf344b4aed3ae789dc34c94168eaf3e6d4af6eb355",
+   "bakes": 1,
+   "storing": false,
+   "progress": null,
+   "line": "Walls built in this browser in 22 s. Crashes are on.",
+   "cacheKind": "idb",
+   "cacheMiss": "absent"
+  },
+  "bake": {
+   "where": "worker",
+   "tried": 1,
+   "level": 0,
+   "voxelM": 0.05,
+   "gaussians": 1997828,
+   "solidVoxels": 432126637,
+   "ms": {
+    "read": 2882.600000023842,
+    "voxelize": 19032.700000047684,
+    "total": 21915.300000071526
+   },
+   "binBytes": 60033184,
+   "sha": "670d89478ce8913adf4e4adf344b4aed3ae789dc34c94168eaf3e6d4af6eb355"
+  },
+  "store": {
+   "ok": true,
+   "key": "19dcffe581abee0724abe873ea66a236da7627fc2967a66ac29efcfb8179de0f",
+   "ms": 86.60000002384186,
+   "bytes": 30127319
+  },
+  "second": {
+   "state": "in-use",
+   "source": "cache",
+   "voxelM": 0.05,
+   "sha": "670d89478ce8913adf4e4adf344b4aed3ae789dc34c94168eaf3e6d4af6eb355",
+   "bakes": 0,
+   "storing": false,
+   "progress": null,
+   "line": "Walls 5 cm from this browser's store, no rebuild.",
+   "cacheKind": "idb",
+   "cacheMiss": null
+  },
+  "secondS": 6.608,
+  "pass": true
+ },
+ {
+  "id": "eb5f51dc",
+  "errors": [],
+  "steps": [
+   {
+    "at": 0,
+    "step": "1/3",
+    "name": "checking the scan size"
+   },
+   {
+    "at": 4.079,
+    "step": "2/3",
+    "name": "reading the scan"
+   },
+   {
+    "at": 75.517,
+    "step": "3/3",
+    "name": "building the walls on your graphics card"
+   }
+  ],
+  "lines": [
+   {
+    "at": 0,
+    "text": "Walls: checking the scan size, 0:00 on this step. Step 1 of 3, 0 %. 0:00 so far, about 2:00 left."
+   },
+   {
+    "at": 1.017,
+    "text": "Walls: checking the scan size, 0:01 on this step. Step 1 of 3. 0:01 so far; longer than usual, still working."
+   },
+   {
+    "at": 2.029,
+    "text": "Walls: checking the scan size, 0:02 on this step. Step 1 of 3. 0:02 so far; longer than usual, still working."
+   },
+   {
+    "at": 3.062,
+    "text": "Walls: checking the scan size, 0:03 on this step. Step 1 of 3. 0:03 so far; longer than usual, still working."
+   },
+   {
+    "at": 4.079,
+    "text": "Walls: reading the scan, 0:00 on this step. Step 2 of 3, 1 %. 0:04 so far, about 2:00 left."
+   },
+   {
+    "at": 5.102,
+    "text": "Walls: reading the scan, 0:01 on this step. Step 2 of 3, 2 %. 0:05 so far, about 2:00 left."
+   },
+   {
+    "at": 6.118,
+    "text": "Walls: reading the scan, 0:02 on this step. Step 2 of 3, 3 %. 0:06 so far, about 2:00 left."
+   },
+   {
+    "at": 7.143,
+    "text": "Walls: reading the scan, 0:03 on this step. Step 2 of 3, 3 %. 0:07 so far, about 2:00 left."
+   },
+   {
+    "at": 8.162,
+    "text": "Walls: reading the scan, 0:04 on this step. Step 2 of 3, 4 %. 0:08 so far, about 2:00 left."
+   },
+   {
+    "at": 8.685,
+    "text": "Walls: reading the scan, 0:04 on this step. Step 2 of 3, 5 %. 0:08 so far, about 2:00 left."
+   },
+   {
+    "at": 9.198,
+    "text": "Walls: reading the scan, 0:05 on this step. Step 2 of 3, 5 %. 0:09 so far, about 2:00 left."
+   },
+   {
+    "at": 10.217,
+    "text": "Walls: reading the scan, 0:06 on this step. Step 2 of 3, 6 %. 0:10 so far, about 2:00 left."
+   },
+   {
+    "at": 10.748,
+    "text": "Walls: reading the scan, 0:07 on this step. Step 2 of 3, 7 %. 0:10 so far, about 2:00 left."
+   },
+   {
+    "at": 11.779,
+    "text": "Walls: reading the scan, 0:08 on this step. Step 2 of 3, 8 %. 0:11 so far, about 2:00 left."
+   },
+   {
+    "at": 12.796,
+    "text": "Walls: reading the scan, 0:09 on this step. Step 2 of 3, 8 %. 0:12 so far, about 2:00 left."
+   },
+   {
+    "at": 13.831,
+    "text": "Walls: reading the scan, 0:10 on this step. Step 2 of 3, 9 %. 0:13 so far, about 2:00 left."
+   },
+   {
+    "at": 14.862,
+    "text": "Walls: reading the scan, 0:11 on this step. Step 2 of 3, 10 %. 0:14 so far, about 2:00 left."
+   },
+   {
+    "at": 15.881,
+    "text": "Walls: reading the scan, 0:12 on this step. Step 2 of 3, 11 %. 0:15 so far, about 2:00 left."
+   },
+   {
+    "at": 16.898,
+    "text": "Walls: reading the scan, 0:13 on this step. Step 2 of 3, 12 %. 0:16 so far, about 2:00 left."
+   },
+   {
+    "at": 17.918,
+    "text": "Walls: reading the scan, 0:14 on this step. Step 2 of 3, 13 %. 0:17 so far, about 2:00 left."
+   },
+   {
+    "at": 18.936,
+    "text": "Walls: reading the scan, 0:15 on this step. Step 2 of 3, 14 %. 0:18 so far, about 2:00 left."
+   },
+   {
+    "at": 19.957,
+    "text": "Walls: reading the scan, 0:16 on this step. Step 2 of 3, 15 %. 0:19 so far, about 2:00 left."
+   },
+   {
+    "at": 20.977,
+    "text": "Walls: reading the scan, 0:17 on this step. Step 2 of 3, 16 %. 0:21 so far, about 2:00 left."
+   },
+   {
+    "at": 21.988,
+    "text": "Walls: reading the scan, 0:18 on this step. Step 2 of 3, 17 %. 0:22 so far, about 2:00 left."
+   },
+   {
+    "at": 23.009,
+    "text": "Walls: reading the scan, 0:19 on this step. Step 2 of 3, 18 %. 0:23 so far, about 2:00 left."
+   },
+   {
+    "at": 24.018,
+    "text": "Walls: reading the scan, 0:20 on this step. Step 2 of 3, 18 %. 0:24 so far, about 2:00 left."
+   },
+   {
+    "at": 25.03,
+    "text": "Walls: reading the scan, 0:21 on this step. Step 2 of 3, 19 %. 0:25 so far, about 2:00 left."
+   },
+   {
+    "at": 25.542,
+    "text": "Walls: reading the scan, 0:21 on this step. Step 2 of 3, 20 %. 0:25 so far, about 1:30 left."
+   },
+   {
+    "at": 26.05,
+    "text": "Walls: reading the scan, 0:22 on this step. Step 2 of 3, 20 %. 0:26 so far, about 1:30 left."
+   },
+   {
+    "at": 27.076,
+    "text": "Walls: reading the scan, 0:23 on this step. Step 2 of 3, 21 %. 0:27 so far, about 1:30 left."
+   },
+   {
+    "at": 28.101,
+    "text": "Walls: reading the scan, 0:24 on this step. Step 2 of 3, 22 %. 0:28 so far, about 1:30 left."
+   },
+   {
+    "at": 29.12,
+    "text": "Walls: reading the scan, 0:25 on this step. Step 2 of 3, 23 %. 0:29 so far, about 1:30 left."
+   },
+   {
+    "at": 30.145,
+    "text": "Walls: reading the scan, 0:26 on this step. Step 2 of 3, 24 %. 0:30 so far, about 1:30 left."
+   },
+   {
+    "at": 31.168,
+    "text": "Walls: reading the scan, 0:27 on this step. Step 2 of 3, 25 %. 0:31 so far, about 1:30 left."
+   },
+   {
+    "at": 32.189,
+    "text": "Walls: reading the scan, 0:28 on this step. Step 2 of 3, 26 %. 0:32 so far, about 1:30 left."
+   },
+   {
+    "at": 33.21,
+    "text": "Walls: reading the scan, 0:29 on this step. Step 2 of 3, 27 %. 0:33 so far, about 1:30 left."
+   },
+   {
+    "at": 33.729,
+    "text": "Walls: reading the scan, 0:30 on this step. Step 2 of 3, 27 %. 0:33 so far, about 1:30 left."
+   },
+   {
+    "at": 34.749,
+    "text": "Walls: reading the scan, 0:31 on this step. Step 2 of 3, 28 %. 0:34 so far, about 1:30 left."
+   },
+   {
+    "at": 35.767,
+    "text": "Walls: reading the scan, 0:32 on this step. Step 2 of 3, 29 %. 0:35 so far, about 1:30 left."
+   },
+   {
+    "at": 36.787,
+    "text": "Walls: reading the scan, 0:33 on this step. Step 2 of 3, 30 %. 0:36 so far, about 1:30 left."
+   }
+  ],
+  "readyS": 5.227,
+  "buildWallS": 102.63,
+  "first": {
+   "state": "in-use",
+   "source": "bake",
+   "voxelM": 0.05,
+   "sha": "b5b956743d986c5b8c661b0ece138c5f8b782f2e62f3712a640b51439bc1b38d",
+   "bakes": 1,
+   "storing": false,
+   "progress": null,
+   "line": "Walls built in this browser in 97 s. Crashes are on.",
+   "cacheKind": "idb",
+   "cacheMiss": "absent"
+  },
+  "bake": {
+   "where": "worker",
+   "tried": 1,
+   "level": 0,
+   "voxelM": 0.05,
+   "gaussians": 11697797,
+   "solidVoxels": 101080002,
+   "ms": {
+    "read": 71511.5,
+    "voxelize": 25719.099999904633,
+    "total": 97230.59999990463
+   },
+   "binBytes": 21134088,
+   "sha": "b5b956743d986c5b8c661b0ece138c5f8b782f2e62f3712a640b51439bc1b38d"
+  },
+  "store": {
+   "ok": true,
+   "key": "ee593bc79be3005913fa2b7599b18faa41db4fa66cb744f19c599fa3119b7b82",
+   "ms": 74.19999992847443,
+   "bytes": 10726072
+  },
+  "second": {
+   "state": "in-use",
+   "source": "cache",
+   "voxelM": 0.05,
+   "sha": "b5b956743d986c5b8c661b0ece138c5f8b782f2e62f3712a640b51439bc1b38d",
+   "bakes": 0,
+   "storing": false,
+   "progress": null,
+   "line": "Walls 5 cm from this browser's store, no rebuild.",
+   "cacheKind": "idb",
+   "cacheMiss": null
+  },
+  "secondS": 6.856,
+  "pass": true
+ }
+]

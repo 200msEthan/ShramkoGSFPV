@@ -325,7 +325,7 @@ export function mountWalls(o: WallsOptions): WallsHook {
     }
     function startProgress(what: ProgressWhat, gaussians: number, sPerMillion: number): void {
         clearInterval(progTimer);
-        prog = new ProgressClock(what, wallsSteps(gaussians, sPerMillion), () => performance.now());
+        prog = new ProgressClock(what, wallsSteps(gaussians, sPerMillion), () => performance.now(), { carry: true });
         pacer = new SpeechPacer(() => performance.now());
         progTimer = window.setInterval(tickProgress, PROGRESS_TICK_MS);
         busyBox.hidden = false;

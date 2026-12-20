@@ -141,10 +141,15 @@ export class ProgressClock {
     /** G4: the highest percent shown so far; the line never goes back (message 51: "try 3 ... 75 %, then try 4 ... 63 %") */
     private shown = 0;
 
-    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number) {
+    /** m87-fit: the steps share one measured total (the walls build, wallsSteps): a step that ends before its estimate hands
+     *  the rest to the next step, so the total holds while its split (a guess) moves to what this scan really costs */
+    private readonly carry: boolean;
+
+    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number, o: { carry?: boolean } = {}) {
         this.steps = steps.slice();
         this.t0 = now();
         this.ti = this.t0;
+        this.carry = o.carry === true;
     }
 
     /** The step `key` starts now (a new estimate when given); a key not in the plan is ignored. Entering the running step
@@ -158,6 +163,14 @@ export class ProgressClock {
             const f = est > 0 ? Math.min(1, (this.now() - this.ti) / est) : 1;
             this.stepBase += (1 - this.stepBase) * f;
         } else if (j !== this.i) {
+            if (this.carry && j === this.i + 1 && estMs === undefined) {
+                // the finished step keeps what it took, the next one gets the rest of its estimate (measured on d752c7bd,
+                // m87-fit: estimated read 13.5 s and walls 5.5 s, took 2.9 s and 19.0 s; the total, 19 of 21.9 s, was right)
+                const took = Math.max(0, this.now() - this.ti);
+                const rest = Math.max(0, this.steps[this.i]!.estMs - took);
+                this.steps[this.i] = { key: this.steps[this.i]!.key, estMs: Math.min(this.steps[this.i]!.estMs, took) };
+                this.steps[j] = { key: this.steps[j]!.key, estMs: this.steps[j]!.estMs + rest };
+            }
             this.tries = 1;
             this.stepBase = 0;
         }

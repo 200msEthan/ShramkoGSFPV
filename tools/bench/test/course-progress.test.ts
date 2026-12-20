@@ -87,6 +87,35 @@ describe('the walls build line', () => {
         expect(line).toContain('2:26 so far');
         for (const lang of ['es', 'pl', 'ru']) expect(progressLine(v, tOf(lines(lang)))).toContain('2:05');
     });
+    it('m87-fit: a walls step that ends early hands the rest of its estimate to the next (d752c7bd as measured)', () => {
+        // m87-fit walls-time probe, release build, this PC: 1,997,828 Gaussians, size 1.0 s, read 2.9 s, voxelize 19.0 s
+        const d752 = wallsSteps(1_997_828, LADDER_S_PER_MILLION);
+        const run = (carry: boolean) => {
+            const c = fakeNow();
+            const p = new ProgressClock('walls', d752, c.now, { carry });
+            c.go(1_000);
+            p.enter('read');
+            const before = p.view().pct;
+            c.go(2_883);
+            p.enter('voxelize');
+            const atVox = p.view();
+            c.go(15_000);
+            return { before, atVox, mid: p.view() };
+        };
+        const plain = run(false);
+        const carried = run(true);
+        // the old split: the read was guessed at 13.5 s, the walls at 5.5 s, so 15 s into the walls the line already said
+        // 'longer than usual' (it ran so for 13.5 s of the 19); with the rest handed on it still counts down
+        expect(plain.mid.leftS).toBeNull();
+        expect(carried.mid.leftS).not.toBeNull();
+        expect(carried.mid.leftS!).toBeLessThanOrEqual(5);
+        // the total holds: the percent never goes back, and the time left at the start of the walls step is the rest of the total
+        expect(carried.atVox.pct).toBeGreaterThanOrEqual(carried.before);
+        const total = d752.reduce((a, s) => a + s.estMs, 0);
+        expect(carried.atVox.leftS).toBe(Math.ceil((total - 1_000 - 2_883) / 1000));
+        // a course's steps are not one total: without the option nothing is handed on
+        expect(plain.atVox.leftS).toBe(Math.ceil(d752[2].estMs / 1000));
+    });
     it('the line is re-drawn often enough: never silent for more than two seconds', () => {
         expect(PROGRESS_TICK_MS).toBeLessThanOrEqual(2000);
     });
