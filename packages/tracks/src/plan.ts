@@ -1568,7 +1568,10 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
                     const st = placementStats(track, a, transform);
                     // lane gen-plants: a plants lap over the leaves is only the spare (checked once, the first that holds)
                     const leafy = !plantsAbove || st.underTopShare >= PLANTS_UNDER_TOP;
-                    if (!leafy && spare) continue;
+                    // integration car 17 (gen-plants x m90-gen): with the pilot's distances no spare is kept: a lap over
+                    // the leaves is no answer, so the course keeps his distances and the leaves together, or the not-fit
+                    // box names his distances (seeds 1-12 of ab5efa0e x15 beginner 3-8 m: 9 laps at 0.42-0.73 before)
+                    if (!leafy && (spare || gaps)) continue;
                     const rep = checkTrack(track, walls, transform, p.marginM, false);
                     if (rep.outside.length === 0 && rep.gates.every((g) => g.clear) && st.outside === 0 && routeHolds(track, walls, transform, level, craftScale)) {
                         const c = { track, opening, spanM: gateSpanM(f.L.gates), ready: f.ready, nearShare: f.nearShare };

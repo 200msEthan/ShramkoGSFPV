@@ -111,7 +111,8 @@ export interface SweepRow {
 }
 
 /** a planner for one scene at one size: plan(seed) gives the page's course and its row */
-export function plantsPlanner(T: Tracks, scene: SweepScene, scale: number, level: CourseLevel, spread: CourseSpread, map: SweepMap = 'page'): (seed: number) => { row: SweepRow; answer: PlanAnswer } {
+/** `extra` (integration car 17): more of the request, as the page sends it (the pilot's distances `gaps`), else the dialog's */
+export function plantsPlanner(T: Tracks, scene: SweepScene, scale: number, level: CourseLevel, spread: CourseSpread, map: SweepMap = 'page', extra: Partial<CourseRequest> = {}): (seed: number) => { row: SweepRow; answer: PlanAnswer } {
     const tf = flownFrame(scene, scale);
     const walls = scale === 1 ? scene.base : T.flownCollision(scene.base, tf);
     const a = T.analyzeScan(walls, tf);
@@ -120,7 +121,7 @@ export function plantsPlanner(T: Tracks, scene: SweepScene, scale: number, level
     const density = T.densityFromJson(json);
     const anchor: [number, number, number] = [Math.round(scene.spawn[0]) + 0, Math.round(scene.spawn[1]) + 0, Math.round(scene.spawn[2]) + 0];
     return (seed) => {
-        const request = { seed, level, spread, anyQuality: false, anchor, forbid: 'mass', generation: T.ROUTE_GENERATION } as CourseRequest;
+        const request = { seed, level, spread, anyQuality: false, anchor, forbid: 'mass', generation: T.ROUTE_GENERATION, ...extra } as CourseRequest;
         const input: PlanInput = { walls, transform: tf, spawn: [scene.spawn[0], scene.spawn[1], scene.spawn[2]], scene: { id: scene.id, version: scene.version }, created: '2026-12-20T00:00:00.000Z', craftRadiusM: scene.craftR, request, elements: true, density };
         const t0 = performance.now();
         const answer = T.planCourse(input);
