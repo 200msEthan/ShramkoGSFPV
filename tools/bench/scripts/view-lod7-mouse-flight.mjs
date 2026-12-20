@@ -8,7 +8,8 @@
 // lock itself (wrap it). Only reads and presses keys: nothing is saved, sent or created. Exit 1 on a FAIL.
 // Steps: ready, lock (pointer lock after the click), active (view LOD on, nothing missing, not failed), counted (calls rose
 // during the flight), turned (the camera's heading changed by more than 30 degrees), moved (the camera moved more than 2 m),
-// noErrors (no page error).
+// noErrors (no page error and no console error beyond the scene loader's expected CDN lookups, EXPECTED_CONSOLE; both
+// counts printed).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -57,8 +58,29 @@ const pick = pickBrowser({ expected: chromium.executablePath() });
 const browser = await chromium.launch({ ...pick.launch, headless: true });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF, hasTouch: false, isMobile: false });
 const page = await ctx.newPage();
+/**
+ * Console errors that are expected (review of view-lod7, finding 3): the scene loader looks for the scan's version on the
+ * CDN (packages/scenes/src/index.ts probeSettings: CDN/<id>/v<N>/settings.json over VERSION_WINDOWS) and for its walls
+ * (CDN/<id>/v<N>/scene.voxel.json); a version or a walls file that is not there answers 403 or 404, and the browser logs
+ * "Failed to load resource" for each. The same lines come with the view LOD off. Any other console error fails noErrors.
+ */
+const EXPECTED_CONSOLE = [
+    /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/settings\.json(\?.*)?$/,
+    /^https:\/\/d28zzqy0iyovbz\.cloudfront\.net\/[0-9a-z]+\/v\d+\/scene\.voxel\.json(\?.*)?$/
+];
+const consoleErrors = { expected: 0, other: 0 };
+function expectedConsole(m) {
+    const url = (m.location && m.location().url) || '';
+    return /^Failed to load resource: the server responded with a status of 40[34]\b/.test(m.text()) && EXPECTED_CONSOLE.some((re) => re.test(url));
+}
 page.on('pageerror', (e) => res.log.push(`pageerror: ${e.message}`.slice(0, 300)));
-page.on('console', (m) => { if (m.type() === 'error') res.log.push(`console: ${m.text()}`.slice(0, 300)); });
+page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const ok = expectedConsole(m);
+    consoleErrors[ok ? 'expected' : 'other']++;
+    const url = (m.location && m.location().url) || '';
+    res.log.push(`console${ok ? ' (expected)' : ''}: ${m.text()} ${url}`.slice(0, 300));
+});
 page.on('response', (r) => { if (r.status() >= 400) res.log.push(`http ${r.status()}: ${r.url()}`.slice(0, 200)); });
 const read = () => page.evaluate(READ);
 const wrap = (d) => ((d + 540) % 360) - 180;
@@ -113,12 +135,13 @@ try {
 } catch (e) {
     judge('run', false, { error: String(e && e.message ? e.message : e).slice(0, 300) });
 } finally {
-    judge('noErrors', !res.log.some((l) => l.startsWith('pageerror')), { errors: res.log.length });
+    const pageErrors = res.log.filter((l) => l.startsWith('pageerror')).length;
+    judge('noErrors', pageErrors === 0 && consoleErrors.other === 0, { pageErrors, consoleExpected: consoleErrors.expected, consoleOther: consoleErrors.other, logLines: res.log.length });
     await browser.close().catch(() => null);
     res.fails = fails;
     res.pass = fails.length === 0;
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, JSON.stringify(res, null, 1));
-    console.log(JSON.stringify({ pass: res.pass, fails, steps: Object.fromEntries(Object.entries(res.steps).map(([k, x]) => [k, x.ok])) }));
+    console.log(JSON.stringify({ pass: res.pass, fails, steps: Object.fromEntries(Object.entries(res.steps).map(([k, x]) => [k, x.ok])), pageErrors: res.steps.noErrors?.pageErrors, consoleErrors }));
     process.exit(res.pass ? 0 : 1);
 }
