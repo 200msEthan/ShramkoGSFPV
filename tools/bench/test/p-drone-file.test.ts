@@ -119,6 +119,10 @@ describe('the Drones page: a drone to a file and back', () => {
         await choose(p.q('[data-testid="drone-file-input"]'), text);
         expect(p.q('[data-testid="drone-file-preview"]')?.hidden).toBe(false);
         expect(p.q('[data-testid="drone-file-ask"]')).toBeNull();
+        // the line under Replace / Merge speaks of this drone only (not "this browser gets exactly the file's settings")
+        const hint = p.q('[data-testid="drone-file-preview"]')?.querySelector('[data-testid="import-mode-hint"]')?.textContent ?? '';
+        expect(hint).toContain('other drones');
+        expect(hint).not.toContain('this browser gets exactly');
         expect(fresh.get('camera.uptiltDeg', { drone })).not.toBe(0);
         p.q('[data-testid="drone-file-preview"]')?.querySelector('[data-action="settings-import-apply"]')?.click();
         expect(fresh.get('camera.uptiltDeg', { drone })).toBe(0);

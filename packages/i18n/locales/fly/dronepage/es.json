@@ -15,6 +15,7 @@
   "drone.file.ask": "Tienes ajustes propios para {drone}: {n} van a cambiar. Guarda los tuyos en un archivo primero, o reemplázalos.",
   "drone.file.saveMine": "Guardar los míos primero",
   "drone.file.replaceMine": "Reemplazar los míos",
+  "drone.file.modeHint": "Reemplazar: {drone} recibe exactamente los ajustes del archivo. Combinar: ganan los valores del archivo y se quedan tus otros ajustes de {drone}. Tus otros drones y ajustes no cambian.",
   "drone.file.loaded": "{drone} cargado: {n} ajustes cambiados.",
   "drone.file.fly": "Volar {drone}",
   "drone.file.isSettings": "Este es un archivo con todos los ajustes. Abre Ajustes, Datos, Importar ajustes.",

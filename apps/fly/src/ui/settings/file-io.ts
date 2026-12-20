@@ -84,6 +84,8 @@ export interface ImportPreviewOptions {
     lead?: HTMLElement[];
     /** the apply button's text (default: prefs.import.apply) */
     applyLabel?: string;
+    /** the line under Replace / Merge (default: prefs.import.modeHint, the file of all settings; a drone file touches its drone only) */
+    modeHint?: string;
     /** buttons beside apply and cancel */
     actions?: HTMLElement[];
     onMode(mode: ImportMode): void;
@@ -124,7 +126,7 @@ export function importPreviewParts(o: ImportPreviewOptions): { parts: HTMLElemen
     const apply = h('button', { type: 'button', class: 'btn primary', 'data-action': 'settings-import-apply', disabled: !s.ok || s.empty, onclick: () => o.onApply(o.mode) }, o.applyLabel ?? t('prefs.import.apply'));
     const cancel = h('button', { type: 'button', class: 'btn', 'data-action': 'settings-import-cancel', onclick: () => o.onCancel() }, t('common.cancel'));
     const parts: HTMLElement[] = [title, ...body.filter((x): x is HTMLElement => x !== null)];
-    if (s.ok && !s.empty) parts.push(modes, h('p', { class: 'muted small' }, t('prefs.import.modeHint')));
+    if (s.ok && !s.empty) parts.push(modes, h('p', { class: 'muted small', 'data-testid': 'import-mode-hint' }, o.modeHint ?? t('prefs.import.modeHint')));
     parts.push(h('div', { class: 'data-actions' }, apply, ...(o.actions ?? []), cancel));
     return { parts, title };
 }

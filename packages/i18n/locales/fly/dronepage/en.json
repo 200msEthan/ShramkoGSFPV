@@ -15,6 +15,7 @@
   "drone.file.ask": "You have your own settings for {drone}: {n} of them will change. Save yours to a file first, or replace them.",
   "drone.file.saveMine": "Save mine to a file first",
   "drone.file.replaceMine": "Replace mine",
+  "drone.file.modeHint": "Replace: {drone} gets exactly the settings in the file. Merge: the file's values win, your other settings of {drone} stay. Your other drones and settings are not touched.",
   "drone.file.loaded": "Loaded {drone}: {n} settings changed.",
   "drone.file.fly": "Fly {drone}",
   "drone.file.isSettings": "This is a file of all settings. Open Settings, Data, Import settings.",

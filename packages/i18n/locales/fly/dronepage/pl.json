@@ -15,6 +15,7 @@
   "drone.file.ask": "Masz własne ustawienia dla {drone}: {n} z nich się zmieni. Najpierw zapisz swoje do pliku albo je zastąp.",
   "drone.file.saveMine": "Najpierw zapisz moje do pliku",
   "drone.file.replaceMine": "Zastąp moje",
+  "drone.file.modeHint": "Zastąp: {drone} dostaje dokładnie ustawienia z pliku. Połącz: wygrywają wartości z pliku, twoje pozostałe ustawienia {drone} zostają. Twoje inne drony i ustawienia się nie zmieniają.",
   "drone.file.loaded": "Wczytano {drone}: zmieniono ustawień: {n}.",
   "drone.file.fly": "Leć: {drone}",
   "drone.file.isSettings": "To plik ze wszystkimi ustawieniami. Otwórz Ustawienia, Dane, Importuj ustawienia.",

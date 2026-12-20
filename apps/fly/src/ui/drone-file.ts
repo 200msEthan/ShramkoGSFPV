@@ -71,6 +71,7 @@ export function droneFilePart(store: PrefsStore, current: string, hooks: DroneFi
         const { parts, title } = importPreviewParts({
             report, file, mode, idBase: 'dfile', lead, actions,
             applyLabel: mine.length ? t('drone.file.replaceMine') : undefined,
+            modeHint: t('drone.file.modeHint', { drone: nameOf(drone) }),
             onMode: (m) => showPreview(json, file, drone, m),
             onApply: (m) => {
                 const done = store.importFile(json, m);
