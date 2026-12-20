@@ -7,7 +7,7 @@
 //            Save with no name -> the editor stays and the name field takes the focus; type a name, Exit -> Save -> closed.
 //   round 3: Shift+B, no change, ONE Exit press closes, no dialog.
 //   node tools/bench/scripts/m87-exit-path.mjs <address with /en> <scan> <out.json>
-// env: QUERY (more query, e.g. &render=off), COURSE_MS (wait for the course, default 480000), SHOT (picture path).
+// env: QUERY (more query, e.g. &render=off), COURSE_MS (wait for the course, default 480000), SHOT (picture path). LINKED=1 (car 15: the address's course must stay on, with its chip and 'Course: hide', after every close; round 2 skipped)
 // Never saves, sends or creates anything on an address that is not localhost (round 2 is skipped there). Headless
 // (tools/bench/src/chrome.mjs pickBrowser); takes no GPU lock itself (wrap it). Exit 1 on a FAIL.
 import { createRequire } from 'node:module';
@@ -35,7 +35,7 @@ const SNAP = `(() => {
     const tb = document.querySelector('.ce-topbar');
     const ask = document.querySelector('.ce-exit-ask');
     const act = document.activeElement;
-    return { open: !!e.open, changed: !!e.changed, said: String(e.said || '').slice(0, 160), courseGates: c.gates ?? null, courseOn: !!c.on,
+    return { open: !!e.open, changed: !!e.changed, said: String(e.said || '').slice(0, 160), courseGates: c.gates ?? null, courseOn: !!c.on, source: c.source ?? null,
         topbar: shown('.ce-topbar'), topLine: tb ? ((tb.querySelector('.ce-tb-line') || {}).textContent || '').slice(0, 160) : null,
         panel: shown('.course-editor'), ask: shown('.ce-exit-ask'), askText: ask ? (ask.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 200) : null,
         askButtons: ask ? [...ask.querySelectorAll('button')].map((b) => (b.dataset.exit || 'x') + ':' + (b.textContent || '').trim()) : null,
@@ -137,6 +137,32 @@ async function exitPress() {
     return { pressed: ok, s: await snap() };
 }
 const closedOk = (s) => !s.open && !s.topbar && !s.panel && !s.ask && s.override === false;
+
+// LINKED=1 (car 15, seams c and d): the address carries a course (QUERY=&course=<saved id> or a share link's course); it must
+// be on before the editor opens, and after every close the same course stays on, the course chip shows, and the pause menu's
+// row says 'Course: hide' (course.menu.off). Read by the eye of the page: the chip's box and the row's words.
+const LINKED = env.LINKED === '1';
+let linked = null;
+const pauseOpen = async () => !!(await boxOf('#ui .pause-menu'));
+async function courseKept(step) {
+    const s = await snap();
+    const chip = await page.evaluate(() => { const c = document.querySelector('.course-chip'); return c && !c.hidden && c.getClientRects().length ? (c.textContent || '').trim().slice(0, 120) : null; });
+    await page.keyboard.press('Escape');
+    let how = 'Esc';
+    if (!(await until(pauseOpen, (v) => v, 4000, 250)).ok) { await page.keyboard.press('KeyP'); how = 'P'; }
+    const open = (await until(pauseOpen, (v) => v, 6000, 250)).ok;
+    const ROW = '[data-action="pause.course.toggle"]';
+    if (open && !(await boxOf(ROW))) await clickSel('[data-action="menu-more"]', 500);
+    const row = await page.evaluate((q) => { const e = document.querySelector(q); return e ? (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) : null; }, ROW);
+    const hideWord = await page.evaluate(() => window.__gsfpv?.t ? window.__gsfpv.t('course.menu.off') : 'Course: hide');
+    await page.keyboard.press('Escape');
+    await until(pauseOpen, (v) => !v, 4000, 250);
+    if (await pauseOpen()) { await page.keyboard.press('KeyP'); await sleep(600); }
+    await page.mouse.click(W / 2, H / 2);
+    await sleep(700);
+    const ok = s.courseOn && s.courseGates === linked.gates && s.source === linked.source && !!chip && open && !!row && row.includes(hideWord);
+    return judge(`${step}.courseKept`, ok, { courseOn: s.courseOn, gates: s.courseGates, source: s.source, want: linked, chip, pause: { how, open, row, hideWord } });
+}
 const brief = (s) => ({ open: s.open, topbar: s.topbar, panel: s.panel, ask: s.ask, override: s.override, topLine: s.topLine, said: s.said });
 
 try {
@@ -148,6 +174,12 @@ try {
     await page.mouse.click(W / 2, H / 2);
     await sleep(900);
     res.lock = await page.evaluate(() => !!document.pointerLockElement);
+    if (LINKED) {
+        // the link's course comes on by itself (the walls first when the scan has none)
+        const on = await until(snap, (v) => v.courseOn && v.courseGates > 0, Number(env.COURSE_MS || 480000), 1000);
+        linked = { gates: on.v.courseGates, source: on.v.source };
+        if (!judge('L.linkedOn', on.ok, { ...linked, ms: on.ms })) throw new Error('the linked course did not come on');
+    }
 
     // round 1: change, Exit -> dialog; Esc = Stay; Exit -> dialog; Leave without saving
     if (!(await openEditor('1'))) throw new Error('editor did not open');
@@ -165,9 +197,11 @@ try {
     await clickSel('.ce-exit-ask [data-exit="leave"]', 1200);
     s = await snap();
     judge('1.leaveCloses', closedOk(s), brief(s));
+    if (LINKED) await courseKept('1');
 
     // round 2: Save from the dialog (localhost only)
     if (LIVE) res.steps['2.skipped'] = { ok: true, why: 'a save on the live site is not allowed' };
+    else if (LINKED) res.steps['2.skipped'] = { ok: true, why: 'LINKED: a save makes another course; rounds 1 and 3 hold the linked one' };
     else {
         await openEditor('2');
         await moveGate('2');
@@ -203,6 +237,7 @@ try {
     await openEditor('3');
     e = await exitPress();
     judge('3.onePressCloses', closedOk(e.s), brief(e.s));
+    if (LINKED) await courseKept('3');
 } catch (err) {
     res.error = String(err).slice(0, 400);
     if (!fails.length) fails.push('error');
