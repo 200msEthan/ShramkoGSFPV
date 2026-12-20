@@ -54,12 +54,12 @@ export function flightShareRequest(ctx: FlightContext, entry: ShareEntry, extra:
         // lane n-share: the course flown goes along (a saved one by id and version, a generated one by its link)
         course: courseOfFlight(ctx.hook.course, liveSearch()),
         ...extra,
-        picture: () => sharePicture(ctx.renderer, ctx.canvas, {
+        picture: (maxBytes) => sharePicture(ctx.renderer, ctx.canvas, {
             hook: t('share.hook'),
             tagline: t('share.tagline'),
             cta: `${t('share.cta')} →`,
             credit: t('share.scanBy', { credit: creditText(scene) })
-        })
+        }, maxBytes)
     };
 }
 

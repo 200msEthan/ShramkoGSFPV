@@ -1103,6 +1103,8 @@ export const course: Feature = {
             if (earGates?.of !== r) earGates = { of: r, gates: soundGates(r.gates) };
             return earGates.gates;
         };
+        // lane m87-share: what a Share carries of a course built or changed by hand (share/flight-link.ts courseOfFlight)
+        hook.shareTrack = () => (ed && edChanged ? toTrackV1(ed.course) : run?.track ?? null);
         hook.sound = {
             inUse: () => (run && hook.on ? { track: run.track, next: hook.next, gates: gatesByEar(run) } : null),
             generate: () => generate(pressSeed())

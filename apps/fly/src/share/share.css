@@ -10,6 +10,9 @@
 .share-video { margin-bottom: 8px; }
 .share-url { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #5b6572; background: var(--bg); color: var(--fg); font: 14px ui-monospace, Consolas, monospace; }
 .share-url[hidden] { display: none; }
+.share-fly { margin-top: 6px; }
+.share-fly[hidden] { display: none; }
+.share-fly .btn { margin-top: 8px; }
 .share-nice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(74, 222, 128, .4); border-radius: 12px; background: rgba(74, 222, 128, .06); }
 
 /* the top bar: icon and word on a computer, the icon alone on a phone (the word stays its accessible name) */

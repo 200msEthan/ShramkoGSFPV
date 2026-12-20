@@ -17,7 +17,7 @@
   "share.button": "Compartir",
   "share.title.video": "Comparte tu vuelo",
   "share.ready.page": "Tu enlace está listo: abre esta escena. Elige dónde publicarlo:",
-  "share.unsaved": "Este recorrido nunca se guardó, así que el enlace abre solo la escena. Para compartir el recorrido, guárdalo en el editor de recorridos y vuelve a compartir.",
+  "share.unsaved": "Este recorrido no está guardado y no pudo ir con el enlace, así que el enlace abre solo la escena. Vuelve a compartir, o guarda el recorrido en el editor de recorridos y comparte de nuevo.",
   "share.instagram.button": "Instagram",
   "share.instagram.note": "Instagram no tiene enlace para compartir: su botón guarda la imagen o el vídeo y te copia el texto.",
   "share.instagram.done": "Guardado y texto copiado: abre Instagram, publica el archivo y pega el texto.",
@@ -34,5 +34,7 @@
   "share.text.video": "Mi línea FPV por {scene}, volada en el navegador sobre un escaneo 3D real. Simulador gratis, funciona con tu propia emisora. Te toca:",
   "share.tags": "#fpv #fpvdrone #fpvfreestyle #cinewhoop #gaussiansplatting #fpvespaña #ShramkoGSFPV",
   "share.crash": "Compartir este choque",
-  "share.picker": "Compartir {title}"
+  "share.picker": "Compartir {title}",
+  "share.fly": "El enlace directo: abre el vuelo con el recorrido de inmediato, sin la imagen:",
+  "share.fly.copy": "Copiar el enlace directo"
 }

@@ -13,6 +13,9 @@ export const SHARE_W = 1200;
 export const SHARE_H = 630;
 /** the API keeps a picture up to 400 KB: the quality steps down until it fits */
 const MAX_BYTES = 380 * 1024;
+/** lane m87-share: with a hand-built course in the share record (apps/api/server.py SHARE_TRACK_MAX, 24 KB) the picture is
+ *  smaller, so picture, track and words stay under the API's 512 KB body */
+export const MAX_BYTES_WITH_TRACK = 352 * 1024;
 const FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
 
 /** The words drawn into the picture (all already translated); `credit`: the scan's credit line, or null. */
@@ -107,10 +110,10 @@ export function brand(g: CanvasRenderingContext2D, w: number, hgt: number, o: Sh
  * after the upload). The frame is drawn sorted even when the pilot's drawing is stochastic (grabView): JPEG
  * spends its bytes on stochastic grain, and the card is seen by everyone the link reaches.
  */
-export async function sharePicture(renderer: SplatRenderer, canvas: HTMLCanvasElement, words: ShareWords): Promise<string | null> {
+export async function sharePicture(renderer: SplatRenderer, canvas: HTMLCanvasElement, words: ShareWords, maxBytes = MAX_BYTES): Promise<string | null> {
     const c = await grabView(renderer, canvas, SHARE_W, SHARE_H, { sorted: true });
     const g = c?.getContext('2d');
     if (!c || !g) return null;
     brand(g, SHARE_W, SHARE_H, words);
-    return encodeUnder((q) => c.toDataURL('image/jpeg', q), MAX_BYTES, [0.88, 0.8, 0.72, 0.64, 0.56]);
+    return encodeUnder((q) => c.toDataURL('image/jpeg', q), Math.min(maxBytes, MAX_BYTES), [0.88, 0.8, 0.72, 0.64, 0.56]);
 }
