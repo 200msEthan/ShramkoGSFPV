@@ -8,7 +8,11 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 - [x] S1 (points 1, 4, 5): catalogue field `defaultCourse` in admin.py clean_scene (checked by tracks_admin course_ok),
   hide/delete clears it in the draft (answer `defaultCleared`), public catalogue carries it after publish; tests
   apps/api/tests/test_default_course.py; negative control on 5d1ea0fb NEG OK. Commit 8d043f23.
-- [ ] S2 (points 2, 3): Scenes tab 'Default course' drop-down + 'open' link; Tracks tab mark + Make default / Remove default; texts admin en es pl ru; unit test of the drop-down's list.
+- [x] S2 (points 2, 3): Scenes tab 'Default course' row (default-course-picker.ts, one line in scenes-tab.ts before the place
+  editor): None + every visible course (admin first, then newest) as title, who, date, gates, and 'open' (new tab); Tracks
+  tab: mark 'Default course of this scene' (plus 'not live yet' until Publish), Make default / Remove default writing the
+  draft, hide/delete says in the same line when it cleared the default; texts in locales/admin/tracks (en es pl ru);
+  model tracks/default-course.ts, test tools/bench/test/admin-default-course.test.ts (NEG OK). Commit S2_ID.
 - [ ] S3 (points 6, 7): mouse acceptance at 1536x730 on a release build with the local API (live copy), gates, status file parts.
 
 ## Design notes (server)
@@ -34,6 +38,10 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
    Proof: `python -m unittest discover -s apps/api/tests -p test_default_course.py` - 6 tests OK.
 2. The test fails on the old code: `neg_control.py --repo . --ref 5d1ea0fb --files apps/api/admin.py apps/api/tracks_admin.py -- python -m unittest discover -s apps/api/tests -p test_default_course.py` - NEG OK (2 failures, 3 errors on the old code).
 
+3. The drop-down lists every visible course of the scene (admin first, newest next), shows None for a default that is no
+   longer visible, and the draft edit sets or removes the field. Proof: 
+   - 4 tests OK;  - NEG OK.
+
 ## Not verified
 
 - packages/sonic-fpv shows as modified in this work copy: origin/main pins 9ac7876, which the submodule's remote does
@@ -43,10 +51,14 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 
 - API files changed: apps/api/admin.py, apps/api/tracks_admin.py (deploy: API restart). server.py is unchanged
   (TracksAdmin.register wires the check).
-- Outside owned files: deploy/README.md (one field in the catalogue entry list).
+- Outside owned files: deploy/README.md (one field in the catalogue entry list); packages/i18n/locales/admin/tracks/*.json
+  (new keys admin.defaultCourse.*, kept in the tracks namespace so admin-parity's namespace list is unchanged);
+  tools/bench/test/admin-default-course.test.ts (new). scenes-tab.ts: two lines only (import, the picker before placeEditor).
 - Hidden scenes: the public `defaults` of a hidden scene still carries only `scale`; a hidden scene's default course is
   not public. Ask if the page lane needs it there.
 
 ## Cost notes
 
 - S1: reading the catalogue and tracks stores took most turns; the survey's line numbers made it short.
+- S2: about 25 calls; reading tab.ts and scenes-tab.ts slices; a parity test's fixed namespace list cost one rerun (check
+  admin-parity's list before adding a locale folder).

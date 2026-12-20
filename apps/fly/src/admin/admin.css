@@ -254,3 +254,6 @@ table.data tr.is-bad td.first { background: var(--bad-bg); box-shadow: inset 3px
     .preset-row.preset-head { display: none; }
     .preset-name, .preset-builtin, .preset-actions { grid-column: 1 / -1; }
 }
+/* a scene's default course (m87-default-admin): the Tracks tab's mark, the Scenes tab's drop-down */
+.default-mark { color: var(--accent); font-weight: 600; }
+.default-course select { max-width: 100%; }
