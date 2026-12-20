@@ -37,6 +37,42 @@ export function ensureWalls(steps: WallsSteps): () => Promise<boolean> {
     };
 }
 
+/**
+ * Lane fix-m90-gen (review finding 1): ONE walls wait for a feature, and the action that runs when the walls are in is the
+ * LATEST one asked. A press that comes while an earlier press waits (that one cancelled by Esc, or older) takes its place,
+ * so its job runs on the walls' arrival; the old code dropped the new press and ran the cancelled one, which built nothing
+ * and left the flight paused. Unit tested in tools/bench/test/fix-m90-gen.test.ts.
+ */
+export class WallsWait {
+    private next: (() => void) | null = null;
+    private on = false;
+
+    /** `go` runs when the walls are in, in place of any action that waits; true: no wait runs yet, the caller starts one */
+    want(go: () => void): boolean {
+        this.next = go;
+        if (this.on) return false;
+        this.on = true;
+        return true;
+    }
+
+    /** a wait for the walls runs now */
+    get waiting(): boolean {
+        return this.on;
+    }
+
+    /** the walls are in: the latest action runs (once) */
+    run(): void {
+        const go = this.next;
+        this.next = null;
+        go?.();
+    }
+
+    /** the wait ended (built, failed or the scene went); a failed build's action stays for the walls that come later (run) */
+    ended(): void {
+        this.on = false;
+    }
+}
+
 /** What withWalls did: ran at once, ran after a build, or did not run (no walls came, or the scene changed meanwhile). */
 export type WithWalls = 'now' | 'built' | 'failed' | 'moved';
 

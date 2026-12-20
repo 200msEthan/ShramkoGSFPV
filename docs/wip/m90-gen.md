@@ -72,8 +72,12 @@ Ctrl+Shift+G, not a later one while the drone flies on.
 1. Opens a scan, flies. Wherever he wants a course, he presses key Shift+G (or Ctrl+Shift+G, as he does now). At that
    moment the flight stops: the drone hangs where he pressed, and the Generate window opens. Its line says: the course is
    laid where the drone was when he pressed key Shift+G.
-2. Chooses the level and Here, presses Build. The progress line shows; the drone still waits at the same place. The
-   course appears round that place, gate 1 by the drone. Esc during the making cancels it and the flight goes on.
+2. Chooses the level and Here, presses Build. The course box shows at once (on a scan without published walls its first
+   step is "building the scan's walls", then the course's steps); the drone waits at the same place through the walls'
+   arrival too (corrected by fix-m90-gen: before it the drone jumped to the start when the walls came in; if the drone
+   was inside a wall it moves the least distance out and the box says how far). The course appears round that place,
+   gate 1 by the drone. Esc (or Cancel in the box) during the making, the walls build too, cancels it, the box closes and
+   the flight goes on; the next Shift+G, Here, Build makes a course.
 3. Under the level row he sees "Distance between gates: from [ ] m to [ ] m" with the chosen level's own values. He types
    his own, for example 10 and 20. A value out of range (below the gate's own size plus margin, above 60 m, or max less
    than min + 1 m) is corrected and a line says so. Build: every two gates in a row are 10 to 20 m apart, and no two gates
@@ -87,6 +91,9 @@ Ctrl+Shift+G, not a later one while the drone flies on.
 
 1. A course's place is the pilot's place at the press, carried through the dialog, the walls build and the scene-size
    wait. `npx vitest run tools/bench/test/m90-press.test.ts` - 6 passed; neg_control on 289a80fe NEG OK.
+   CORRECTED by the review (findings 1-2): on a scan whose walls are built in the browser the drone jumped to the spawn
+   when the walls came in, and a press after an Esc during the walls build froze the flight. Repaired: see
+   "## Fix after review", claims F1-F3.
 2. Ctrl+Shift+G opens the Generate dialog as Shift+G does; other Ctrl chords stay the browser's. Same test.
 3. With the pilot's distances every course laid keeps every neighbouring gap within [min, max] and every two gates at
    least min apart, or the answer is a not-fit box ('gaps' naming them, or 'not-here' when a far course kept them).
@@ -186,8 +193,55 @@ Independent check of 621ad004 (full text: U:/Temp/gsfpv-train4/reviews/m90-gen.m
   gen-quality quick PASS; gates typecheck, vitest, architecture, i18n PASS; gen4-accept 10/11 (step 9 Lublin, not this
   lane); gitlink equals origin/main.
 
+## Fix after review
+
+Lane fix-m90-gen (train 6), on m90-gen after merging origin/main (cfb6d3c4). Review: U:/Temp/gsfpv-train4/reviews/m90-gen.md.
+
+Checklist:
+- [x] merge origin/main (cfb6d3c4; removes the four docs/wip notes that failed b18)
+- [x] S1 repair 1 (BLOCKER, finding 1): cause found by a test: wallsFirst kept ONE walls wait and dropped any press that
+  came while it ran, so after Esc the walls' arrival ran the cancelled press's job (generate returned at the live check)
+  and the new press's hold never ended. Now `WallsWait` (apps/fly/src/walls-first.ts): one wait, the LATEST press's job
+  runs on the arrival. Test tools/bench/test/fix-m90-gen.test.ts part 1 (this commit)
+- [x] S1 repair 2 (MAJOR, finding 2): the walls' arrival for a waiting action took them with installCollision, which
+  rebuilt the model at the spawn. Now `FlightSession.takeQueuedHere()` (session/index.ts, type `WallsArrival`): a flying
+  craft stays where it is in a new life on the new walls (the header names them: the life replays); one inside a wall
+  moves the least distance out (pushOut) and the course box says how far; parked or crashed: the spawn as before.
+  walls.ts takeQueued calls it. Test part 2 on the real FlightSession (fixture 39e63ce9) (this commit)
+- [x] S1 repair 3 (minor, finding 3): from Build on the course box shows, step 1 "building the scan's walls" (estimate
+  WALLS_FIRST_MS 20 s, course/progress.ts), then the course's steps in the same box (ProgressClock `since`); Esc or the
+  box's Cancel during the walls build: `cancelWait` (course.ts) closes the box, cancels the press, hook.problem =
+  'cancelled', the flight goes on. Test part 3 (this commit)
+- [ ] S2 point 4: browser probe without the craft-pinning drive on d752c7bd (fresh page, walls built in the browser)
+- [ ] S2 point 5: request.ts fitGaps: a non-integer input rounded, not reported as 'order'
+- [ ] S2 point 6: measure where a 'gaps' answer's 97 s go; stop earlier with a test, or show the try count
+- [ ] S2 gates (typecheck, vitest, architecture, i18n, b18), gen-quality --set quick, gen4-accept-probe (all but step 9)
+
+Claims:
+- F1. Press, Esc while the walls build, press again: the second press is laid when the walls come in and its hold ends;
+  a cancelled press alone builds nothing and holds nothing. `npx vitest run tools/bench/test/fix-m90-gen.test.ts`
+  11 passed; `neg_control.py --ref 621ad004 --files <the 6 source files + 4 locales> -- npx.cmd vitest run
+  tools/bench/test/fix-m90-gen.test.ts`: NEG OK (11 of 11 fail on the old code).
+- F2. Walls taken for a waiting course keep a flying craft at its place (within 2 cm, on the new walls, the new life
+  replays to its hash); inside the floor it moves out 0 to 1 m, never to the spawn. Same test, same NEG OK.
+- F3. The course box's first step is the walls build and its steps go on with the time counted from the press; the
+  texts are in en, es, pl, ru. Same test. The 54 test files that read the changed files: 472 passed (walls-first and
+  course-progress updated for the new wiring and the 22nd progress key).
+
+Not verified (S1): nothing in a browser yet (point 4 is S2); the Esc/Cancel path of course.ts (cancelWait) is checked
+only by the browser probe of S2. No person, phone or real controller took part.
+
+For the lead: files changed outside m90-gen's own: apps/fly/src/session/index.ts (takeQueuedHere, WallsArrival),
+apps/fly/src/walls.ts (takeQueued, hook.arrival), apps/fly/src/walls-first.ts (WallsWait), apps/fly/src/course/progress.ts
+(WALLS_FIRST_MS, ProgressClock `since`), apps/fly/src/course/progress-box.ts (note line), tools/bench/test/walls-first.test.ts
+and course-progress.test.ts (source-text checks). No flight model change: the step and the trace hash are untouched
+(a6-reference green). Deploy: page only.
+
 ## Cost notes
 
+- fix-m90-gen S1: most calls went to reading course.ts, walls.ts and session/index.ts to find the walls path; the cause
+  of finding 1 was clear from reading wallsFirst once the review named it. A map of the walls arrival (walls.ts
+  ensureWalls takeQueued -> session) in docs/agent-map.md would save about five reads.
 - S1: most replies went to tracing the pause, Esc and walls-wait paths in course.ts; a map of course.ts's job life
   (press, walls, resize, worker, show/fail) in docs/agent-map.md would save about ten reads.
 - S2: the most turns went to waiting on the 72 deadline-bound plans (and one stray run of fix-gen4's 12 Lublin plans);

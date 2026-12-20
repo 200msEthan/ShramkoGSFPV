@@ -20,7 +20,7 @@ import { tell } from '../../ui/messages';
 import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
-import { withWalls } from '../../walls-first';
+import { WallsWait, withWalls } from '../../walls-first';
 import { sharedCourseId } from '../../share/flight-link';
 import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
@@ -37,7 +37,7 @@ import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../.
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
-import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
@@ -521,20 +521,35 @@ export const course: Feature = {
         hook.box = () => box.model();
         // lane w1-forbid: the scan's mass map (read on the first course asked with it, or when the dialog opens)
         hook.density = () => (ctx.session.scene ? densityState(ctx.session.scene.contentUrl) : null);
+        /** lane fix-m90-gen: the box's line under the step (the walls' arrival moved the drone), null: none */
+        let progNote: string | null = null;
+        /** lane fix-m90-gen: when this making's box opened on the walls build (its first step), null: no walls step */
+        let wallsSince: number | null = null;
         const showProgress = (): void => {
             if (!prog) return;
             const v = prog.view();
-            hook.progress = progressLine(v, t);
+            hook.progress = progNote ? `${progressLine(v, t)} ${progNote}` : progressLine(v, t);
             // t7-base join: gen4b's box carries the progress (it stays until the answer); ux4a's keyed progress line would
             // show the same steps twice, so the box alone shows them
-            box.show(progressBoxModel(v, t));
+            box.show(progressBoxModel(v, t, progNote));
             if (pacer.due(v)) sayLine(spokenLine(v, t));
         };
-        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts) */
-        const startProgress = (asked: boolean, map = false): void => {
+        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts); `walls`:
+         *  lane fix-m90-gen, the scan's walls are built first (the step WALLS_FIRST_MS), and the course's steps that follow
+         *  them go on in the same box (the walls' step keeps the time it took) */
+        const startProgress = (asked: boolean, map = false, walls = false): void => {
             clearInterval(progTimer);
-            const steps = asked ? planSteps(null) : courseSteps(null);
-            prog = new ProgressClock('course', map ? densitySteps(steps) : steps, () => performance.now());
+            const course = asked ? planSteps(null) : courseSteps(null);
+            const steps = map ? densitySteps(course) : course;
+            const now = performance.now();
+            if (walls) {
+                wallsSince = now;
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: WALLS_FIRST_MS }, ...steps], () => performance.now());
+            } else if (wallsSince !== null) {
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: Math.max(1, now - wallsSince) }, ...steps], () => performance.now(), { since: wallsSince });
+                prog.enter(steps[0]!.key);
+                wallsSince = null;
+            } else prog = new ProgressClock('course', steps, () => performance.now());
             pacer = new SpeechPacer(() => performance.now());
             progTimer = window.setInterval(showProgress, PROGRESS_TICK_MS);
             showProgress();
@@ -543,6 +558,8 @@ export const course: Feature = {
             clearInterval(progTimer);
             prog?.finish();
             prog = null;
+            progNote = null;
+            wallsSince = null;
             hook.progress = null;
             if (box.model()?.kind === 'progress') box.close();
         };
@@ -592,8 +609,20 @@ export const course: Feature = {
         };
 
         /** lane gen4b B2: the progress box's Cancel: the worker is ended (its answer would come too late), nothing changes */
+        /** lane fix-m90-gen (review finding 3): Esc or the box's Cancel while a press waits for the walls (no job yet): the
+         *  box closes, nothing is built (generate's live check), the flight goes on and the hook says 'cancelled' */
+        const cancelWait = (): void => {
+            stopProgress();
+            presses.cancel();
+            hook.problem = 'cancelled';
+            ctx.hud.flash(t('course.gen.cancelled'), 4000);
+        };
         const cancelBuild = (): void => {
-            if (!busy || checking) return;
+            if (checking) return;
+            if (!busy) {
+                if (presses.held) cancelWait();
+                return;
+            }
             disarm();
             worker?.terminate();
             worker = null;
@@ -942,13 +971,22 @@ export const course: Feature = {
          * Walls W3 (the owner's rule): a course needs walls, so on a scan without them they come first (published at once,
          * else the build with its progress line in the walls box), then `go` runs; no line that says walls are missing.
          */
-        let wallsWait = false;
+        // lane fix-m90-gen (review finding 1): the latest press's job runs when the walls are in; a press cancelled by Esc
+        // meanwhile builds nothing (generate's live check), and the press after it is never dropped
+        const wallsWait = new WallsWait();
+        /** lane fix-m90-gen: where the walls' arrival left a craft that waits for its course (the box's line says it) */
+        const arrived = (): void => {
+            const a = ctx.hook.walls?.arrival ?? null;
+            if (ctx.hook.walls) ctx.hook.walls.arrival = null;
+            if (!a || a.kind === 'kept' || !presses.held) return;
+            progNote = a.kind === 'moved' ? t('course.wallsMoved', { m: String(Math.max(0.01, Math.round(a.m * 100) / 100)) }) : t('course.wallsSpawn');
+            showProgress();
+        };
         // seam m87-share x m87-fit (car 15): `then` names what follows the walls in the one walls line; a saved or shared
         // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
         const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
-            if (wallsWait) return;
-            wallsWait = true;
             hook.problem = null;
+            if (!wallsWait.want(go)) return;
             const wh = ctx.hook.walls;
             void withWalls({
                 has: () => !!ctx.session.collision,
@@ -957,8 +995,11 @@ export const course: Feature = {
                 scene: () => ctx.session.scene.id,
                 // a failed build keeps the course waiting: the walls button brings the walls and then the course
                 later: wh ? (f) => wh.whenIn(f) : undefined
-            }, go).then((r) => {
-                wallsWait = false;
+            }, () => {
+                arrived();
+                wallsWait.run();
+            }).then((r) => {
+                wallsWait.ended();
                 // the walls box says what to press (out of room: close tabs and press again)
                 if (r === 'failed') fail('walls not built', wh?.line || t('bake.failed'));
             });
@@ -986,7 +1027,12 @@ export const course: Feature = {
             }
             const s = ctx.session;
             const w = walls();
-            if (!w) return wallsFirst(() => generate(seed, how, from, keep));
+            if (!w) {
+                // lane fix-m90-gen (review finding 3): the walls are the first step of the making a pilot waits for: the
+                // course's box shows from the press on, and Esc or its Cancel ends the wait (cancelWait)
+                if (presses.held && !busy && !prog) startProgress(how === 'request', false, true);
+                return wallsFirst(() => generate(seed, how, from, keep));
+            }
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (busy) {
                 // lane quiet2 (review QW-2): with the narrator off the press is answered by the package's "wait" sound
@@ -1270,6 +1316,7 @@ export const course: Feature = {
             e.preventDefault();
             e.stopImmediatePropagation();
             if (busy && !checking) return cancelBuild();
+            if (!busy) return cancelWait();
             presses.cancel();
             ctx.hud.flash(t('course.gen.cancelled'), 4000);
         }, true);

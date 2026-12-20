@@ -52,6 +52,9 @@ export const FREEZE_NOTE_S = 25;
 export function mayFreeze(stepKey: string): boolean {
     return stepKey === 'read' || stepKey === 'voxelize';
 }
+/** ESTIMATE (lane fix-m90-gen): the course box's first step when the scan's walls are built in this browser first; walls
+ *  built here took 17.9 s on d752c7bd (review of m90-gen) and 19 s (m87-fit), rounded up. The walls box shows their own steps */
+export const WALLS_FIRST_MS = 20_000;
 /** ESTIMATE: asking the scan its size (one small request) */
 export const SIZE_MS = 1_000;
 
@@ -145,9 +148,10 @@ export class ProgressClock {
      *  the rest to the next step, so the total holds while its split (a guess) moves to what this scan really costs */
     private readonly carry: boolean;
 
-    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number, o: { carry?: boolean } = {}) {
+    /** `since`: lane fix-m90-gen, the build began earlier (the walls step of the same making): the time so far counts from it */
+    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number, o: { carry?: boolean; since?: number } = {}) {
         this.steps = steps.slice();
-        this.t0 = now();
+        this.t0 = o.since ?? now();
         this.ti = this.t0;
         this.carry = o.carry === true;
     }
