@@ -142,7 +142,19 @@ try {
             }
             return null;
         };
-        const openPause = async () => { if (!(await read()).pause) await page.keyboard.press('KeyP'); return (await until(read, (v) => v.pause, 8000, 250)).ok; };
+        /**
+         * Escape, as the pilot pauses. A headed browser takes the first Escape over a pointer lock itself (the lock goes, the page
+         * pauses on the loss); headless Chromium does not, so with the lock held the probe lets it go as that Escape would.
+         * Then key P when no pause menu came.
+         */
+        const openPause = async () => {
+            const v0 = await read();
+            if (v0.pause && !v0.locked) return true;
+            if (v0.locked) await page.evaluate(() => document.exitPointerLock());
+            else await page.keyboard.press('Escape');
+            if (!(await until(read, (v) => v.pause, 3000, 250)).ok) await page.keyboard.press('KeyP');
+            return (await until(read, (v) => v.pause && !v.locked, 8000, 250)).ok;
+        };
         return { read, boxOf, click, menuItem, openPause };
     };
     const firstScreen = async (page, T) => {
@@ -202,8 +214,10 @@ try {
 
     await sleep(1500);
     await A.openPause();
+    // diagnostics: every panel or screen added to or taken from the page from here on
+    await pageA.evaluate(() => { window.__m87seen = []; new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.className && /panel|screen/.test(String(n.className))) window.__m87seen.push(`+${n.className} ${Math.round(performance.now())}`); for (const n of m.removedNodes) if (n.className && /panel|screen/.test(String(n.className))) window.__m87seen.push(`-${n.className} ${Math.round(performance.now())}`); } }).observe(document.body, { childList: true, subtree: true }); });
     const shareBtn = await A.menuItem('[data-action="pause.share"]');
-    const panels = () => pageA.evaluate(() => [...document.querySelectorAll('.panel, .screen.radio, .course-editor')].map((e) => `${e.className}${e.closest('[hidden]') ? ' (hidden)' : ''}`.slice(0, 60)));
+    const panels = () => pageA.evaluate(() => ({ now: [...document.querySelectorAll('.panel, .screen, .course-editor, .sonic-start, .sonic-menu')].map((e) => `${e.className}${e.closest('[hidden]') ? ' (hidden)' : ''}`.slice(0, 60)), seen: window.__m87seen ?? [] }));
     res.facts.shareAt = { panelsAfterMenuClick: await panels() };
     // the top bar's Share (data-action share-top) when the pause menu's row opened nothing: the pilot presses the other Share in sight
     if (!(await until(() => A.boxOf('[data-testid="share"]'), (b) => !!b, 4000, 300)).ok) {
