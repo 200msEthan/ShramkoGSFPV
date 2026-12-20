@@ -47,6 +47,9 @@ const OFF = env.OFF === '1';
 // 2026-12-19 hold shared.size 2.297): profile A flies at it, as the owner's settings did (a load at size 1 is refused by the
 // fit check, lane m87-fit's part)
 const A_PARAMS = env.A_PARAMS ?? 'sz=2.297';
+// MODE=saved (default): A loads the owner's saved course (pause.course.load); MODE=generate: A generates a course and saves it
+// for everyone, then shares (the same saved-id path, for a branch where the owner's courses do not pass the load check)
+const MODE = env.MODE || 'saved';
 const ORIGIN = `http://localhost:${PORT}`;
 const API = `http://127.0.0.1:${API_PORT}`;
 const W = 1536, H = 730, VIEW = { viewport: { width: W, height: H }, deviceScaleFactor: 1.25 };
@@ -129,8 +132,10 @@ try {
         const menuItem = async (sel) => {
             if (!(await boxOf(sel))) { const m = await boxOf('[data-action="menu-more"]'); if (m) await click(m.x, m.y, 500); }
             for (let n = 0; n < 20; n++) {
-                const b = await boxOf(sel);
-                if (b && b.y > 0 && b.y < H) { await click(b.x, b.y, 800); return b; }
+                let b = await boxOf(sel);
+                // the list scrolls smoothly: the row is clicked once it stood still for 300 ms
+                for (let k = 0; k < 10 && b; k++) { await sleep(300); const c = await boxOf(sel); if (c && Math.abs(c.y - b.y) < 1) break; b = c; }
+                if (b && b.y > 8 && b.y < H - 8) { await click(b.x, b.y, 800); return b; }
                 await page.mouse.move(W / 2, H / 2);
                 await page.mouse.wheel(0, b && b.y < 0 ? -300 : 300);
                 await sleep(250);
@@ -156,6 +161,8 @@ try {
     const ctxA = await browser.newContext({ ...VIEW, permissions: ['clipboard-read', 'clipboard-write'] });
     const pageA = await ctxA.newPage();
     pageA.on('pageerror', (e) => res.errors.push(`A: ${String(e.message).slice(0, 200)}`));
+    pageA.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') res.errors.push(`A console ${m.type()}: ${m.text().slice(0, 200)}`); });
+    pageA.on('response', (r) => { if (new URL(r.url()).pathname.startsWith('/api/share')) res.errors.push(`A ${r.request().method()} /api/share ${r.status()}`); });
     const A = tools(pageA);
     await pageA.goto(`${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1${A_PARAMS ? `&${A_PARAMS}` : ''}${OFF ? '&render=off' : ''}`, { waitUntil: 'load', timeout: 120000 });
     const fsA = await firstScreen(pageA, A);
@@ -169,17 +176,50 @@ try {
         res.facts.noPause = { ui: await ui(), read: await A.read() };
         await pageA.screenshot({ path: join(TEMP, `nopause-${tag}.png`) }).catch(() => undefined);
     }
-    const loadBtn = await A.menuItem('[data-action="pause.course.load"]');
     const seen = new Set();
-    const loaded = await until(async () => { const v = await A.read(); if (v.progress) seen.add(v.progress); if (v.box) seen.add(v.box); return v; }, (v) => v.on && v.source === 'server' && v.gates > 0, WAIT_MS, 1000);
-    step('A.loadSaved', loaded.ok, { pause: pA, clicked: !!loadBtn, ms: loaded.ms, track: loaded.v?.track, gates: loaded.v?.gates, problem: loaded.v?.problem, said: [...seen].slice(0, 6) });
-    const ownTrack = loaded.v?.track ?? null, ownGates = loaded.v?.gates ?? 0;
+    const watch = async () => { const v = await A.read(); if (v.progress) seen.add(v.progress); if (v.box) seen.add(v.box); return v; };
+    let ownTrack = null, ownGates = 0;
+    if (MODE === 'saved') {
+        const loadBtn = await A.menuItem('[data-action="pause.course.load"]');
+        const loaded = await until(watch, (v) => (v.on && v.source === 'server' && v.gates > 0) || !!v.problem, WAIT_MS, 1000);
+        const ok = !!loaded.v && loaded.v.on && loaded.v.source === 'server' && loaded.v.gates > 0;
+        step('A.loadSaved', ok, { pause: pA, clicked: !!loadBtn, ms: loaded.ms, track: loaded.v?.track, gates: loaded.v?.gates, problem: loaded.v?.problem, said: [...seen].slice(0, 6) });
+        if (ok) { ownTrack = loaded.v.track; ownGates = loaded.v.gates; }
+    } else {
+        // MODE=generate: the pause menu's 'Generate a course', the dialog's Build, then 'Save for everyone' (pause.course.save)
+        const genBtn = await A.menuItem('[data-action="pause.course"]');
+        const dlg = await until(() => A.boxOf('[data-testid=gen-dialog] [data-action="gen-build"]'), (b) => !!b, 15000, 300);
+        if (dlg.ok) await A.click(dlg.v.x, dlg.v.y, 1000);
+        const made = await until(watch, (v) => (v.on && v.source === 'generated' && v.gates > 0) || !!v.problem, WAIT_MS, 1000);
+        await sleep(1500);
+        await A.openPause();
+        const saveBtn = await A.menuItem('[data-action="pause.course.save"]');
+        const saved = await until(() => pageA.evaluate(() => window.__gsfpv.course.saved), (s) => !!s, 30000, 500);
+        const ok = !!made.v && made.v.on && made.v.gates > 0 && saved.ok;
+        step('A.makeAndSave', ok, { pause: pA, generate: !!genBtn, build: dlg.ok, ms: made.ms, gates: made.v?.gates, problem: made.v?.problem, save: !!saveBtn, saved: saved.v, said: [...seen].slice(0, 6) });
+        if (ok) { ownTrack = { id: saved.v, version: 1 }; ownGates = made.v.gates; }
+    }
 
     await sleep(1500);
     await A.openPause();
     const shareBtn = await A.menuItem('[data-action="pause.share"]');
+    const panels = () => pageA.evaluate(() => [...document.querySelectorAll('.panel, .screen.radio, .course-editor')].map((e) => `${e.className}${e.closest('[hidden]') ? ' (hidden)' : ''}`.slice(0, 60)));
+    res.facts.shareAt = { panelsAfterMenuClick: await panels() };
+    // the top bar's Share (data-action share-top) when the pause menu's row opened nothing: the pilot presses the other Share in sight
+    if (!(await until(() => A.boxOf('[data-testid="share"]'), (b) => !!b, 4000, 300)).ok) {
+        if ((await A.read()).pause) await pageA.keyboard.press('KeyP');
+        await sleep(800);
+        const top = await A.boxOf('[data-action="share-top"]');
+        if (top) await A.click(top.x, top.y, 800);
+        res.facts.shareAt.top = !!top;
+        res.facts.shareAt.panelsAfterTop = await panels();
+    }
     const links = await until(() => pageA.evaluate(() => ({ picture: document.querySelector('[data-testid="share-url"]:not([hidden])')?.value || null, fly: document.querySelector('[data-testid="share-fly-url"]')?.value || null, status: document.querySelector('[data-testid="share-status"]')?.textContent || null })), (v) => !!v.picture && !!v.fly, 60000, 500);
     const L = links.v ?? {};
+    if (!links.ok) {
+        res.facts.shareSeen = { ui: await ui(), panel: await pageA.evaluate(() => (document.querySelector('[data-testid="share"]')?.textContent ?? '').slice(0, 300)), hud: await pageA.evaluate(() => (document.querySelector('.hud')?.textContent ?? '').slice(0, 300)) };
+        await pageA.screenshot({ path: join(TEMP, `noshare-${tag}.png`) }).catch(() => undefined);
+    }
     const qFly = L.fly ? new URL(L.fly).searchParams : new URLSearchParams();
     const sid = /\/s\/([A-Za-z0-9_-]{11})$/.exec(L.picture ?? '')?.[1] ?? null;
     const pageHtml = sid ? await fetch(`${ORIGIN}/s/${sid}`).then((r) => r.text()).catch(() => '') : '';
@@ -193,7 +233,7 @@ try {
     // ---- profile B: the friend, once per link
     const rows = [['fly', L.fly ? L.fly + (L.fly.includes('?') ? '&' : '?') + 'render=off' : null], ['picture', L.picture ?? null]];
     for (const [name, url] of rows) {
-        const dir = join(TEMP, `profile-${tag}-${name}`);
+        const dir = join(TEMP, `profile-${tag}-${name}-${Date.now()}`);
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
         const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
