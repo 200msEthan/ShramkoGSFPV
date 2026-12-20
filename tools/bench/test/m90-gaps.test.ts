@@ -5,7 +5,7 @@
 // to the first when the course has laps) and every two gates at least min apart, or the answer is 'gaps' (the not-fit box
 // naming them). Without distances every request and link is exactly as before. The link carries them ('.d<min>-<max>').
 // The scan part needs the baked voxels of 2f1ddf5f (gen-quality's BAKED folder) with its mass map and of d752c7bd (lane
-// m87-fit's bake): skipped where they are missing (CI). Log: M90_LOG=<file> writes one line a plan.
+// m87-fit's bake) and M90_SCANS=1: skipped otherwise (CI, the gates' vitest run). Log: M90_LOG=<file> writes one line a plan.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -79,7 +79,8 @@ const SCANS: Scan[] = [
     // the owner's scan of m87-fit at the transform and start of his saved course d752c7bd-ca576231 (no map: forbid 'none')
     { id: 'd752c7bd', walls: 'U:/Temp/gsfpv-train6/m87-fit/walls/d752c7bd/v1', map: null, T: [2.297396659851074, -36.42832946777344, -3.1644339561462402, -3.755133628845215], at: courseAnchor([2.297396659851074 * 8.962 - 36.42832946777344, 2.297396659851074 * 4.3 - 3.1644339561462402, 2.297396659851074 * 10.762 - 3.755133628845215]) }
 ];
-const ready = (s: Scan): boolean => existsSync(join(s.walls, 'scene.voxel.json')) && (!s.map || existsSync(s.map));
+/** the scan part lays 72 courses of up to FIT_BUDGET_MS each (about 40 minutes): run only when asked (M90_SCANS=1) */
+const ready = (s: Scan): boolean => process.env.M90_SCANS === '1' && existsSync(join(s.walls, 'scene.voxel.json')) && (!s.map || existsSync(s.map));
 const LEVELS: CourseLevel[] = ['beginner', 'medium', 'pro'];
 const ASKED: CourseGaps[] = [{ minM: 8, maxM: 20 }, { minM: 15, maxM: 40 }];
 const SEEDS = Array.from({ length: 12 }, (_, i) => (Math.imul(i + 1, 0x9e3779b1) >>> 0) % 0x7fffffff);
@@ -116,12 +117,12 @@ for (const scan of SCANS) {
                     expect(r.reason === 'gaps' ? r.gaps : null).toEqual(gaps);
                     return;
                 }
-                expect(r.track.id.endsWith(`.d${gaps.minM}-${gaps.maxM}`)).toBe(true);
                 for (const L of m!.legs) {
                     expect(L).toBeGreaterThanOrEqual(gaps.minM);
                     expect(L).toBeLessThanOrEqual(gaps.maxM);
                 }
                 expect(m!.pairMin).toBeGreaterThanOrEqual(gaps.minM);
+                expect(r.track.id.endsWith(`.d${gaps.minM}-${gaps.maxM}`)).toBe(true);
             }, FIT_BUDGET_MS + 60_000);
     });
 }
