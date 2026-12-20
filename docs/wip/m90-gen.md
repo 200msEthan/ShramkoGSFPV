@@ -213,7 +213,7 @@ Checklist:
   box's Cancel during the walls build: `cancelWait` (course.ts) closes the box, cancels the press, hook.problem =
   'cancelled', the flight goes on. Test part 3 (this commit)
 - [ ] S2 point 4: browser probe without the craft-pinning drive on d752c7bd (fresh page, walls built in the browser)
-- [ ] S2 point 5: request.ts fitGaps: a non-integer input rounded, not reported as 'order'
+- [x] S2 point 5: request.ts fitGaps: a non-integer (or empty) input is reported as the new GapsFix 'round', never 'order'. Test part 5 of fix-m90-gen.test.ts; NEG OK on 621ad004 (request.ts swapped); m90-gaps-dialog's 8.4 case now expects 'round'
 - [ ] S2 point 6: measure where a 'gaps' answer's 97 s go; stop earlier with a test, or show the try count
 - [ ] S2 gates (typecheck, vitest, architecture, i18n, b18), gen-quality --set quick, gen4-accept-probe (all but step 9)
 

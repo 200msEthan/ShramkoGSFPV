@@ -269,3 +269,13 @@ describe('fix-m90-gen 3: the course box from Build on, the walls first', () => {
         }
     });
 });
+
+describe('fix-m90-gen 5: request.ts fitGaps names a rounded input as rounded', () => {
+    it('a value not a whole number is rounded and reported as round, never as order', async () => {
+        const { fitGaps } = await import('../../../packages/tracks/src/request');
+        expect(fitGaps({ minM: 10.6, maxM: 20 }, 5)).toEqual({ gaps: { minM: 11, maxM: 20 }, fixed: ['round'] });
+        expect(fitGaps({ minM: 10, maxM: 19.4 }, 5)).toEqual({ gaps: { minM: 10, maxM: 19 }, fixed: ['round'] });
+        expect(fitGaps({ minM: 30, maxM: 20 }, 5)).toEqual({ gaps: { minM: 30, maxM: 31 }, fixed: ['order'] });
+        expect(fitGaps({ minM: 12.2, maxM: 12.4 }, 5)).toEqual({ gaps: { minM: 12, maxM: 13 }, fixed: ['round', 'order'] });
+    });
+});
