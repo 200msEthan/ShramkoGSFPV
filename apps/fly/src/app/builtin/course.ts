@@ -31,6 +31,7 @@ import type { GuideCamera } from '../../course/guide';
 import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
+import { courseOff, defaultCourseOf, defaultPlan } from '../../course/default-course';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
@@ -1006,11 +1007,12 @@ export const course: Feature = {
         /** The newest course the server keeps for this scene (or the next when it is refused): fetched, held to the contract, proven on our walls, then shown. */
         /** `only`: the course a link named; when it fails, the next saved course is NOT tried instead */
         /** `direct`: a course and version a link names, loaded without the list (review TK-5) */
-        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }): Promise<void> => {
+        /** `quiet`: the scene's default course (lane m87-default-page): one that cannot be fetched is ignored without a message */
+        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }, quiet = false): Promise<void> => {
             const row = direct ?? rows[index];
             if (!row || (busy && index === 0)) return;
             const w = walls();
-            if (!w) return wallsFirst(() => void loadServer(index, only, direct));
+            if (!w) return wallsFirst(() => void loadServer(index, only, direct, quiet));
             busy = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
@@ -1019,6 +1021,7 @@ export const course: Feature = {
             if (mine !== job) return;
             if (!got.ok || got.track.scene.id !== ctx.session.scene.id) {
                 busy = false;
+                if (quiet) return;
                 if (!only && index + 1 < rows.length) return loadServer(index + 1);
                 if (!got.ok) return fail(got.problem, t('course.server.failed'));
                 return fail('another scene', t('course.server.refused'));
@@ -1049,6 +1052,23 @@ export const course: Feature = {
             void refresh(true);
         };
 
+        /** lane m87-default-page: the scene's default course is looked at once per scene open, when its list first comes in */
+        let defaultAsked = false;
+        /** true when the scene's default course (the catalogue's defaultCourse) is being loaded, on, the drone before gate 1 */
+        const openDefault = (): boolean => {
+            if (defaultAsked) return false;
+            defaultAsked = true;
+            const scene = ctx.scene;
+            const plan = defaultPlan({
+                search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(scene.meta),
+                off: courseOff(scene.id), shown: run !== null || busy, rows
+            });
+            hook.defaultCourse = plan;
+            if (plan.kind !== 'load') return false;
+            void loadServer(plan.index, true, undefined, true);
+            return true;
+        };
+
         const refresh = async (fresh = false): Promise<void> => {
             const scene = ctx.session.scene.id;
             const got = await store.list(scene, fresh);
@@ -1056,6 +1076,7 @@ export const course: Feature = {
             const had = hook.serverTracks;
             rows = got;
             hook.serverTracks = got.length;
+            if (openDefault()) return;
             if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
             // the link's served course, once the walls are there (a refresh before them leaves it for the next one)
             if (linkServer !== null && ctx.session.collision) {
@@ -1226,6 +1247,8 @@ export const course: Feature = {
             rows = [];
             hook.serverTracks = -1;
             setTrack(null, 'none', null);
+            defaultAsked = false;
+            hook.defaultCourse = null;
             void refresh();
             if (linkCourse !== null) tryLink();
             else dropLink();
