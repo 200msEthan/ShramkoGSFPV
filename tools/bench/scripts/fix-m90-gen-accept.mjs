@@ -39,7 +39,7 @@ const READ = () => {
         hookProgress: c ? c.progress ?? null : null
     };
 };
-/** velocity and attitude only (no position write): vx, vz as asked, vy 0, level attitude */
+/** velocity and attitude only (no position write): off the parked start, vx, vz as asked, vy 0, level attitude */
 const DRIVE = ([v]) => {
     const d = window.__drive = window.__drive || { v };
     d.v = v;
@@ -50,7 +50,7 @@ const DRIVE = ([v]) => {
         prev?.(sim);
         const st = sim.s;
         st[4] = 0; st[6] = 1; st[7] = 0; st[8] = 0; st[9] = 0;
-        if (d.v) { st[3] = d.v[0]; st[5] = d.v[2]; }
+        if (d.v) { st[49] = 0; st[3] = d.v[0]; st[5] = d.v[2]; } // S.hold 49: off the parked start
     };
     r.__driven = true;
     return true;
@@ -70,8 +70,10 @@ async function open() {
     await page.waitForFunction(() => !document.querySelector('.screen.radio'), null, { timeout: 15000 }).catch(() => 0);
     await sleep(1500);
     await page.mouse.click(768, 440); await sleep(500);
-    await page.evaluate(DRIVE, [[10, 0, 0]]); await sleep(1500);
-    return { ctx, page };
+    await page.evaluate(DRIVE, [[10, 0, 0]]); await sleep(500);
+    const a = (await page.evaluate(READ)).drone; await sleep(1000);
+    const b = (await page.evaluate(READ)).drone;
+    return { ctx, page, flownIn1s: d3(a, b) };
 }
 async function poll(page, ms, ok) {
     const t0 = Date.now();
@@ -110,16 +112,16 @@ async function follow(page, p, ms) {
 
 try {
     {
-        const { ctx, page } = await open();
+        const { ctx, page, flownIn1s } = await open();
         const p = await press(page, 'Control+Shift+KeyG');
         const f = await follow(page, p, COURSE_MS);
         check('W1 fresh page at speed: Ctrl+Shift+G, Here, Build: the box shows at once with the walls step; the drone stays within 1 m of the press until the course shows',
-            p.lock && p.dialog && p.atBuild.progress && /walls/i.test(p.atBuild.pt ?? '') && f.course && f.maxMove <= 1,
-            { lock: p.lock, pressed: p.pressed, atBuild: { progress: p.atBuild.progress, pt: p.atBuild.pt, walls: p.atBuild.walls }, maxMoveM: f.maxMove, ms: f.ms, gates: f.s.gates, box: f.box, trail: f.trail, wallsAtEnd: f.s.walls });
+            flownIn1s > 5 && p.lock && p.dialog && p.atBuild.progress && /walls/i.test(p.atBuild.pt ?? '') && f.course && f.maxMove <= 1,
+            { flownIn1s, lock: p.lock, pressed: p.pressed, atBuild: { progress: p.atBuild.progress, pt: p.atBuild.pt, walls: p.atBuild.walls }, maxMoveM: f.maxMove, ms: f.ms, gates: f.s.gates, box: f.box, trail: f.trail, wallsAtEnd: f.s.walls });
         await ctx.close();
     }
     {
-        const { ctx, page } = await open();
+        const { ctx, page, flownIn1s } = await open();
         const p = await press(page, 'Shift+KeyG');
         await sleep(600);
         const mid = await page.evaluate(READ);
@@ -127,13 +129,13 @@ try {
         const e1 = await page.evaluate(READ); await sleep(1500);
         const e2 = await page.evaluate(READ);
         check('W2 Esc while the walls build: the box showed at once, Esc closes it, problem cancelled, the flight goes on',
-            p.atBuild.progress && mid.walls !== 'on' && e1.problem === 'cancelled' && !e1.progress && !e1.dialog && (d3(e1.drone, e2.drone) ?? 0) > 5,
-            { atBuild: { progress: p.atBuild.progress, pt: p.atBuild.pt }, wallsAtEsc: mid.walls, problem: e1.problem, boxAfterEsc: e1.progress, movedIn1500ms: d3(e1.drone, e2.drone) });
+            flownIn1s > 5 && p.atBuild.progress && mid.walls !== 'on' && e1.problem === 'cancelled' && !e1.progress && !e1.dialog && (d3(e1.drone, e2.drone) ?? 0) > 5,
+            { flownIn1s, pressed: p.pressed, atBuild: { progress: p.atBuild.progress, pt: p.atBuild.pt }, wallsAtEsc: mid.walls, problem: e1.problem, boxAfterEsc: e1.progress, movedIn1500ms: d3(e1.drone, e2.drone) });
         const q = await press(page, 'Shift+KeyG');
         const f = await follow(page, q, ANSWER_MS);
         check('W3 Shift+G, Here, Build again while the walls still build: a course or a box within 60 s, never a silent pause; the drone stays within 1 m of the press',
             (f.course || !!f.box) && f.ms <= ANSWER_MS && q.atBuild.progress && f.maxMove <= 1,
-            { wallsAtPress: q.atBuild.walls, atBuild: { progress: q.atBuild.progress, pt: q.atBuild.pt }, course: f.course, gates: f.s.gates, box: f.box, ms: f.ms, maxMoveM: f.maxMove, problem: f.s.problem, trail: f.trail });
+            { pressed: q.pressed, wallsAtPress: q.atBuild.walls, atBuild: { progress: q.atBuild.progress, pt: q.atBuild.pt }, course: f.course, gates: f.s.gates, box: f.box, ms: f.ms, maxMoveM: f.maxMove, problem: f.s.problem, trail: f.trail });
         await ctx.close();
     }
 } catch (e) {

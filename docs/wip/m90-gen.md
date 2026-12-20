@@ -212,10 +212,13 @@ Checklist:
   WALLS_FIRST_MS 20 s, course/progress.ts), then the course's steps in the same box (ProgressClock `since`); Esc or the
   box's Cancel during the walls build: `cancelWait` (course.ts) closes the box, cancels the press, hook.problem =
   'cancelled', the flight goes on. Test part 3 (this commit)
-- [ ] S2 point 4: browser probe without the craft-pinning drive on d752c7bd (fresh page, walls built in the browser)
+- [x] S2 point 4: tools/bench/scripts/fix-m90-gen-accept.mjs (drive sets velocity and attitude only, never the position),
+  release build of 38ecbce0 + the probe, d752c7bd walls built in the browser: 3 of 3 PASS (claim F4)
 - [x] S2 point 5: request.ts fitGaps: a non-integer (or empty) input is reported as the new GapsFix 'round', never 'order'. Test part 5 of fix-m90-gen.test.ts; NEG OK on 621ad004 (request.ts swapped); m90-gaps-dialog's 8.4 case now expects 'round'
 - [x] S2 point 6: measured (CPU profile, measure6.ts on the Lublin walls, 2f1ddf5f x1 spawn place, beginner 10-20 m): 89 % of the time is layByRoute's free-space flood, 5 layByRoute runs a plan; with distances the 2nd (routeOverScan) repeats the 1st exactly. planCourse skips it then (plan.ts, one condition). Same 'gaps' answer, 70.8 -> 53.9 s and 68.9 -> 54.8 s (two seeds, node). Test tools/bench/test/fix-m90-gen-overscan.test.ts (floods counted), NEG OK on 621ad004 (30 floods vs 20)
-- [ ] S2 gates (typecheck, vitest, architecture, i18n, b18), gen-quality --set quick, gen4-accept-probe (all but step 9)
+- [x] S2 gen-quality --set quick PASS (0 breaks, vs last: all same; ledger +2); gen4-accept-probe 10 of 11 PASS, step 9
+  FAIL only (finding 8, not this lane)
+- [ ] S2 gates (typecheck, vitest, architecture, i18n, b18)
 
 Claims:
 - F1. Press, Esc while the walls build, press again: the second press is laid when the walls come in and its hold ends;
@@ -228,14 +231,47 @@ Claims:
   texts are in en, es, pl, ru. Same test. The 54 test files that read the changed files: 472 passed (walls-first and
   course-progress updated for the new wiring and the 22nd progress key).
 
-Not verified (S1): nothing in a browser yet (point 4 is S2); the Esc/Cancel path of course.ts (cancelWait) is checked
-only by the browser probe of S2. No person, phone or real controller took part.
+- F4. The pilot's path on a scan whose walls are built in the browser (release build of 38ecbce0 with the probe, local
+  serve-csp on 7940, d752c7bd not in the published walls set, MOUSE 1536x730 x1.25, pointer locked by a click, render off;
+  the drone flown at 10 m/s by a drive that never writes its position):
+  `node tools/bench/scripts/fix-m90-gen-accept.mjs http://localhost:7940/en evidence/2026-12-20/fix-m90-gen/accept-local.json`
+  3 of 3 PASS. W1 Ctrl+Shift+G, Here, Build: the box at once ("building the scan's walls. Step 1 of 4"), the drone 0 m
+  from the press through the walls' arrival, 12 gates in 32.9 s. W2 Shift+G, Here, Build, Esc 1.2 s later (walls still
+  off): box closed, problem 'cancelled', the drone flew 15 m in the next 1.5 s. W3 Shift+G, Here, Build at once (walls
+  still building): 11 gates in 48.6 s, the drone 0 m from the press. The same steps on a build of 621ad004 (the review's
+  own probe, U:/Temp/gsfpv-train6/r-m90-gen probe2.json/probe3.json E2 and D1): paused 170 s with no box; the drone
+  jumped 15 m to the spawn.
+- F5. fitGaps names a rounded (or empty) input 'round', never 'order'. `npx vitest run tools/bench/test/fix-m90-gen.test.ts
+  tools/bench/test/m90-gaps-dialog.test.ts` 18 passed; neg_control --ref 621ad004 --files packages/tracks/src/request.ts
+  -- (part 5): NEG OK.
+- F6. A plan with distances does not repeat the closed-loop search over the scan (routeOverScan, the same search under
+  distances); same answer, about 20 % sooner: Lublin 2f1ddf5f x1 spawn place, beginner 10-20 m, 'gaps' in 53.9 s and 54.8 s
+  (was 70.8 s and 68.9 s; node, U:/Temp/gsfpv-train6/fix-m90-gen/measure6.ts, CPU profile prof_sum.py: 89 % in
+  freeAtMargin). `npx vitest run tools/bench/test/fix-m90-gen-overscan.test.ts` 2 passed; neg_control --ref 621ad004
+  --files packages/tracks/src/plan.ts: NEG OK (30 floods vs 20).
+- F7. Nothing else changed in the generator: `cd tools/bench && npx tsx src/gen-quality.ts --set quick` PASS, 0 breaks,
+  eb5f51dc and 887f27aa "vs last: all same". gen4-accept-probe (STEPS=11) on the same local build: steps 1-8, 10, 11 PASS,
+  step 9 FAIL (Lublin nearGroundShare 1, finding 8). evidence/2026-12-20/fix-m90-gen/gen4-accept-local.json.
+
+Not verified: no person, phone or real controller took part; the browser runs are headless Chrome with a scripted mouse
+and a drive that sets the craft's velocity. The live site serves published walls for d752c7bd, so the browser walls path
+cannot be run there: the negative control of F4 is the review's own runs on a 621ad004 build (same steps, its drive also
+wrote the height). The case of a craft inside a wall when the walls arrive (moved out, the box says how far) is proven at
+unit level only (F2); no browser step put the drone inside a wall. A 'gaps' answer still takes about 55 s at Lublin x1
+(the three open-course searches are different searches and stay); the box shows its steps meanwhile.
 
 For the lead: files changed outside m90-gen's own: apps/fly/src/session/index.ts (takeQueuedHere, WallsArrival),
 apps/fly/src/walls.ts (takeQueued, hook.arrival), apps/fly/src/walls-first.ts (WallsWait), apps/fly/src/course/progress.ts
 (WALLS_FIRST_MS, ProgressClock `since`), apps/fly/src/course/progress-box.ts (note line), tools/bench/test/walls-first.test.ts
 and course-progress.test.ts (source-text checks). No flight model change: the step and the trace hash are untouched
 (a6-reference green). Deploy: page only.
+S2 files outside the owned ones: packages/tracks/src/plan.ts (planCourse, one condition on the routeOverScan call:
+`!gaps`, with its comment; nothing of gen5-lublin's height or band logic), tools/bench/scripts/fix-m90-gen-accept.mjs (new
+probe), evidence/2026-12-20/fix-m90-gen/ (JSON), evidence/gen-quality/ledger.jsonl (+2 lines).
+Live check after the deploy: m90-gen-accept as before (needs no change). fix-m90-gen-accept needs a scan without published
+walls: run it on a local release build only (not added to deploy/live-checks.sh).
+Finding 7 (not this lane): a course link carries no scene size, so a link of a course made at x2 opens at x1 with other gates.
+Finding 8 (not this lane): gen4-accept-probe step 9 (Lublin nearGroundShare) fails here too; the lead names it gen5-lublin's.
 
 ## Cost notes
 
