@@ -23,6 +23,8 @@ import { pickBrowser } from '../src/chrome.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [where, scan, defId, otherId, outPath, shotPath] = process.argv.slice(2);
+// MODE=ui (car 16 S3, live check m87-default-ui): only the button and the list, no default needed (defId may be '-')
+const MODE = process.env.MODE || 'full';
 if (!where || !scan || !defId || !otherId || !outPath) {
     console.error('usage: m87-default-page-accept.mjs <dist folder | https site> <scan> <defaultId> <otherId> <out.json> [shot.png]');
     process.exit(2);
@@ -37,7 +39,7 @@ const API = `http://127.0.0.1:${API_PORT}`;
 const W = 1536, H = 730, DSF = 1.25;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const res = { address: base, live: LIVE, api: LIVE ? null : API, dataDir: LIVE ? null : env.DATA_DIR ?? null, scan, defId, otherId, size: [W, H], dsf: DSF, date: new Date().toISOString(), steps: {} };
+const res = { mode: MODE, address: base, live: LIVE, api: LIVE ? null : API, dataDir: LIVE ? null : env.DATA_DIR ?? null, scan, defId, otherId, size: [W, H], dsf: DSF, date: new Date().toISOString(), steps: {} };
 const fails = [];
 const judge = (step, ok, why) => { res.steps[step] = { ok: !!ok, ...why }; if (!ok) fails.push(step); console.log(`${step}: ${ok ? 'PASS' : 'FAIL'} ${JSON.stringify(why).slice(0, 300)}`); };
 async function until(fn, ok, ms, step = 400) {
@@ -75,6 +77,19 @@ try {
 
     browser = await chromium.launch({ ...pick.launch, headless: true });
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
+    if (LIVE) {
+        // car 16 S3 (deploy/live-checks.sh): read-only on a live site, every request but GET, HEAD and OPTIONS, and
+        // analytics, is aborted and listed in the JSON
+        res.blocked = [];
+        await ctx.route('**/*', (route) => {
+            const r = route.request(); const u = r.url();
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(u)) {
+                res.blocked.push(`${r.method()} ${u.slice(0, 120)}`);
+                return route.abort();
+            }
+            return route.continue();
+        });
+    }
     const page = await ctx.newPage();
     page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`.slice(0, 300)));
     const snap = () => page.evaluate(SNAP);
@@ -130,6 +145,29 @@ try {
         return { ...b, top, freed };
     }
 
+    if (MODE === 'ui') {
+        // car 16 S3, live check m87-default-ui: no default needed. The flight screen shows the Course button (the scene
+        // has saved courses), the pause menu's 'Courses of this scene' lists the scene's courses (otherId among them;
+        // the catalogue's default first when there is one). Nothing is clicked in the list (no course is loaded).
+        const o = await openPage(true);
+        const sh = await until(snap, (s) => !!s.button, 60000, 500);
+        judge('shown', o.status === 'ready' && sh.ok, { page: o, catalogDefault: res.catalogDefault, course: sh.v, ms: sh.ms });
+        if (o.status !== 'ready') throw new Error('page not ready');
+        const menuOpen = async () => !!(await boxOf('#ui .pause-menu'));
+        await page.keyboard.press('Escape');
+        if (!(await until(menuOpen, (v) => v, 4000, 250)).ok) await page.keyboard.press('Escape');
+        const opened = (await until(menuOpen, (v) => v, 6000, 250)).ok;
+        if (!(await boxOf('[data-action="pause.course.list"]')) && (await boxOf('[data-action="menu-more"]'))) await clickSel('[data-action="menu-more"]', 500);
+        const item = await wheelTo('[data-action="pause.course.list"]', 1000);
+        const listUp = await until(() => page.evaluate(() => [...document.querySelectorAll('[data-testid=course-list] .course-list-row')].map((r) => ({ id: r.dataset.course, text: (r.textContent || '').trim().slice(0, 120), isDefault: r.classList.contains('default') }))), (rows) => rows.length >= 2, 15000, 400);
+        const rows = listUp.v;
+        if (shotPath) { mkdirSync(dirname(shotPath), { recursive: true }); await page.screenshot({ path: shotPath }); }
+        const cd = typeof res.catalogDefault === 'string' && !res.catalogDefault.startsWith('error') ? res.catalogDefault : null;
+        judge('list', opened && !!item && rows.length >= 2 && rows.some((r) => r.id === otherId) && (cd ? rows[0]?.id === cd && rows[0]?.isDefault : !rows.some((r) => r.isDefault)),
+            { menu: { opened }, item, rows, catalogDefault: cd });
+        throw null; // done: the shared ending below writes the verdict
+    }
+
     // ---- open: the default course on, the drone before gate 1
     const o = await openPage(true);
     const on1 = await until(snap, (s) => (s.on && s.track?.id === defId) || !!s.problem, 120000, 500);
@@ -170,8 +208,7 @@ try {
     judge('list', opened && !!item && rows.length >= 2 && rows[0]?.id === defId && rows[0]?.isDefault && rows.filter((r) => r.isDefault).length === 1 && !!row && on3.ok && on3.v.on && on3.v.track?.id === otherId,
         { menu: { opened, how }, item, rows, row, course: on3.v, ms: on3.ms, listGone });
 } catch (e) {
-    res.error = String(e).slice(0, 400);
-    fails.push('error');
+    if (e !== null) { res.error = String(e).slice(0, 400); fails.push('error'); }
 }
 res.fails = fails;
 res.log = log.slice(0, 30);
