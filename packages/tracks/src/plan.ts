@@ -812,11 +812,12 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
         const own = best.tier;
         ladder(asksOf(best.ask.req, HARDER[best.ask.walk]), need, (t) => t === own || t === 0 || own === LOOSEST_TIER);
     }
+    // lane fix-gen3: courses of the level fit, but none by the pilot: said so, never laid elsewhere (lane m90-gen: `far`
+    // counts only courses that kept the pilot's distances, gapsHold is asked first, so the box keeps them over the scan)
+    if (!best && here && here.far > 0) return { ok: false, reason: 'not-here', kind: a.kind, fitSize: null };
     // lane m90-gen: no course with the pilot's distances: said so with them (the page offers the level's own)
     if (!best && gaps) return { ok: false, reason: 'gaps', kind: a.kind, fitSize: null, gaps };
     if (!best && keep) return { ok: false, reason: 'no-join', kind: a.kind, fitSize: null };
-    // lane fix-gen3: courses of the level fit, but none by the pilot: said so, never laid elsewhere
-    if (!best && here && here.far > 0) return { ok: false, reason: 'not-here', kind: a.kind, fitSize: null };
     if (!best) return { ok: false, reason: 'no-room', kind: a.kind, fitSize: fitSizeFor(transform[0], ratio) };
     // Add here: the kept course's link with this part (the kept id when it is no 'g2.' link: such a course has no link)
     // lane w1-forbid: the link names the filter the course was laid by (a map asked for but not given: 'none')

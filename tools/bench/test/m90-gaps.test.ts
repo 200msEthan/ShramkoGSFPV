@@ -113,8 +113,10 @@ for (const scan of SCANS) {
                 const m = r.ok ? measured(r.track) : null;
                 if (process.env.M90_LOG) appendFileSync(process.env.M90_LOG, JSON.stringify({ scan: scan.id, level, seed, gaps, ok: r.ok, reason: r.ok ? null : r.reason, gates: r.ok ? r.track.gates.length : 0, legMin: m ? +Math.min(...m.legs).toFixed(2) : null, legMax: m ? +Math.max(...m.legs).toFixed(2) : null, pairMin: m ? +m.pairMin.toFixed(2) : null, version: r.ok ? r.track.generator?.version : null, s: Math.round(now() - t0) / 1000 }) + '\n');
                 if (!r.ok) {
-                    expect(r.reason).toBe('gaps');
-                    expect(r.reason === 'gaps' ? r.gaps : null).toEqual(gaps);
+                    // the not-fit boxes: his distances named ('gaps'), or courses with them fit but none by him ('not-here':
+                    // fix-gen4, Lublin beginner at this place is not-here for every seed without distances too)
+                    expect(['gaps', 'not-here']).toContain(r.reason);
+                    if (r.reason === 'gaps') expect(r.gaps).toEqual(gaps);
                     return;
                 }
                 for (const L of m!.legs) {
