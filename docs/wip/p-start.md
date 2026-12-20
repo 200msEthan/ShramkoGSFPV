@@ -112,7 +112,10 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
       `cd tools/bench && npx tsx scripts/p-start-live-starts.mjs "$SITE/en" out.json` (every catalogue scan opened in
       the page, nothing pressed, render off: the page's start is Node's good start within 1 m, rank >= FORBID_SHARE).
       On the local head build: pass: 593f8c06, 70b50d42, 2f1ddf5f good (ranks 2.31, 95.8, 10.57; 0 m from the good start), c67edb74 no map, 7 scans without walls, 5012e205 does not open (unsupported); evidence s4-scan-starts-local.json.
-      Gates: GATES_PENDING
+      Gates (gates.py --only typecheck,vitest,architecture,i18n,b18,leaks,catalog, on e4cf04a4): typecheck, vitest
+      (1218 s, a6-reference keeps its hash), architecture, i18n, catalog, leaks PASS; b18 FAIL only on base files this
+      lane never touched (outside: docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md,
+      tools/security/untrusted_scan.py and its test; placeholders: docs/wip/sound2-plan.md). dist removed, tree clean.
 
 ## What the owner does
 
@@ -149,6 +152,9 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
   quality (lane of the walls), not changed here; a kept start over such a hole is taken (the pilot chose it by eye).
 - With mesh walls isFreeAt is true in all free air, so 'ground' (outside the scan) is not refused there; no scan of
   the catalogue has mesh walls today.
+- Gate b18 fails on base 05ef0cf7 files only (Status, S4): not this lane's, not repaired, no merge for it.
+- The submodule packages/sonic-fpv stood at 719aaf54 (not its pin) when S4 began; it was set back to its pin 9ac7876d
+  (fetched read only from another work copy's clone); nothing in it was edited.
 - es, pl, ru texts were checked for keys and placeholders by the tests, not read by a native speaker.
 
 ## For the lead
