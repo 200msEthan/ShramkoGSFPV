@@ -756,6 +756,9 @@ copy C:/dev/gsfpv-v13-int, branch train4 on car 13's head 21fd3b0a (int4-car13.j
       file U:/Temp/gsfpv-train4/reviews/p-start-server.md when S1 began; the lane stands at its own S2, head 3391a065).
       Every merged lane head an ancestor of HEAD; gen-catalog up to date; pnpm -r typecheck rc 0 after each merge.
 - [ ] S2 the seams and the one full check.
+      Seam done: tools/bench/test/int4-c14-seams.test.ts (m90-gen's takeQueuedHere x p-start's own start, a course's
+      start before gate 1, the scan's own: key R keeps the start in force, never the pressed place) 3/3 PASS; NEG: with
+      `this.spawn = at` added before takeQueuedHere's newLife all 3 FAIL. No source change needed. Left: the full check.
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -1513,6 +1516,14 @@ Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
   counts the roof's splats, so decision 1 keeps the tile. A repair needs height in the start's rule (a splat height
   layer in packages/tracks splat-density, which the generator reads too: gen-quality again) or fuller walls of 2f1ddf5f.
   Until then a Lublin pilot can fly out once and press Start here (proven: b.startHere, b.reload).
+
+- Car 14, m90-gen x p-start (car 13) x courses: fix-m90-gen's takeQueuedHere (walls taken for a waiting action keep a
+  flying craft where it is) starts a new life at the pressed place but leaves session.spawn alone, so key R after the
+  walls arrive goes to the start in force: the pilot's own (spawnFrom 'pilot'), the course's straight before gate 1
+  ('course') or the scan's own ('scan'). Tested: tools/bench/test/int4-c14-seams.test.ts, 3/3 PASS, NEG 3/3 FAIL.
+- Car 14, fix-editor-bar x m90-gen: both change apps/fly/src/fly.css in other rules (the editor's top row and phone
+  buttons; .gen-gaps and the 844x390 compact .gen-dialog); proven on the build by editor-bar-overlap and m90-gen-accept.
+- Car 14, p-start-server: held (no review when S1 began), so none of the header's start-offer seams apply to this head.
 
 ## Deploy order
 
