@@ -179,7 +179,7 @@ docs/wip files) is not this lane's (the lead repairs it on main).
 - [x] F2 (finding 2): release build of 65af9442, on/off frame-time pair on the lane's route, p95 per segment in evidence
   (b2e9d157)
 - [x] LIVE_ONLY lod-view-on/off checks on the build: 4 PASS; one mouse flight at 1536x730: PASS; dist deleted (this commit)
-- [ ] gates typecheck,vitest,architecture,i18n
+- [x] gates typecheck,vitest,architecture,i18n on 4c22f36c: exit 0 (this commit)
 
 ### Claims
 
@@ -231,6 +231,9 @@ docs/wip files) is not this lane's (the lead repairs it on main).
    deploy/live-checks.sh U:/Temp/gsfpv-train6/fix-view-lod7/live` -> LIVE CHECKS: PASS, 4 PASS. On:
    {"active":true,"missing":[],"calls":94} and {"active":true,"missing":[],"calls":105}; off: penalty 5, multiplier 3.
    Every probe URL is localhost:7500. Files evidence/2026-11-19/view-lod7/local-live3-*.json (replaced with this run).
+7. Gates on 4c22f36c: `python -X utf8 gates.py --repo C:/dev/gsfpv-t7-hot --only typecheck,vitest,architecture,i18n`
+   -> typecheck PASS (43 s), vitest PASS (1197 s), architecture PASS, i18n PASS, exit 0; logs
+   U:/Temp/gsfpv-gates-20261220-132655. Gitlink packages/sonic-fpv 9ac7876 unchanged.
 
 ### Not verified
 
@@ -254,6 +257,11 @@ docs/wip files) is not this lane's (the lead repairs it on main).
   in the console (seen on the local server; the live site was not probed).
 
 ## Cost notes
+
+- fix-view-lod7: the most time went to waiting (build 2 min, on/off pair 6 min, live checks 5 min, gates about 20
+  min); the most replies went to the probe's first noErrors FAIL (meta.json and favicon.ico not on the list).
+  neg_control.py prints only the log tail, so a per-test NEG needs `-t`. Cheaper: list the expected console lines from
+  the old evidence log with its URLs (the old probe dropped the URL) before the first drawn run.
 
 - Review: the most time went to waiting (gates 21 min, drawn runs 8 min). My own harness fault (MSYS2_ARG_CONV_EXCL
   exported globally) broke lodcheck's path; set it only on the probe command.
