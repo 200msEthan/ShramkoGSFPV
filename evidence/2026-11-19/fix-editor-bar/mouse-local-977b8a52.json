@@ -34,7 +34,7 @@
     "fs": false,
     "cls": "btn icon speaker",
     "pressed": "false",
-    "label": "Motor sound: on — turn off",
+    "label": "Motor sound: on \u2014 turn off",
     "dialogs": 2,
     "wins": []
    },
@@ -43,7 +43,7 @@
     "fs": false,
     "cls": "btn icon speaker muted",
     "pressed": "true",
-    "label": "Motor sound: off — turn on",
+    "label": "Motor sound: off \u2014 turn on",
     "dialogs": 2,
     "wins": []
    },

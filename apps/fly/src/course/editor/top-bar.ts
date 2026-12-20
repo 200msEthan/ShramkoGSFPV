@@ -137,7 +137,7 @@ export class TopBar {
         // fix-editor-bar run 2: measured again, as moveRow's layoutTopRow may write a new --top-row-bottom, which moves the bar
         // on a phone (390x844: the window began at the bar's old bottom and lay under its buttons)
         const now = this.root.getBoundingClientRect();
-        const win =this.ui.querySelector('.course-editor')?.getBoundingClientRect();
+        const win = this.ui.querySelector('.course-editor')?.getBoundingClientRect();
         const room = Math.floor((win && win.width > 0 ? win.right : window.innerWidth - 8) - now.right - 8);
         if (now.height > 0 && room < BESIDE_MIN) {
             this.ui.style.setProperty('--ce-topbar-bottom', `${Math.round(now.bottom)}px`);

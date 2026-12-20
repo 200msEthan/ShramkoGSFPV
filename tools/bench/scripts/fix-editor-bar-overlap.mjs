@@ -132,6 +132,7 @@ try {
 res.ok = fails === 0;
 res.summary = res.runs.flatMap((r) => r.error ? [`${r.lang}/${r.profile}: ERROR ${r.error}`] : r.sizes.map((s) => `${r.lang} ${s.size}: ${s.ok ? 'PASS' : 'FAIL ' + s.bad.slice(0, 4).join('; ')}`));
 mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, JSON.stringify(res, null, 1));
+// non-ASCII as \u escapes: the pages' texts in pl and ru may be committed as evidence (B18: no such letters outside locales/)
+writeFileSync(outPath, JSON.stringify(res, null, 1).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 console.log(JSON.stringify({ ok: res.ok, site, blocked: res.blocked.length, summary: res.summary }));
 process.exit(res.ok ? 0 : 1);

@@ -64,7 +64,7 @@ describe('editor3 I2 the top bar line (D6)', () => {
         const rule = /\.ce-topbar \.ce-tb-line \{([^}]*)\}/.exec(CSS)?.[1] ?? '';
         expect(rule).toMatch(/white-space: normal/);
         expect(rule).not.toMatch(/text-overflow: ellipsis/);
-        expect(rule).toMatch(/max-width: 420px/);
+        expect(rule).toMatch(/max-width: var\(--ce-line-w, 420px\)/);
     });
 });
 

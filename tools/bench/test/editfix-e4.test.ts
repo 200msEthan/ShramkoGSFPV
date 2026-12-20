@@ -121,8 +121,9 @@ describe('editfix E4.2: the bar keeps its width when the line changes', () => {
         expect(rule).not.toBeNull();
         const body = rule![1].replace(/\/\*[\s\S]*?\*\//g, '');
         const flex = /(^|[\s;])flex:\s*([^;]+);/.exec(body);
-        expect(flex?.[2].trim()).toBe('0 1 420px');
+        // fix-editor-bar run 2: 420 px unless top-bar.ts clearSides cuts it beside the OSD line (--ce-line-w): still a fixed basis
+        expect(flex?.[2].trim()).toBe('0 1 var(--ce-line-w, 420px)');
         // the bar is placed (absolute) and sized by its items' max-content: the width must be set too (measured 340 px without)
-        expect(/(^|[\s;])width:\s*420px;/.exec(body)).not.toBeNull();
+        expect(/(^|[\s;])width:\s*var\(--ce-line-w, 420px\);/.exec(body)).not.toBeNull();
     });
 });
