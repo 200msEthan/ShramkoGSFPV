@@ -25,6 +25,8 @@ export const PAUSE_LEVELS: Readonly<Record<string, MenuLevel>> = {
     'pause.replays': 'sim',
     'pause.course': 'sim',
     'pause.course.toggle': 'sim',
+    // lane m87-default-page: the scene's courses are as easy to reach as the course's on and off (the owner's message 87)
+    'pause.course.list': 'sim',
     'pause.sound': 'sim',
     'pause.rooms': 'sim',
     'pause.sonic': 'sim',
