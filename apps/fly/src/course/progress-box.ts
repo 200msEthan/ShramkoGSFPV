@@ -19,6 +19,8 @@ export interface ProgressBoxModel {
     readonly stepOf: string;
     readonly left: string;
     readonly cancel: string;
+    /** lane fix-m90-gen: one more line under the step (the walls moved the drone out of a wall), null: none */
+    readonly note: string | null;
 }
 
 export interface NoRoomModel {
@@ -33,7 +35,7 @@ export interface NoRoomModel {
 
 export type CourseBoxModel = ProgressBoxModel | NoRoomModel;
 
-export function progressBoxModel(v: ProgressView, t: Words): ProgressBoxModel {
+export function progressBoxModel(v: ProgressView, t: Words, note: string | null = null): ProgressBoxModel {
     return {
         kind: 'progress',
         title: t('course.gen.progressTitle'),
@@ -41,7 +43,8 @@ export function progressBoxModel(v: ProgressView, t: Words): ProgressBoxModel {
         pct: Math.max(0, Math.min(100, Math.round(v.pct))),
         stepOf: t('course.gen.stepOf', { n: v.n, m: v.m }),
         left: v.pct >= 100 ? t('course.gen.done') : v.leftS === null ? t('course.gen.over', { elapsed: clock(v.elapsedS) }) : t('course.gen.left', { left: clock(roundLeft(v.leftS)) }),
-        cancel: t('course.gen.cancel')
+        cancel: t('course.gen.cancel'),
+        note
     };
 }
 
@@ -83,6 +86,7 @@ interface ProgressParts {
     readonly left: HTMLElement;
     readonly fill: HTMLElement;
     readonly bar: HTMLElement;
+    readonly note: HTMLElement;
 }
 
 /** The box on the page: one element, the progress or the no-room state. */
@@ -126,6 +130,8 @@ export class CourseBox {
         p.left.textContent = m.left;
         p.fill.style.width = `${m.pct}%`;
         p.bar.setAttribute('aria-valuenow', String(m.pct));
+        p.note.textContent = m.note ?? '';
+        p.note.hidden = m.note === null;
     }
 
     private progress(m: ProgressBoxModel): HTMLDivElement {
@@ -134,7 +140,8 @@ export class CourseBox {
             pct: h('span', { class: 'gen-pct' }),
             left: h('span', { class: 'gen-left' }),
             fill: h('span', {}),
-            bar: h('div', { class: 'gen-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': m.title })
+            bar: h('div', { class: 'gen-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': m.title }),
+            note: h('div', { class: 'gen-step', 'data-testid': 'gen-progress-note' })
         };
         p.bar.append(p.fill);
         this.write(p, m);
@@ -142,6 +149,7 @@ export class CourseBox {
         return h('div', { class: 'gen-box interactive', role: 'status', 'aria-live': 'polite', 'data-testid': 'gen-progress' },
             h('div', { class: 'gen-box-head' }, h('strong', {}, m.title), p.pct),
             p.step,
+            p.note,
             p.bar,
             h('div', { class: 'gen-box-foot' },
                 p.left,

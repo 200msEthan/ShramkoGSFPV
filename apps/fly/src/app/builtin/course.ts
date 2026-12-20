@@ -20,7 +20,7 @@ import { tell } from '../../ui/messages';
 import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
-import { withWalls } from '../../walls-first';
+import { WallsWait, withWalls } from '../../walls-first';
 import { sharedCourseId } from '../../share/flight-link';
 import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
@@ -37,19 +37,19 @@ import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../.
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
-import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
-import type { CourseAsk, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
-import { FROM_PILOT, pilotAnchor } from '../../course/anchor';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
+import type { CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
+import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
 import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
-import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
+import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
 import { PauseMenu } from '../menu';
 import { dialogOpen } from '../../devices/keyboard';
@@ -175,14 +175,25 @@ export const course: Feature = {
         /** what the next generate() asks the worker for (the dialog's choice; a link's or a room's seed keeps it) */
         let request: CourseAsk = remembered();
         /** the dialog's open: where from, and the seed its build keeps (the editor's 'regen-same'); null: a new seed */
-        let dialogFor: { from: GenerateFrom; seed: number | null } | null = null;
+        let dialogFor: { from: GenerateFrom; seed: number | null; at: AnchorFrom } | null = null;
+        // lane m90-gen (the owner's message 90): the place of a course is read at the press (Shift+G, the menu's Generate,
+        // the editor's, Fly by Sound's direct press); a dialog's build keeps the flight paused ('course') until the course
+        // is laid, fails or Esc cancels it, so the drone is still at the pressed place when the gates appear
+        const presses = new CoursePress({ pause: () => ctx.pause('course'), resume: () => ctx.resume('course') });
+        const pressHere = (): AnchorFrom => presses.press(ctx.session.runner.sim.s, ctx.session.spawn, ctx.session.transform);
         const genDialog = new GenerateDialog(ctx.ui, t, {
             pick: (p) => {
                 if (p.level) ctx.prefs.set('course.level', p.level);
+                // lane m90-gen S3: the pilot's distance between gates (null: Reset, the level's own again)
+                if (p.gaps === null) ctx.prefs.reset('course.gaps');
+                else if (p.gaps) ctx.prefs.set('course.gaps', p.gaps);
             },
             build: (r, add) => {
                 const f = dialogFor;
                 dialogFor = null;
+                // the 'course' pause is held before the dialog's own is released: no frame flies in between (a press while a
+                // job runs is answered by its progress, generate() 'wait', and holds nothing)
+                if (!busy) presses.hold();
                 ctx.resume('panel');
                 request = r;
                 if (f?.from === 'editor') {
@@ -191,7 +202,7 @@ export const course: Feature = {
                     reopenAfter = true;
                 }
                 // lane w1-dialog, Add here: the course shown is kept and the new gates join it (packages/tracks extend.ts)
-                generate(f?.seed ?? (f?.from === 'flight' ? pressSeed() : randomSeed()), 'request', FROM_PILOT, add ? run?.track ?? null : null);
+                generate(f?.seed ?? (f?.from === 'flight' ? pressSeed() : randomSeed()), 'request', f?.at ?? pressHere(), add ? run?.track ?? null : null);
                 // lane n-level2 S3 (the owner's eye, 2026-11-20): from the editor the old gates go at once while the progress
                 // box counts; Add here keeps them (course/editor/regen-wait.ts)
                 if (f?.from === 'editor') waitInEditor(regenStart(ed ? trackNow() : null, add, busy, hook.source, hook.seed));
@@ -490,38 +501,58 @@ export const course: Feature = {
         // old HUD note hid itself 2 s after a late tick
         /** lane fix-gen3: the seed of a Here ask answered 'not-here' while its box shows (its press builds it over the whole scan) */
         let notHereSeed: number | null = null;
+        /** lane m90-gen: the box shown is the gaps box (planCourse 'gaps'): its press drops the pilot's distances */
+        let gapsBox = false;
         const box = new CourseBox(ctx.ui, {
             cancel: () => cancelBuild(),
             grow: (to) => {
                 if (notHereSeed !== null) {
                     const seed = notHereSeed;
                     notHereSeed = null;
-                    request = wideOf(request);
-                    return generate(seed);
+                    // lane m90-gen: the gaps box's press: the same ask with the level's own distances (the dialog keeps his)
+                    request = gapsBox ? levelGapsOf(request) : wideOf(request);
+                    gapsBox = false;
+                    // lane m90-gen: the box's press is a press too; its place is read now
+                    return generate(seed, 'request', pressHere());
                 }
                 // the no-room box's one press: the size it named (generate() sets it first), else another layout
                 resizeTo = to;
                 if (to !== null) resizeFrom = ctx.hook.scale?.size() ?? 1;
-                generate(randomSeed());
+                generate(randomSeed(), 'request', pressHere());
             }
         });
         hook.box = () => box.model();
         // lane w1-forbid: the scan's mass map (read on the first course asked with it, or when the dialog opens)
         hook.density = () => (ctx.session.scene ? densityState(ctx.session.scene.contentUrl) : null);
+        /** lane fix-m90-gen: the box's line under the step (the walls' arrival moved the drone), null: none */
+        let progNote: string | null = null;
+        /** lane fix-m90-gen: when this making's box opened on the walls build (its first step), null: no walls step */
+        let wallsSince: number | null = null;
         const showProgress = (): void => {
             if (!prog) return;
             const v = prog.view();
-            hook.progress = progressLine(v, t);
+            hook.progress = progNote ? `${progressLine(v, t)} ${progNote}` : progressLine(v, t);
             // t7-base join: gen4b's box carries the progress (it stays until the answer); ux4a's keyed progress line would
             // show the same steps twice, so the box alone shows them
-            box.show(progressBoxModel(v, t));
+            box.show(progressBoxModel(v, t, progNote));
             if (pacer.due(v)) sayLine(spokenLine(v, t));
         };
-        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts) */
-        const startProgress = (asked: boolean, map = false): void => {
+        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts); `walls`:
+         *  lane fix-m90-gen, the scan's walls are built first (the step WALLS_FIRST_MS), and the course's steps that follow
+         *  them go on in the same box (the walls' step keeps the time it took) */
+        const startProgress = (asked: boolean, map = false, walls = false): void => {
             clearInterval(progTimer);
-            const steps = asked ? planSteps(null) : courseSteps(null);
-            prog = new ProgressClock('course', map ? densitySteps(steps) : steps, () => performance.now());
+            const course = asked ? planSteps(null) : courseSteps(null);
+            const steps = map ? densitySteps(course) : course;
+            const now = performance.now();
+            if (walls) {
+                wallsSince = now;
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: WALLS_FIRST_MS }, ...steps], () => performance.now());
+            } else if (wallsSince !== null) {
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: Math.max(1, now - wallsSince) }, ...steps], () => performance.now(), { since: wallsSince });
+                prog.enter(steps[0]!.key);
+                wallsSince = null;
+            } else prog = new ProgressClock('course', steps, () => performance.now());
             pacer = new SpeechPacer(() => performance.now());
             progTimer = window.setInterval(showProgress, PROGRESS_TICK_MS);
             showProgress();
@@ -530,6 +561,8 @@ export const course: Feature = {
             clearInterval(progTimer);
             prog?.finish();
             prog = null;
+            progNote = null;
+            wallsSince = null;
             hook.progress = null;
             if (box.model()?.kind === 'progress') box.close();
         };
@@ -543,6 +576,8 @@ export const course: Feature = {
         /** `text` goes on the HUD note (null: the caller shows its own box); `spoken` is said, by default the same text */
         const fail = (problem: string, text: string | null, spoken: string | null = text): void => {
             stopProgress();
+            presses.laid(); // lane m90-gen: an answer without a course lets the flight go on
+
             hook.problem = problem;
             endWait('fail'); // lane n-level2 S3: the editor's old course back after a failed Generate
             reopenAfter = false; // review TK-4: a failed load or generation does not open the editor later
@@ -577,14 +612,27 @@ export const course: Feature = {
         };
 
         /** lane gen4b B2: the progress box's Cancel: the worker is ended (its answer would come too late), nothing changes */
+        /** lane fix-m90-gen (review finding 3): Esc or the box's Cancel while a press waits for the walls (no job yet): the
+         *  box closes, nothing is built (generate's live check), the flight goes on and the hook says 'cancelled' */
+        const cancelWait = (): void => {
+            stopProgress();
+            presses.cancel();
+            hook.problem = 'cancelled';
+            ctx.hud.flash(t('course.gen.cancelled'), 4000);
+        };
         const cancelBuild = (): void => {
-            if (!busy || checking) return;
+            if (checking) return;
+            if (!busy) {
+                if (presses.held) cancelWait();
+                return;
+            }
             disarm();
             worker?.terminate();
             worker = null;
             job++;
             busy = false;
             stopProgress();
+            presses.cancel();
             hook.problem = 'cancelled';
             endWait('cancel');
             ctx.hud.flash(t('course.gen.cancelled'), 4000);
@@ -607,6 +655,7 @@ export const course: Feature = {
                 return fail(m.message.slice(0, 200), t('course.failed'));
             }
             if (m.t === 'checked') {
+                presses.laid(); // lane m90-gen: a check that took a press's walls wait ends the hold too
                 const tr = checking;
                 const why = checkFor;
                 checking = null;
@@ -645,6 +694,17 @@ export const course: Feature = {
                 linkAdds = [];
                 return fail('no join', t('course.addNone'));
             }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'gaps' && m.plan.gaps) {
+                // lane m90-gen: no course with his distances where asked; the box names them and its press builds the same
+                // ask with the level's own (never laid without them by itself)
+                const level = hook.request?.level ?? request.level;
+                const model = gapsModel(t, m.plan.gaps, levelGaps(level, craftScaleOf(craftOf())));
+                fail('gaps', null, model.text);
+                notHereSeed = hook.request?.seed ?? randomSeed();
+                gapsBox = true;
+                box.show(model);
+                return;
+            }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'not-here') {
                 // lane fix-gen3: no course of the level round the drone; the box says so and its one press builds the same
                 // course over the whole scan (the generator never lays a Here course elsewhere by itself)
@@ -682,6 +742,7 @@ export const course: Feature = {
             const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(hook.request)) : tr.id;
             const show = (): void => {
                 if (mine !== job) return;
+                presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
                 history.replaceState(history.state, '', withCourse(location.href, linkId));
@@ -703,7 +764,8 @@ export const course: Feature = {
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);
             };
             // G1-progress: a course that arrives while the drone flies is announced before its gates appear
-            if (isParked(ctx.session.runner.sim.s, ctx.session.spawn)) return show();
+            // lane m90-gen: so is one made while the flight waits paused at the pressed place
+            if (presses.held || isParked(ctx.session.runner.sim.s, ctx.session.spawn)) return show();
             const soon = t('progress.course.soon', { n: tr.gates.length, s: Math.round(COURSE_WARN_MS / 1000) });
             hook.progress = soon;
             tell({ text: soon, kind: 'progress', key: COURSE_LINE });
@@ -912,13 +974,22 @@ export const course: Feature = {
          * Walls W3 (the owner's rule): a course needs walls, so on a scan without them they come first (published at once,
          * else the build with its progress line in the walls box), then `go` runs; no line that says walls are missing.
          */
-        let wallsWait = false;
+        // lane fix-m90-gen (review finding 1): the latest press's job runs when the walls are in; a press cancelled by Esc
+        // meanwhile builds nothing (generate's live check), and the press after it is never dropped
+        const wallsWait = new WallsWait();
+        /** lane fix-m90-gen: where the walls' arrival left a craft that waits for its course (the box's line says it) */
+        const arrived = (): void => {
+            const a = ctx.hook.walls?.arrival ?? null;
+            if (ctx.hook.walls) ctx.hook.walls.arrival = null;
+            if (!a || a.kind === 'kept' || !presses.held) return;
+            progNote = a.kind === 'moved' ? t('course.wallsMoved', { m: String(Math.max(0.01, Math.round(a.m * 100) / 100)) }) : t('course.wallsSpawn');
+            showProgress();
+        };
         // seam m87-share x m87-fit (car 15): `then` names what follows the walls in the one walls line; a saved or shared
         // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
         const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
-            if (wallsWait) return;
-            wallsWait = true;
             hook.problem = null;
+            if (!wallsWait.want(go)) return;
             const wh = ctx.hook.walls;
             void withWalls({
                 has: () => !!ctx.session.collision,
@@ -927,8 +998,11 @@ export const course: Feature = {
                 scene: () => ctx.session.scene.id,
                 // a failed build keeps the course waiting: the walls button brings the walls and then the course
                 later: wh ? (f) => wh.whenIn(f) : undefined
-            }, go).then((r) => {
-                wallsWait = false;
+            }, () => {
+                arrived();
+                wallsWait.run();
+            }).then((r) => {
+                wallsWait.ended();
                 // the walls box says what to press (out of room: close tabs and press again)
                 if (r === 'failed') fail('walls not built', wh?.line || t('bake.failed'));
             });
@@ -937,6 +1011,8 @@ export const course: Feature = {
         /** `how`: 'request' lays the dialog's ask (planCourse), 'legacy' a 'g1.' link's seed by the old generator (from the
          *  spawn, as those links laid it); `from`: where a 'request' course grows from (lane w1-anchor, course/anchor.ts) */
         const generate = (seed: number, how: 'request' | 'legacy' = 'request', from: AnchorFrom = FROM_PILOT, keep: TrackFile | null = null): void => {
+            // lane m90-gen: a press cancelled (Esc) while its job waited for the walls or the scene size builds nothing
+            if (!presses.live(from)) return;
             // course4 review CU-4: the press after 'no course fits' sets the Scene size the line named, waits until the
             // scene has it (scale.ts pending), then builds
             const sc = ctx.hook.scale;
@@ -954,7 +1030,12 @@ export const course: Feature = {
             }
             const s = ctx.session;
             const w = walls();
-            if (!w) return wallsFirst(() => generate(seed, how, from, keep));
+            if (!w) {
+                // lane fix-m90-gen (review finding 3): the walls are the first step of the making a pilot waits for: the
+                // course's box shows from the press on, and Esc or its Cancel ends the wait (cancelWait)
+                if (presses.held && !busy && !prog) startProgress(how === 'request', false, true);
+                return wallsFirst(() => generate(seed, how, from, keep));
+            }
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (busy) {
                 // lane quiet2 (review QW-2): with the narrator off the press is answered by the package's "wait" sound
@@ -965,9 +1046,11 @@ export const course: Feature = {
             hook.problem = null;
             box.close();
             notHereSeed = null;
+            gapsBox = false;
             pending = seed;
-            // lane w1-anchor: the pilot's place is read now, after a resize and the walls (a size changes the flown frame)
-            const anchor = from.kind === 'named' ? from.anchor : pilotAnchor(ctx.session.runner.sim.s, s.spawn);
+            // lane w1-anchor, m90-gen: the place of the press, carried into the frame of now (a resize after the press moves
+            // the flown world round the drone); a link's or a room's named place stays as it is
+            const anchor = anchorOf(from, ctx.session.runner.sim.s, s.spawn, s.transform);
             // lane w1-forbid: a course asked now is laid with the scan's mass map; a link's or a room's keeps the filter it names
             const forbid = askedForbid(from.kind === 'named', request);
             hook.request = how === 'request' ? { seed, ...request, anchor, ...(forbid ? { forbid } : {}) } : undefined;
@@ -1208,15 +1291,17 @@ export const course: Feature = {
             const act = pressAction({ busy, sonic: !!ctx.sonic });
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (act === 'wait') return void generate(seed ?? randomSeed());
+            // lane m90-gen: the place of the course is the pilot's place at this press
+            const at = pressHere();
             if (act === 'direct') {
                 request = remembered();
-                return generate(seed ?? (from === 'flight' ? pressSeed() : randomSeed()));
+                return generate(seed ?? (from === 'flight' ? pressSeed() : randomSeed()), 'request', at);
             }
             if (genDialog.isOpen) return;
             // over another window (settings, a picker) a second one would stack; the pause menu and the editor give way
             if (dialogOpen() && !ctx.menu.isOpen && !ed) return;
             if (ctx.menu.isOpen) ctx.menu.close();
-            dialogFor = { from, seed };
+            dialogFor = { from, seed, at };
             ctx.pause('panel');
             const r = remembered();
             // int4 car 3: from 'editor' the Course menu's own question (edit4b life.ts) has named the unsaved changes and the
@@ -1224,9 +1309,20 @@ export const course: Feature = {
             const unsaved = from !== 'editor' && !!ed && edChanged;
             // lane w1-forbid: the map's read starts while the pilot chooses (the course then need not wait for it)
             if (ctx.session.scene && ctx.session.collision) void sceneDensity(ctx.session.scene.contentUrl, ctx.session.scene.contentKind, densityFootprint(ctx.session.collision));
-            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, unsaved });
+            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), craftRadiusM: craftOf(), unsaved });
         };
         hook.generateDialog = (from) => openGenerateDialog(from);
+        // lane m90-gen: while the flight waits for the course at the pressed place, Esc cancels the making and the flight goes
+        // on (the progress box's Cancel does the same); the pause menu does not open over it
+        addEventListener('keydown', (e) => {
+            if (!presses.held || e.code !== 'Escape' || e.repeat || genDialog.isOpen) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (busy && !checking) return cancelBuild();
+            if (!busy) return cancelWait();
+            presses.cancel();
+            ctx.hud.flash(t('course.gen.cancelled'), 4000);
+        }, true);
         hook.dialog = () => genDialog.model();
         // Shift+G makes a course in every mode, Fly by Sound too (D2): one key, one course in the scene; gen4b: through the dialog
         ctx.keys.on('course.generate', (e) => {
@@ -1240,10 +1336,13 @@ export const course: Feature = {
         // new one is laid, never a redraw); when the course shown has a lap time, one confirm line comes first.
         const buildAtLevel = (level: CourseRequest['level']): void => {
             ctx.prefs.set('course.level', level);
+            // lane m90-gen: the place is the one the pilot paused at; the flight waits there until the course is laid
+            const at = pressHere();
+            if (!busy) presses.hold();
             if (ctx.menu.isOpen) ctx.menu.close();
             const only = remembered().anyQuality;
             request = courseAsk(level, only ? 'wide' : 'compact', only);
-            generate(randomSeed(), 'request', FROM_PILOT, null);
+            generate(randomSeed(), 'request', at, null);
         };
         if (ctx.menu instanceof PauseMenu) {
             ctx.menu.addRow(() => levelRow({
@@ -1315,6 +1414,8 @@ export const course: Feature = {
                 dialogFor = null;
                 ctx.resume('panel');
             }
+            // lane m90-gen: a press made in the scene that went builds nothing here, and its hold ends
+            presses.cancel();
             closeEdit(true);
             // lane m87-default-page: the list was of the scene that went
             if (closeList) {

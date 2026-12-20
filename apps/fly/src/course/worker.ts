@@ -3,7 +3,7 @@
 // (docs/wip/tracks.md, Findings): 0.7-1.4 s a course on Winter Garden, 21.5-23.9 s on 887f27aa, so never on the page's thread.
 import { VoxelCollision, FlippedVoxelCollision } from '@gsfpv/collision';
 import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
-import type { CourseRequest, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
+import type { CourseGaps, CourseRequest, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
 import type { TrackFile } from '@shramko/sonic-fpv';
 import { FREE_SPACE_MS, courseTryMs, layTries, planStepMs } from './progress';
 import { metadataOf } from './grid';
@@ -42,7 +42,7 @@ export interface CourseJob {
 /** lane gen4b B2: what planCourse said besides the track (the page's hook, the probes, the no-room box) */
 export type PlanNote =
     | { readonly ok: true; readonly stats: PlanStats; readonly shrunk: boolean }
-    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' };
+    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' | 'gaps'; readonly gaps?: CourseGaps };
 
 /** T3: prove a course from the server on the pilot's own walls before it is shown. Lane m87-fit: by the editor's rule
  *  (load-check.ts loadCheck): a route course is held to its route; the verdict never hides it (fitShown). */
@@ -99,7 +99,7 @@ scope.onmessage = (e) => {
             );
             const ms = Math.round(performance.now() - t0);
             if (a.ok) scope.postMessage({ t: 'track', job: m.job, track: a.track, ms, plan: { ok: true, stats: a.stats, shrunk: a.shrunk } });
-            else scope.postMessage({ t: 'track', job: m.job, track: null, ms, plan: { ok: false, kind: a.kind, fitSize: a.fitSize, reason: a.reason } });
+            else scope.postMessage({ t: 'track', job: m.job, track: null, ms, plan: { ok: false, kind: a.kind, fitSize: a.fitSize, reason: a.reason, ...(a.reason === 'gaps' ? { gaps: a.gaps } : {}) } });
             return;
         }
         scope.postMessage({ t: 'progress', job: m.job, step: 'free', estMs: FREE_SPACE_MS });

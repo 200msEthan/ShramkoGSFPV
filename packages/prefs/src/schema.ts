@@ -74,7 +74,7 @@ interface Base<T> {
 export interface BoolDef extends Base<boolean> { type: 'bool' }
 export interface NumDef extends Base<number> { type: 'number'; min: number | PresetRef; max: number | PresetRef; step: number; unit?: Unit; curve?: 'linear' | 'log' }
 export interface EnumDef extends Base<string> { type: 'enum'; options: readonly string[] }
-export interface JsonDef<T = unknown> extends Base<T | null> { type: 'json'; kind: 'pid' | 'rates' | 'throttle' | 'transform' | 'folder' | 'pose'; validate(v: unknown): T | null }
+export interface JsonDef<T = unknown> extends Base<T | null> { type: 'json'; kind: 'pid' | 'rates' | 'throttle' | 'transform' | 'folder' | 'pose' | 'gaps'; validate(v: unknown): T | null }
 export type SettingDef = BoolDef | NumDef | EnumDef | JsonDef;
 
 /** 2: scene.walls became one choice for every scan (migrate.ts, 1 -> 2). */
@@ -90,7 +90,7 @@ const APPLIES: readonly Apply[] = ['live', 'life', 'reload'];
 const SURFACES: readonly Surface[] = ['settings', 'hud', 'pause', 'crash', 'picker', 'controls', 'cinema', 'key', 'url'];
 const STATUSES: readonly Status[] = ['shipped', 'planned', 'test'];
 const UNITS: readonly Unit[] = ['deg', 'ms', 's', 'm', 'mps', 'mps2', 'x', 'pct', 'per_s', 'blocks', 'min'];
-const KINDS: readonly JsonDef['kind'][] = ['pid', 'rates', 'throttle', 'transform', 'folder', 'pose'];
+const KINDS: readonly JsonDef['kind'][] = ['pid', 'rates', 'throttle', 'transform', 'folder', 'pose', 'gaps'];
 
 export function isPresetRef(v: unknown): v is PresetRef {
     return typeof v === 'object' && v !== null && !Array.isArray(v) && typeof (v as PresetRef).preset === 'string';

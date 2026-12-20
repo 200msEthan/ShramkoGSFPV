@@ -380,7 +380,8 @@ describe('one course: the intro, Shift+G in Fly by Sound, no key N in the free f
         expect(handler).toMatch(/openGenerateDialog\('flight'\)/);
         expect(handler).not.toMatch(/ctx\.sonic/);
         const opener = COURSE.slice(COURSE.indexOf('const openGenerateDialog'), COURSE.indexOf('hook.generateDialog ='));
-        expect(opener).toMatch(/if \(act === 'direct'\) \{[^}]*generate\(seed \?\? \(from === 'flight' \? pressSeed\(\) : randomSeed\(\)\)\)/);
+        // lane m90-gen: with the place of the press (`at`, course/anchor.ts CoursePress)
+        expect(opener).toMatch(/if \(act === 'direct'\) \{[^}]*generate\(seed \?\? \(from === 'flight' \? pressSeed\(\) : randomSeed\(\)\), 'request', at\)/);
         // the sound mode's N and its course lines reach the same action (hook.sound.generate)
         expect(COURSE).toMatch(/generate: \(\) => generate\(pressSeed\(\)\)/);
         // P3: no change event left (nothing listened to it; the mode reads inUse() every frame)

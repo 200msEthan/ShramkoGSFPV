@@ -228,7 +228,8 @@ describe('words', () => {
         const en = lines('en');
         const keys = Object.keys(en).filter((k) => k.startsWith('progress.'));
         // 18 + gen4b B2's progress.step.analyse + lane w1-forbid's progress.step.density (the wait for the scan's mass map) + car 15 progress.walls.thenLoad (a loaded course)
-        expect(keys.length).toBe(21);
+        // + lane fix-m90-gen progress.step.wallsFirst (the course box's first step while the walls are built here)
+        expect(keys.length).toBe(22);
         for (const lang of ['es', 'pl', 'ru']) {
             const d = lines(lang);
             for (const k of keys) {

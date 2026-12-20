@@ -29,6 +29,63 @@ export interface CourseRequest {
      *  'g3.'); absent or 2: the walk of gen4a (link 'g2.', old links rebuild the very same course); 4 (lane fix-gen3): path
      *  first, a Here ask's gate 1 by the pilot or no course (plan.ts HereBound, link 'g4.'; a 'g3.' link lays what it laid) */
     readonly generation?: CourseGeneration;
+    /** lane m90-gen (the owner's message 90): the pilot's least and greatest distance between gates, flown m at the scene's
+     *  size (the levels' own measure, plan.ts gapsHold). Absent: the level's own distances, the course every link laid
+     *  before this lane. A link carries it as '.d<min>-<max>' after the anchor (whole metres). */
+    readonly gaps?: CourseGaps;
+}
+/** lane m90-gen: the pilot's distance between gates, flown m, whole metres: every two neighbouring gates within
+ *  [minM, maxM] by the generator's leg measure, and every two gates at least minM apart */
+export interface CourseGaps {
+    readonly minM: number;
+    readonly maxM: number;
+}
+/** the bounds of a pilot's distances: min at least GAPS_MIN_M, max at most GAPS_MAX_M and at least min + GAPS_STEP_M */
+export const GAPS_MIN_M = 1;
+export const GAPS_MAX_M = 60;
+export const GAPS_STEP_M = 1;
+/** lane m90-gen: the distances a request or a link may carry (whole metres within the bounds above) */
+export function gapsValid(g: CourseGaps | null | undefined): g is CourseGaps {
+    return !!g && Number.isInteger(g.minM) && Number.isInteger(g.maxM) && g.minM >= GAPS_MIN_M && g.maxM <= GAPS_MAX_M && g.maxM >= g.minM + GAPS_STEP_M;
+}
+/** lane m90-gen: each level's own distances between gates, flown m for the 5 inch craft: the least and greatest
+ *  neighbouring gap of its path-first loops at their own size (measured: m90-gen, tools/bench/scripts/m90-level-gaps.ts,
+ *  seeds 0-199, every variant, closed and open; beginner 12-49, medium 6-45.5, pro 2.8-39.6). A smaller scan shrinks the
+ *  loop, so a course may lie under them; the dialog shows them and the not-fit box offers them. */
+export const LEVEL_GAPS: Readonly<Record<CourseLevel, CourseGaps>> = { beginner: { minM: 12, maxM: 49 }, medium: { minM: 6, maxM: 46 }, pro: { minM: 3, maxM: 40 } };
+/** the level's own distances for a craft of `craftScale` (route.ts craftScaleOf; 1: the 5 inch), whole metres in the bounds */
+export function levelGaps(level: CourseLevel, craftScale = 1): CourseGaps {
+    const k = craftScale > 0 && Number.isFinite(craftScale) ? craftScale : 1;
+    const g = LEVEL_GAPS[level];
+    const minM = Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.round(g.minM * k)));
+    return { minM, maxM: Math.max(minM + GAPS_STEP_M, Math.min(GAPS_MAX_M, Math.round(g.maxM * k))) };
+}
+/** lane m90-gen S3: the margin the dialog keeps between two gates over the gate's own size (estimate) */
+export const GAPS_GATE_MARGIN_M = 1;
+/** the least distance between gates the dialog takes for a level and a craft of bound radius `craftRadiusM` (flown m; route.ts
+ *  FIVE_INCH_RADIUS_M 0.18 when unknown): the gate's own size (the level's opening, LEVELS openingD x the craft's diameter)
+ *  plus GAPS_GATE_MARGIN_M, whole metres up */
+export function gapsFloorM(level: CourseLevel, craftRadiusM = 0.18): number {
+    const r = craftRadiusM > 0 && Number.isFinite(craftRadiusM) ? craftRadiusM : 0.18;
+    const gateM = LEVELS[level].openingD * 2 * r;
+    return Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.ceil(gateM + GAPS_GATE_MARGIN_M - 1e-9)));
+}
+/** what fitGaps changed: 'round' a value not a whole number rounded (or an empty one filled), 'floor' the least raised to
+ *  the floor, 'top' the most lowered to GAPS_MAX_M, 'order' the most raised to least + 1 m */
+export type GapsFix = 'round' | 'floor' | 'top' | 'order';
+/** lane m90-gen S3: the pilot's typed distances made valid for the dialog (whole metres; min >= floorM, max <= GAPS_MAX_M,
+ *  max >= min + GAPS_STEP_M); `fixed` lists what was changed, empty when the input stood */
+export function fitGaps(asked: { readonly minM: number; readonly maxM: number }, floorM: number): { gaps: CourseGaps; fixed: GapsFix[] } {
+    const fixed: GapsFix[] = [];
+    const floor = Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.round(floorM)));
+    let minM = Number.isFinite(asked.minM) ? Math.round(asked.minM) : floor;
+    let maxM = Number.isFinite(asked.maxM) ? Math.round(asked.maxM) : GAPS_MAX_M;
+    if (minM !== asked.minM || maxM !== asked.maxM) fixed.push('round');
+    if (minM < floor) { minM = floor; fixed.push('floor'); }
+    if (minM > GAPS_MAX_M - GAPS_STEP_M) { minM = GAPS_MAX_M - GAPS_STEP_M; fixed.push('top'); }
+    if (maxM > GAPS_MAX_M) { maxM = GAPS_MAX_M; fixed.push('top'); }
+    if (maxM < minM + GAPS_STEP_M) { maxM = minM + GAPS_STEP_M; fixed.push('order'); }
+    return { gaps: { minM, maxM }, fixed: [...new Set(fixed)] };
 }
 /** 2: the walk (gen4a); 3: path first (lane n-route); 4: path first, a Here ask laid by the pilot or not at all (lane fix-gen3) */
 export type CourseGeneration = 2 | 3 | 4;
@@ -98,7 +155,11 @@ const CODE_LEVEL: Readonly<Record<string, CourseLevel>> = { b: 'beginner', m: 'm
 const LEGACY_RE = /^g1\.([0-9a-z]{1,7})$/;
 /** 'g2.' the walk, 'g3.' path first (lane n-route), 'g4.' path first by the pilot (lane fix-gen3): one codec for all, the
  *  generation is the link's first digit */
-const REQUEST_RE = /^g([234])\.([0-9a-z]{1,7})\.([bmp])([cwv])(?:\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?)?$/;
+const REQUEST_RE = /^g([234])\.([0-9a-z]{1,7})\.([bmp])([cwv])(?:\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?)?$/;
+/** lane m90-gen: a link's marker of the pilot's distances (none without them: every link made before) */
+function gapsMark(g: CourseGaps | undefined): string {
+    return gapsValid(g) ? `.d${g.minM}-${g.maxM}` : '';
+}
 /** lane w1-forbid: a link's marker of its CourseForbid (none for 'rough': the links made before) */
 function forbidMark(f: CourseForbid | undefined): string {
     return f === 'mass' ? `.m${DENSITY_VERSION}` : f === 'none' ? '.n' : '';
@@ -121,7 +182,7 @@ function seedOf(s36: string): number | null {
  *  that version / without a map (lane w1-forbid; neither: 'rough') */
 export function courseLinkId(r: CourseRequest): string {
     const spread = r.anyQuality ? 'v' : r.spread === 'wide' ? 'w' : 'c';
-    const at = r.anchor ? `.${courseAnchor(r.anchor).join('.')}${forbidMark(r.forbid)}` : '';
+    const at = r.anchor ? `.${courseAnchor(r.anchor).join('.')}${forbidMark(r.forbid)}${gapsMark(r.gaps)}` : '';
     return `g${r.generation === 3 || r.generation === 4 ? r.generation : 2}.${(r.seed >>> 0).toString(36)}.${LEVEL_CODE[r.level]}${spread}${at}`;
 }
 
@@ -142,10 +203,14 @@ function requestOf(m: RegExpExecArray, at: number): CourseRequest | null {
     // a map of another version cannot be read here: the link names no course this page can lay again
     if (mark !== undefined && mark !== 'n' && mark !== `m${DENSITY_VERSION}`) return null;
     const base: CourseRequest = { seed, level: CODE_LEVEL[m[at + 1]!]!, spread: s === 'c' ? 'compact' : 'wide', anyQuality: s === 'v', anchor };
-    return mark === undefined ? base : { ...base, forbid: mark === 'n' ? 'none' : 'mass' };
+    const marked: CourseRequest = mark === undefined ? base : { ...base, forbid: mark === 'n' ? 'none' : 'mass' };
+    if (m[at + 7] === undefined) return marked;
+    // lane m90-gen: distances outside the dialog's bounds name no course the dialog could have asked
+    const gaps: CourseGaps = { minM: Number(m[at + 7]), maxM: Number(m[at + 8]) };
+    return gapsValid(gaps) ? { ...marked, gaps } : null;
 }
 
-const ADD_RE = /^([0-9a-z]{1,7})\.([bmp])([cwv])\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?$/;
+const ADD_RE = /^([0-9a-z]{1,7})\.([bmp])([cwv])\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?$/;
 
 /** the course a link's `course=` value names, or null when it names no generated course */
 export function parseCourseLink(id: string): CourseLink | null {
@@ -234,4 +299,7 @@ export type PlanAnswer =
     | { readonly ok: false; readonly reason: 'no-join'; readonly kind: ScanKind; readonly fitSize: null }
     /** lane fix-gen3, a Here ask of generation 4: courses of the level fit the scan, but none with gate 1 within ANCHOR_GATE_M
      *  of the pilot (plan.ts HereBound); the page offers the whole scan, it never lays the course elsewhere by itself */
-    | { readonly ok: false; readonly reason: 'not-here'; readonly kind: ScanKind; readonly fitSize: null };
+    | { readonly ok: false; readonly reason: 'not-here'; readonly kind: ScanKind; readonly fitSize: null }
+    /** lane m90-gen: no course with the pilot's distances between gates fits where asked; the page names the distances and
+     *  offers the level's own, it never lays the course without them by itself */
+    | { readonly ok: false; readonly reason: 'gaps'; readonly kind: ScanKind; readonly fitSize: null; readonly gaps: CourseGaps };

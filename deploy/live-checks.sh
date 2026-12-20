@@ -620,6 +620,13 @@ run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576
 run p-start-accept locked npx tsx scripts/p-start-accept.mjs "$SITE/en" "$OUT/p-start-accept.json"
 run p-drone-accept locked node scripts/p-drone-accept.mjs "$SITE" "$OUT/p-drone-accept.json"
 run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"
+# Train 6 car 13 (lane m90-gen, the owner's message 90): m90-gen-accept.mjs (about 3 min), the mouse at 1536x730 x1.25,
+# render off, on d752c7bd. Read-only: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed
+# ('blocked' in the JSON); no save button is pressed (the typed distances stay in the headless browser's own storage).
+# Ctrl+Shift+G opens the Generate dialog; Shift+G, Here, Build: the drone stays at the pressed place until the course shows
+# and gate 1 is by it; Shift+] (x2), the row 'Distance between gates' with the level's values; 10 to 20 m: every gap within,
+# the link carries .d10-20. Before the lane: steps 3-5 FAIL and step 6 cannot run (no distance row).
+run m90-gen-accept locked node scripts/m90-gen-accept.mjs "$SITE/en" "$OUT/m90-gen-accept.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"

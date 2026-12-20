@@ -55,6 +55,9 @@ export interface CourseParams {
     /** K1.2: the course's size against the plan's (1). Gate sizes and the free radius a gate needs are multiplied by it;
      *  legs, spacing and margin are set by scaledParams. 1 leaves every course as it was (same trackDigest). */
     readonly scale: number;
+    /** lane m90-gen: legMaxM is the pilot's own greatest distance between gates, so the spread walk's longer legs (G4) are
+     *  not taken. Absent: as before. */
+    readonly legMaxFixed?: boolean;
 }
 
 /** Estimates from tracks-plan.md 2.2 unless tools/bench/src/tracks-generate.ts reports them as measured. */
@@ -550,7 +553,7 @@ function walkCourse(free: FreeSpace, walls: VoxelCollision, opts: CourseOptions,
     let toT: Int32Array | null = null;
     let farM = 0;
     // G4: a course over a quality map may take longer legs (the way out and its gates reach along the street)
-    const legMaxM = Q ? Math.max(p.legMaxM, SPREAD_LEG_MAX_M * k) : p.legMaxM;
+    const legMaxM = Q && !p.legMaxFixed ? Math.max(p.legMaxM, SPREAD_LEG_MAX_M * k) : p.legMaxM;
     // course5 Z2: a start from which no candidate is a first leg moves to the candidate nearest to it that has one. Forest
     // Floor ab5efa0e at Scene size x15 and x20: the spawn stood 21 m and 28 m straight over the nearest candidate, so every
     // first leg failed the leg rules (gate-place-audit walks: turn 5922 of 2961 candidates, course4/z2/ff-x15.json). A

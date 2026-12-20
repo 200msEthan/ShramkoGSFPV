@@ -1,0 +1,125 @@
+{
+ "probe": "m90-gen-accept",
+ "base": "https://gsfpv.flyreelstudio.eu/en",
+ "scene": "d752c7bd",
+ "live": true,
+ "render": false,
+ "viewport": "1536x730@1.25",
+ "date": "2026-12-20T12:44:27.101Z",
+ "steps": [
+  {
+   "step": 1,
+   "name": "a click into the scene takes the pointer lock",
+   "pass": true,
+   "detail": {
+    "lock": true,
+    "drone": [
+     5.33,
+     6.19,
+     4.22
+    ]
+   }
+  },
+  {
+   "step": 2,
+   "name": "the craft flies at speed",
+   "pass": true,
+   "detail": {
+    "from": [
+     5.33,
+     6.19,
+     4.22
+    ],
+    "to": [
+     15.32,
+     10.19,
+     4.22
+    ],
+    "mPerS": 10
+   }
+  },
+  {
+   "step": 3,
+   "name": "key Ctrl+Shift+G in flight opens the Generate dialog",
+   "pass": false,
+   "detail": {
+    "dialog": false,
+    "hint": null
+   }
+  },
+  {
+   "step": 4,
+   "name": "Shift+G, Here, Build: the course is laid at the pressed place",
+   "pass": false,
+   "detail": {
+    "before": [
+     39.89,
+     10.19,
+     4.22
+    ],
+    "pressed": [
+     39.89,
+     10.19,
+     4.22
+    ],
+    "open": true,
+    "afterDialog1500ms": [
+     39.89,
+     10.19,
+     4.22
+    ],
+    "clicks": [
+     true,
+     true
+    ],
+    "appearedAt": [
+     23.51,
+     10.19,
+     4.22
+    ],
+    "anchor": [
+     40,
+     10,
+     4
+    ],
+    "gate1": [
+     39.6,
+     9.8,
+     5.2
+    ],
+    "gates": 13,
+    "box": null,
+    "ms": 24510,
+    "movedWhileOpen": 0,
+    "movedUntilCourse": 16.38,
+    "anchorFromPressed": 0.25,
+    "gate1FromPressed": 1.02,
+    "hint": "The course is laid where the drone is. For another place, fly there, press key Esc, then key Shift+G"
+   }
+  },
+  {
+   "step": 5,
+   "name": "x2, the dialog's row 'Distance between gates' shows the level's values",
+   "pass": false,
+   "detail": {
+    "size": 2,
+    "row": null
+   }
+  }
+ ],
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "errors": [
+  "page.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=gen-gap-min]')\u001b[22m\n"
+ ],
+ "pass": false
+}

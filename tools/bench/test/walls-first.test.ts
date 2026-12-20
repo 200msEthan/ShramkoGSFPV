@@ -134,7 +134,8 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
     const voxels = text('apps/fly/src/app/builtin/voxels.ts');
     it('generating, loading and editing a course on a scan without walls build the walls first', () => {
         expect(course).not.toContain("t('course.noWalls')");
-        expect(course).toMatch(/if \(!w\) return wallsFirst\(\(\) => generate\(seed(, how(, from(, keep)?)?)?\)\)/); // w1-dialog: keep, the course Add here joins
+        // w1-dialog: keep, the course Add here joins; fix-m90-gen: the course's box opens on the walls step first
+        expect(course).toMatch(/if \(!w\) \{[^}]*return wallsFirst\(\(\) => generate\(seed, how, from, keep\)\);\s*\}/);
         expect(course).toMatch(/if \(!w\) return wallsFirst\(\(\) => void loadServer\(/);
         expect(course).toContain("t('course.wallsFirst')");
     });
@@ -144,8 +145,9 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
         expect(course).toMatch(/wallsFirst\(\(\) => void loadServer\(index, only, direct, quiet\), 'progress\.walls\.thenLoad'\)/);
         expect(course).toMatch(/wallsFirst\(\(\) => void loadShared\(sid\), 'progress\.walls\.thenLoad'\)/);
         expect(course).toMatch(/wallsFirst\(\(\) => generate\(seed, how, from, keep\)\)/); // a generated course keeps 'thenCourse'
-        // one walls wait at a time: a second ask while the walls come is dropped, so two progress lines never stand
-        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*if \(wallsWait\) return;/);
+        // one walls wait at a time, so two progress lines never stand; fix-m90-gen: a second ask while the walls come takes
+        // the place of the first (the first may be a press Esc cancelled), never dropped (tools/bench/test/fix-m90-gen.test.ts)
+        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*hook\.problem = null;\n\s*if \(!wallsWait\.want\(go\)\) return;/);
         for (const l of LANGS) {
             const crs = JSON.parse(text(`packages/i18n/locales/fly/course/${l}.json`)) as Record<string, string>;
             expect(crs['progress.walls.thenLoad']).toBeTruthy();

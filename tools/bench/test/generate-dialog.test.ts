@@ -94,7 +94,8 @@ describe('gen4b B1: the Generate dialog', () => {
         expect(w.whereLine).toBe('Starts at the drone and spreads over the whole well scanned part of the scan');
         // idea d without a question that stops the pilot: one line says how to have the course elsewhere
         for (const x of [m, w, dialogModel({ ...base, voxelsOnly: true }, t)]) {
-            expect(x.hint).toBe('The course is laid where the drone is. For another place, fly there, press key Esc, then key Shift+G');
+            // lane m90-gen: the place is the press's; the key's name comes from the keymap
+            expect(x.hint).toBe('The course is laid where the drone was when you pressed key Shift+G or opened this window. The drone waits there until the course is ready. For another place, fly there and press key Shift+G');
         }
     });
 
@@ -104,7 +105,7 @@ describe('gen4b B1: the Generate dialog', () => {
             for (const k of keys) expect(typeof d[k] === 'string' && d[k]!.length > 0 ? k : `missing ${k}`).toBe(k);
             expect(Object.keys(d).some((k) => k.startsWith('course.gen.spread'))).toBe(false);
             expect(d['course.gen.whereVoxels']).toContain('{n}');
-            expect(d['course.gen.whereHint']).toContain('Shift+G');
+            expect(d['course.gen.whereHint']).toContain('{key}');
         }
     });
 

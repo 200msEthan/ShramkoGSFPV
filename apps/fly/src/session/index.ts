@@ -160,6 +160,9 @@ export interface SessionOptions {
 /** Who keeps the flight paused (FlightSession.pause). */
 export type PauseHolder = 'menu' | 'controls' | 'bake';
 
+/** Lane fix-m90-gen: where walls taken for a waiting action left the craft (FlightSession.takeQueuedHere) */
+export type WallsArrival = { readonly kind: 'kept' } | { readonly kind: 'moved'; readonly m: number } | { readonly kind: 'spawn' };
+
 export interface Timings {
     settingsMs: number;
     collisionMs: number | null;
@@ -1081,6 +1084,42 @@ export class FlightSession {
         if (s[S.hold] === 0 || Math.hypot(s[S.px] - sp[0], s[S.py] - sp[1], s[S.pz] - sp[2]) > 1e-3) return false;
         this.rebuildSim(this.presetId, this.overrides); // takes the queued walls
         return true;
+    }
+
+    /**
+     * Lane fix-m90-gen (review finding 2): the queued walls in use NOW for an action that waited for them (a course pressed in
+     * flight, its flight held at the pressed place). A flying craft stays where it is, in a new life on the new walls (its
+     * header names them, so the log replays); one a wall would hold moves the least distance out ('moved', metres); a
+     * parked or crashed craft, a replay, or one no free spot is near starts at the spawn as at a restart. Null: nothing queued.
+     */
+    takeQueuedHere(): WallsArrival | null {
+        const w = this.pendingWalls;
+        if (!w || !this.runner) return null;
+        if (!this.flying) {
+            this.rebuildSim(this.presetId, this.overrides);
+            return { kind: 'spawn' };
+        }
+        const here = this.here();
+        this.pendingWalls = null;
+        this.setWalls(w.json, w.bin, w.sha);
+        // new walls, a new floor: the model measures its wind from it (as rebuildSim does after takePendingWalls)
+        this.compileModel();
+        let arrival: WallsArrival = { kind: 'kept' };
+        let at = here;
+        if (!this.spawnIsFree(here)) {
+            const out = pushOut(this.collision, here, this.params.boundRadius + 0.03);
+            if (out) {
+                at = out;
+                arrival = { kind: 'moved', m: Math.hypot(out[0] - here[0], out[1] - here[1], out[2] - here[2]) };
+            } else {
+                at = [this.spawn[0], this.spawn[1], this.spawn[2], this.spawn[3]];
+                arrival = { kind: 'spawn' };
+            }
+        }
+        this.replay = null;
+        this.newLife(at, arrival.kind === 'kept' ? 'settings' : 'world');
+        w.onSwap?.(this.collisionSha256!);
+        return arrival;
     }
 
     /** Swap the queued walls in (setWalls); true when there were some. The caller recompiles the model. */
