@@ -800,6 +800,24 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
 - [ ] S2 the seams (gen-plants x m90-gen distances with M90_SCANS=1, x gap-gen-asked-course step 5, x gen5-lublin;
       p-start-server x the order of starts, page/API orders against the catalogue, admin tabs on a data copy), the
       full check, release build, lane probes, gap-gen-accept 5/5, accept-fly B6-B16, paths (a)-(c) at 1536x730.
+      Run 1: SEAM BROKEN AND REPAIRED (b5abe7da): gen-plants x m90-gen. With the pilot's own distances on the
+      micro-greens ab5efa0e x15 Beginner compact, layByRoute still answered with the over-the-leaves spare: seeds 1-12 at
+      3-8 m laid 9 courses at share 0.42-0.73, at 2-6 m 6 below 0.8 (one 0.00), at the level's 12-49 m 6 below. Repair
+      (plan.ts atSize): with distances no spare is kept, so a course keeps his distances AND the leaves, or the not-fit
+      box ('gaps' / 'not-here'). After it: 3-8 m 12 of 12 courses at share 1.00, 2-6 m 12 of 12 at >= 0.82, 12-49 m 5
+      courses >= 0.80 and 7 not-fit boxes (before: 6 courses under 0.8); without distances unchanged (12 of 12, >= 0.92).
+      Seam test tools/bench/test/int4-c17-seams.test.ts 9/9 PASS: plants + distances (3-8 m, 2-6 m, 3-8 m at a place
+      pressed 6 m away; each seed leaves AND distances or the box, >= half lay a course), the order of starts (course >
+      the pilot's own > the accepted > the scan's own; back to the scan's start = the accepted; a catalogue read keeps
+      the pilot's own and the course's; walls taken in flight keep the accepted as key R's, never the pressed place),
+      the orders of page and API (b135f6ba's readScene reads a catalogue with defaultStart as before; the new page with
+      the old API: no defaultStart = the scan's own; POST /api/starts answered 404 page / 405 / HTML 200 / JSON 404 =
+      "failed", no offer noted). NEG (the old line `if (!leafy && spare) continue;`): the three plants cases FAIL
+      (seams-neg.log). gen-quality quick PASS on b5abe7da (ledger +2, 9466017a). New probes (fc83b5df):
+      tools/bench/scripts/int4-c17-plants-path.mjs (paths (a) MODE=leaves and (b) MODE=gaps), p-start-server-accept
+      LIVE_COPY=<live data copy>. Running: U:/Temp/gsfpv-train4/int4/c17/gen-tests.sh (a6, gen-plants-sweep,
+      gen5-lublin-city, m90-press, fix-m90-gen*, int4-c14-seams, p-start-server-page, m90-gaps with M90_SCANS=1,
+      gen4-place-audit) and U:/Temp/gsfpv-train4/int4/probes-c17.sh SKIP_GATES=1 (build, probes; logs-c17/summary.txt).
 - [ ] S3 the hand-over int4-car17.json.
 
 ## Progress
