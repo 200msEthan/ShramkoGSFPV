@@ -1,0 +1,141 @@
+{
+ "probe": "int4-c16-seams",
+ "site": "http://127.0.0.1:6180",
+ "data": "U:/Temp/gsfpv-train4/int4/c16-seams",
+ "view": "1536x730@1.25",
+ "date": "2026-12-20T10:19:46.193Z",
+ "pass": true,
+ "steps": {
+  "d-admin": {
+   "pass": true,
+   "before": {
+    "status": 200,
+    "defaultCourse": null,
+    "scale": null
+   },
+   "order": {
+    "scaleIn": true,
+    "courseIn": true,
+    "scaleFirst": true,
+    "scaleTop": 61
+   },
+   "sizeDraft": 200,
+   "courseDraft": 200,
+   "publish": 200,
+   "after": {
+    "status": 200,
+    "defaultCourse": "d752c7bd-82adfc8d",
+    "scale": 1.5
+   }
+  },
+  "a-open": {
+   "pass": true,
+   "status": "ready",
+   "ms": 3,
+   "course": {
+    "status": "ready",
+    "on": true,
+    "next": 0,
+    "track": "d752c7bd-82adfc8d",
+    "source": "server",
+    "problem": null,
+    "plan": {
+     "kind": "load",
+     "id": "d752c7bd-82adfc8d",
+     "index": 1
+    },
+    "size": 1.5,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on"
+    },
+    "row": null,
+    "lines": [
+     "Your throttle stick is resting in the centre, so the motors cannot start the FPV way.To fly like FPV, lower the throttle stick all the way down, then press your controller's start/stop button or flip its arm switch: that starts the motors (this is called arming).Fly with the stick in the centre",
+     "Course for everyone, gates: 26. Fly through START to start the clockLoading the course saved for this scene...",
+     "Click to fly with the mouse",
+     "Space up·Shift down"
+    ],
+    "lock": true
+   }
+  },
+  "c-check": {
+   "pass": true,
+   "source": "server",
+   "plan": {
+    "kind": "load",
+    "id": "d752c7bd-82adfc8d",
+    "index": 1
+   },
+   "problem": null,
+   "lines": [
+    "Your throttle stick is resting in the centre, so the motors cannot start the FPV way.To fly like FPV, lower the throttle stick all the way down, then press your controller's start/stop button or flip its arm switch: that starts the motors (this is called arming).Fly with the stick in the centre",
+    "Course for everyone, gates: 26. Fly through START to start the clockLoading the course saved for this scene...",
+    "Click to fly with the mouse",
+    "Space up·Shift down"
+   ]
+  },
+  "e-agree": {
+   "pass": true,
+   "b1": true,
+   "after1": {
+    "on": false,
+    "button": {
+     "pressed": "false",
+     "text": "Course: off"
+    }
+   },
+   "row1": "Course: showShift+T",
+   "afterRow": {
+    "on": true,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on"
+    }
+   },
+   "b2": true,
+   "after3": {
+    "on": false,
+    "button": {
+     "pressed": "false",
+     "text": "Course: off"
+    }
+   },
+   "row3": "Course: showShift+T"
+  },
+  "b-link": {
+   "pass": true,
+   "status": "ready",
+   "ms": 3,
+   "course": {
+    "status": "ready",
+    "on": true,
+    "next": 0,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "problem": null,
+    "plan": {
+     "kind": "skip",
+     "why": "link"
+    },
+    "size": 1.5,
+    "button": {
+     "pressed": "true",
+     "text": "Course: on"
+    },
+    "row": null,
+    "lines": [
+     "Your throttle stick is resting in the centre, so the motors cannot start the FPV way.To fly like FPV, lower the throttle stick all the way down, then press your controller's start/stop button or flip its arm switch: that starts the motors (this is called arming).Fly with the stick in the centre",
+     "Course for everyone, gates: 24. Fly through START to start the clockThis scene has a course saved by pilots: Shift+T flies it",
+     "Click to fly with the mouse",
+     "Space up·Shift down"
+    ],
+    "lock": true
+   }
+  },
+  "no-page-errors": {
+   "pass": true,
+   "errors": []
+  }
+ }
+}

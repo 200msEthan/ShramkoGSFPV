@@ -1,0 +1,313 @@
+{
+ "site": "http://localhost:6180",
+ "scene": "d752c7bd",
+ "course": "server",
+ "gates": 8,
+ "limitMs": 50,
+ "webglForced": false,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "steps": {
+  "keyboard": {
+   "ok": true,
+   "pressed": "Keyboard"
+  },
+  "escape": {
+   "ok": true,
+   "openedAtFirstPress": true
+  },
+  "load": {
+   "ok": true,
+   "pressed": "Course: fly the course saved for this scene",
+   "menuAfterLoad": false,
+   "gates": 24,
+   "drawn": 116,
+   "source": "server",
+   "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+   "walls": "none",
+   "page": {
+    "course": {
+     "on": true,
+     "source": "server",
+     "seed": 913098370,
+     "gates": 24,
+     "next": 0,
+     "drawn": 116,
+     "laps": 0,
+     "lastLapMs": null,
+     "bestLapMs": null,
+     "beaconPoints": 60,
+     "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g",
+     "serverTracks": 2,
+     "saved": null,
+     "progress": null
+    },
+    "collision": true,
+    "wallsSource": "published",
+    "wallsLine": "",
+    "boxes": []
+   }
+  },
+  "clickIntoScene": {
+   "ok": true,
+   "lock": "CANVAS"
+  },
+  "keysHeld": {
+   "ok": true,
+   "lock": "CANVAS"
+  },
+  "flown": {
+   "ok": true,
+   "passes": 8,
+   "of": 8
+  },
+  "noFreeze": {
+   "ok": true,
+   "medianWorstMs": 33.5,
+   "worstMs": 33.6,
+   "limitMs": 50
+  },
+  "nothingMadeAtPass": {
+   "ok": true,
+   "madeAtPasses": 0
+  }
+ },
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "mouse": true,
+ "cpuThrottle": 1,
+ "owner": true,
+ "console": [
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "error: Failed to load resource: net::ERR_FAILED"
+ ],
+ "apiGets": [
+  "/api/catalog",
+  "/api/tracks?scene=d752c7bd",
+  "/api/tracks/d752c7bd-ca576231/v1"
+ ],
+ "wallsInMs": 2,
+ "loadAt": {
+  "box": {
+   "x": 819.3515625,
+   "y": 474.65625,
+   "text": "Course: fly the course saved for this scene"
+  },
+  "at": "SPAN.pm-label pause.course.load"
+ },
+ "api": "webgpu",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+  "source": "server"
+ },
+ "pilot": {
+  "bot": false
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "shaderIdsBefore": [
+  37,
+  38,
+  39
+ ],
+ "firstPassShaders": [
+  "/Untitled/course-stage/course-gate | Untitled #65 new->4",
+  "shader 38 StandardShader-forward-proc on /Untitled/course-stage/course-gate | Untitled #65 mesh 24 cull true new->1",
+  "/Untitled/course-stage/course-plate | Untitled #42 new->1",
+  "shader 39 StandardShader-forward-proc on /Untitled/course-stage/course-plate | Untitled #42 mesh 24 cull true new->1",
+  "/Untitled/course-stage/course-path-number | Untitled #43 new->1",
+  "shader 39 StandardShader-forward-proc on /Untitled/course-stage/course-path-number | Untitled #43 mesh 24 cull true new->1"
+ ],
+ "frames": {
+  "count": 415,
+  "held": 1,
+  "p50ms": 33.3,
+  "p99ms": 33.6,
+  "maxMs": 33.6,
+  "maxDrawnGapMs": 33.6,
+  "gpuDoneP50ms": 4.7
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 6.2,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 75858,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22920,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 6.7,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 76222,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22920,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 6.9,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 75970,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22976,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 6.5,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 76998,
+    "createBuffer": 20,
+    "createSampler": 1
+   },
+   "opsBefore": {
+    "writeBuffer": 22920,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 5.9,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 76026,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 23032,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 6.9,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 75858,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22920,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 11.8,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 75774,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22920,
+    "createBuffer": 20
+   }
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 6.7,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeBuffer": 75774,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 22948,
+    "createBuffer": 20
+   }
+  }
+ ],
+ "madeAtPasses": 0,
+ "passesSeen": 8,
+ "medianWorstMs": 33.5,
+ "worstMs": 33.6,
+ "allPassed": true,
+ "hitch": false,
+ "verdict": "PASS"
+}

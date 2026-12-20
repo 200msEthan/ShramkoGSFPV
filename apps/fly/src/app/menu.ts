@@ -93,6 +93,25 @@ export class PauseMenu implements MenuRegistry {
         this.show(focus);
     }
 
+    /**
+     * Integration car 16 (seam m87-default-page x the pause menu): an item's label or state changed while the menu is up
+     * (the on-screen Course on/off pressed beside the open menu): the open menu's labels and disabled states follow, in
+     * place, so the focus and the scroll stay where they are. Writes only what changed; nothing when the menu is closed.
+     */
+    relabel(): void {
+        const root = this.closeUi ? this.ui.querySelector('.pause-menu') : null;
+        if (!root) return;
+        for (const it of this.list) {
+            const el = root.querySelector<HTMLElement>(`[data-action="${it.id}"]`);
+            if (!el) continue;
+            const span = el.querySelector('.pm-label');
+            const text = it.label?.();
+            if (span && text !== undefined && span.textContent !== text) span.textContent = text;
+            const off = it.enabled?.() === false;
+            if (el.tagName === 'BUTTON' && (el as HTMLButtonElement).disabled !== off) (el as HTMLButtonElement).disabled = off;
+        }
+    }
+
     close(): void {
         if (!this.isOpen) return;
         this.dismiss();

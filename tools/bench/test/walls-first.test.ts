@@ -140,7 +140,8 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
     });
     it('seam m87-share x m87-fit (car 15): one walls line; a loaded or shared course says it is loaded, not built', () => {
         expect(course).toContain("wh.build(t('course.wallsFirst'), t(then))");
-        expect(course).toMatch(/wallsFirst\(\(\) => void loadServer\(index, only, direct\), 'progress\.walls\.thenLoad'\)/);
+        // car 16: m87-default-page's `quiet` (the scene's default course loads without a failure line) rides along
+        expect(course).toMatch(/wallsFirst\(\(\) => void loadServer\(index, only, direct, quiet\), 'progress\.walls\.thenLoad'\)/);
         expect(course).toMatch(/wallsFirst\(\(\) => void loadShared\(sid\), 'progress\.walls\.thenLoad'\)/);
         expect(course).toMatch(/wallsFirst\(\(\) => generate\(seed, how, from, keep\)\)/); // a generated course keeps 'thenCourse'
         // one walls wait at a time: a second ask while the walls come is dropped, so two progress lines never stand

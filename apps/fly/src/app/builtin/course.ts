@@ -33,6 +33,8 @@ import type { GuideCamera } from '../../course/guide';
 import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
+import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
+import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
 import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
@@ -1059,11 +1061,12 @@ export const course: Feature = {
         /** The newest course the server keeps for this scene (or the next when it is refused): fetched, held to the contract, proven on our walls, then shown. */
         /** `only`: the course a link named; when it fails, the next saved course is NOT tried instead */
         /** `direct`: a course and version a link names, loaded without the list (review TK-5) */
-        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }): Promise<void> => {
+        /** `quiet`: the scene's default course (lane m87-default-page): one that cannot be fetched is ignored without a message */
+        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }, quiet = false): Promise<void> => {
             const row = direct ?? rows[index];
             if (!row || (busy && index === 0)) return;
             const w = walls();
-            if (!w) return wallsFirst(() => void loadServer(index, only, direct), 'progress.walls.thenLoad');
+            if (!w) return wallsFirst(() => void loadServer(index, only, direct, quiet), 'progress.walls.thenLoad');
             busy = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
@@ -1072,6 +1075,7 @@ export const course: Feature = {
             if (mine !== job) return;
             if (!got.ok || got.track.scene.id !== ctx.session.scene.id) {
                 busy = false;
+                if (quiet) return;
                 if (!only && index + 1 < rows.length) return loadServer(index + 1);
                 if (!got.ok) return fail(got.problem, t('course.server.failed'));
                 return fail('another scene', t('course.server.refused'));
@@ -1102,6 +1106,23 @@ export const course: Feature = {
             void refresh(true);
         };
 
+        /** lane m87-default-page: the scene's default course is looked at once per scene open, when its list first comes in */
+        let defaultAsked = false;
+        /** true when the scene's default course (the catalogue's defaultCourse) is being loaded, on, the drone before gate 1 */
+        const openDefault = (): boolean => {
+            if (defaultAsked) return false;
+            defaultAsked = true;
+            const scene = ctx.scene;
+            const plan = defaultPlan({
+                search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(scene.meta),
+                off: courseOff(scene.id), shown: run !== null || busy, rows
+            });
+            hook.defaultCourse = plan;
+            if (plan.kind !== 'load') return false;
+            void loadServer(plan.index, true, undefined, true);
+            return true;
+        };
+
         const refresh = async (fresh = false): Promise<void> => {
             const scene = ctx.session.scene.id;
             const got = await store.list(scene, fresh);
@@ -1109,6 +1130,7 @@ export const course: Feature = {
             const had = hook.serverTracks;
             rows = got;
             hook.serverTracks = got.length;
+            if (openDefault()) return;
             if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
             // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
             // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
@@ -1129,15 +1151,62 @@ export const course: Feature = {
             }
         };
 
+        // lane m87-default-page S2: the pilot's on or off is remembered for this scene (course/default-course.ts): off, the
+        // scene's default course is not laid on the next open; with no course laid, on flies the default course first
         const toggle = (): void => {
+            const scene = ctx.session.scene.id;
             if (!run) {
-                if (rows.length > 0) return void loadServer();
+                rememberCourseOff(scene, false);
+                // the default course is the admin's choice: when it fails, no other course comes in its place (as at the open)
+                const def = defaultCourseOf(ctx.scene.meta);
+                const i = switchOnIndex(rows, def);
+                if (rows.length > 0) return void loadServer(i, rows[i].id === def);
                 return generate(randomSeed());
             }
             hook.on = !hook.on;
+            rememberCourseOff(scene, !hook.on);
             run.reset();
             if (!hook.on) ctx.hud.flash(t('course.off'), 2500);
             draw();
+            // integration car 16, seam (e): the on-screen Course on/off pressed beside the open pause menu: its row follows
+            ctx.menu.relabel?.();
+        };
+        // the top row's Course on/off (built by builtin/top.ts, installed before this lazy feature): after Share, before the gear
+        const switchCaps = (): string => ctx.keys.caps('course.toggle').map((c) => c.cap).join(', ');
+        const courseSwitch = switchButton({
+            label: (on) => t(on ? 'course.switch.on' : 'course.switch.off'),
+            name: (on) => t(on ? 'course.switch.hide' : 'course.switch.show', { key: switchCaps() })
+        }, () => toggle());
+        {
+            const top = ctx.ui.querySelector(':scope > .top-actions');
+            const after = top?.querySelector(':scope > .share-top');
+            const gear = top?.querySelector(':scope > .gear');
+            if (after) after.after(courseSwitch.el);
+            else if (gear) gear.before(courseSwitch.el);
+            else top?.prepend(courseSwitch.el);
+        }
+        const paintSwitch = (): void => courseSwitch.paint(switchState({
+            sound: pageQuery.get('sonic') !== null || !!ctx.sonic, editing: ed !== null, laid: run !== null, on: hook.on, busy, saved: rows.length
+        }));
+        // 'Courses of this scene' (the pause menu): the scene's saved courses, the default one first and marked; one press flies it
+        let closeList: (() => void) | null = null;
+        const openList = (): void => {
+            if (closeList || rows.length === 0) return;
+            ctx.pause('panel');
+            const done = (): void => {
+                closeList = null;
+                ctx.resume('panel');
+            };
+            closeList = courseListPanel(ctx.ui, listEntries(rows, defaultCourseOf(ctx.scene.meta)), {
+                title: t('course.list.title'),
+                author: (k) => t(k === 'admin' ? 'course.list.admin' : 'course.list.pilot'),
+                gates: (n) => t('course.list.gates', { n }),
+                isDefault: t('course.list.default')
+            }, (e) => {
+                done();
+                rememberCourseOff(ctx.session.scene.id, false);
+                void loadServer(e.index, true);
+            }, done);
         };
 
         // lane review TR-7: the sound mode cannot fly a visual course yet (train 2), and Shift is its keyboard's 'down', so the
@@ -1241,6 +1310,11 @@ export const course: Feature = {
             id: 'pause.course.load', action: null, labelKey: 'course.menu.load', order: 74, section: 'tools',
             run: () => void loadServer(), enabled: () => rows.length > 0 && !busy
         });
+        // lane m87-default-page S2: the list of the scene's courses; the item above ('fly the course saved for this scene') stays
+        ctx.menu.add({
+            id: 'pause.course.list', action: null, labelKey: 'course.menu.list', order: 74.5, section: 'tools',
+            run: () => openList(), enabled: () => rows.length > 0
+        });
         ctx.menu.add({
             id: 'pause.course.save', action: null, labelKey: 'course.menu.save', order: 75, section: 'tools',
             run: () => void save(), enabled: () => run !== null && hook.source === 'generated' && hook.saved === null && !saving
@@ -1249,6 +1323,9 @@ export const course: Feature = {
         // J1 (E5): the course's arrows at a third of their width in the edit view (not in its test flight), full again after
         let arrowsThin = false;
         ctx.events.on('frame', () => {
+            paintSwitch();
+            // integration car 16: a course laid or gone under the open pause menu (a load ends) enables its rows
+            if (ctx.menu.isOpen) ctx.menu.relabel?.();
             // review EJ-5: only the course stage's own roots (course/view.ts 'course-stage', children of the app's root), not
             // the whole scene graph every frame; EJ-4: an arrow near the edit eye thinner still (arrow-share.ts nearShare)
             const stages = (ctx.renderer.app.root as unknown as ScaleNode).children.filter((c) => c.name === STAGE_NAME);
@@ -1290,6 +1367,12 @@ export const course: Feature = {
             // lane m90-gen: a press made in the scene that went builds nothing here, and its hold ends
             presses.cancel();
             closeEdit(true);
+            // lane m87-default-page: the list was of the scene that went
+            if (closeList) {
+                closeList();
+                closeList = null;
+                ctx.resume('panel');
+            }
             job++;
             // course5 review CV-3, CV-4: a 'no course fits' size belongs to the scene it was said in
             resizeTo = null;
@@ -1300,6 +1383,8 @@ export const course: Feature = {
             rows = [];
             hook.serverTracks = -1;
             setTrack(null, 'none', null);
+            defaultAsked = false;
+            hook.defaultCourse = null;
             void refresh();
             // lane m87-share: a share record's course belongs to the scene the page opened with
             if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;

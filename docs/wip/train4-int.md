@@ -616,6 +616,41 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       only the four Russian plans of origin/main (as in S2); loadq-hold and int4-c15-exit-drafts tests 8/8 PASS.
       U:/Temp/gsfpv-train4/int4-car15.json written for the commit that ticks this box (held: none).
 
+Car 16 (job int4, train 6, the owner's message 87: the scene's default course and size; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 289a80fe merged).
+
+- [x] S1 the merges: m87-default-admin, m87-scale, m87-default-page (all three reviews SHIP; held of car 15: none);
+      one course.ts conflict resolved (63b8eafb); pin 9ac7876; typecheck rc 0; see Progress (Car 16).
+- [x] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
+      (15e8e06f); U:/Temp/gsfpv-train4/int4/probes-c16.sh started (build of HEAD + walls, the seam probe, the three lane
+      probes, car 15's course probes, edit4b/edit4s live checks, accept-fly; logs-c16/summary.txt). Gates after it.
+      Run 1 on the build of 2569295e (evidence/2026-12-20/int4-car16/run1): seam probe d, a, b PASS; c FAIL only on the
+      probe's own regex (the throttle hint's 'cannot start'); e FAIL = a real seam, repaired e86e0849 (see Seams);
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all steps, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts, accept-fly B6-B16 all PASS. The product changed
+      (course.ts, menu.ts): probes-c16b.sh = the same script on the build of the final head (logs-c16b).
+      Run 1b on the release build of 83345d2a (product = e86e0849; build-c16b.log rc 0, 2605 files; nine walls, then
+      d752c7bd's), evidence/2026-12-20/int4-car16: int4-c16-seams 6/6 PASS (d, a, c, e, b, no page errors),
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all PASS, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts PASS; accept-fly B6 B7 B9-B16 all PASS
+      (evidence/2026-12-20/b-fly-*.json). Two pictures looked at (Seams). Servers gone.
+      Gates once on 0fc13b6e (U:/Temp/gsfpv-gates-20261220-113910): typecheck, api-unittest, architecture, i18n,
+      catalog, leaks PASS; vitest 559 files, 6516 passed, 1 failed: walls-first.test.ts:143, car 15's pin of the walls
+      wait `loadServer(index, only, direct)`, which S1's merge (63b8eafb) rightly made `(index, only, direct, quiet)`:
+      the pin updated (the product line is the merge's), the file 24/24 PASS; b18 FAIL naming only the four Russian
+      plans of origin/main 2c38ba59 (as cars 15's S2 and S3). a6-reference.test.ts PASS, file unchanged since 66ca8d49
+      (car 15's hash). packages/sonic-fpv (9ac7876): sonic rc 0 (vitest in the package). Package pin untouched; api diff
+      since car 15 = apps/api/admin.py, apps/api/tracks_admin.py (+ apps/api/tests/test_default_course.py); no rooms,
+      no nginx.
+- [x] S3 the hand-over: `git fetch origin` brought origin/main fbf5e923 (lead notes docs/wip/t6-lead.md, t6-plan.md only),
+      merged fa7377da (no code: the gates enough); pin 9ac7876; every lane head an ancestor of HEAD. Live checks
+      m87-default-ui and m87-default-page added (negative control on the live site 289a80fe both FAIL, positive side on
+      the build of 83345d2a both PASS); m87-exit-linked PASS on the live site now (d752c7bd's walls published) and joins
+      live_only. Deploy order (API admin.py, tracks_admin.py restarted before the page; no walls, rooms, nginx or
+      package), Live checks, What the owner should try (a)-(d), Not verified written. Gates typecheck, architecture,
+      catalog, leaks PASS; b18 FAIL naming only the four Russian plans of origin/main (as in S2).
+      U:/Temp/gsfpv-train4/int4-car16.json written for the commit that ticks this box (held: none).
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -782,6 +817,19 @@ lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 
   m87-exit-path LINKED=1 eb5894fe. Probes on the build: see 'Seams' (Car 15). Left: see Status.
 - S3: origin/main had nothing new (no merge). m87-exit-path got the live read-only guard; m87-exit-path and
   m87-exit-linked added to deploy/live-checks.sh; hand-over parts written; int4-car15.json (nginx true, api server.py).
+
+Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and its four notes-only commits, files
+.gitleaksignore, docs/wip/app-usage.md, docs/wip/t6-lead.md, docs/wip/train5-lead.md; no code)
+- held lanes of int4-car15.json: none.
+- m87-default-admin (5dbd37c3, review SHIP): merged clean.
+- m87-scale (2bfeab75 = reviewed head 9bf3c639 + its review commit, round 2 SHIP after fix-m87-scale): merged clean;
+  packages/sonic-fpv still at 9ac7876 (the lane's old move to 53a5675 was undone on its branch).
+- m87-default-page (bbf4bd9e, review SHIP): one conflict in apps/fly/src/app/builtin/course.ts loadServer's wall wait:
+  car 15's progress key 'progress.walls.thenLoad' and the lane's `quiet` argument both kept (63b8eafb).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; pnpm -r typecheck
+  rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
+- S2: origin/main had nothing new. Seam probe int4-c16-seams.mjs; seam (e) repaired e86e0849 (PauseMenu.relabel);
+  car 15's walls-first pin updated for the merged `quiet` argument; final build 83345d2a: every probe and accept-fly PASS.
 
 ## Seams
 
@@ -1277,6 +1325,32 @@ copy of U:/Temp/gsfpv-train6/live-copy on 6181; evidence/2026-12-20/int4-car15/,
   came from origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md,
   sonic-keys-plan.md, 111 KB of Russian prose): translating them is a job of its own, not done here.
 
+Car 16 (the seams of the header, point 4; probe tools/bench/scripts/int4-c16-seams.mjs, mouse 1536x730 x1.25, release
+build, local API on a copy of U:/Temp/gsfpv-train6/live-copy with a made-up test password; evidence/2026-12-20/int4-car16)
+- (d) the admin's scene editor of d752c7bd holds both rows: 'Default scene size' (data-row=scale) 61 px from the editor's
+  top, above the 'Default course' row; size 1.5 typed, a course picked (two draft writes, 200), ONE Publish (200): the
+  public catalogue carries scale 1.5 and defaultCourse d752c7bd-82adfc8d. Neither lane's draft write drops the other's
+  field. PASS.
+- (a) a fresh profile opens fly/?scene=d752c7bd (no course=): the default course on, the drone before gate 1 (next 0),
+  the button 'Course: on' (aria-pressed true), the page's size 1.5 (the admin's size and the default course arrive
+  together; the course is not lost by the rescale). PASS.
+- (c) car 15's load check: the default course goes through loadServer(index, only=true, quiet=true), whose check posts
+  craftRadiusM (m87-fit) and maps the verdict through fitShown(verdict, 'named'): never refused. On the build: source
+  'server', plan 'load', no refusal line, no problem. PASS (run 1's FAIL was the probe's regex catching the throttle hint's
+  'cannot start'; fixed in the probe).
+- (b) car 15's share link for a saved course, fly/?scene=d752c7bd&course=d752c7bd-ca576231, on the scene whose default
+  is 82adfc8d: the link's course is shown and on, the plan says skip 'link'. By the code: defaultPlan skips any course=
+  in the address; the first scene comes with the Flight (no 'session' swap that would drop course= before the list comes
+  in); a share record's course (course=s.<id>) keeps course= until its check lays it. PASS. Not tried in a browser: a
+  course=s.<id> share record (the live copy has none with a course).
+- (e) DEFECT found and repaired (e86e0849): with a mouse the pilot frees the pointer with key Esc, which opens the pause
+  menu; a click on the top row's Course button beside the open menu turned the course off, but the menu (drawn once at
+  its open) still said 'Course: hide', and its row then turned the course ON. PauseMenu.relabel() (apps/fly/src/app/menu.ts)
+  brings the open menu's labels and disabled states to the items' state in place (focus and scroll kept);
+  course.ts calls it from toggle() and, while the menu is up, each frame (a load that ends under the menu enables its
+  rows). tools/bench/test/int4-c16-menu-relabel.test.ts 2/2 PASS, both FAIL on 2569295e's menu.ts, context.ts, course.ts (negative control
+  by hand: neg_control.py is not on this machine). On the build of the final head: see run 1b below.
+
 ## Deploy order
 
 Car 1 (from the merged lanes' 'For the lead' and `git diff origin/main HEAD -- apps/api deploy packages/sonic-fpv`)
@@ -1534,6 +1608,40 @@ not in HEAD; the live site answered release 7b5bab91 on 2026-12-20)
    bake. The two saved courses were checked on exactly these walls (Claims 2).
    Then (car 15, not m87-fit's text): `LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>` (see Live checks:
    it needs these walls published).
+
+Car 16 (what changed since car 15's head 3ac3ddb6, released (the live site answered release 289a80fe = 3ac3ddb6 plus
+notes on 2026-12-20): `git diff 3ac3ddb6 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/admin.py, apps/api/tracks_admin.py,
+apps/api/tests/test_default_course.py, deploy/README.md (the catalogue entry's field defaultCourse) and
+deploy/live-checks.sh (m87-default-ui, m87-default-page); S3's `git fetch origin` brought origin/main fbf5e923 (three
+lead notes: docs/wip/t6-lead.md, docs/wip/t6-plan.md only), merged as fa7377da: no code, the gates are enough)
+
+1. Walls: nothing to publish. The build used the nine release walls and d752c7bd's, and d752c7bd's walls are already
+   on the live site (the lead published them after car 15, docs/wip/t6-lead.md 2026-12-20 07:40 UTC).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: apps/api/admin.py and apps/api/tracks_admin.py (lane m87-default-admin): the catalogue entry's
+   optional `defaultCourse` (a course id), kept in a saved draft only when it names a visible course of that scene
+   (admin.py clean_scene), published into GET /api/catalog by Publish; the Tracks tab's Make default / Remove default;
+   hiding or deleting the default course clears it from the draft (answer `defaultCleared`). server.py unchanged
+   (TracksAdmin.register wires the check), no new environment variable. Restart the API BEFORE the page: an old API
+   drops `defaultCourse` from a draft the new admin saves. Tests: apps/api/tests/test_default_course.py (api-unittest
+   gate, PASS in S2).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. m87-default-admin (admin bundle: the 'Default course' row in the Scenes tab's
+   Edit, admin/default-course-picker.ts, admin.css; the Tracks tab's mark and buttons, admin/tracks/default-course.ts,
+   tab.ts), m87-scale (admin Scenes: 'Default scene size' the second row of Edit with its hint; the in-flight Reset
+   forgets the pilot's own size instead of storing the default, app/builtin/scale.ts), m87-default-page (packages/scenes
+   catalog.ts reads defaultCourse; the page loads the scene's default course ON at open, course/default-course.ts; the
+   top row's Course on/off = the action of key Shift+T, off remembered per scene in the browser
+   (packages/prefs migrate.ts MACHINE_LOCAL_KEYS); the pause menu's 'Courses of this scene', course/course-switch.ts,
+   app/menu-levels.ts), car 16's seam e86e0849 (the open pause menu's 'Course: show / hide' row follows the on-screen
+   button, app/menu.ts relabel); packages/i18n admin, admin/tracks, fly/course in four locales. sim-core untouched
+   (SIM_CORE_VERSION stays, a6-reference.test.ts unchanged since 66ca8d49, its hash held in S2's gates).
+7. After the release, the owner (agents do not enter the live admin) picks the default course of d752c7bd and
+   publishes (What the owner should try, Car 16 (a)); then `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh
+   <outdir>` (with DEFAULT_COURSE / OTHER_COURSE when he picked d752c7bd-ca576231, see Live checks).
 
 ## Live checks
 
@@ -1975,6 +2083,39 @@ live_only (int4-car15.json, one line): car 12b's 24 names, then edit4b-course-li
 tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path (m87-exit-linked after
 the walls of d752c7bd, see above).
 
+Car 16. After the API restart and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's
+live_only (car 15's 33 names, then m87-exit-linked and m87-default-ui), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 16 S3, the lanes' 'For the lead'). Both use the lane's probe
+tools/bench/scripts/m87-default-page-accept.mjs, which got the read-only guard of the other live checks for an http(s)
+address (every request but GET, HEAD and OPTIONS, and analytics, aborted and listed as 'blocked' in the JSON) and a
+MODE=ui; the mouse at 1536x730 x1.25, render off, a fresh profile, under the GPU lock; each honours LIVE_ONLY through
+run(); a failed step exits 1:
+- m87-default-ui (no default needed): scan d752c7bd shows the top row's Course button (the scene has saved courses),
+  the pause menu's 'Courses of this scene' lists both of the owner's courses (the catalogue's default first and marked
+  when there is one, none marked when there is none; the catalogue must be readable); nothing is loaded or saved.
+  In live_only.
+- m87-default-page (the lane's whole path: the default on at open, the button off, a reload keeps it off, the button on,
+  the list loads the other course): needs the owner's pick of a default for d752c7bd in the admin and its Publish, so it
+  is NOT in live_only: run `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh <outdir>` after Deploy order 7; when
+  he picks d752c7bd-ca576231, add `DEFAULT_COURSE=d752c7bd-ca576231 OTHER_COURSE=d752c7bd-82adfc8d`.
+Negative control against the live site (release 289a80fe, before car 16): m87-default-ui FAIL at shown and list (no
+button, no list row), m87-default-page FAIL at all five steps; blocked only POST /api/e (the page's events, aborted).
+Positive side with the guard on: the release build of 83345d2a (product = HEAD's) with the nine walls and d752c7bd's,
+served as http://localhost:6180 (an http address, so the probe runs as on a live site), local API on a copy of the live
+data: without a default m87-default-ui PASS (rows ca576231, 82adfc8d, none marked; the first run read the catalogue
+before the API was up and still passed, so the check now fails when the catalogue is unreadable, and the rerun PASS);
+on the seam copy (default d752c7bd-82adfc8d, size 1.5) m87-default-ui PASS (82adfc8d first and marked) and
+m87-default-page 5/5 PASS; blocked only POST /api/e. Logs U:/Temp/gsfpv-train4/int4/logs-c16s3, JSONs
+evidence/2026-12-20/int4-car16/s3/.
+m87-exit-linked (car 15's check, left out of car 15's live_only until d752c7bd's walls were published): the walls are
+live now (t6-lead 2026-12-20 07:40 UTC) and the check PASSes against the live site (release 289a80fe, 12:22 UTC), so it
+joins live_only: car 16 changed course.ts and the pause menu's Course row, which it watches.
+Not live checks: the admin paths (m87-default-admin-accept, m87-scale-accept, int4-c16-seams: they log in and Publish)
+ran only on the local build (S2, all PASS); the owner checks them by hand (What the owner should try, Car 16 (a)-(c)).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start); no car 16 lane touches them.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2352,6 +2493,24 @@ Car 15 (the site is https://gsfpv.flyreelstudio.eu after the release)
 
 For the answer to the pilots: nothing in this car. R-20261219-0001..0003 are the owner's own reports.
 
+Car 16 (the site is https://gsfpv.flyreelstudio.eu after the release; the catalogue is cached up to 60 s, so a private
+window opened at once after Publish may still show the old state: wait a minute)
+
+(a) The scene's default course: admin, Scenes, d752c7bd, Edit. The row 'Default course' lists the scene's saved courses
+    (title, who, date, gates); pick one, Publish. Open the scene in a private window: the course is already on, the drone
+    before gate 1, and the top row's button says 'Course: on'. Click it: 'Course: off', the course is gone; open the page
+    again: it stays off for this scene in this browser; click once more: on again.
+(b) The Tracks tab: admin, Tracks: the default course carries the mark 'Default course of this scene'. 'Make default'
+    on another course, or 'Remove default' on the marked one; each says it is in the draft: Publish in the Scenes tab
+    makes it live. Hiding or deleting the default course removes it from the draft too.
+(c) The default scene size: admin, Scenes, Edit a scene: 'Default scene size (0.25-100)' is the second row, its hint
+    names the keys [ and ]. Set it (for example 1.5), Publish, private window: the scene opens at that size. A pilot who
+    set his own size with the keys keeps his own; his Reset in flight brings back your size.
+(d) Another course of the same scene: on the page press key Esc, click 'Courses of this scene': the list shows the
+    scene's courses, the default first and marked 'default'; click another: it loads and is on.
+
+For the answer to the pilots: nothing in this car.
+
 ## Not verified
 
 Car 1
@@ -2548,6 +2707,16 @@ Car 11 (n-level2)
   renderer's owner). lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog fail as PAGE DEFECTs (see Live
   checks). Seen, not of this car: the editor's top bar overlaps the top-row buttons at 1536x730 and 1920x913; four
   notes stack over the START plate at the link recipient's first second.
+- Car 16: no person, phone or real controller took part; the page probes ran headless at 1536x730 x1.25 with the mouse
+  (render off: the scan not drawn), the admin paths only on a local API with a copy of the live data and a test
+  password (agents do not enter the live admin). The live check m87-default-page waits for the owner's pick of a
+  default for d752c7bd: it has not run against the live site with a default. Open minors of the reviews, not repaired
+  in this car: the owner's courses show as 'generator' in the admin list (the review's default-course.ts:35); a bad course
+  id is dropped from a draft without a reason given (admin.py); a default course that fails to load still flashes
+  'Loading the course saved for this scene...' (course.ts); a default beyond the first page of the courses list is
+  skipped silently (course/default-course.ts); a Reset in a second tab of the same scene makes the other tab store the
+  default as the pilot's own size (scale.ts, older than m87-scale); the catalogue's max-age=60 delays a new default up
+  to a minute. b18 FAILs on the final tree naming only the four Russian plans of origin/main 2c38ba59 (as car 15).
 
 ## Cost notes
 
@@ -2650,3 +2819,6 @@ Car 11 (n-level2)
 - Car 15 S2 run 1 INCIDENT: probes-c15.sh's note() ran 'touch C:/dev/.gpu-lock' after the lock was let go, which made an empty FILE of that name: every lane's mkdir failed from 06:57:40 to 07:17 (accept-fly waited too). Found by the lock's age, the empty file removed at 07:17; the running script still held the old note() and made the file again at 07:23:33 after accept-fly (removed at once, about 6 min). note() now touches only an existing directory. Rule for scripts: never touch the lock path, only mkdir/rmdir.
 - Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
 - Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
+- Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
+- Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
+- Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.

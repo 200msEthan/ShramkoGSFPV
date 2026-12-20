@@ -7,6 +7,7 @@ import type { CourseRequest } from '@gsfpv/tracks';
 import type { DialogModel, GenerateFrom } from './generate-dialog';
 import type { CourseBoxModel } from './progress-box';
 import type { PlanNote } from './worker';
+import type { DefaultPlan } from './default-course';
 
 /** Lane onecourse (message 52, D1/D6): the course in the scene as Fly by Sound takes it. One course; the course feature owns it. */
 export interface CourseForSound {
@@ -19,6 +20,8 @@ export interface CourseForSound {
 export interface CourseHook {
     /** lane onecourse: the course for Fly by Sound; absent until the feature installs it */
     sound?: CourseForSound;
+    /** lane m87-default-page: what the page did with the scene's default course (the catalogue's defaultCourse) on this open */
+    defaultCourse?: DefaultPlan | null;
     /** the course is shown and timed now (Shift+T, the pause menu) */
     on: boolean;
     /** lane race, L1: build the room's course here as the pilot's own (a seed of the generator, or a saved course) */

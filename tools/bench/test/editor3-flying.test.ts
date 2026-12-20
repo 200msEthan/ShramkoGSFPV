@@ -184,11 +184,14 @@ describe('editor3 E3: flying inside the edit mode', () => {
     });
 
     it('the page does not pause the flight for the editor and gives the keys to the flight while armed', () => {
-        // lane gen4b: the one 'panel' pause is the Generate dialog's (the flight waits for the pilot's yes), never the editor's
+        // lane gen4b: the 'panel' pauses are the Generate dialog's (the flight waits for the pilot's yes) and, lane
+        // m87-default-page, the 'Courses of this scene' window's (opened from the pause menu); never the editor's
         const pauses = COURSE_TS.match(/ctx\.pause\('panel'\)/g) ?? [];
-        expect(pauses.length).toBeLessThanOrEqual(1);
+        expect(pauses.length).toBeLessThanOrEqual(2);
         const dialogOpener = COURSE_TS.slice(COURSE_TS.indexOf('const openGenerateDialog'), COURSE_TS.indexOf('hook.generateDialog ='));
-        expect(COURSE_TS.replace(dialogOpener, '')).not.toMatch(/ctx\.pause\('panel'\)/);
+        const listOpener = COURSE_TS.slice(COURSE_TS.indexOf('const openList = '), COURSE_TS.indexOf('closeList = courseListPanel('));
+        expect(listOpener).toMatch(/ctx\.pause\('panel'\)/);
+        expect(COURSE_TS.replace(dialogOpener, '').replace(listOpener, '')).not.toMatch(/ctx\.pause\('panel'\)/);
         expect(COURSE_TS).toMatch(/ctx\.keys\.block\(\(\) => ed !== null && mode === 'edit'[,)]/);
         // J1 (E5): the edit branch also thins the course arrows before it returns editFrame()
         expect(COURSE_TS).toMatch(/if \(ed\) \{[^}]*\s+return editFrame\(\);/);

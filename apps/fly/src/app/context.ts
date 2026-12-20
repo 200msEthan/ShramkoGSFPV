@@ -155,6 +155,8 @@ export interface MenuRegistry {
     open(): void;
     /** close without running an item (the panel's x, or the Controls screen taking over) */
     close(): void;
+    /** the open menu's labels and disabled states follow the items' state now (integration car 16); nothing when closed */
+    relabel?(): void;
 }
 
 /** Synchronous typed events: listeners run in the order they subscribed. */

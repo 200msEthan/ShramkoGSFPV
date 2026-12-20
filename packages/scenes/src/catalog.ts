@@ -107,6 +107,12 @@ export interface CatalogScene {
     /** our own words about the scene for its page (search and answer engines), per language; never SuperSplat's text */
     about?: LocalText;
     origin?: SceneOrigin;
+    /**
+     * The scene's default course (car 16, docs/wip/t6-plan.md "Contract: the scene's default course"): the server id of a
+     * saved course of THIS scene (DATA_DIR/tracks/<scene>/<id>/), shown ON when the scene opens without course=. Written
+     * by the admin through draft and publish (apps/api/admin.py clean_scene); absent: no default.
+     */
+    defaultCourse?: string;
 }
 
 /**
@@ -119,7 +125,7 @@ export interface CatalogScene {
 export const CATALOG_SCENE_FIELDS = Object.keys({
     id: 1, title: 1, author: 1, license: 1, kind: 1, collision: 1, version: 1, thumb: 1, voxelCm: 1, sizeMb: 1, format: 1, extentM: 1,
     defaultDrone: 1, walls: 1, dropFloaters: 1, scale: 1, pitch: 1, collections: 1, pinned: 1, hidden: 1, geo: 1, compassDeg: 1, wind: 1,
-    ceilingM: 1, render: 1, about: 1, origin: 1
+    ceilingM: 1, render: 1, about: 1, origin: 1, defaultCourse: 1
 } satisfies Record<keyof CatalogScene, 1>) as readonly (keyof CatalogScene)[];
 
 export interface CatalogCollection {
@@ -154,6 +160,8 @@ export const CATALOG_SCALE_MIN = 0.25;
 export const CATALOG_SCALE_MAX = 100;
 
 const ID = /^[0-9a-f]{6,32}$/;
+/** a saved course's server id: <scene id>-<8 hex> (apps/api/tracks.py) */
+const COURSE_ID = /^([0-9a-f]{6,32})-[0-9a-f]{8}$/;
 const KINDS: readonly CatalogKind[] = ['interior', 'exterior', 'other'];
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -268,6 +276,7 @@ export function readScene(v: unknown): CatalogScene | null {
     if (about) s.about = about;
     const origin = readOrigin(o.origin);
     if (origin) s.origin = origin;
+    if (typeof o.defaultCourse === 'string' && COURSE_ID.exec(o.defaultCourse)?.[1] === o.id) s.defaultCourse = o.defaultCourse;
     return s;
 }
 

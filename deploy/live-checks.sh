@@ -590,6 +590,18 @@ run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPP
 # (/walls/d752c7bd/v1/, deploy/release-walls.sh): with render off the scan is never downloaded, so the page builds no
 # walls and the linked course never comes on (L.linkedOn FAILs after 480 s). Run it after those walls are published.
 run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" node scripts/m87-exit-path.mjs "$SITE/en" 70b50d42 "$OUT/m87-exit-path.json"
+# Train 6 car 16 (the owner's message 87: the scene's default course). m87-default-page-accept.mjs (about 2 min), the
+# mouse at 1536x730 x1.25, render off, a fresh profile, scan d752c7bd (the owner's two saved courses, read by GET).
+# Read-only on a live site: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed ('blocked').
+# m87-default-ui (MODE=ui, no default needed): the flight screen's Course on/off button is shown and the pause menu's
+# 'Courses of this scene' lists the scene's courses (the catalogue's default first when there is one); nothing is loaded.
+# Before car 16: 'shown' FAILs (no button). m87-default-page (the lane's whole path): the catalogue's default course of
+# d752c7bd (d752c7bd-82adfc8d expected) is on at open, the button turns it off, a reload keeps it off, the button turns
+# it on, the list loads the other course. It needs the owner's pick in the admin (Scenes, d752c7bd, 'Default course',
+# Publish) and the published walls of d752c7bd: run it after that step, it is not in the hand-over's live_only. When the
+# owner picks the other course, give its id first: DEFAULT_COURSE=d752c7bd-ca576231 OTHER_COURSE=d752c7bd-82adfc8d.
+run m87-default-ui locked env MODE=ui node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd - d752c7bd-ca576231 "$OUT/m87-default-ui.json" "$OUT/m87-default-ui.png"
+run m87-default-page locked node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd "${DEFAULT_COURSE:-d752c7bd-82adfc8d}" "${OTHER_COURSE:-d752c7bd-ca576231}" "$OUT/m87-default-page.json" "$OUT/m87-default-page.png"
 run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
 # Train 6 car 13 (lane m90-gen, the owner's message 90): m90-gen-accept.mjs (about 3 min), the mouse at 1536x730 x1.25,
 # render off, on d752c7bd. Read-only: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed

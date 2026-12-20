@@ -292,7 +292,9 @@ login is refused before the password is looked at. Every action goes to `data/ad
 (CDN folder v<N>), `title`, `author`, `license`, `thumb` (poster URL, S3 or the CDN only), `kind`
 (`interior`, `exterior`, `other`), `collision` (the scene has walls), `walls` (`on`/`off`: the admin
 default of the walls switch), `dropFloaters` (0-64), `scale` (0.25-100: the default Scene size, the pilot's [ ] range), `voxelCm`, `sizeMb`, `format`,
-`defaultDrone`, `pitch` (one line per language, `{"en": ..., "ru": ...}`), `collections` (ids of the
+`defaultDrone`, `defaultCourse` (the id of a saved course of this scene that the simulator shows ON when the scene
+opens; kept only while the course exists and is not hidden; hiding or deleting it in the Tracks tab clears it in the
+draft), `pitch` (one line per language, `{"en": ..., "ru": ...}`), `collections` (ids of the
 catalogue's `collections`, each `{id, title: {en, es, pl, ru}}`), `pinned` (the Featured row), `hidden`
 (kept, not shown). `showcase.json`'s fields mean the same.
 
