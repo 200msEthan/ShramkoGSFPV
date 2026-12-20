@@ -41,6 +41,12 @@ const TEMP = env.TEMP_DIR || 'U:/Temp/gsfpv-train6/m87-share';
 const LIVE_COPY = env.LIVE_COPY || 'U:/Temp/gsfpv-train6/live-copy';
 const SHOT = env.SHOT || 'U:/Temp/gsfpv-train6/shots/m87-share-recipient.png';
 const WAIT_MS = Number(env.WAIT_MS || 600000);
+// OFF=1 (a dry run, no GPU lock): profile A with render=off too (the share may then come without its picture link)
+const OFF = env.OFF === '1';
+// the owner's own Scene size when he saved his courses (their transform [2.297, -36.4, -3.2, -3.8]; the share records of
+// 2026-12-19 hold shared.size 2.297): profile A flies at it, as the owner's settings did (a load at size 1 is refused by the
+// fit check, lane m87-fit's part)
+const A_PARAMS = env.A_PARAMS ?? 'sz=2.297';
 const ORIGIN = `http://localhost:${PORT}`;
 const API = `http://127.0.0.1:${API_PORT}`;
 const W = 1536, H = 730, VIEW = { viewport: { width: W, height: H }, deviceScaleFactor: 1.25 };
@@ -139,7 +145,11 @@ try {
         await sleep(1200);
         const ans = await T.boxOf('button.level-answer');
         if (ans) await T.click(ans.x, ans.y, 1000);
-        return { ready: ready.ok, answered: !!ans };
+        // the Controls screen of a new profile: Keyboard by the mouse (the pilot's own choice of controller, not a menu)
+        const KB = '.screen.radio [data-action="radio-keyboard"]';
+        const kb = await page.waitForSelector(KB, { timeout: 15000 }).then(() => true, () => false);
+        if (kb) { const b = await T.boxOf(KB); if (b) await T.click(b.x, b.y, 1500); }
+        return { ready: ready.ok, answered: !!ans, keyboard: kb };
     };
 
     // ---- profile A: the owner
@@ -147,13 +157,18 @@ try {
     const pageA = await ctxA.newPage();
     pageA.on('pageerror', (e) => res.errors.push(`A: ${String(e.message).slice(0, 200)}`));
     const A = tools(pageA);
-    await pageA.goto(`${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1`, { waitUntil: 'load', timeout: 120000 });
+    await pageA.goto(`${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1${A_PARAMS ? `&${A_PARAMS}` : ''}${OFF ? '&render=off' : ''}`, { waitUntil: 'load', timeout: 120000 });
     const fsA = await firstScreen(pageA, A);
     await A.click(W / 2, Math.round(H * 0.6), 800);
     const listed = await until(A.read, (v) => v.scene === SCENE && v.status !== 'loading' && (v.serverTracks ?? -1) > 0, 180000, 500);
     step('A.open', listed.ok, { first: fsA, ...listed.v, ms: listed.ms });
 
     const pA = await A.openPause();
+    const ui = () => pageA.evaluate(() => [...document.querySelectorAll('#ui > *')].filter((e) => e.getClientRects().length && !e.closest('[hidden]')).map((e) => `${e.tagName}.${e.className}`.slice(0, 80)));
+    if (!pA) {
+        res.facts.noPause = { ui: await ui(), read: await A.read() };
+        await pageA.screenshot({ path: join(TEMP, `nopause-${tag}.png`) }).catch(() => undefined);
+    }
     const loadBtn = await A.menuItem('[data-action="pause.course.load"]');
     const seen = new Set();
     const loaded = await until(async () => { const v = await A.read(); if (v.progress) seen.add(v.progress); if (v.box) seen.add(v.box); return v; }, (v) => v.on && v.source === 'server' && v.gates > 0, WAIT_MS, 1000);
