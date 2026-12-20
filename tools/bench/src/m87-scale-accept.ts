@@ -66,7 +66,7 @@ async function main(): Promise<void> {
         await scaleRow.scrollIntoViewIfNeeded();
         await page.screenshot({ path: SHOT });
         await page.locator('[data-action=publish]').click();
-        await page.waitForFunction(() => /published|publicad|opublik|опублик/i.test(document.querySelector('[data-testid=draft-status]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
+        await page.waitForFunction(() => /published/i.test(document.querySelector('[data-testid=draft-status]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
         const cat = (await (await fetch(`${API}/api/catalog`)).json()) as { scenes?: { id: string; scale?: number }[] };
         const live = cat.scenes?.find((s) => s.id === SCENE)?.scale;
         step('the published catalogue carries the scale', live === WANT, live);
