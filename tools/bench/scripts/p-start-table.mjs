@@ -91,7 +91,17 @@ export async function startRow(id, place = placeStart) {
     try { map = await forbidMap(id, existsSync(join(MAPS, `forbid-v2-${id}.json`)) ? MAPS : CACHE, w.col); } catch (e) { why = String(e?.message ?? e); }
     const mass = map ? massAt(map.density, p[0], p[2]) : null;
     const rank = map && map.density.median > 0 ? r2(mass / map.density.median) : null;
+    // --ground: the ground's height on a 2 m grid 40 m round the start (a start on a roof stands over most of it)
+    let groundAround = undefined;
+    if (process.argv.includes('--ground')) {
+        const ys = [];
+        for (let x = -40; x <= 40; x += 2) for (let z = -40; z <= 40; z += 2) { const h = w.col.queryRay(p[0] + x, p[1] + 200, p[2] + z, 0, -1, 0, 1000); if (h) ys.push(h.y); }
+        ys.sort((a, b) => a - b);
+        const q = (f) => r2(ys[Math.floor(f * (ys.length - 1))]);
+        groundAround = { columns: ys.length, p10: q(0.1), p50: q(0.5), p90: q(0.9), startGround: dn ? r2(dn.y) : null, below: r2(ys.filter((y) => dn && y < dn.y - 2).length / ys.length) };
+    }
     return {
+        groundAround,
         scene: id, v, walls: w.from, res: w.col.voxelResolution, from: st.from, cam: cam.position.map(r2), start: p.map(r2),
         movedFromCamM: r2(Math.sqrt((p[0] - cam.position[0]) ** 2 + (p[1] - cam.position[1]) ** 2 + (p[2] - cam.position[2]) ** 2)),
         overGroundM: dn ? r2(p[1] - dn.y) : null, camInBox: inBox(w.col, cam.position), startInBox: inBox(w.col, p),
