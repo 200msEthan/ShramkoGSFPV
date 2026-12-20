@@ -11,7 +11,20 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
 - [x] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls - 27eeb04a
   - [x] S3a the pure file in packages/prefs/src/io.ts (droneFileOf, droneFileName, fileKindOf, droneConflicts; planImport: a drone file touches its drone only) + packages/prefs/test/drone-file.test.ts 7 PASS, NEG OK on the base - afb03520
   - [x] S3b the page: Save this drone to a file / Load a drone from a file on the Drones page, shared save/read/preview code with Settings, Data; locale keys; tools/bench/test/p-drone-file.test.ts 6 PASS, NEG OK on afb03520
-- [ ] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; at most four pictures; gates typecheck,vitest,architecture,i18n,b18,leaks,catalog; dist removed; tree clean; owner and lead parts
+- [x] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; four pictures; gates; dist removed; tree clean; owner and lead parts - probe 8bd22650, hint fix 8843aaf0
+  - [x] probe committed (8bd22650); release build of 8bd22650 (Node 22: the shell's default node is 20.10, too old for vite) served on 8160
+  - [x] local run: drones, level, save, settings, load, where: all PASS (U:/Temp/gsfpv-train4/p-drone/accept-local.json)
+  - [x] the pictures showed the drone file's preview still saying "Replace: this browser gets exactly the file's settings" (wrong for a drone file): fixed with drone.file.modeHint (importPreviewParts option modeHint); p-drone-file.test.ts 6 PASS, NEG OK on 8bd22650 - 8843aaf0
+  - [x] live run (https://gsfpv.flyreelstudio.eu): drones FAIL (the Drones page opens, "This drone's settings" is missing), every later step FAIL; nothing saved there; /api/e POSTs aborted in the browser
+  - [x] gates typecheck,vitest,architecture,i18n,b18,leaks,catalog (result under Claims); server killed; dist removed
+
+### S4 done (2026-12-20)
+
+Pictures (U:/Temp/gsfpv-train4/shots, each looked at once):
+- p-drone-1536x730.png: the Drones page with "This drone's settings: BetaFPV Pavo20 Pro class, 3S", Camera uptilt 0 with its hint, FOV 115, crash 4 m/s, "All settings of this drone", both data lines and the two file buttons, nothing over them.
+- p-drone-1366x768.png: the same part, the data line on one line, whole, the 3D stage below it.
+- p-drone-844x390.png: a short phone-like window: the data line wraps to two lines, whole, the two file buttons under it, nothing covers them.
+- p-drone-load-preview.png: the second computer before the load: angle 20, the preview "Import gsfpv-drone-betafpv-pavo20-pro-class-3s-2026-12-20.json", one change camera.uptiltDeg -> 0, Replace / Merge, Import / Cancel (taken before the hint fix: it shows the old all-settings hint).
 
 ### S1 findings (read 2026-12-20 on the base)
 
@@ -115,24 +128,38 @@ folder where your browser keeps downloads".
 
 ## What the owner does
 
-(after S4)
+1. Open the simulator, click into the scene, press Escape, click "Drones": under "This drone's settings" the first row is Camera uptilt; type 0 (or drag the slider to the left): the view in flight is level at once, and Settings, Camera shows 0 too.
+2. Read the line under it: the drones and their settings are kept in this browser on this computer; the file of everything is in Settings, Data.
+3. Click "Save this drone to a file": Chrome/Edge open the save dialog (choose a folder; the page names the file), other browsers put gsfpv-drone-<drone>-<date>.json in the downloads folder and say so.
+4. On another computer (or another browser): Drones, "Load a drone from a file", choose that file, read the list of changes, click Import: the row shows 0 and the drone flies with it; if you had your own values for that drone it asks first ("Replace mine" or "Save mine to a file first").
 
 ## Claims
 
-(after S2-S4)
+1. The Drones page shows "This drone's settings" with the camera angle first (then FOV, crash speed), the same setting as Settings, Camera, one value both ways. Proof: `npx vitest run tools/bench/test/p-drone-page.test.ts` - 4 PASS (NEG OK on the base, S2).
+2. The line about where the data is kept is on the Drones page, in sight, whole at 1536x730, 1366x768 and 844x390. Proof: p-drone-page.test.ts and the probe's steps drones and where - PASS.
+3. A drone saved to a file and loaded with Replace gets every value back; into an empty profile it arrives with its settings; a Betaflight-imported drone (tune.* entries) travels whole; a file of all settings and a broken file say what they are; a drone with own values asks first. Proof: `npx vitest run packages/prefs/test/drone-file.test.ts tools/bench/test/p-drone-file.test.ts` - 7 + 6 PASS (NEG OK on the base and on afb03520 / 8bd22650).
+4. By the mouse in a release build: angle 0 on the Drones page, the flight's camera level (session.cameraUptiltDeg 0), the saved bytes on disk hold kind drone and angle 0, Settings shows 0, a fresh browser loads it and flies at 0. Proof: `node tools/bench/scripts/p-drone-accept.mjs http://localhost:8160 U:/Temp/gsfpv-train4/p-drone/accept-local.json` (release of 8bd22650) - pass true, 6/6 PASS.
+5. The live site (before this lane) fails it: same command with https://gsfpv.flyreelstudio.eu - pass false, drones FAIL (part missing).
+6. A drone file's preview says Replace touches that drone only. Proof: p-drone-file.test.ts - PASS, NEG OK on 8bd22650.
+7. Gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks,catalog` - result below.
 
 ## Not verified
 
-(after S4)
+- No person, phone, real controller or second real computer took part: "another computer" is a fresh headless browser context with an empty profile.
+- The save dialog path (showSaveFilePicker) is covered by a unit test with a fake dialog only; the probe removes the dialog so the bytes land in its own folder, as in Firefox/Safari.
+- The release build checked by mouse is 8bd22650; the hint fix 8843aaf0 (one text in the load preview) is checked by unit test, not by a new build.
+- Settings, Data importing a drone file still shows the all-settings hint (planImport itself keeps it to that drone; only the text is generic).
 
 ## For the lead
 
-- apps/fly/src/ui/settings/screen.ts (not an owned file): numberControl now calls the shared ui/settings/number-control.ts; new option scope 'drone' (the drone-only view).
-- apps/fly/src/app/builtin/settings.ts (not an owned file): openSettings got a third parameter scope?: 'drone'. It and app/builtin/drone.ts now import each other (functions only, used at run time; architecture check ok).
-- Decision 4: no custom drones exist, so "keep both under a new name" becomes "save mine to a file first".
-- apps/fly/src/ui/settings/data.ts: its download and import preview moved to ui/settings/file-io.ts (shared with the Drones page; same ids, same texts).
-- Decision 3 "is chosen": after a load of a drone other than the one in use, the page shows "Fly <drone>" (one press, the card's own pick) instead of closing itself, so the pilot reads what was loaded first.
-- An old page reading a drone file treats it as a file of all settings: its preview lists the removals before anything is written.
+- The Drones page now has "This drone's settings: <drone>": camera angle (first, hint "0 deg is a level camera, for cinematic flying"), FOV, crash speed, "All settings of this drone" (Settings showing only the drone's 18 rows), two lines in sight: kept in this browser on this computer, save the drone to a file to move it; the file of everything is in Settings, Data.
+- The file: gsfpv-drone-<drone name slug>-YYYY-MM-DD.json, the settings file's own format (gsfpv-prefs, same version) with kind "drone", drone, droneName, only settings.drone[<id>], collections {}; planImport keeps a drone file to its drone (Replace never wipes the rest).
+- Live check to add (read only, nothing stored on the site): p-drone-accept, `node tools/bench/scripts/p-drone-accept.mjs https://gsfpv.flyreelstudio.eu U:/Temp/p-drone-live.json` - must pass after deploy.
+- Files outside the owned list: apps/fly/src/ui/settings/screen.ts (number control shared, scope 'drone' view), apps/fly/src/app/builtin/settings.ts (openSettings scope param), apps/fly/src/ui/drone-tune.css, new apps/fly/src/ui/settings/number-control.ts and file-io.ts (data.ts uses them: one mechanism), new locale namespace packages/i18n/locales/fly/dronepage.
+- Decision 4: there are no custom drones, so "keep both under a new name" is "Save mine to a file first"; after loading another drone the page offers "Fly <drone>" rather than switching silently.
+- Deploy: the page only.
+- Answer for the pilot: "Yes. Open Drones from the pause menu: the first setting there is Camera uptilt; set it to 0 for a level, cinematic camera. Each drone keeps its own angle, and Save this drone to a file keeps it with you."
+- Not verified: no person, no second real computer; the save dialog only in a unit test.
 
 ## Cost notes
 
