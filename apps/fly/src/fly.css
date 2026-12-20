@@ -179,9 +179,13 @@ dl.measure { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; } dl
 .top-actions .btn.speaker.muted { color: #9ca3af; }
 /* a phone, upright or on its side (the row of buttons fills the width, or the credit shares its height):
    the speaker leaves the row for the right edge under it, like the REC dot */
-@media (max-width: 640px), (max-height: 500px) { .top-actions .btn.speaker { position: fixed; right: 16px; top: calc(var(--top-row-bottom, 78px) + 8px); width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+@media (max-width: 640px), (max-height: 500px) { .top-actions .btn.speaker { position: fixed; right: 16px; top: calc(var(--top-row-bottom, 78px) + 8px); width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
     /* the touch hint at the same height keeps clear of it on both sides */
     .touch-hint { width: calc(100vw - 128px); } }
+/* fix-editor-bar run 2 (the layout probe at 390x844: the row is 404 px wide, Messages began at x -30.6, off the view): an
+   upright phone wraps the row onto a second line from the right, clear of the REC dot at the left (6 + 32 + 8 px); ui/top-row.ts
+   measures the taller row (--top-row-bottom), so the speaker, the editor bar and the windows go under it */
+@media (max-width: 480px) { .top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 62px); } }
 /* loading: every row has a fixed height (numbers change, nothing moves); the bar and the sweep are
    transforms, which keep animating while the main thread decodes the scan. Above the screens, so
    its fade shows what comes next underneath. */

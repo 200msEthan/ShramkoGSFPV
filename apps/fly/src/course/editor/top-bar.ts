@@ -4,7 +4,7 @@
 // the cursor, as the editor's window.
 import { t } from '../../i18n';
 import type { KeyPress } from './keys';
-import { TOP_BUTTONS, rowUnderBar } from './bar-place';
+import { LINE_FULL_PX, TOP_BUTTONS, barBeside, barUnder, rowUnderBar } from './bar-place';
 import { layoutTopRow } from '../../ui/top-row';
 import { LineHold } from './line-hold';
 import type { MenuItem } from './seam';
@@ -103,7 +103,8 @@ export class TopBar {
      * covers neither: their lowest bottom edge (page px) is written to --ce-below, used by editor.css (max-height: 500px) */
     private readonly place = (): void => {
         // int4: the bar itself is watched too (its width follows the language and Fly / Back to editing)
-        const parts = [...this.ui.querySelectorAll('.attribution, [data-testid="walls-box"]'), this.root];
+        const osd = this.ui.querySelector<HTMLElement>('.osd.tl');
+        const parts = [...this.ui.querySelectorAll('.attribution, [data-testid="walls-box"]'), this.root, ...(osd ? [osd] : [])];
         if (this.watch && (parts.length !== this.watched.length || parts.some((p, i) => p !== this.watched[i]))) {
             this.watch.disconnect();
             for (const p of parts) this.watch.observe(p);
@@ -112,7 +113,7 @@ export class TopBar {
         let below = 0;
         for (const p of parts) {
             // the bar is watched for its size only: its own bottom must not push it down (it walked to mid-view at 844x390)
-            if (p === this.root) continue;
+            if (p === this.root || p === osd) continue;
             const r = p.getBoundingClientRect();
             if (r.height > 0 && r.top < window.innerHeight / 2) below = Math.max(below, r.bottom);
         }
@@ -124,7 +125,7 @@ export class TopBar {
         // framed course lie, and over edit4c's Add list when the Walls chip had pushed the bar down (int4 S2, 844x390).
         // the window is anchored by its right edge (editor.css: 64 px in on a low view, left of the sound button), so the
         // room is measured from that edge, which its width does not move
-        const bar = this.root.getBoundingClientRect();
+        const bar = this.clearSides(osd);
         // fix-editor-bar: the page's top-row buttons go under the bar when it reaches into their columns (bar-place.ts)
         const row = this.ui.querySelector<HTMLElement>(':scope > .top-actions');
         const rowBox = row && row.offsetParent !== null ? row.getBoundingClientRect() : null;
@@ -141,6 +142,37 @@ export class TopBar {
             else this.ui.style.removeProperty('--ce-beside');
         }
     };
+
+    /** fix-editor-bar run 2: the bar keeps clear of the OSD mode line on a wide view (centred, editor.css --ce-shift and
+     * --ce-line-w: bar-place.ts barBeside) and of the lone sound button on a phone or a low view (under the top row,
+     * --ce-min-top: barUnder). Each is measured from the bar as the CSS lays it without that var; returns the bar's edges. */
+    private clearSides(osd: HTMLElement | null): DOMRect {
+        const phone = window.matchMedia('(max-width: 900px), (max-height: 500px)').matches;
+        const line = this.root.querySelector<HTMLElement>('.ce-tb-line');
+        let bar = this.root.getBoundingClientRect();
+        if (!phone && bar.height > 0) {
+            const lineW = line ? line.getBoundingClientRect().width : 0;
+            const fullW = bar.width - lineW + (lineW > 0 ? LINE_FULL_PX : 0);
+            const o = osd && osd.offsetParent !== null ? osd.getBoundingClientRect() : null;
+            const side = barBeside(window.innerWidth, fullW, bar.top, bar.bottom, o);
+            this.setVar('--ce-shift', side.shift > 0 ? `${side.shift}px` : null);
+            this.setVar('--ce-line-w', lineW > 0 && side.line < LINE_FULL_PX ? `${side.line}px` : null);
+        } else {
+            this.setVar('--ce-shift', null);
+            this.setVar('--ce-line-w', null);
+        }
+        const speaker = this.ui.querySelector<HTMLElement>(':scope > .top-actions .speaker');
+        const lone = phone && speaker && speaker.offsetParent !== null && getComputedStyle(speaker).position === 'fixed';
+        bar = this.root.getBoundingClientRect();
+        const under = lone ? barUnder(bar, speaker.getBoundingClientRect()) : null;
+        this.setVar('--ce-min-top', under === null ? null : `${Math.round(under - this.ui.getBoundingClientRect().top)}px`);
+        return this.root.getBoundingClientRect();
+    }
+
+    private setVar(name: string, v: string | null): void {
+        if (v === null) this.root.style.removeProperty(name);
+        else this.root.style.setProperty(name, v);
+    }
 
     /** fix-editor-bar: the top row's top under the bar (#ui.ce-row-under, --ce-row-top: editor.css), or back (null). The row's
      * edges are measured again at once (ui/top-row.ts writes --top-row-bottom, which the editor's window and the left

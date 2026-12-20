@@ -91,7 +91,7 @@
 .ce-marks { display: flex; flex-wrap: wrap; gap: 0 8px; color: #b8c2cf; font-size: 0.8rem; }
 .ce-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
 .ce-mine { color: #a6ff1a; font-size: 0.8rem; }
-/* a phone or a low window: the sound button sits alone under the top row at the right edge (fly.css .btn.speaker, 40 px at
+/* a phone or a low window: the sound button sits alone under the top row at the right edge (fly.css .btn.speaker, 44 px at
    right 16 px): the window keeps left of it */
 @media (max-width: 640px), (max-height: 500px) {
     .course-editor { right: calc(max(8px, env(safe-area-inset-right)) + 56px); }
@@ -131,7 +131,9 @@
     position: absolute;
     top: 8px;
     left: 50%;
-    transform: translateX(-50%);
+    /* fix-editor-bar run 2: --ce-shift moves it right of the OSD mode line on a view too narrow to centre it clear (top-bar.ts
+       clearSides, bar-place.ts barBeside: 1280x720 lay over the line by 8 px) */
+    transform: translateX(calc(-50% + var(--ce-shift, 0px)));
     display: flex;
     align-items: center;
     gap: 6px;
@@ -164,10 +166,11 @@
     font-size: 16px;
     line-height: 1.25;
     padding: 0 4px;
-    flex: 0 1 420px;
-    width: 420px;
+    /* fix-editor-bar run 2: --ce-line-w (top-bar.ts clearSides) cuts it when the bar has no room beside the OSD line */
+    flex: 0 1 var(--ce-line-w, 420px);
+    width: var(--ce-line-w, 420px);
     min-width: 0;
-    max-width: 420px;
+    max-width: var(--ce-line-w, 420px);
     white-space: normal;
     overflow-wrap: anywhere;
     /* fix-n-save (the check's finding 1): three rows reached y 78 at 1536x730 and covered the page's top-row buttons
@@ -216,7 +219,8 @@
 @media (max-width: 900px), (max-height: 500px) {
     /* H2-look pass 2: below the page's top row (Share, Feedback: ui/top-row.ts writes --top-row-bottom) and on the left,
        so it covers neither that row nor the OSD line above it, and ends before the 'Course editor' window (x 400 at 844) */
-    .ce-topbar { top: calc(var(--top-row-bottom, 78px) + 4px); left: 8px; transform: none; padding: 3px 4px; gap: 4px; flex-wrap: nowrap; }
+    /* fix-editor-bar run 2: and under the lone sound button when it reaches into its column (390x844; top-bar.ts --ce-min-top) */
+    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-min-top, 0px)); left: 8px; transform: none; padding: 3px 4px; gap: 4px; flex-wrap: nowrap; }
     /* H2-look: every button of the two bars is a 44 px target on a phone */
     .ce-topbar .ce-tb { min-height: 44px; min-width: 44px; padding: 3px 5px; }
     .ce-topbar .ce-tb-line { display: none; }
@@ -233,7 +237,7 @@
 /* train 3 I2 (D7): a view lower than 500 px: the bar goes under the scene credit and the Walls chip's summary (top-bar.ts
    place() writes their lowest bottom edge to --ce-below), so 'Walls 5 cm' and the credit stay readable */
 @media (max-height: 500px) {
-    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-below, 0px)); }
+    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-below, 0px), var(--ce-min-top, 0px)); }
 }
 /* lane editor3 H2-look: the opening in metres beside the Size handle while it is dragged (view-mouse.ts showTag) */
 .ce-size-tag {
