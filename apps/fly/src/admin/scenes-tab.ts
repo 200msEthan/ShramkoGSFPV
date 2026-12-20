@@ -329,15 +329,34 @@ export class ScenesTab {
         });
         return h('div', { class: 'editor' },
             this.refreshBlock(s, li),
+            this.scaleRow(s),
             text('title', 120), text('author', 80), text('license', 40), field(t('admin.field.kind'), kind),
             ...pitch,
             h('label', { class: 'check' }, walls, ' ', t('admin.field.walls')),
-            number('dropFloaters', 0, 64, 1), number('scale', CATALOG_SCALE_MIN, CATALOG_SCALE_MAX, 0.05), number('voxelCm', 0.1, 100, 0.1), number('sizeMb', 0.01, 100000, 0.1),
+            number('dropFloaters', 0, 64, 1), number('voxelCm', 0.1, 100, 0.1), number('sizeMb', 0.01, 100000, 0.1),
             number('version', 1, 999999, 1), text('thumb', 300),
             cols.length ? h('fieldset', { class: 'checks' }, h('legend', {}, t('admin.collections')), ...cols) : null,
             defaultCoursePicker(s, this.api, () => this.changed(false)),
             placeEditor(s, this.api, () => this.changed(false))
         );
+    }
+
+    /** The default scene size on its own row at the top of the editor: what it means, what is set now and what the page uses when it is empty. */
+    private scaleRow(s: CatalogScene): HTMLElement {
+        const bag = s as unknown as Record<string, unknown>;
+        const i = h('input', { type: 'number', min: CATALOG_SCALE_MIN, max: CATALOG_SCALE_MAX, step: 0.05, inputmode: 'decimal', value: s.scale === undefined ? '' : String(s.scale), 'data-field': 'scale' }) as HTMLInputElement;
+        const now = h('span', { class: 'muted', 'data-scale-now': '' });
+        const show = (): void => { now.textContent = s.scale === undefined ? t('admin.scale.empty') : t('admin.scale.set', { value: String(s.scale) }); };
+        i.addEventListener('input', () => {
+            const v = i.valueAsNumber;
+            if (Number.isFinite(v) && v >= CATALOG_SCALE_MIN && v <= CATALOG_SCALE_MAX) bag.scale = v; else delete bag.scale;
+            show();
+            this.changed(false);
+        });
+        show();
+        return h('div', { class: 'wide scale-row', 'data-row': 'scale' },
+            h('label', { class: 'field' }, h('span', {}, t('admin.field.scale')), i),
+            h('span', { class: 'muted' }, t('admin.scale.hint')), h('br', {}), now);
     }
 
     /**
