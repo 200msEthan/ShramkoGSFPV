@@ -7,7 +7,7 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
 ## Status
 
 - [x] S1 THE READ (this file; no code) - cc361c03
-- [ ] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base
+- [x] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base - (this commit)
 - [ ] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls
 - [ ] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; at most four pictures; gates typecheck,vitest,architecture,i18n,b18,leaks,catalog; dist removed; tree clean; owner and lead parts
 
@@ -94,6 +94,14 @@ scene:{}}`, `collections: {}`, plus `kind: 'drone'`, `drone: <id>`, `droneName`.
 else the same blob download as Settings, Data (shared function moved out of data.ts) with the line "in the
 folder where your browser keeps downloads".
 
+### S2 done (2026-12-20)
+
+- ui/drone-settings.ts: "This drone's settings: <drone>" on the Drones page, between the tune line and the 3D stage: camera.uptiltDeg (with the hint "0 deg is a level camera, for cinematic flying"), camera.fovDeg, physics.vCrash; then "All settings of this drone"; then the two data lines (always in sight).
+- ui/settings/number-control.ts: the number control moved out of SettingsScreen; both places call it, write with pilotSet, refresh on store.onChange.
+- SettingsScreen option scope 'drone' (a line "Only the settings of <drone>." with "Show all settings"); openSettings(ctx, focus, 'drone').
+- Texts: new namespace packages/i18n/locales/fly/dronepage (own folder, so no merge conflict on fly/en.json with other lanes).
+- Test tools/bench/test/p-drone-page.test.ts: 4 PASS; NEG OK on the base (the drone-only view: expected 85 to be 18; the part missing). vitest --changed origin/main: 61 files, 661 tests PASS. typecheck apps/fly and tools/bench: 0. architecture: ok.
+
 ## What the owner does
 
 (after S4)
@@ -108,9 +116,11 @@ folder where your browser keeps downloads".
 
 ## For the lead
 
-- ui/settings/screen.ts (planned S2): numberControl moved out to a shared function so the Drones page uses the same control.
+- apps/fly/src/ui/settings/screen.ts (not an owned file): numberControl now calls the shared ui/settings/number-control.ts; new option scope 'drone' (the drone-only view).
+- apps/fly/src/app/builtin/settings.ts (not an owned file): openSettings got a third parameter scope?: 'drone'. It and app/builtin/drone.ts now import each other (functions only, used at run time; architecture check ok).
 - Decision 4: no custom drones exist, so "keep both under a new name" becomes "save mine to a file first".
 
 ## Cost notes
 
+- S2: about 30 replies; finding how UI is tested without a DOM (tools/bench/test/helpers/fake-dom.ts) and the neg_control command form (npx needs one quoted string on Windows) took the most. A note in agent-map on both would save five.
 - S1: about 12 replies; most went to reading io.ts / data.ts / drone.ts in full. A one-paragraph map of the prefs file flow in docs/agent-map.md would have saved three reads.

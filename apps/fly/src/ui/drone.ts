@@ -12,6 +12,8 @@ import type { PrefsStore } from '@gsfpv/prefs';
 import { PRESETS, DEFAULT_PRESET } from '../presets';
 import { h } from './dom';
 import { cardHover } from './drone-card';
+import { droneSettingsPart } from './drone-settings';
+import type { DroneSettingsPart } from './drone-settings';
 import { t } from '../i18n';
 import type { Stage } from '../drones3d';
 import './drone-tune.css';
@@ -71,6 +73,10 @@ export class DronePicker {
      * are not drawn (o.tune false).
      */
     onTune: ((id: string) => void) | null = null;
+    /** lane p-drone: 'All settings of this drone' (the settings screen on the rows of scope 'drone'); read when pressed, the link is drawn when o.settings is set */
+    onAllSettings: (() => void) | null = null;
+    /** lane p-drone: 'This drone's settings' of the drone in use (null without a store) */
+    private readonly own: DroneSettingsPart | null;
     private readonly current: string;
     /** v0.9 lane D: the cinelifter's camera load, read and written by the host (the drone.payload setting) */
     private readonly payload: PayloadHooks | null;
@@ -85,7 +91,7 @@ export class DronePicker {
     private readonly reducedMotion: (() => boolean) | undefined;
 
     /** `store`: the page's settings, for the per-drone count on each card; `tune`: draw the help-us-tune buttons; `reducedMotion`: the pilot's setting, for the 3D stage */
-    constructor(parent: HTMLElement, current: string, o: { store?: PrefsStore; tune?: boolean; payload?: PayloadHooks; reducedMotion?: () => boolean } = {}) {
+    constructor(parent: HTMLElement, current: string, o: { store?: PrefsStore; tune?: boolean; settings?: boolean; payload?: PayloadHooks; reducedMotion?: () => boolean } = {}) {
         this.current = current;
         this.reducedMotion = o.reducedMotion;
         this.payload = o.payload ?? null;
@@ -120,6 +126,7 @@ export class DronePicker {
             );
             cards.append(card);
         }
+        this.own = o.store ? droneSettingsPart(o.store, current, o.settings ? () => this.onAllSettings?.() : null) : null;
         const x = h('button', { type: 'button', class: 'panel-x', 'data-action': 'drone-close', 'aria-label': t('common.close'), 'aria-keyshortcuts': 'Escape', title: `${t('common.close')} (Esc)`, onclick: () => this.close() }, '×');
         // not modal: the top Controls and Pause buttons stay reachable above it (fly.css)
         this.root = h('div', { class: 'screen drones interactive', role: 'dialog', 'aria-labelledby': 'drone-title' },
@@ -127,7 +134,7 @@ export class DronePicker {
             h('p', { class: 'muted' }, t('drone.sourceNote')),
             o.tune ? h('div', { class: 'drone-tune', 'data-testid': 'drone-tune' }, h('p', {}, t('drone.tune.lead')),
                 h('button', { type: 'button', class: 'btn', 'data-action': 'drone-ask', onclick: () => this.onTune?.('new') }, t('drone.tune.ask'))) : null,
-            this.stageSlot, cards);
+            this.own?.el ?? null, this.stageSlot, cards);
         parent.append(this.root);
         this.loadStage(current);
         // Enter keeps the drone in use; Tab reaches the others
@@ -204,6 +211,7 @@ export class DronePicker {
 
     remove(): void {
         this.gone = true;
+        this.own?.dispose();
         this.stage?.dispose();
         this.stage = null;
         this.root.remove();

@@ -1,0 +1,9 @@
+{
+  "drone.own.title": "This drone's settings: {drone}",
+  "drone.own.uptiltHint": "0 ° is a level camera, for cinematic flying. The same setting as Settings, Camera.",
+  "drone.own.all": "All settings of this drone",
+  "drone.own.only": "Only the settings of {drone}.",
+  "drone.own.showAll": "Show all settings",
+  "drone.data.where": "Your drones and their settings are kept in this browser on this computer. To keep a copy or to move to another computer, save the drone to a file.",
+  "drone.data.all": "The file of all your settings is in Settings, Data."
+}

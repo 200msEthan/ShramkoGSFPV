@@ -94,8 +94,8 @@ function makeRoom(ctx: FlightContext): void {
     for (const x of Array.from(ctx.ui.querySelectorAll<HTMLButtonElement>('.panel:not(.pause-menu):not(.settings) .panel-x'))) x.click();
 }
 
-/** Opens the screen in flight (paused while it is up); `focus`: the setting whose row gets the focus. */
-export function openSettings(ctx: FlightContext, focus: string | null = null): void {
+/** Opens the screen in flight (paused while it is up); `focus`: the setting whose row gets the focus; `scope` 'drone': only the rows of scope 'drone' (the Drones page's 'All settings of this drone'). */
+export function openSettings(ctx: FlightContext, focus: string | null = null, scope?: 'drone'): void {
     if (current?.isOpen) {
         if (focus) current.focusRow(focus);
         return;
@@ -135,7 +135,7 @@ export function openSettings(ctx: FlightContext, focus: string | null = null): v
             if (id === 'drone.current') return droneRow(ctx, tuneRow(ctx, () => current?.close()));
             return null;
         }
-    }, { focus });
+    }, { focus, scope });
 }
 
 /** The page's storage cannot keep anything (private window, blocked or full): one banner says so (A.5). */

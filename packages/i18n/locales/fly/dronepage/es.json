@@ -1,0 +1,9 @@
+{
+  "drone.own.title": "Ajustes de este dron: {drone}",
+  "drone.own.uptiltHint": "0 ° es la cámara nivelada, para vuelo cinematográfico. Es el mismo ajuste que Ajustes, Cámara.",
+  "drone.own.all": "Todos los ajustes de este dron",
+  "drone.own.only": "Solo los ajustes de {drone}.",
+  "drone.own.showAll": "Mostrar todos los ajustes",
+  "drone.data.where": "Tus drones y sus ajustes se guardan en este navegador, en este ordenador. Para tener una copia o pasar a otro ordenador, guarda el dron en un archivo.",
+  "drone.data.all": "El archivo con todos tus ajustes está en Ajustes, Datos."
+}

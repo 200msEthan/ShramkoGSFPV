@@ -8,17 +8,18 @@
 // flight's host does that). 'life' settings wait in the store until the screen closes; the host then
 // builds one new flight model. A value is always read back from the store: what the row shows is
 // what the app uses.
-import { actionsOf, boundsOf, helpKey, isCuratedRef, labelKey } from '@gsfpv/prefs';
+import { actionsOf, helpKey, isCuratedRef, labelKey } from '@gsfpv/prefs';
 import type { ActionId, Ctx, EnumDef, GroupId, KeyHint, MenuLevel, NumDef, PrefChange, PrefsStore, SettingDef } from '@gsfpv/prefs';
 import { PRESETS } from '../../presets';
-import { droneOf, linkSettings, pilotReset, pilotSet, presetResolver } from '../../app/prefs';
+import { droneOf, linkSettings, pilotReset, pilotSet } from '../../app/prefs';
 import { h } from '../dom';
 import { toggletip } from '../toggletip';
 import { t } from '../../i18n';
 import { jsonEditor } from './editors';
 import type { Editor } from './editors';
 import { dataSection } from './data';
-import { focusTarget, formatNumber, fromSlider, matches, rowShow, shownDefs, shownGroups, snap, toSlider, unitSymbol } from './model';
+import { focusTarget, formatNumber, matches, rowShow, shownDefs, shownGroups, unitSymbol } from './model';
+import { numberControl } from './number-control';
 import type { DefTexts, RailId } from './model';
 import { asMenuLevel } from '../../app/menu-levels';
 import './settings.css';
@@ -82,8 +83,6 @@ interface Row {
 let seq = 0;
 /** "Show all settings" was pressed: every row shows until the page reloads (docs/wip/menu-plan.md 2.3). */
 let showAllRows = false;
-/** Drone preset fields for the per-drone bounds of a number row. */
-const RESOLVER = presetResolver(PRESETS, []);
 
 export class SettingsScreen {
     readonly root: HTMLDivElement;
@@ -105,9 +104,13 @@ export class SettingsScreen {
     private editDrone: string;
     private readonly off: () => void;
     private closed = false;
+    /** lane p-drone: opened from the Drones page's 'All settings of this drone': only the rows of scope 'drone' show, until 'Show all settings' */
+    private droneOnly: boolean;
+    private readonly scopeNote: HTMLElement;
 
-    constructor(parent: HTMLElement, host: SettingsHost, o: { focus?: string | null } = {}) {
+    constructor(parent: HTMLElement, host: SettingsHost, o: { focus?: string | null; scope?: 'drone' } = {}) {
         this.host = host;
+        this.droneOnly = o.scope === 'drone';
         this.store = host.store;
         this.editDrone = droneOf(this.store);
         const groups: RailId[] = [...shownGroups(this.store.schema), 'data'];
@@ -120,6 +123,9 @@ export class SettingsScreen {
         this.search.addEventListener('input', () => { this.query = this.search.value; this.render(); });
         this.note = h('p', { class: 'set-note', role: 'status', 'aria-live': 'polite', 'data-testid': 'settings-note', hidden: true });
         this.empty = h('p', { class: 'set-empty muted', hidden: true });
+        this.scopeNote = h('p', { class: 'set-scope', 'data-testid': 'settings-drone-only', hidden: !this.droneOnly },
+            h('span', { class: 'set-scope-text' }),
+            h('button', { type: 'button', class: 'btn', 'data-action': 'settings-scope-all', onclick: () => { this.droneOnly = false; this.scopeNote.hidden = true; this.render(); } }, t('drone.own.showAll')));
         this.showAll = h('button', { type: 'button', class: 'btn set-show-all', 'data-action': 'settings-show-all', hidden: true, onclick: () => { showAllRows = true; this.render(); } }) as HTMLButtonElement;
 
         const rail = h('nav', { class: 'set-rail', 'aria-label': t('prefs.groups') });
@@ -136,7 +142,7 @@ export class SettingsScreen {
 
         this.root = h('div', { class: 'panel interactive settings', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'set-title', 'data-testid': 'settings' },
             h('div', { class: 'panel-head' }, title, x),
-            h('div', { class: 'set-tools' }, this.search, this.showAll, this.note),
+            h('div', { class: 'set-tools' }, this.search, this.scopeNote, this.showAll, this.note),
             h('div', { class: 'set-main' }, rail, pane));
         parent.append(this.root);
         // every change, from here or anywhere (a key, the drone picker, another tab): the rows read the store again
@@ -170,7 +176,9 @@ export class SettingsScreen {
         if (!r) return false;
         if (this.query) { this.search.value = ''; this.query = ''; }
         // a row above the pilot's menu level opens the full list at that row
-        if (!rowShow(r.def, this.level(), { all: showAllRows, searching: false, hit: true, explicit: r.explicit() }).shown) showAllRows = true;
+        // the drone-only view shows every row of scope 'drone'; a row of another scope leaves it
+        if (this.droneOnly && r.def.scope !== 'drone') { this.droneOnly = false; this.scopeNote.hidden = true; }
+        if (!this.droneOnly && !rowShow(r.def, this.level(), { all: showAllRows, searching: false, hit: true, explicit: r.explicit() }).shown) showAllRows = true;
         this.select(r.def.group, false);
         r.el.classList.add('focused');
         r.el.scrollIntoView({ block: 'center' });
@@ -217,6 +225,7 @@ export class SettingsScreen {
         sel.addEventListener('change', () => {
             this.editDrone = sel.value;
             this.refreshAll();
+            this.render();
         });
         this.droneSelects.push(sel);
         this.fillDrones(sel);
@@ -340,45 +349,8 @@ export class SettingsScreen {
     }
 
     private numberControl(def: NumDef, uid: string, label: string, get: () => unknown, set: (v: unknown) => void, enabled: boolean): Editor {
-        const bounds = () => {
-            const c = this.ctxOf(def);
-            const b = boundsOf(def, RESOLVER, def.scope === 'drone' ? (c as Ctx | null)?.drone : droneOf(this.store));
-            return { min: Number.isFinite(b.min) ? b.min : 0, max: Number.isFinite(b.max) ? b.max : 100 };
-        };
-        const log = def.curve === 'log';
-        const slider = h('input', { type: 'range', class: 'sr-range', 'aria-hidden': 'true', tabindex: -1, disabled: !enabled }) as HTMLInputElement;
-        const field = h('input', { type: 'number', class: 'num', id: uid, inputmode: 'decimal', step: def.step, 'aria-label': label, disabled: !enabled }) as HTMLInputElement;
-        const unit = unitSymbol(def.unit);
-        const write = (v: number): void => {
-            const b = bounds();
-            set(snap(v, b.min, b.max, def.step));
-        };
-        // the slider drags live (FOV shows behind the panel); the field writes when it is left or Enter is pressed
-        slider.addEventListener('input', () => { const b = bounds(); write(fromSlider(Number(slider.value), b.min, b.max, log)); });
-        field.addEventListener('change', () => {
-            const n = Number(field.value.replace(',', '.'));
-            if (field.value.trim() === '' || !Number.isFinite(n)) { refresh(); return; }
-            write(n);
-        });
-        const el = h('div', { class: 'sr-num' }, slider, h('span', { class: 'sr-field' }, field, unit ? h('span', { class: 'sr-unit' }, unit) : null));
-        const refresh = (): void => {
-            const b = bounds();
-            const v = Number(get());
-            if (log && b.min > 0) {
-                slider.min = '0';
-                slider.max = '1000';
-                slider.step = 'any';
-            } else {
-                slider.min = String(b.min);
-                slider.max = String(b.max);
-                slider.step = String(def.step);
-            }
-            field.min = String(b.min);
-            field.max = String(b.max);
-            if (document.activeElement !== slider) slider.value = String(toSlider(v, b.min, b.max, log));
-            if (document.activeElement !== field) field.value = formatNumber(v, def.step);
-        };
-        return { el, focus: () => field.focus({ preventScroll: true }), labelFor: uid, refresh };
+        // one control for every number row (ui/settings/number-control.ts): the Drones page uses the same
+        return numberControl({ def, uid, label, get, set, enabled, drone: () => (def.scope === 'drone' ? (this.ctxOf(def) as Ctx | null)?.drone : droneOf(this.store)) });
     }
 
     private segmented(def: EnumDef, uid: string, label: string, get: () => unknown, set: (v: unknown) => void, enabled: boolean): Editor {
@@ -495,17 +467,17 @@ export class SettingsScreen {
         for (const r of this.rows) {
             const hit = !searching || matches(r.def, this.query, texts);
             const explicit = r.explicit();
-            const s = rowShow(r.def, level, { all: showAllRows, searching, hit, explicit });
+            const s = this.droneOnly ? { shown: r.def.scope === 'drone' && hit, mark: null } : rowShow(r.def, level, { all: showAllRows, searching, hit, explicit });
             r.el.hidden = !s.shown;
             r.mark.hidden = s.mark === null;
             r.mark.textContent = s.mark === 'inFull' ? t('menu.settings.inFull') : s.mark === 'changed' ? t('menu.settings.changed') : '';
             if (s.shown && searching) found++;
-            if (!rowShow(r.def, level, { all: showAllRows, searching: false, hit: true, explicit }).shown) above++;
+            if (!this.droneOnly && !rowShow(r.def, level, { all: showAllRows, searching: false, hit: true, explicit }).shown) above++;
         }
         this.showAll.hidden = above === 0;
         this.showAll.textContent = t('menu.settings.showAll', { n: above });
         // a group with no row at this level leaves the rail too (Data stays, except under a search, as before)
-        const rowsIn = (g: RailId): number => (g === 'data' ? (searching ? 0 : 1) :this.rows.filter((r) => r.def.group === g && !r.el.hidden).length);
+        const rowsIn = (g: RailId): number => (g === 'data' ? (searching || this.droneOnly ? 0 : 1) : this.rows.filter((r) => r.def.group === g && !r.el.hidden).length);
         if (!searching && this.selected !== null && rowsIn(this.selected) === 0) this.selected = [...this.sections.keys()].find((g) => rowsIn(g) > 0) ?? 'data';
         for (const [g, sec] of this.sections) {
             const visibleRows = rowsIn(g);
@@ -521,6 +493,8 @@ export class SettingsScreen {
                 else b.removeAttribute('aria-current');
             }
         }
+        const st = this.scopeNote.querySelector('.set-scope-text');
+        if (st) st.textContent = t('drone.own.only', { drone: PRESETS[this.editDrone]?.name ?? this.editDrone });
         this.empty.hidden = !searching || found > 0;
         this.empty.textContent = searching && !found ? t('prefs.search.none', { q: this.query.trim() }) : '';
     }
