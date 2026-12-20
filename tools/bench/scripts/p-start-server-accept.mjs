@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
 const [DIST0, TMP0, OUT] = process.argv.slice(2);
 if (!DIST0 || !TMP0 || !OUT) { console.error('usage: p-start-server-accept.mjs <dist> <temp folder> <out.json>'); process.exit(2); }
 const DIST = resolve(DIST0), TMP = resolve(TMP0), DATA = join(TMP, 'data'), SHOTS = process.env.SHOTS ?? '';
-const SITE_PORT = 8240, API_PORT = 8241;
+const SITE_PORT = Number(process.env.SITE_PORT ?? 8240), API_PORT = Number(process.env.API_PORT ?? 8241);
 const SITE = `http://127.0.0.1:${SITE_PORT}`, API = `http://127.0.0.1:${API_PORT}`;
 const SCAN = '2f1ddf5f';
 const W = 1536, H = 730, DSF = 1.25;

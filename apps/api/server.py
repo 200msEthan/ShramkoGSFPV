@@ -1946,7 +1946,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad-json"})
         scene = body.get("scene") if isinstance(body, dict) else None
         day = f"{scene}:{client}"
-        if isinstance(scene, str) and _full(_stoday, day, lim["offers_per_client_scene_day"], 86400.0):
+        # only a well-formed scan id becomes a key of the in-memory day counts (a junk "scene" is refused by check_offer)
+        if isinstance(scene, str) and starts.SCENE_ID.fullmatch(scene) and _full(_stoday, day, lim["offers_per_client_scene_day"], 86400.0):
             return self._json(429, {"ok": False, "error": "today"}, _retry_s(_stoday, day, 86400.0))
         if _guard["tripped"]:
             return self._json(507, {"ok": False, "error": "disk-full"})

@@ -125,6 +125,14 @@ class Http(unittest.TestCase):
             self.assertEqual((code, out), (status, {"ok": False, "error": err, **({"version": 2} if err == "version" else {})}), err)
         self.assertEqual(self.offers(), [])                                   # nothing refused was stored
 
+    def test_a_junk_scene_leaves_no_key_in_the_day_counts(self):
+        junk = "../" + "z" * 800
+        code, _, out = self.call(offer(scene=junk))
+        self.assertEqual((code, out["error"]), (400, "bad-scene"))
+        self.assertFalse(any(junk in k for k in server._stoday))              # review: no RAM kept for a junk id
+        self.assertEqual(self.call(offer())[0], 201)                          # control: a good offer is counted
+        self.assertTrue(any(k.startswith("39e63ce9:") for k in server._stoday))
+
     def test_content_type_and_cross_site(self):
         self.assertEqual(self.call(offer(), headers={"Content-Type": "text/plain"})[:3:2], (415, {"ok": False, "error": "content-type"}))
         self.assertEqual(self.call(offer(), headers={"Sec-Fetch-Site": "cross-site"})[:3:2], (403, {"ok": False, "error": "cross-site"}))

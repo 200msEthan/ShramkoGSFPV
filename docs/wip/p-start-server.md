@@ -188,3 +188,19 @@ numbers and Accept, Edit, Reject.
 - S5: about 40 replies; the most went to four probe runs (a picked menu row closes the menu; the two-click guard of 600 ms; a
   wall point on a voxel face) and the full vitest gate (16 min) failing on an unclassified storage key. Cheaper: a line in
   docs/agent-map.md that a new localStorage key goes into packages/prefs migrate.ts MACHINE_LOCAL_KEYS and its fixture.
+- Review (independent check): about 35 tool calls; the most went to one attack script against a local API (15 checks) and one
+  mouse acceptance on a fresh release build. Cheaper: the acceptance probe's ports taken from SITE_PORT/API_PORT (done here).
+
+## Review
+
+Verdict: SHIP (independent check, 2026-12-20). The public POST /api/starts and the admin's starts routes were attacked on a
+local API with an empty data folder and a test password (U:/Temp/gsfpv-train4/r-p-start-server/attack.py, 15 of 15 checks):
+NaN, Infinity, 1e308, strings, a 900-digit version, ../ scene ids, an unknown and a hidden scan, a markup release, a 5 MB
+body, a lying Content-Length, 200 offers from one address (1 stored, 199 x 429), 200 from 200 addresses (95 passed the
+all-clients cap, 20 kept for the scan, 75 counted as dropped, 2925 bytes on disk), every admin route without a session (401),
+with the session but without or with a wrong X-CSRF and a forged Origin (403); Accept writes only the draft, Publish makes
+it live, Restore from history brings it back. No address is stored. The mouse acceptance on a release build of de776356:
+12 of 12 PASS. Repaired: a junk scene string no longer becomes a key of the in-memory day counts (server.py Handler._starts,
+test_starts_api test_a_junk_scene_leaves_no_key_in_the_day_counts, NEG OK). Deploy: the rate limit by address holds only
+with the nginx block of For the lead (proxy_set_header X-Forwarded-For $remote_addr after the real-IP lines); the API trusts
+that header as it does for /api/tracks. Full review: U:/Temp/gsfpv-train4/reviews/p-start-server.md.
