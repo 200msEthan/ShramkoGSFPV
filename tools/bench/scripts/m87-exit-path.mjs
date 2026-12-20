@@ -58,7 +58,19 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => res.log.push(`pageerror: ${e.message}`.slice(0, 300)));
 page.on('console', (m) => { if (m.type() === 'error') res.log.push(`console: ${m.text()}`.slice(0, 300)); });
 const posted = [];
-if (!LIVE) {
+if (LIVE) {
+    // car 15 S3 (deploy/live-checks.sh): read-only on a live site, every request but GET, HEAD and OPTIONS, and
+    // analytics, is aborted and listed in the JSON
+    res.blocked = [];
+    await ctx.route('**/*', (route) => {
+        const r = route.request(); const u = r.url();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(u)) {
+            res.blocked.push(`${r.method()} ${u.slice(0, 120)}`);
+            return route.abort();
+        }
+        return route.continue();
+    });
+} else {
     // the save's answer as the API gives it (201, id, version, editToken); nothing leaves the machine
     await page.route('**/api/tracks', async (route) => {
         if (route.request().method() !== 'POST') return route.continue();

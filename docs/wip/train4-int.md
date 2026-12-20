@@ -1477,6 +1477,51 @@ deploy/live-checks.sh (fix-gen3 and fix-gen4's n-route2-accept comment, car 12b'
    (tools/bench/scripts/n-level2-accept.mjs). sim-core untouched (SIM_CORE_VERSION stays, a6-reference.test.ts
    unchanged and its hash held in S2's gates).
 
+Car 15 (what changed since car 12b's head a8a2739d, released: `git diff a8a2739d HEAD -- apps/api apps/rooms deploy
+packages/sonic-fpv packages/sim-core tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/server.py,
+apps/api/tests/test_share_course.py, deploy/nginx.conf, deploy/README.md (the /s/ row) and deploy/live-checks.sh
+(gate-hitch, car 15's m87-exit-path and m87-exit-linked); S3's `git fetch origin` found nothing on origin/main that is
+not in HEAD; the live site answered release 7b5bab91 on 2026-12-20)
+
+1. Walls: no walls go out before the page (the build used the nine release walls; m87-fit's d752c7bd walls are
+   published by the lead by hand AFTER the release, step 7 below; the hand-over script does not publish walls).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: apps/api/server.py (lane m87-share: an optional "course" in POST /api/share, share_course; the share
+   page's fly link carries &course= and &tf=; GET /s/<id>.json serves a hand-built track a share carries, share_track,
+   at most SHARE_TRACK_MAX 24 KB; no new environment variable, the records stay in data/share/). Restart the API before
+   the page (tests: apps/api/tests/test_share_course.py, in the api-unittest gate, PASS in S2).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: YES, one line of deploy/nginx.conf (lane m87-share; the header expected none): the share location becomes
+   `location ~ "^/s/[A-Za-z0-9_-]{11}(\.jpg|\.json)?$" {` (was `(\.jpg)?$`), so /s/<id>.json reaches the API. Reload
+   nginx before the page (`nginx -t` first). Without it a shared hand-built course does not load at the recipient (a
+   saved course and a generated course travel in the link itself and do not need it).
+6. The page: one release of this head. m87-fit (a saved course always loads, never hidden by the walls check; the walls
+   progress names its step and the time on it: course/worker.ts, course/load-check.ts, course/progress.ts, walls.ts,
+   packages/tracks editor.ts trackProblems), m87-exit (the editor's Exit: one press with no change; the Save / Leave
+   without saving / Stay dialog after a change: course/editor*, course.ts closeEdit and saveMine's onSaved), m87-share
+   (Share carries the course: course/hook.ts, share.ts, share/flight-link.ts, boot.ts applySharedTransform,
+   packages/scenes shared-settings.ts 'tf'), gate-hitch (no work made at a gate pass: course/view.ts preparePlates and
+   warmPaints), car 15's seams (walls line of a loaded course b25ff969; Leave without saving drops the draft 8097555f);
+   packages/i18n fly/course and fly/share in four locales. fix-probes7 is probe repairs only. sim-core untouched
+   (SIM_CORE_VERSION stays, a6-reference.test.ts unchanged since 66ca8d49 and its hash held in S2's gates).
+7. Lead, by hand, after the release (m87-fit's 'For the lead', verbatim): Publish the walls of d752c7bd (the scan with
+   the owner's two saved courses), so no browser builds them. Today walls are published as files, not as a catalogue
+   flag: the page always asks `/walls/<id>/v<N>/scene.voxel.json` after the shipped place (apps/fly/src/session/loader.ts
+   wallsPlaces), nginx serves them from releases/walls/ on the hub (deploy/nginx.conf `location ^~ /walls/`), put there
+   by deploy/release-walls.sh. Baked here with
+   `node tools/walls/bake-published.mjs U:/Temp/gsfpv-train6/m87-fit/walls d752c7bd` (level 0, 2,000,000 Gaussians, core box
+   keeps 99.86 %, 5 cm, 40 s) and `node tools/walls/wire-size.mjs U:/Temp/gsfpv-train6/m87-fit/walls --write`
+   (the .gz). Files and sha256: scene.voxel.json 641 B 58f4105e16971daa..., scene.voxel.bin 40,937,772 B
+   1662b5096841a82a..., scene.voxel.bin.gz 20,904,666 B 9ca4bd5dae0344e1... (manifest.json sha256 of json+bin 209c0099...).
+   Steps on the hub machine: (1) copy the folder U:/Temp/gsfpv-train6/m87-fit/walls (manifest.json + d752c7bd/v1/) to
+   the deploy PC; (2) `bash deploy/release-walls.sh <that folder> d752c7bd` (it checks room, sends bin, .gz, json through
+   temporary names, compares local, hub and served sha256; every line must say no STOP); (3) check
+   `curl -sI https://gsfpv.flyreelstudio.eu/walls/d752c7bd/v1/scene.voxel.json` answers 200; (4) in the admin set the
+   scene's walls flag (catalogue `collision`) to true, so the scene pages say 'walls' (apps/api/scenepages.py reads it;
+   the page itself finds the file without it). The scan version is v1 (catalogue `version`); a new version needs a new
+   bake. The two saved courses were checked on exactly these walls (Claims 2).
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -1871,6 +1916,39 @@ tutor-air-first-flight); no car 12b lane touches them.
 
 live_only (int4-car12b.json, one line): car 12's names, then fix-gen4-here,fix-gen4-here-switch,fix-gen4-here-editor.
 
+Car 15. After the API restart, the nginx reload and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>`
+with the names below (the hand-over's live_only), then the whole file as usual.
+
+fix-probes7's seven repaired checks (bodies in deploy/live-checks.sh; S2 run 1 and 2 on the release build through
+LIVE_ONLY): edit4b-course-life PASS, edit4s-drafts PASS, gap-gen-asked-course PASS, tutor-say-start PASS;
+lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gen4-generate-dialog FAIL on the build too, and WILL FAIL after the
+release: the two PAGE DEFECTs fix-probes7 named honestly (playcanvas 2.24.2 has no evaluateNodeDistances, so the view's
+priority rule is off; Lublin 2f1ddf5f's Here course lies near the ground), no lane of car 15 repairs them. They are in
+live_only because the header asks for the seven; their FAIL is known, not a new break of this release.
+
+gate-hitch (lane gate-hitch, read-only, drawn, GPU lock, about 3 min; the owner's saved course of d752c7bd read by GET):
+PASS on the release build by the course's link and by the pause menu's Load (S2 seam (e)); FAILs before the lane.
+
+New in deploy/live-checks.sh (car 15 S3, m87-exit's 'For the lead': "m87-exit-path.mjs against the live site, rounds 1
+and 3 must PASS; round 2 is skipped on live"). The probe got the read-only guard of the other live checks for a
+non-localhost address (every request but GET, HEAD and OPTIONS, and analytics, aborted and listed as 'blocked'); no save
+button is pressed (round 2 skipped); each honours LIVE_ONLY through run(); a failed step exits 1:
+- m87-exit-path (scan 70b50d42, render off): negative control against the live site (release 7b5bab91, before car 15):
+  FAIL at 1.exitAsks ('no dialog at the first Exit with changes'), blocked 3 x POST /api/e (the page's events, aborted).
+- m87-exit-linked (scan d752c7bd with &course=d752c7bd-ca576231, LINKED=1: the course stays on, chip and 'Course: hide'
+  after every close): negative control against the live site: see Status (Car 15 S3).
+The positive side with the guard on: see Status (Car 15 S3).
+
+Not live checks (they write on the server, or need a dist folder): m87-share-accept (stores a share record; ran on the
+local build with a local API on a copy of the live data, 9/9 PASS) and m87-fit-accept (serves a dist folder itself;
+4/4 PASS on the local build). After the release the lead checks those two paths by hand (the owner's (a) and (b)
+below; for (b) a fresh share link, which creates one share record on the live site, the owner's own action).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start); no car 15 lane touches them.
+
+live_only (int4-car15.json, one line): car 12b's 24 names, then edit4b-course-life,edit4s-drafts,gap-gen-asked-course,
+tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path,m87-exit-linked.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2229,6 +2307,25 @@ Car 12b (the site is https://gsfpv.flyreelstudio.eu after the release)
 For the answer to the pilots: nothing in this car. R-20261202-0001 and R-20261202-0002 are about DJI Goggles 3, not
 about the course; car 12 answered them.
 
+Car 15 (the site is https://gsfpv.flyreelstudio.eu after the release)
+
+(a) Your saved course loads (m87-fit): open the scan d752c7bd, press key Esc, click "Course: fly the course saved for
+    this scene". Until the lead has published this scan's walls, the box says which step of the walls it is on and how
+    long it has been on it ("Step 3 of 3, 81 %, 0:14 on this step"), then "Now the course is loaded and checked against
+    the walls". Your course shows, all its gates. No "does not fit the walls here, so it is not shown" any more: when a
+    gate is tight, one line says which gate, and the course stays.
+(b) Share carries the course (m87-share): build a course or load one, press Share, copy the link and open it in a
+    private window. The course is already on (its name on the chip, the start plate in front of you): click and fly it
+    at once, nothing to load or choose.
+(c) The editor's Exit (m87-exit): press key Shift+B, drag a gate by its arrow, press Exit: a box asks Save / Leave
+    without saving / Stay. Leave without saving closes the editor and your course stays as it was. Open the editor
+    again and press Exit without changing anything: it closes on the first press. The same on a course that came by a
+    link.
+(d) No freeze at the rings (gate-hitch): fly a course through its rings, for example your saved course of d752c7bd: the
+    picture no longer stops for a second at each ring; the gate counter and the timer run on.
+
+For the answer to the pilots: nothing in this car. R-20261219-0001..0003 are the owner's own reports.
+
 ## Not verified
 
 Car 1
@@ -2412,6 +2509,17 @@ Car 11 (n-level2)
 - Car 15: b18 FAILs on the final tree naming only the four Russian plans the lead committed to origin/main (2c38ba59,
   docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md); origin/main fails the same
   way; not ours, not repaired (the common prompt's B18 note); every other gate PASS.
+- Car 15 (S3): no person, no phone and no real controller took part; every probe ran headless (render off but
+  gate-hitch and the walls build), the mouse simulated. The share path (m87-share-accept) and the saved course path
+  (m87-fit-accept) ran only on the local release build with a local API on a copy of the live data, never on the live
+  site (they write, or serve a dist themselves): the lead's hand checks after the release are their first live run.
+  The new nginx line was not run in a real nginx (no nginx here); the local server passed /s/<id>.json straight to the
+  API. m87-fit's walls of d752c7bd were never published or fetched from the hub; once the lead publishes them, path (a)
+  shows no walls progress at all (expected). gate-hitch measured frames on this machine's GPU; on a weaker GPU a stall
+  elsewhere can still hold the picture up to HOLD_MAX_MS 1000 ms (renderer.ts, gate-hitch's note, not repaired: the
+  renderer's owner). lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog fail as PAGE DEFECTs (see Live
+  checks). Seen, not of this car: the editor's top bar overlaps the top-row buttons at 1536x730 and 1920x913; four
+  notes stack over the START plate at the link recipient's first second.
 
 ## Cost notes
 
