@@ -1,0 +1,157 @@
+{
+ "site": "http://localhost:8282",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "gates": 8,
+ "limitMs": 50,
+ "webglForced": true,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "cpuThrottle": 1,
+ "owner": true,
+ "api": "webgl2",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": null,
+  "source": "server"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "frames": {
+  "count": 399,
+  "held": 0,
+  "p50ms": 33.3,
+  "p99ms": 33.7,
+  "maxMs": 33.8,
+  "maxDrawnGapMs": 33.8,
+  "gpuDoneP50ms": 0
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 33.8,
+   "screenFrozenMs": 33.8,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {},
+   "opsBefore": {}
+  }
+ ],
+ "madeAtPasses": 0,
+ "passesSeen": 8,
+ "medianWorstMs": 33.7,
+ "worstMs": 33.8,
+ "allPassed": true,
+ "hitch": false,
+ "verdict": "PASS"
+}
