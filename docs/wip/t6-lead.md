@@ -33,3 +33,4 @@ Release 7b5bab91 (supporters pages); last function: head-look ac84c462. Car 12b 
 ## Log
 - 2026-12-20 00:31 UTC: car 15 lanes started (4). Queue set whole.
 - 2026-12-20 ~00:45 UTC: the owner's message 89 (screen freezes a second at every ring): lane gate-hitch added to car 15, priority 1, max_parallel 7.
+- 2026-12-20 02:15 UTC: r-m87-scale HOLD (blocker: lane moved the packages/sonic-fpv gitlink 9ac7876 -> 53a5675; major: in-flight Reset stored the default as the pilot's own size). Lane fix-m87-scale (sonnet, on branch m87-scale) queued, r-m87-scale re-armed after it with a second-round note. Every other train 6 lane checked: pin 9ac7876. Car 15 and 16 prompts now check the pin after every merge.
