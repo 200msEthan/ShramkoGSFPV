@@ -191,7 +191,7 @@ try {
     const s1 = await poll(page, COURSE_MS, courseUp);
     const here1 = q1.drone;
     check(1, 'here: Shift+G offers Here (pressed) and Whole scan, the hint, it fits; Here + Build: gate 1 within 10 m of the drone',
-        wheres(q1) === 'here,scan' && pressedWhere(q1) === 'here' && q1.dialog.hint === EN['course.gen.whereHint'] && fit1.ok && p1.every(Boolean) && courseUp(s1) && flat(s1.poses[0], here1) <= 10,
+        wheres(q1) === 'here,scan' && pressedWhere(q1) === 'here' && q1.dialog.hint === EN['course.gen.whereHint'].replaceAll('{key}', 'Shift+G') && fit1.ok && p1.every(Boolean) && courseUp(s1) && flat(s1.poses[0], here1) <= 10,
         { lock: lock1, wheres: q1.dialog && q1.dialog.wheres, hint: q1.dialog && q1.dialog.hint, fit: fit1, pressed: p1, gates: s1.gates, ms: s1.ms, gate1ToDroneM: flat(s1.poses[0], here1), spanM: span(s1.poses), request: s1.request });
     const span1 = span(s1.poses);
     const old = s1.poses;
@@ -356,7 +356,7 @@ try {
     const q6b = await pl.evaluate(READ);
     const plLabels = (s) => (s.dialog ? s.dialog.wheres.map((w) => w.label).join('|') : null);
     check(6, 'polish: Polish title, Here, Whole scan, the hint; it fits; Enter builds; Dodaj tutaj and the replace line over the course',
-        !!q6.dialog && q6.dialog.title === PL['course.gen.title'] && plLabels(q6) === `${PL['course.gen.where.here']}|${PL['course.gen.where.scan']}` && q6.dialog.hint === PL['course.gen.whereHint'] &&
+        !!q6.dialog && q6.dialog.title === PL['course.gen.title'] && plLabels(q6) === `${PL['course.gen.where.here']}|${PL['course.gen.where.scan']}` && q6.dialog.hint === PL['course.gen.whereHint'].replaceAll('{key}', 'Shift+G') &&
         fit6.ok && courseUp(s6) && !!q6b.dialog && plLabels(q6b) === `${PL['course.gen.where.here']}|${PL['course.gen.where.scan']}|${PL['course.gen.where.add']}` &&
         q6b.dialog.replaces === fill(PL['course.gen.replaces'], s6.gates),
         { title: q6.dialog && q6.dialog.title, labels: plLabels(q6), hint: q6.dialog && q6.dialog.hint, fit: fit6, gates: s6.gates, ms: s6.ms, labelsOver: plLabels(q6b), replaces: q6b.dialog && q6b.dialog.replaces });

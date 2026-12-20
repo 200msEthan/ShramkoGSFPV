@@ -26,8 +26,10 @@ import type {} from './sonic-context';
  * panel (a screen opened from it: settings, drones, replays, measurements, import), controls (the
  * Controls screen) and scene (leaving for the scene picker); hidden and export are for wave 2-4;
  * help: Fly by Sound says its keys (K), and the flight waits until they are said or a key cuts them (v12-optin review R4).
+ * course: a course asked in the 'Generate a course' dialog is being made; the drone waits at the pressed place until the
+ * course is laid, fails or Esc cancels it (lane m90-gen, course/anchor.ts CoursePress). It draws no window.
  */
-export type PauseReason = 'menu' | 'panel' | 'hidden' | 'scene' | 'export' | 'controls' | 'help' | 'moment' | 'tour';
+export type PauseReason = 'menu' | 'panel' | 'hidden' | 'scene' | 'export' | 'controls' | 'help' | 'moment' | 'tour' | 'course';
 
 export interface AppEvents {
     /** every runner event, in order */

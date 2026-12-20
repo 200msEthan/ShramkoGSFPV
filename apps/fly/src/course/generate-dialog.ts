@@ -10,6 +10,7 @@
 // (packages/tracks extend.ts); the line beside it says that Here and Whole scan replace the course.
 import { LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, courseAsk } from '@gsfpv/tracks';
 import type { CourseAsk, CourseLevel, LevelRules, LevelTarget } from '@gsfpv/tracks';
+import { keysFor } from '@gsfpv/prefs';
 import { h } from '../ui/dom';
 import { levelName, levelSwitch } from './level-switch';
 
@@ -32,6 +33,8 @@ export interface DialogState {
     readonly shownGates: number;
     /** the editor holds changes that were not saved */
     readonly unsaved: boolean;
+    /** lane m90-gen: the key of 'course.generate' as the keymap shows it (KeyRouter.caps); absent: the keymap's default */
+    readonly pressKey?: string;
 }
 
 export interface ChoiceButton<T> {
@@ -48,7 +51,8 @@ export interface DialogModel {
     /** empty in the voxels-only view: the whole scene is set there and `whereLine` says so */
     readonly wheres: readonly ChoiceButton<CourseWhere>[];
     readonly whereLine: string;
-    /** the course is laid where the drone is: fly there, pause, Shift+G (the owner's idea d; no question stops the pilot) */
+    /** lane m90-gen: the course is laid where the drone was at the press of the key (or the window's open) and the drone
+     *  waits there; for another place, fly there and press the key (the owner's message 90) */
     readonly hint: string;
     /** 'Replaces the current course (N gates)' when a course is shown, else null */
     readonly replaces: string | null;
@@ -90,7 +94,7 @@ export function dialogModel(s: DialogState, t: Words, rules: Readonly<Record<Cou
         levelLine: levelLine(s.level, t, rules),
         wheres: s.voxelsOnly ? [] : COURSE_WHERES.filter((id) => id !== 'add' || s.shownGates > 0).map((id) => ({ id, label: t(`course.gen.where.${id}`), pressed: id === where })),
         whereLine: s.voxelsOnly ? t('course.gen.whereVoxels', { n: VOXEL_VIEW_GATES }) : t(`course.gen.whereLine.${where}`),
-        hint: t('course.gen.whereHint'),
+        hint: t('course.gen.whereHint', { key: s.pressKey ?? keysFor('course.generate')[0]?.cap ?? '' }),
         replaces: s.shownGates > 0 ? t(add ? 'course.gen.keeps' : s.voxelsOnly ? 'course.gen.replacesVoxels' : 'course.gen.replaces', { n: s.shownGates }) : null,
         lost: s.unsaved ? t('course.gen.lost') : null,
         main: t(add ? 'course.gen.add' : s.shownGates > 0 ? 'course.gen.replace' : 'course.gen.build'),

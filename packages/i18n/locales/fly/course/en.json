@@ -230,7 +230,7 @@
   "course.gen.whereLine.here": "Gates close together round the drone, start and finish side by side",
   "course.gen.whereLine.scan": "Starts at the drone and spreads over the whole well scanned part of the scan",
   "course.gen.whereVoxels": "Voxels only view: gates over the whole scene from the drone, any scan quality, up to {n} gates",
-  "course.gen.whereHint": "The course is laid where the drone is. For another place, fly there, press key Esc, then key Shift+G",
+  "course.gen.whereHint": "The course is laid where the drone was when you pressed key {key} or opened this window. The drone waits there until the course is ready. For another place, fly there and press key {key}",
   "course.gen.where.add": "Add here",
   "course.gen.whereLine.add": "Keeps the course and adds gates round the drone, joined into one ring",
   "course.gen.replaces": "Here and Whole scan replace the current course ({n} gates). Add here keeps it",

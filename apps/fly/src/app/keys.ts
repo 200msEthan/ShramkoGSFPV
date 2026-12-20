@@ -190,7 +190,10 @@ export class KeyRouter {
             action = actionFor({ code: e.code, shiftKey: false, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey }, this.state(), page);
         }
         if (action === null) return null;
-        return this.run(action, e, 'key') ? action : null;
+        if (!this.run(action, e, 'key')) return null;
+        // lane m90-gen: a Ctrl chord routed here (a key marked ctrlToo, Ctrl+Shift+G) is the page's, not the browser's
+        if (e.ctrlKey) e.preventDefault();
+        return action;
     }
 
     /** The last registered handler of the action that takes this press (its `when` says yes, or it has none) runs; whether one did. */
