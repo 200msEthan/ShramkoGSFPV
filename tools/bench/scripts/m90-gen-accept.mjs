@@ -8,7 +8,8 @@
 //   4 here     key Shift+G in flight, the mouse on Here and Build: the drone stays at the pressed place while the dialog is open
 //              and while the course is made (< 1 m), the course's anchor is the pressed place (< 1.5 m, whole metres), gate 1
 //              within the Here bound (ANCHOR_GATE_M 10 m over the ground) of the pressed place
-//   5 row      key Shift+G again: the row 'Distance between gates: from [ ] m to [ ] m' shows the level's values
+//   5 row      key Shift+] doubles the scene size (x2: near the owner's own x2.3 of d752c7bd; at x1 the scan holds no course
+//              with 10 m between any two gates by the pressed place, measured: the not-fit box), then key Shift+G again: the row 'Distance between gates: from [ ] m to [ ] m' shows the level's values
 //   6 gaps     the mouse types 10 and 20 and presses the main button: the request and the course link carry them (.d10-20),
 //              every two neighbouring gates are 10 to 20 m apart (straight, flown m: plan.ts gapsHold) and every two gates at
 //              least 10 m; or the not-fit box names the distances (an answer, logged, the step FAILS: no course to judge)
@@ -62,7 +63,8 @@ const READ = () => {
         dialog: !!dlg, hint: dlg ? (dlg.querySelector('[data-testid=gen-where-hint]') || {}).textContent || null : null,
         row: row ? { text: row.textContent, min: row.querySelector('[data-testid=gen-gap-min]').value, max: row.querySelector('[data-testid=gen-gap-max]').value } : null,
         box: box ? (box.querySelector('.gen-noroom-text') || box).textContent : null,
-        seenAt: window.__drive ? window.__drive.seenAt : null
+        seenAt: window.__drive ? window.__drive.seenAt : null,
+        size: g.session && g.session.transform ? g.session.transform.s : null
     };
 };
 /** the probe's drive: each physics step the craft keeps height and level attitude and flies at `v` (m/s, flown); with `v` null
@@ -171,13 +173,20 @@ try {
         movedWhileOpen: flat(pressed, waited), movedUntilCourse: flat(pressed, s4.seenAt), anchorFromPressed: flat(pressed, anchor), gate1FromPressed: flat(pressed, gate1), hint: open.hint };
     check(4, 'Shift+G, Here, Build: the course is laid at the pressed place', open.dialog && clicks.every(Boolean) && !s4.box && s4.gates > 0 && d.movedWhileOpen !== null && d.movedWhileOpen < 1 && d.movedUntilCourse !== null && d.movedUntilCourse < 1 && d.anchorFromPressed !== null && d.anchorFromPressed <= 1.5 && d.gate1FromPressed !== null && d.gate1FromPressed <= ANCHOR_GATE_M, d);
 
-    // 5 the distance row with the level's values
+    // 5 the scene at x2, the distance row with the level's values
+    await page.evaluate(DRIVE, [null]);
+    await sleep(800);
+    await page.keyboard.press('Shift+BracketRight');
+    const sized = await poll(page, 20000, (s) => s.size !== null && s.size > 1.9);
+    await sleep(1500);
+    // the drive holds the new frame's place and height (the resize moved the craft with the scene)
+    await page.evaluate(() => { window.__drive.h = null; return true; });
     await page.evaluate(DRIVE, [null]);
     await sleep(800);
     await page.evaluate(MARK);
     await page.keyboard.press('Shift+KeyG');
     const s5 = await poll(page, 3000, (s) => s.dialog);
-    check(5, "the dialog's row 'Distance between gates' shows the level's values", !!s5.row && /Distance between gates/.test(s5.row.text) && Number(s5.row.min) >= 1 && Number(s5.row.max) > Number(s5.row.min), { row: s5.row });
+    check(5, "x2, the dialog's row 'Distance between gates' shows the level's values", sized.size > 1.9 && !!s5.row && /Distance between gates/.test(s5.row.text) && Number(s5.row.min) >= 1 && Number(s5.row.max) > Number(s5.row.min), { size: sized.size, row: s5.row });
 
     // 6 type 10 and 20, build: every gap within
     await page.click('[data-testid=gen-gap-min]', { clickCount: 3 });
