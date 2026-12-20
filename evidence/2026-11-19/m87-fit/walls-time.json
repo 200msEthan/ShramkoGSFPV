@@ -172,7 +172,7 @@
   },
   "store": {
    "ok": true,
-   "key": "19dcffe581abee0724abe873ea66a236da7627fc2967a66ac29efcfb8179de0f",
+   "key": "19dcffe581abee07...",
    "ms": 86.60000002384186,
    "bytes": 30127319
   },
@@ -404,7 +404,7 @@
   },
   "store": {
    "ok": true,
-   "key": "ee593bc79be3005913fa2b7599b18faa41db4fa66cb744f19c599fa3119b7b82",
+   "key": "ee593bc79be30059...",
    "ms": 74.19999992847443,
    "bytes": 10726072
   },

@@ -12,8 +12,9 @@ the walls here, so it is not shown"). Base origin/main 88d41c41.
       the walls byte-identical (measured, below); the second load takes the stored walls (probe)
 - [x] S2 point 4: walls of d752c7bd baked (U:/Temp/gsfpv-train6/m87-fit/walls, 40 s, .gz written); publish steps under
       For the lead
-- [ ] S3 points 6, 7: the pilot's path by the mouse on a release build with a local API (and on 5d1ea0fb: the refusal);
-      gates; a6 hash; gen-quality quick
+- [x] S3 point 6 (a1e36b8c, this commit): the pilot's path by the mouse on a release build of a1e36b8c with a local API on
+      a copy of the live data: PASS; the same probe on a build of 5d1ea0fb: FAIL on progress and shown (the refusal)
+- [x] S3 point 7: a6 hash, gen-quality quick, gates (results under Progress)
 
 ## Progress
 
@@ -27,11 +28,23 @@ load of each in the same profile: source cache, bakes 0, same sha256. The estima
 No speed-up kept: the worker already transfers the buffers, hashes and counts once, and the store write is under 0.1 s;
 step 3 is the voxeliser's own GPU work and the read is the download (a coarser level would change the walls). On the
 owner's PC (frame p99 41.7 ms while the scan draws, diag R-0003) the same GPU work took about 2 minutes.
-Next (S3): a build of the head, the pilot's path by the mouse (and on 5d1ea0fb), gates, a6 hash, gen-quality quick.
+S3 done. Builds: a1e36b8c (U:/Temp/gsfpv-train6/m87-fit/dist-head) and 5d1ea0fb's apps/packages files on the same tree
+(dist-old), each with the nine release wall folders (none is d752c7bd, so its walls are built in the browser as live).
+The pilot's path: head PASS 4 of 4, 5d1ea0fb FAIL progress + shown (accept-head.json, accept-old.json in the temp
+folder). tools/bench/test/a6-reference.test.ts: 1 of 1 PASS (hash held). `cd tools/bench && npx tsx src/gen-quality.ts
+--set quick`: GEN-QUALITY quick PASS, head breaks 0, 13.3 min. Gates: see Claims 9.
 
 ## What the owner does
 
-(S3)
+1. Opens https://gsfpv.flyreelstudio.eu/en/fly/?scene=d752c7bd, picks Keyboard on the Controls screen, clicks into the
+   scene. A line says 'This scene has a course saved by pilots: Shift+T flies it'.
+2. Presses key Esc: the pause menu opens. Clicks 'Course: fly the course saved for this scene'.
+3. While the walls are built in his browser the line counts each step in plain words with the time on it, e.g. 'Walls:
+   building the walls on your graphics card, 0:15 on this step. Step 3 of 3, 85 %. 0:17 so far, about 0:05 left.'
+4. The course appears: gates, START / FINISH, the route line. The line says 'Course for everyone, gates: 24.' and, when
+   a gate or a line between gates touches a wall of the walls built here, 'Here some gates or the lines between them
+   touch a wall: fly with care. Shift+G builds a new one'. It is never hidden any more.
+5. Loading the scene again later in the same browser takes the stored walls: no second build.
 
 ## Claims
 
@@ -55,12 +68,32 @@ Next (S3): a build of the head, the pilot's path by the mouse (and on 5d1ea0fb),
 6. Walls built once stay in the browser: a second load of d752c7bd and of eb5f51dc in the same profile takes them from
    the store (source cache, no build, same sha256). `node tools/bench/scripts/m87-fit-walls-time.mjs
    http://localhost:7901/en out.json d752c7bd,eb5f51dc` (GPU lock): both pass true.
+7. The pilot's path (mouse, 1536x730, scale 1.25, fresh profile, release build of a1e36b8c, local API on a copy of
+   live-copy): Esc, 'Course: fly the course saved for this scene': 34 walls lines name the step and its time, the course
+   shows 22 s after the click (server course d752c7bd-ca576231, 24 gates) with the warning line, no 'not shown' line.
+   `node tools/bench/scripts/m87-fit-accept.mjs <dist> d752c7bd out.json shot.png` (GPU lock): PASS (open, menu,
+   progress, shown); picture U:/Temp/gsfpv-train6/shots/m87-fit-loaded.png (looked at: the gates, START / FINISH, the
+   route and the warning line).
+8. The negative control of the path: the same probe on a build of 5d1ea0fb (its apps/packages files; ports 7904/7905):
+   FAIL on progress (no step time) and shown (source none, the line 'The saved course does not fit the walls here, so it
+   is not shown', problem 'refused: gate g4 ... not clear'), exactly the owner's message 87.
+9. Gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks,catalog`: typecheck, vitest (1253 s),
+   architecture, i18n, catalog PASS; leaks first FAIL on two 64-hex store keys in walls-time.json, fixed (the probe keeps
+   the key's first 16 characters; the two values in the file cut the same way, nothing else changed), then leaks PASS;
+   b18 FAIL only on files this lane never touched, identical on the base 88d41c41 (docs/wip/in-direction-spec.md,
+   in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md, tools/security/untrusted_scan.py, untrusted_scan_test.py:
+   'outside'; docs/wip/sound2-plan.md: placeholders). docs/wip/m87-fit.md itself is not listed.
 
 ## Not verified
 
 - No person, phone or real controller took part.
 - The real-walls rows use walls baked offline by tools/walls/bake-published.mjs, not the walls a browser builds itself;
   the browser's own walls are checked in S3 by the pilot's path.
+- On the walls the browser builds itself (1,997,828 Gaussians, not the bake's 2,000,000) the course d752c7bd-ca576231
+  shows WITH the warning (hook problem 'g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: ...'), while on the
+  offline-baked walls it has no problem (Claims 2). Why the two wall sets differ near g9/g12 was not looked into; once the
+  baked walls are published (For the lead) the page uses them and the warning should go. Not run after publishing.
+- The owner's PC is slower (step 3 took about 2 minutes there, 15-19 s here); the step-time line was seen only here.
 
 ## For the lead
 
@@ -72,7 +105,14 @@ Next (S3): a build of the head, the pilot's path by the mouse (and on 5d1ea0fb),
 - S2: apps/fly/src/course/progress.ts (stepS, the carry option), apps/fly/src/walls.ts (one line: the walls clock
   carries), course/*.json progress.line and progress.lineOver ({stepTime}), tools/bench/test/course-progress.test.ts,
   the probe tools/bench/scripts/m87-fit-walls-time.mjs.
-- Deploy: page only.
+- S3: the probe tools/bench/scripts/m87-fit-accept.mjs (new, no product file); evidence/gen-quality/ledger.jsonl (+2
+  lines written by gen-quality, append-only: on a merge keep both sides); evidence/2026-11-19/m87-fit/accept-*.json.
+- B18 fails on the base for seven files of other lanes (Claims 9): the merged train must fix them, not this lane.
+- Deploy: page only. Live check after deploy (read-only): the owner's path above on d752c7bd, by
+  `node tools/bench/scripts/m87-fit-accept.mjs` against a local build is the scripted form (it needs a dist folder; on
+  the live site do the five steps of 'What the owner does' by hand: nothing is saved).
+- Seen in the picture, not this lane's: after a saved course loads, the walls line still says 'Now the course is being
+  built; its progress follows here.' (progress.walls.thenCourse), which fits a generated course, not a loaded one.
 - Publish the walls of d752c7bd (the scan with the owner's two saved courses), so no browser builds them. Today walls
   are published as files, not as a catalogue flag: the page always asks `/walls/<id>/v<N>/scene.voxel.json` after the
   shipped place (apps/fly/src/session/loader.ts wallsPlaces), nginx serves them from releases/walls/ on the hub
@@ -98,3 +138,6 @@ Next (S3): a build of the head, the pilot's path by the mouse (and on 5d1ea0fb),
 - S2: the most time went to waiting for the shared GPU lock (16 min before the 3 min run); the replies went to finding
   that eb5f51dc has stand-in published walls in the release set (remove it from dist to make it build). A probe flag that
   ignores published walls for named ids would have saved that.
+- S3: the most time went to waiting (gen-quality quick 13 min, the gates 30 min, vitest alone 21 min); the replies went
+  to finding the selectors for the pause item and the message lines. A shared helper for 'open scene, Keyboard, Esc, a
+  pause item by the mouse' in tools/bench/src, and a leaks rule run by the probes that write evidence, would save both.

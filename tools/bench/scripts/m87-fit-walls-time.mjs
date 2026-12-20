@@ -70,7 +70,8 @@ for (const id of idsArg.split(',')) {
         r.first = s.walls;
         const b = await page.evaluate(BAKE);
         r.bake = b?.lastBake ? { where: b.lastBake.where, tried: b.lastBake.tried, level: b.lastBake.level, voxelM: b.lastBake.voxelM, gaussians: b.lastBake.gaussians, solidVoxels: b.lastBake.solidVoxels, ms: b.lastBake.ms, binBytes: b.lastBake.binBytes, sha: b.lastBake.collisionSha256 } : null;
-        r.store = b?.lastStore ?? null;
+        // the store key is a 64-hex hash: only its head is kept (CI's secret scanner flags 64-character values named key)
+        r.store = b?.lastStore ? { ...b.lastStore, key: typeof b.lastStore.key === 'string' ? `${b.lastStore.key.slice(0, 16)}...` : b.lastStore.key } : null;
         r.lines = r.lines.filter((l, i, a) => i === 0 || i === a.length - 1 || l.text.split('.')[0] !== a[i - 1].text.split('.')[0] || i % 10 === 0).slice(0, 40);
         // second load, same profile, no ?bake=1: the walls must come from the store at once
         const t1 = Date.now();
