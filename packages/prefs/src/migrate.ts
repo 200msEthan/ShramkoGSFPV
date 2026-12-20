@@ -60,6 +60,8 @@ export const MACHINE_LOCAL_KEYS: Readonly<Record<string, string>> = {
     'gsfpv.course.best': "the best lap times flown in this browser, a record of what happened here, not a setting; an exported settings file carries choices only",
     // apps/fly course/link.ts: the scenes whose saved course was already offered once (the newest 200).
     'gsfpv.course.offered': "the scenes where this browser already flashed the saved-course offer, a note that it was seen, not a pilot's choice",
+    // apps/fly course/default-course.ts (train 6 lane m87-default-page): the scenes whose course the pilot turned off (the newest 200).
+    'gsfpv.course.off': "the scenes where the pilot switched the course off on the flight screen, the state of a scene's course in this browser, not a flying setting",
     // apps/fly course/store.ts: the random voter id the course server counts one vote per.
     'gsfpv.course.voter': "this browser's random voter id for the course server, one vote per browser; carried to another computer it would vote twice",
     // apps/fly course/store.ts: the courses this browser voted for, so the vote button shows its state.

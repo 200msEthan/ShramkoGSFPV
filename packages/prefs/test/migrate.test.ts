@@ -42,6 +42,7 @@ const V02: Record<string, string> = {
     'gsfpv.hint.macro': '1',
     'gsfpv.course.best': JSON.stringify({ 'k3f9a.v1.39e63ce9.0.-.-.pavo20pro-3s': 41.27 }),
     'gsfpv.course.offered': JSON.stringify(['39e63ce9']),
+    'gsfpv.course.off': JSON.stringify(['d752c7bd']),
     'gsfpv.course.voter': 'v_8kQ2mZ7xR4tY1wB6',
     'gsfpv.course.votes': JSON.stringify(['k3f9a']),
     'gsfpv.course.tokens': JSON.stringify({ k3f9a: 'tok_e1f2a3b4c5d6' }),
@@ -150,7 +151,7 @@ describe('legacy migration v0 -> v1 (A.5)', () => {
     });
 
     /** train 4 lane tails4: the keys train3-lead.md 'Not verified' names, which the one-part scan could not see */
-    const DOTTED_FLY_KEYS = ['gsfpv.hint.macro', 'gsfpv.course.best', 'gsfpv.course.offered', 'gsfpv.course.voter', 'gsfpv.course.votes', 'gsfpv.course.tokens', 'gsfpv.rooms.nick', 'gsfpv.hint.gpu', 'gsfpv.hint.gpu.soft', 'gsfpv.hint.gpu.said', 'gsfpv.sonicrec.profile', 'gsfpv.library.merged.v1', 'gsfpv.superspl.failed.v1', 'gsfpv.superspl.filters.v1'];
+    const DOTTED_FLY_KEYS = ['gsfpv.hint.macro', 'gsfpv.course.best', 'gsfpv.course.offered', 'gsfpv.course.off', 'gsfpv.course.voter', 'gsfpv.course.votes', 'gsfpv.course.tokens', 'gsfpv.rooms.nick', 'gsfpv.hint.gpu', 'gsfpv.hint.gpu.soft', 'gsfpv.hint.gpu.said', 'gsfpv.sonicrec.profile', 'gsfpv.library.merged.v1', 'gsfpv.superspl.failed.v1', 'gsfpv.superspl.filters.v1'];
 
     it('the dotted keys of apps/fly are each found, machine-local with a reason, never read, never in the document; the tour probe key is gone', () => {
         const found = keysInSource();
