@@ -164,12 +164,15 @@ try {
         await sleep(1200);
         const ans = await T.boxOf('button.level-answer');
         if (ans) await T.click(ans.x, ans.y, 1000);
+        // the cookie card of a first visit lies over the Controls screen's lower buttons (S3 run 2: the click on Keyboard landed on it): the pilot answers it first
+        const consent = await until(() => T.boxOf('[data-action="consent-decline"]'), (b) => !!b, 3000, 300);
+        if (consent.ok) await T.click(consent.v.x, consent.v.y, 800);
         // the Controls screen of a new profile: Keyboard by the mouse (the pilot's own choice of controller, not a menu)
         const KB = '.screen.radio [data-action="radio-keyboard"]';
         const kb = await page.waitForSelector(KB, { timeout: 15000 }).then(() => true, () => false);
         // the button can sit below a 730 px view: the wheel brings it in sight first (menuItem), as the pilot scrolls
         if (kb) await T.menuItem(KB);
-        return { ready: ready.ok, answered: !!ans, keyboard: kb };
+        return { ready: ready.ok, answered: !!ans, consent: consent.ok, keyboard: kb };
     };
 
     // ---- profile A: the owner
@@ -284,9 +287,18 @@ try {
             step(`B.${name}.courseOn`, on.ok && !pauseSeen && (!wantCourse || v.track?.id === wantCourse || v.source === 'server'), { first: fsB, href: v.href, ms: on.ms, on: v.on, source: v.source, track: v.track, gates: v.gates, problem: v.problem, menuOpened: pauseSeen, said: [...said].slice(0, 8) });
             if (!on.ok) continue;
             // the Controls screen of a new profile can come after the first screen (S3 run 2: it stood over B's flight, the sim held at tick 0): Keyboard, by the mouse
+            const cLate = await B.boxOf('[data-action="consent-decline"]');
+            if (cLate) await B.click(cLate.x, cLate.y, 800);
             const kbLate = await B.boxOf('.screen.radio [data-action="radio-keyboard"]');
+            if (kbLate) res.facts[`B.${name}.kbHit`] = await page.evaluate(([x, y]) => { window.__m87clicks = []; for (const ty of ['pointerdown', 'click']) addEventListener(ty, (e) => window.__m87clicks.push(`${ty} ${e.target?.tagName}.${String(e.target?.className).slice(0, 30)}[${e.target?.getAttribute?.('data-action') ?? ''}]`), true); const el = document.elementFromPoint(x, y); return `${el?.tagName}.${String(el?.className).slice(0, 40)}[${el?.getAttribute('data-action') ?? ''}]`; }, [kbLate.x, kbLate.y]);
             if (kbLate) await B.menuItem('.screen.radio [data-action="radio-keyboard"]');
             res.facts[`B.${name}.controlsLate`] = kbLate;
+            // the how-to-fly card opens by itself on a first visit once the scan is ready and an input is chosen (the page's own, not a
+            // menu the pilot opens): its Start, by the mouse
+            const htf = await until(() => B.boxOf('[data-action="htf-start"]'), (x) => !!x, 8000, 400);
+            if (htf.ok) await B.menuItem('[data-action="htf-start"]');
+            res.facts[`B.${name}.howToFly`] = htf.ok;
+            res.facts[`B.${name}.kbClicks`] = await page.evaluate(() => ({ clicks: window.__m87clicks ?? [], radio: !!document.querySelector('.screen.radio'), pressed: [...document.querySelectorAll('.screen.radio [aria-pressed=true], .screen.radio .selected')].map((e) => e.getAttribute('data-action')) }));
             await sleep(2500);
             if (name === 'picture') { await page.screenshot({ path: SHOT }).catch(() => undefined); res.facts.picture = SHOT; }
             await B.click(W / 2, Math.round(H * 0.6), 1000);
