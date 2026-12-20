@@ -629,6 +629,11 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
       m87-default-page 5/5, m87-default-admin 9/9, m87-scale all steps, m87-share, m87-fit, gate-hitch link + server,
       m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts, accept-fly B6-B16 all PASS. The product changed
       (course.ts, menu.ts): probes-c16b.sh = the same script on the build of the final head (logs-c16b).
+      Run 1b on the release build of 83345d2a (product = e86e0849; build-c16b.log rc 0, 2605 files; nine walls, then
+      d752c7bd's), evidence/2026-12-20/int4-car16: int4-c16-seams 6/6 PASS (d, a, c, e, b, no page errors),
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all PASS, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts PASS; accept-fly B6 B7 B9-B16 all PASS
+      (evidence/2026-12-20/b-fly-*.json). Two pictures looked at (Seams). Servers gone. Gates and package tests next.
 - [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
 
 ## Progress
@@ -1302,6 +1307,32 @@ copy of U:/Temp/gsfpv-train6/live-copy on 6181; evidence/2026-12-20/int4-car15/,
   Cyrillic/Polish corpora, its 9 tests pass), sound2-plan's placeholder in code. Still FAIL on four Russian plans that
   came from origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md,
   sonic-keys-plan.md, 111 KB of Russian prose): translating them is a job of its own, not done here.
+
+Car 16 (the seams of the header, point 4; probe tools/bench/scripts/int4-c16-seams.mjs, mouse 1536x730 x1.25, release
+build, local API on a copy of U:/Temp/gsfpv-train6/live-copy with a made-up test password; evidence/2026-12-20/int4-car16)
+- (d) the admin's scene editor of d752c7bd holds both rows: 'Default scene size' (data-row=scale) 61 px from the editor's
+  top, above the 'Default course' row; size 1.5 typed, a course picked (two draft writes, 200), ONE Publish (200): the
+  public catalogue carries scale 1.5 and defaultCourse d752c7bd-82adfc8d. Neither lane's draft write drops the other's
+  field. PASS.
+- (a) a fresh profile opens fly/?scene=d752c7bd (no course=): the default course on, the drone before gate 1 (next 0),
+  the button 'Course: on' (aria-pressed true), the page's size 1.5 (the admin's size and the default course arrive
+  together; the course is not lost by the rescale). PASS.
+- (c) car 15's load check: the default course goes through loadServer(index, only=true, quiet=true), whose check posts
+  craftRadiusM (m87-fit) and maps the verdict through fitShown(verdict, 'named'): never refused. On the build: source
+  'server', plan 'load', no refusal line, no problem. PASS (run 1's FAIL was the probe's regex catching the throttle hint's
+  'cannot start'; fixed in the probe).
+- (b) car 15's share link for a saved course, fly/?scene=d752c7bd&course=d752c7bd-ca576231, on the scene whose default
+  is 82adfc8d: the link's course is shown and on, the plan says skip 'link'. By the code: defaultPlan skips any course=
+  in the address; the first scene comes with the Flight (no 'session' swap that would drop course= before the list comes
+  in); a share record's course (course=s.<id>) keeps course= until its check lays it. PASS. Not tried in a browser: a
+  course=s.<id> share record (the live copy has none with a course).
+- (e) DEFECT found and repaired (e86e0849): with a mouse the pilot frees the pointer with key Esc, which opens the pause
+  menu; a click on the top row's Course button beside the open menu turned the course off, but the menu (drawn once at
+  its open) still said 'Course: hide', and its row then turned the course ON. PauseMenu.relabel() (apps/fly/src/app/menu.ts)
+  brings the open menu's labels and disabled states to the items' state in place (focus and scroll kept);
+  course.ts calls it from toggle() and, while the menu is up, each frame (a load that ends under the menu enables its
+  rows). tools/bench/test/int4-c16-menu-relabel.test.ts 2/2 PASS, both FAIL on 2569295e's menu.ts, context.ts, course.ts (negative control
+  by hand: neg_control.py is not on this machine). On the build of the final head: see run 1b below.
 
 ## Deploy order
 

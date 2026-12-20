@@ -1,0 +1,361 @@
+{
+ "address": "http://localhost:6180/en",
+ "scan": "70b50d42",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "name": "live-after",
+ "query": "&render=off",
+ "live": false,
+ "date": "2026-12-20T10:27:00.689Z",
+ "steps": {
+  "1-open-numbers": {
+   "ok": true,
+   "gates": 12,
+   "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "onScreen": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "mode": "edit",
+   "home": false,
+   "numbers": {
+    "mode": "edit",
+    "labels": [],
+    "spots": [],
+    "small": [
+     [
+      3,
+      572,
+      703
+     ],
+     [
+      4,
+      469,
+      542
+     ],
+     [
+      5,
+      782,
+      471
+     ],
+     [
+      6,
+      1020,
+      460
+     ],
+     [
+      7,
+      1352,
+      460
+     ],
+     [
+      8,
+      1446,
+      431
+     ]
+    ],
+    "found": 6,
+    "gates": 12,
+    "arrow": null
+   }
+  },
+  "2-clear-no": {
+   "ok": true,
+   "menu": true,
+   "item": true,
+   "asked": true,
+   "answered": true,
+   "gates": 12
+  },
+  "3-clear-yes": {
+   "ok": true,
+   "menu": true,
+   "item": true,
+   "asked": true,
+   "answered": true,
+   "gates": 0,
+   "said": "all gates deleted (Ctrl+Z brings them back). "
+  },
+  "4-undo": {
+   "ok": true,
+   "gates": 12
+  },
+  "5-new-empty": {
+   "ok": true,
+   "menu": true,
+   "item": true,
+   "asked": true,
+   "answered": true,
+   "gates": 0,
+   "addOn": "true",
+   "said": "Empty course. Add gate is on: click where the first gate stands"
+  },
+  "6-two-gates": {
+   "ok": true,
+   "gates": 2,
+   "labels": [
+    1,
+    2
+   ],
+   "numbers": {
+    "mode": "edit",
+    "labels": [
+     1,
+     2
+    ],
+    "spots": [
+     [
+      1,
+      645,
+      404
+     ],
+     [
+      2,
+      891,
+      364
+     ]
+    ],
+    "small": [],
+    "found": 2,
+    "gates": 2,
+    "arrow": null
+   },
+   "onScreen": [
+    "1",
+    "2"
+   ],
+   "tried": [
+    [
+     645,
+     526,
+     true
+    ],
+    [
+     891,
+     526,
+     true
+    ]
+   ]
+  },
+  "7-fly": {
+   "ok": true,
+   "ms": 112,
+   "mode": "fly",
+   "button": "Back to editing"
+  },
+  "8-back": {
+   "ok": true,
+   "ms": 112,
+   "mode": "edit",
+   "top": true,
+   "button": "Fly the course"
+  },
+  "9-generate-no": {
+   "ok": true,
+   "menu": true,
+   "item": true,
+   "asked": true,
+   "answered": true,
+   "gates": 2
+  },
+  "10-pointed": {
+   "ok": true,
+   "how": [
+    {
+     "at": [
+      645,
+      526
+     ],
+     "pointed": false,
+     "eyeAdd": 0,
+     "undo": true,
+     "eyeUndo": 0
+    },
+    {
+     "at": [
+      891,
+      526
+     ],
+     "pointed": false,
+     "eyeAdd": 0,
+     "undo": false,
+     "eyeUndo": 0
+    },
+    {
+     "at": [
+      230,
+      621
+     ],
+     "pointed": false,
+     "eyeAdd": 0,
+     "undo": false,
+     "eyeUndo": 0
+    },
+    {
+     "at": [
+      1306,
+      621
+     ],
+     "pointed": false,
+     "eyeAdd": 0,
+     "undo": true,
+     "eyeUndo": 0
+    },
+    {
+     "at": [
+      461,
+      402
+     ],
+     "pointed": true,
+     "eyeAdd": 0,
+     "eyeLater": 0
+    }
+   ],
+   "eyeRest": true,
+   "wrong": {
+    "index": 0,
+    "key": "course.edit.fix.gateWall",
+    "lead": "course.edit.addFix"
+   },
+   "pointed": {
+    "index": 0,
+    "n": 1,
+    "reason": "problem",
+    "reduced": false
+   },
+   "selected": 0,
+   "flash": [
+    "1"
+   ],
+   "problems": 3,
+   "said": "The new gate is red. Gate 1 stands in a wall. Pull its arrows to move it out into the open, or delete it with the cross on its bar.",
+   "save": {
+    "said": "Not saved yet. Gate 1 stands in a wall. Pull its arrows to move it out into the open, or delete it with the cross on its bar.",
+    "flash": [
+     "1"
+    ],
+    "pointed": {
+     "index": 0,
+     "n": 1,
+     "reason": "problem",
+     "reduced": false
+    },
+    "selected": 0,
+    "wrong": {
+     "index": 0,
+     "key": "course.edit.fix.gateWall",
+     "lead": "course.edit.saveFix"
+    },
+    "eyeMoved": 0,
+    "nameAsked": 0,
+    "ok": true
+   }
+  },
+  "12-esc-closes-first": {
+   "ok": true,
+   "menuOpen": true,
+   "menuEsc": {
+    "menu": 0,
+    "open": true,
+    "said": "Not saved yet. Gate 1 stands in a wall. Pull its arrows to move it out into the open, or delete it with the cross on its bar."
+   },
+   "asked": true,
+   "askEsc": {
+    "ask": 0,
+    "open": true,
+    "gates": 3,
+    "said": "Nothing changed: your gates stay"
+   },
+   "gates0": 3
+  },
+  "13-generate-yes-dialog": {
+   "ok": true,
+   "menu": true,
+   "item": true,
+   "asked": true,
+   "answered": true,
+   "dialog": true,
+   "lostLine": 0,
+   "ms": 10120,
+   "open": true,
+   "mode": "edit",
+   "gates": 12,
+   "gates0": 3
+  },
+  "11-small-view": {
+   "ok": true,
+   "menuBox": {
+    "x": 441,
+    "y": 220,
+    "l": 326,
+    "t": 58,
+    "r": 556,
+    "b": 382,
+    "w": 230,
+    "h": 324
+   },
+   "menuX": {
+    "x": 528,
+    "y": 86,
+    "l": 506,
+    "t": 64,
+    "r": 550,
+    "b": 108,
+    "w": 44,
+    "h": 44
+   },
+   "askBox": {
+    "x": 422,
+    "y": 195,
+    "l": 202,
+    "t": 107.3125,
+    "r": 642,
+    "b": 282.6875,
+    "w": 440,
+    "h": 175.375
+   },
+   "askX": {
+    "x": 612,
+    "y": 137.3125,
+    "l": 590,
+    "t": 115.3125,
+    "r": 634,
+    "b": 159.3125,
+    "w": 44,
+    "h": 44
+   },
+   "closed": true
+  }
+ },
+ "log": [
+  "no label before Save",
+  "save dialog: Show me pressed"
+ ],
+ "ready": {
+  "status": "ready",
+  "ms": 3101
+ },
+ "lock": true,
+ "genDialog": true,
+ "course": {
+  "ok": true,
+  "ms": 34345,
+  "gates": 12
+ },
+ "fails": [],
+ "verdict": "PASS"
+}
