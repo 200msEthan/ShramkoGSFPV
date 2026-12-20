@@ -8,7 +8,7 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
 
 - [x] S1 THE READ (this file; no code) - cc361c03
 - [x] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base - 1e35f92a
-- [x] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls - (S3b commit, see git log)
+- [x] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls - 27eeb04a
   - [x] S3a the pure file in packages/prefs/src/io.ts (droneFileOf, droneFileName, fileKindOf, droneConflicts; planImport: a drone file touches its drone only) + packages/prefs/test/drone-file.test.ts 7 PASS, NEG OK on the base - afb03520
   - [x] S3b the page: Save this drone to a file / Load a drone from a file on the Drones page, shared save/read/preview code with Settings, Data; locale keys; tools/bench/test/p-drone-file.test.ts 6 PASS, NEG OK on afb03520
 - [ ] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; at most four pictures; gates typecheck,vitest,architecture,i18n,b18,leaks,catalog; dist removed; tree clean; owner and lead parts
