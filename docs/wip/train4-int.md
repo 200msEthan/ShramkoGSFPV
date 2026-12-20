@@ -787,6 +787,21 @@ copy C:/dev/gsfpv-v13-int, branch train4 on car 13's head 21fd3b0a (int4-car13.j
       S2's full gates only deploy/live-checks.sh, docs and evidence changed); U:/Temp/gsfpv-train4/int4-car14.json written for the commit that ticks this box (held:
       p-start-server).
 
+Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch train4 on car 14's head b135f6ba, the
+`sha` of int4-car14.json; `git fetch origin` found nothing on origin/main that is not in HEAD: no merge).
+
+- [x] S1 the merges: 99e1ba9a p-start-server (440f7304, review 'Verdict: SHIP', its findings and deploy order read:
+      API starts.py, starts_admin.py, server.py, admin.py restarted before the page; nginx `location = /api/starts`;
+      finding 2, the X-Forwarded-For block, is a deploy check), bd4d89b2 gen-plants (878b337e, review 'Verdict: SHIP').
+      Conflicts: packages/tracks/src/plan.ts atSize (kept m90-gen's gapsHold and gen-plants' leafy/spare lap),
+      evidence/2026-12-20/b-repo-b18.json (ours). Both lane heads ancestors of HEAD; pnpm -r typecheck rc 0; vitest
+      a6-reference, gen-plants-sweep (ran, not skipped), gen5-lublin-city, fix-m90-gen*, m90-press, m90-gaps (72 skipped
+      without M90_SCANS=1: S2's seam run), p-start-server-page, -admin: 9 files 61 PASS. Nothing held.
+- [ ] S2 the seams (gen-plants x m90-gen distances with M90_SCANS=1, x gap-gen-asked-course step 5, x gen5-lublin;
+      p-start-server x the order of starts, page/API orders against the catalogue, admin tabs on a data copy), the
+      full check, release build, lane probes, gap-gen-accept 5/5, accept-fly B6-B16, paths (a)-(c) at 1536x730.
+- [ ] S3 the hand-over int4-car17.json.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -995,6 +1010,12 @@ Car 14 (head of car 13: 21fd3b0a, from U:/Temp/gsfpv-train4/int4-car13.json).
   first lost the GPU); see Status.
 - S3: no merge (origin/main in HEAD); p-start-server held again (review 'Verdict: HOLD', in progress); live check
   editor-bar-mouse added (deploy/live-checks.sh), its negative control FAILs on the live site; hand-over int4-car14.json.
+
+Car 17 (one line a lane, in the merge order; car 14's head b135f6ba)
+
+- p-start-server (440f7304, review SHIP): 99e1ba9a, no conflict.
+- gen-plants (878b337e, review SHIP): bd4d89b2. Conflicts: plan.ts atSize (gapsHold kept beside the leafy/spare lap),
+  b-repo-b18.json (ours). Typecheck rc 0.
 
 ## Seams
 
@@ -3273,3 +3294,4 @@ Car 11 (n-level2)
 - Car 14 S1: 12 calls; the most went to the four m90-gen conflicts; cheaper: a lane that adds a setting could note the other open lanes that also add one (the pinned count).
 - Car 14 S2: about 30 calls; the most went to finding each probe's arguments and data (share link, admin secret, ports); cheaper: each lane's 'For the lead' could give the exact local command line of its acceptance probe.
 - Car 14 S3: about 30 calls; the most went to finding where each part of the status file ends and to re-reading car 13's parts for the format; cheaper: a car template per S3 part (Deploy order, Live checks, Proved...) the car fills in.
+- Car 17 S1: 19 calls; the most went to finding which file skipped 72 tests (m90-gaps needs M90_SCANS=1); cheaper: vitest could print the skip reason per file in its summary.
