@@ -1970,7 +1970,7 @@ export const course: Feature = {
             if (!ed || !panel) return;
             // lane m87-exit S2: Exit (the top bar's button, key Esc) closes on the first press; unsaved changes ask Save / Leave
             // without saving / Stay first (course/editor/exit-ask.ts)
-            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit() });
+            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit(), drop: () => keeper?.beforeLoss('exit-leave') });
             if (c === 'focus-window') return panel.focusName();
             if (c === 'save-all') return void saveAll();
             if (panel.askName()) return say(t('course.edit.name'));

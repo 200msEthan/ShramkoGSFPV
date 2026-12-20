@@ -68,7 +68,7 @@ describe('m87-exit S2: the dialog\'s keys', () => {
 
 describe('m87-exit S2: the editor\'s wiring and texts', () => {
     it('the Exit command (top bar button and key Esc) goes through exitEditor, not the old "press again" line', () => {
-        expect(COURSE).toMatch(/if \(c === 'exit'\) return void exitEditor\(\{ changed: \(\) => edChanged, ask: \(\) => askExit\(\), save: saveForExit, close: \(\) => closeEdit\(\) \}\);/);
+        expect(COURSE).toMatch(/if \(c === 'exit'\) return void exitEditor\(\{ changed: \(\) => edChanged, ask: \(\) => askExit\(\), save: saveForExit, close: \(\) => closeEdit\(\)(, drop: \(\) => keeper\?\.beforeLoss\('exit-leave'\))? \}\);/);
         expect(COURSE).not.toMatch(/ask\('exit'/);
         expect(COURSE).not.toContain("'course.edit.unsaved'");
         // Save in the dialog asks for a missing name as the Save button does and closes only when saved

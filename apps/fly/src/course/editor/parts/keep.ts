@@ -14,7 +14,8 @@ import {
 } from '../drafts';
 
 /** the losses the pilot confirmed (asked twice): the course is left on purpose, not lost by accident */
-const DROP_STEPS: ReadonlySet<DraftBy> = new Set(['generate', 'open-other', 'new']);
+// car 15 (seam m87-exit x edit4s): 'exit-leave' is the Exit dialog's Leave without saving, a loss the pilot confirmed
+const DROP_STEPS: ReadonlySet<DraftBy> = new Set(['generate', 'open-other', 'new', 'exit-leave']);
 
 /** what the keeper needs from the editor (the members of the design's EditorSeam it uses) */
 export interface KeepHost {

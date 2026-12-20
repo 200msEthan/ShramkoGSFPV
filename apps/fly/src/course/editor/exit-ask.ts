@@ -33,6 +33,9 @@ export interface ExitDeps {
     readonly save: () => Promise<boolean>;
     /** closes the editor (closeEdit) */
     readonly close: () => void;
+    /** car 15 (seam m87-exit x edit4s): Leave without saving is a loss the pilot confirmed; the draft keeper keeps the course
+     *  marked dropped (still in Versions), so the next open does not bring the left changes back and ask at Exit again */
+    readonly drop?: () => void;
 }
 
 /**
@@ -47,6 +50,7 @@ export async function exitEditor(d: ExitDeps): Promise<ExitOutcome> {
     const choice = await d.ask();
     if (choice === 'stay') return 'stayed';
     if (choice === 'leave') {
+        d.drop?.();
         d.close();
         return 'left';
     }
