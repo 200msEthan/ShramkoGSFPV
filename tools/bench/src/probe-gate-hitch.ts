@@ -9,7 +9,8 @@
 //   SITE=http://localhost:8280 npx tsx src/probe-gate-hitch.ts <out.json>
 //   env SCENE=d752c7bd  COURSE=<saved id>|gen (gen: Shift+G, the page's own generator)  GATES=10  WEBGL=1 (no WebGPU)
 //       TRACE=<trace.json> TRACE_GATE=3  LIMIT_MS=50  SCALE=<scene size>  SHOT=<png>
-// Verdict (exit 1 on a FAIL): every gate of the GATES passed, and no frame longer than LIMIT_MS within 0.5 s of any pass.
+// Verdict (exit 1 on a FAIL): every gate of the GATES passed, and within 0.5 s of any pass no frame longer than LIMIT_MS
+// and no screen freeze (the time between two DRAWN frames: SplatRenderer.framesHeld counts the frames it held) over it.
 // Read-only (runnable against the live site after a release, deploy/live-checks.sh gate-hitch): every request but GET, HEAD
 // and OPTIONS is aborted and listed under 'posts'; nothing is pressed but Shift+G (COURSE=gen). Takes no GPU lock itself.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -41,13 +42,13 @@ const RECORDER = (webgl: boolean): void => {
     // held: animation frames the renderer did not draw (SplatRenderer.framesHeld: the GPU had not finished the frames before;
     // the screen shows the old picture while the flight goes on, up to its HOLD_MAX_MS). rAF goes on through a hold, so the
     // picture's freeze is the gap between DRAWN frames, not the rAF delta.
-    const gh = { frames: [] as number[], held: [] as number[], passes: [] as [number, number, number][], lt: [] as [number, number][], on: false };
+    const gh = { frames: [] as number[], held: [] as number[], gpu: [] as [number, number][], passes: [] as [number, number, number][], lt: [] as [number, number][], on: false };
     (window as unknown as { __gh: typeof gh }).__gh = gh;
     try {
         new PerformanceObserver((l) => { for (const e of l.getEntries()) gh.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
     } catch { /* no long task timing in this browser */ }
     let lastNext: number | null = null;
-    let renderer: { framesHeld: number } | null = null;
+    let renderer: { framesHeld: number; submitDone?: number[] } | null = null;
     let lastHeld = 0;
     const tick = (t: number): void => {
         const h = (window as unknown as { __gsfpv?: { course?: { next?: number }; session?: Record<string, unknown> } }).__gsfpv;
@@ -62,6 +63,9 @@ const RECORDER = (webgl: boolean): void => {
             gh.frames.push(t);
             const held = renderer?.framesHeld ?? 0;
             if (held > lastHeld) gh.held.push(t);
+            // the GPU's submit -> done of the last finished frame (WebGPU only; SplatRenderer.submitDone)
+            const sd = renderer?.submitDone;
+            if (sd && sd.length) gh.gpu.push([t, sd[sd.length - 1]!]);
             lastHeld = held;
             const n = c?.next ?? -1;
             if (lastNext !== null && n !== lastNext) gh.passes.push([t, lastNext, n]);
@@ -294,13 +298,13 @@ async function main(): Promise<void> {
             builds.push(await ev(() => (window as any).__gsfpv.course.look?.()?.path?.builds ?? null));
         }
         await page.waitForTimeout(800);
-        const gh: { frames: number[]; held: number[]; passes: [number, number, number][]; lt: [number, number][] } = await ev(() => (window as any).__gh);
+        const gh: { frames: number[]; held: number[]; gpu: [number, number][]; passes: [number, number, number][]; lt: [number, number][] } = await ev(() => (window as any).__gh);
         const deltas = gh.frames.slice(1).map((t, i) => [t, t - gh.frames[i]!] as const);
         const heldAt = new Set(gh.held);
         const drawnTimes = gh.frames.filter((t) => !heldAt.has(t));
         const gaps = drawnTimes.slice(1).map((t, i) => [t, t - drawnTimes[i]!] as const);
         const sorted = deltas.map((d) => d[1]).sort((a, b) => a - b);
-        r.frames = { count: deltas.length, held: gh.held.length, p50ms: r1(sorted[Math.floor(sorted.length / 2)] ?? 0), p99ms: r1(sorted[Math.floor(sorted.length * 0.99)] ?? 0), maxMs: r1(sorted[sorted.length - 1] ?? 0), maxDrawnGapMs: r1(gaps.reduce((m, d) => Math.max(m, d[1]), 0)) };
+        r.frames = { count: deltas.length, held: gh.held.length, p50ms: r1(sorted[Math.floor(sorted.length / 2)] ?? 0), p99ms: r1(sorted[Math.floor(sorted.length * 0.99)] ?? 0), maxMs: r1(sorted[sorted.length - 1] ?? 0), maxDrawnGapMs: r1(gaps.reduce((m, d) => Math.max(m, d[1]), 0)), gpuDoneP50ms: r1(gh.gpu.map((g) => g[1]).sort((a, b) => a - b)[Math.floor(gh.gpu.length / 2)] ?? 0) };
         // a pass: next moved on from k to k + 1 (the last of an open course: to -1 or the lap's 0)
         const passes = gh.passes.filter(([, from, to]) => from >= 0 && to !== from);
         const within = (t: number, tp: number): boolean => t >= tp - WINDOW_MS && t <= tp + WINDOW_MS;
@@ -309,7 +313,7 @@ async function main(): Promise<void> {
             // the screen's own freeze: the longest time between two drawn frames (a held frame shows the picture before)
             const frozen = gaps.filter(([t]) => within(t, tp)).reduce((m, d) => Math.max(m, d[1]), 0);
             const lts = gh.lt.filter(([s, d]) => s + d >= tp - WINDOW_MS && s <= tp + WINDOW_MS).map(([, d]) => r1(d));
-            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, longTasksMs: lts, pathBuilds: builds[i] ?? null };
+            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, gpuDoneMaxMs: r1(gh.gpu.filter(([t]) => within(t, tp)).reduce((m, g) => Math.max(m, g[1]), 0)), longTasksMs: lts, pathBuilds: builds[i] ?? null };
         });
         const worst = r.table.map((x: any) => Math.max(x.longestFrameMs, x.screenFrozenMs) as number).sort((a: number, b: number) => a - b);
         r.passesSeen = r.table.length;
