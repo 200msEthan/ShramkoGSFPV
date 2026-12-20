@@ -7,7 +7,7 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
 ## Status
 
 - [x] S1 THE READ (this file; no code) - cc361c03
-- [x] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base - (this commit)
+- [x] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base - 1e35f92a
 - [ ] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls
 - [ ] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; at most four pictures; gates typecheck,vitest,architecture,i18n,b18,leaks,catalog; dist removed; tree clean; owner and lead parts
 
