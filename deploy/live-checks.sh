@@ -573,6 +573,13 @@ run fix-gen4-here-editor env VIA=editor node scripts/fix-gen4-here.mjs "$SITE/en
 # pilot: the drone's camera with its uptilt (a radio); easy: the game scheme's gimbal. Before the lane: 'ready' FAILs.
 run head-look-pilot env PLAY=pilot node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-pilot.json"
 run head-look-easy env PLAY=easy node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-easy.json"
+# Lane gate-hitch (the owner's message 89 of 2026-12-20: "the screen freezes for a second at every ring").
+# probe-gate-hitch.ts (about 3 min), drawn (GPU lock), scan d752c7bd with the owner's saved course (read by GET), his
+# settings (level medium, spread wide, uptilt 21, crash on), WebGPU uncapped; the scripted pilot flies 10 gates. Read-only:
+# every request but GET, HEAD and OPTIONS is aborted and listed. FAILs when a pass makes a canvas, texture, canvas copy,
+# pipeline or shader module, or a frame or a held screen within 0.5 s of a pass is over 50 ms. Before the lane: FAILs
+# (every pass made a number plate: a canvas, a texture and its copy).
+run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPPED=1 npx tsx src/probe-gate-hitch.ts "$OUT/gate-hitch.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"
