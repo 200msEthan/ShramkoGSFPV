@@ -21,6 +21,8 @@ import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
 import { withWalls } from '../../walls-first';
+import { sharedCourseId } from '../../share/flight-link';
+import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
 import { CourseRun, courseLife } from '../../course/run';
 import { CourseStage } from '../../course/view';
@@ -217,10 +219,14 @@ export const course: Feature = {
         /** a served course the link names (the admin's "Open in the editor", T4-admin) and whether its editor opens */
         let linkServer = servedOfLink(liveSearch());
         const linkEdit = editOfLink(liveSearch());
+        /** lane m87-share: the share record whose hand-built course the link names (`course=s.<share id>`, share/shared-course.ts) */
+        let linkShared = sharedCourseId(new URLSearchParams(liveSearch()).get('course'));
+        const linkScene = ctx.session.scene?.id ?? null;
         let pending: number | null = null;
         let checking: TrackFile | null = null;
-        /** what a 'check' job is for: the server's row `index`, or a course already shown that is re-proven (TR-5) */
-        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null } = { kind: 'server', index: 0 };
+        /** what a 'check' job is for: the server's row `index`, a course already shown that is re-proven (TR-5, `on`: shown or
+         *  hidden by the pilot, kept), or a share record's course (lane m87-share) */
+        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean } | { kind: 'shared' } = { kind: 'server', index: 0 };
         /** the walls the shown course was proven on (a new walls object: re-prove, lane review TR-5) */
         let provenOn: unknown = null;
         let watchdog: ReturnType<typeof setTimeout> | null = null;
@@ -600,6 +606,20 @@ export const course: Feature = {
                     // TR-5: the scene was rescaled or its walls changed under a shown course
                     if (!m.ok) return fail(`moved: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
                     setTrack(tr, why.source, why.seed);
+                    // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls
+                    if (!why.on) {
+                        hook.on = false;
+                        draw();
+                    }
+                    return;
+                }
+                // lane m87-share: a share record's course is the pilot's own new course here (not saved on this server); shown
+                // even with warnings, as a course a link names (the lead's decision: a gate on a wall warns, the course stays)
+                if (why.kind === 'shared') {
+                    setTrack(tr, 'new', null);
+                    dropLink();
+                    if (!m.ok) tell({ text: t('course.edit.saveOpenedWarned', { n: tr.gates.length }), kind: 'info', key: COURSE_LINE });
+                    else tell({ text: t('course.server.loaded', { n: tr.gates.length }), kind: 'done', key: COURSE_LINE });
                     return;
                 }
                 // a course that does not fit the pilot's own walls is never shown (the server cannot see walls); TR-3: the next
@@ -991,7 +1011,7 @@ export const course: Feature = {
             const tr = run?.track;
             const w = walls();
             if (!tr) return;
-            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed };
+            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on };
             setTrack(null, 'none', null);
             if (!w) return;
             job++;
@@ -1057,8 +1077,10 @@ export const course: Feature = {
             rows = got;
             hook.serverTracks = got.length;
             if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
-            // the link's served course, once the walls are there (a refresh before them leaves it for the next one)
-            if (linkServer !== null && ctx.session.collision) {
+            // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
+            // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
+            // walls build never sends
+            if (linkServer !== null) {
                 const want = linkServer;
                 linkServer = null;
                 // review TK-5: the list holds only the first page of sort=top (no course with broken reports): a link with
@@ -1229,7 +1251,9 @@ export const course: Feature = {
             hook.serverTracks = -1;
             setTrack(null, 'none', null);
             void refresh();
-            if (linkCourse !== null) tryLink();
+            // lane m87-share: a share record's course belongs to the scene the page opened with
+            if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
+            if (linkCourse !== null || linkShared !== null) tryLink();
             else dropLink();
         });
         // ---------------- the editor (T3-editor-ui)
@@ -2311,8 +2335,40 @@ export const course: Feature = {
         });
         ctx.menu.add({ id: 'pause.course.edit', action: 'course.edit', labelKey: 'course.edit.menu', order: 76, section: 'tools', run: () => openEdit(), enabled: () => run !== null && !busy });
 
+        /** lane m87-share: the course a share record carries (`course=s.<share id>`): fetched, held to the contract, proven on
+         *  the walls (brought first when the scan has none), then shown as the pilot's own new course */
+        const loadShared = async (sid: string): Promise<void> => {
+            const w = walls();
+            if (!w) return wallsFirst(() => void loadShared(sid));
+            if (busy) return;
+            busy = true;
+            hook.problem = null;
+            ctx.hud.flash(t('course.server.loading'), 2500);
+            const mine = ++job;
+            const got = await loadSharedCourse(sharedCourseUrl(location.origin, sid), ctx.session.scene.id);
+            if (mine !== job) return;
+            if (!got.ok) {
+                busy = false;
+                return fail(`shared: ${got.problem}`, t(got.problem === 'another scene' ? 'course.server.refused' : 'course.server.failed'));
+            }
+            checking = got.track;
+            checkFor = { kind: 'shared' };
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform() };
+            ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
+            arm(CHECK_LIMIT_MS);
+        };
+
+        /** The course the link names (a generated recipe or a share record's track), laid once the walls are in: lane m87-share,
+         *  a scan with no walls gets them first (wallsFirst), as a press would, instead of waiting for a 'session' event that a
+         *  walls build never sends. A saved course's id is refresh()'s. */
         const tryLink = (): void => {
-            if (linkCourse === null || !ctx.session.collision) return;
+            if (linkShared !== null) {
+                const sid = linkShared;
+                linkShared = null;
+                return void loadShared(sid);
+            }
+            if (linkCourse === null) return;
+            if (!ctx.session.collision) return wallsFirst(tryLink);
             const link = linkCourse;
             linkCourse = null;
             if (link.kind === 'legacy') return generate(link.seed, 'legacy');

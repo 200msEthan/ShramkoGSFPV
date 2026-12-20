@@ -14,6 +14,7 @@ import { hook } from './test-hook';
 import { fly } from './flight';
 import { linkSettings, mirrorWarned, openPagePrefs, prefsHook } from './prefs';
 import { applyShared, beginSharedVisit } from './shared-visit';
+import { TF_PARAM, applySharedTransform } from '../share/shared-transform';
 import { openSettingsLink, storageBanner } from './builtin/settings';
 import { graphicsOnStart } from './builtin/gpu-hint';
 import { useStoreLibrary } from './scene-host';
@@ -106,7 +107,8 @@ export async function boot(ui: HTMLElement, canvas: HTMLCanvasElement): Promise<
         // v0.9 item 15: the settings of a shared link belong to the page's own scene and to this visit: they go into the
         // store's visit layer before the flight reads it (the chip offers Keep / Reset); a scene picked or pasted here has
         // none, and the address loses the previous link's, so a reload cannot hand them to another scene
-        if (page) beginSharedVisit(link.id, applyShared(prefs, link.id, parseSharedSettings(q), linkSettings()));
+        // lane m87-share: a share's `tf=` puts the sender's whole scene placement (scale and offset) over the size
+        if (page) beginSharedVisit(link.id, applySharedTransform(prefs, link.id, q.get(TF_PARAM), applyShared(prefs, link.id, parseSharedSettings(q), linkSettings())));
         else stripSharedParams(u.searchParams);
         u.search = flyQueryString(u.searchParams);
         history.replaceState(null, '', u);
