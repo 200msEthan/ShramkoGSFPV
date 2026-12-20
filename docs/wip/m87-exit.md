@@ -36,7 +36,12 @@ All three stages done.
 
 ## What the owner does
 
-(S3)
+1. Open fly/?scene=d752c7bd (or any scan with walls), click Keyboard on the Controls screen, click into the scene.
+2. Key Shift+B (or Pause, Course, Edit): the editor opens (a course is made first when there is none); the top bar reads Add gate, Undo, Redo, Fly the course, Save, Course, Exit.
+3. Without a change, click Exit once: the editor closes, the flight's screen is back.
+4. Open it again, move a gate (drag an arrow) or Add gate and click the scene, click Exit: a dialog "Leave the editor?" asks Stay / Leave without saving / Save (also a cross). Key Esc, the cross or a click outside = Stay; Tab or the arrows walk the buttons, Enter presses.
+5. Leave without saving: the editor closes at once, the change is dropped.
+6. Save: with no name the name field takes the focus and the line says "Your name"; type it, click Exit, Save again. When the course has warnings, the window asks first (Fix all automatically / Save as it is / Show me); after Fix all or Save as it is the course is saved and the editor closes. Key Esc in the editor does what Exit does.
 
 ## Claims
 
@@ -45,18 +50,28 @@ All three stages done.
 
 3. Exit closes on the first press: without changes at once; with changes the dialog's Save saves then closes (stays when the save did not go through), Leave without saving closes, Stay keeps the editor; Esc in the dialog is Stay, Tab and arrows walk the buttons. Proof: `npx vitest run tools/bench/test/m87-exit-ask.test.ts` - 11 passed. Negative control: `neg_control.py --ref 861e9bd9 --files course.ts texts.ts locales/fly/course/{en,es,pl,ru}.json -- npx.cmd vitest run tools/bench/test/m87-exit-ask.test.ts` - NEG OK.
 4. The dialog's texts are in en es pl ru and among the editor's keys (editorLocaleKeys); the arm switch line is kept. Proof: the same test file.
+5. Save in the Exit dialog on a course with warnings closes the editor after the window's Save as it is or Fix all (saveMine `onSaved`). Proof: `npx vitest run tools/bench/test/m87-exit-ask.test.ts` - 12 passed. Negative control: `neg_control.py --ref d35bfa4d --files apps/fly/src/app/builtin/course.ts -- npx.cmd vitest run tools/bench/test/m87-exit-ask.test.ts` - NEG OK.
+7. Gates on ee2cda74 (`gates.py --only typecheck,vitest,architecture,i18n,b18,leaks`): typecheck, architecture, i18n, leaks PASS; vitest 6437 passed, 2 failed (edit4s-fixes.test.ts and save-dialog.test.ts pinned the old askSave line; both regexes updated, then `npx vitest run tools/bench/test/edit4s-fixes.test.ts tools/bench/test/save-dialog.test.ts tools/bench/test/m87-exit-ask.test.ts tools/bench/test/m87-exit.test.ts` - 33 passed; the whole vitest gate was not run again for that test-only change); tools/bench/test/a6-reference.test.ts held its hash inside the vitest gate (no flight, input or collision file changed). b18 FAIL names only files of the base 88d41c41 that this lane never touched (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md, sound2-plan.md, tools/security/untrusted_scan*.py); docs/wip/m87-exit.md is not named.
+6. The pilot's path with the mouse at 1536x730, scale 1.25, drawn, on a release build of 4002f06c: open, change, Exit -> dialog, Esc = Stay, Exit -> dialog, Leave -> closed and the flight camera back; open, change, Exit -> Save without a name -> stays with the name field focused; name typed, Exit -> Save -> the warning question -> Save as it is -> posted, closed; open, no change, one Exit press -> closed. Proof: `node tools/bench/scripts/m87-exit-path.mjs http://localhost:7500/en d752c7bd <out.json>` (serve-csp.mjs on the build) - PASS, 15 of 15 (evidence/2026-12-20/m87-exit/path-head.json). Negative control: the same probe against https://gsfpv.flyreelstudio.eu/en with &render=off - FAIL at 1.exitAsks: no dialog, the bar stays, the line "The changes are not saved. Esc again leaves without saving" (evidence/2026-12-20/m87-exit/path-live-negative.json).
 
 ## Not verified
 
 - The handles' remake was not seen in a browser with the drone card open (no probe opens the settings drone card before the editor); the mechanism is from the engine source (playcanvas 2.23.2 app-base.js tick, gizmo.js, entity.js). No person, phone or real controller took part.
+- The path's change was made by the mouse with Add gate and a click on the scene, not by a moved gate: the probe's drag took the y arrow but pulled it along the x axis, so the gate did not move and the probe fell back to Add gate (recorded as "drag move/y then add"). Moving by an arrow is covered by edit4a-probe, not by this run.
+- The Save in the path was answered by a Playwright stub of POST /api/tracks (201, id, version, editToken); no real API took part. Nothing was saved, sent or created on the live site (round 2 is skipped there).
+- The live negative control holds the live code (before this train), not a build of 5d1ea0fb as the lane prompt asked (one build a stage); it ran with &render=off, so its change was Add gate.
+- R-0002's "reading 'layers'" repair: not seen in a browser (see above).
 
 ## For the lead
 
 - Files outside apps/fly/src/course/editor*: apps/fly/src/app/builtin/course.ts (closeEdit only in S1; one import line).
 - S2, outside the owned files: tools/bench/test/edit4b-review.test.ts (its regex of the `overlay` line now includes `exitAskOpen()`), tools/bench/scripts/edit4a-probe.mjs (R.escTwice also counts the Exit dialog as an Esc that leaked from a drag), packages/i18n/locales/fly/course/{en,es,pl,ru}.json (six `course.edit.exit.*` keys added, `course.edit.unsaved` removed).
-- Deploy: page only.
+- S3, outside the owned files: tools/bench/test/edit4s-fixes.test.ts line 133 and tools/bench/test/save-dialog.test.ts line 183 (their regexes of the askSave call now carry `, onSaved`); apps/fly/src/app/builtin/course.ts saveMine (a fourth parameter `onSaved`, passed through askSave and run at the end of a save that went through; the only caller that gives it is saveForExit), tools/bench/scripts/m87-exit-path.mjs (new probe), evidence/2026-12-20/m87-exit/.
+- Seen in the picture, not repaired (older than this lane, needs its own drawn check): at 1536x730 the editor's top bar lies over the page's right-hand row (the Share button and the icons above it are cut); a line "Walls built ... Now the course is being built" stays under the bar after the course is made.
+- Deploy: page only. Live checks after the deploy: m87-exit-path.mjs against the live site (rounds 1 and 3 must PASS; round 2 is skipped on live).
 
 ## Cost notes
 
 - S1: most turns went to mapping the minified `lT` and finding which entity has a dead app (engine globals); the live bundle at the error columns settled the class in one fetch, the engine's gizmo.js and app-base.js the owner.
 - S2: most turns went to finding where the old two-press line and the dialog's look live (life-ask.ts, texts.ts, two older tests that pin the overlay line); a list of the tests that pin course.ts lines would have saved three turns.
+- S3: most turns went to waiting (two builds, a drawn run behind the shared GPU lock, the gates killed at 20 min on a loaded machine) and to the Save round (the warning question); an undrawn run first on the build found the Save dead end cheaply; a probe that judges the save hooks from the start, and the gates started at once in the background with the 2 h limit, would have saved four turns.
