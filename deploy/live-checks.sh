@@ -620,6 +620,17 @@ run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576
 run p-start-accept locked npx tsx scripts/p-start-accept.mjs "$SITE/en" "$OUT/p-start-accept.json"
 run p-drone-accept locked node scripts/p-drone-accept.mjs "$SITE" "$OUT/p-drone-accept.json"
 run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"
+# Train 6, the acceptance of cars 15 and 16 (Checks to keep). m87-share-recipient: profile B only (a friend's fresh
+# browser) opens the fly link and the picture link of the share record qK3GxKyXtMU made by that acceptance; every POST is
+# stopped, so nothing is written. The course comes on with its chip, the drone before gate 1, gate 1 passed, the clock runs.
+run m87-share-recipient locked env MODE=built B_ROWS=fly,picture B_GATES=11 B_FLY="$SITE/en/fly/?scene=d752c7bd&course=g4.a4dlrk.bc.5.6.4.m2" B_PICTURE="$SITE/s/qK3GxKyXtMU" node scripts/m87-share-accept.mjs "$SITE" "$OUT/m87-share-recipient.json"
+# Train 6 lane fix-editor-bar (the same acceptance: at 1536x730 the course editor's hint lay over Motor sound, Full
+# screen, Messages and Share). fix-editor-bar-overlap.mjs (about 10 min, render off, no GPU lock), read-only (every
+# request but GET, HEAD and OPTIONS aborted): in en, es, pl, ru, at 1536x730 x1.25, 1920x1080, 1280x720 and as a touch
+# phone at 844x390 and 390x844, key Shift+B opens the editor on 70b50d42 (a course is made, never saved); the editor bar
+# meets no top-row button, the OSD mode line or the editor's window, every button's centre answers itself, the phone's
+# buttons are 44 px. Before the lane: FAIL 'bar over' the row's buttons at 1536x730 (the negative control).
+run editor-bar-overlap node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"
