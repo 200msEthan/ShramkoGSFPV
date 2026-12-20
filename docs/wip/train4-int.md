@@ -664,6 +664,28 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       without baked walls, car 16's default course; p-drone: Settings/Camera/Drones one value, the all-settings file,
       menu levels, diff all; both: pause rows at 1366x768 and 844x390, locales), gen-quality quick once, gates once,
       a6, package tests, release build, lane probes, accept-fly B6-B16.
+      Run 1 (2026-12-20): origin/main still b036c349 (nothing new). Seams read in the code (see Seams, Car 13): the
+      generator's anchor, rooms, tutorial and sound starts, Settings/Camera/Drones one value: no change needed. Two seams
+      repaired, 55f33fb3: p-start x courses (start-here.ts pressStartHere with a course on keeps or drops the pilot's
+      start for the time without a course and leaves key R before gate 1, two new lines start.keptCourse/droppedCourse;
+      startWithoutCourse called from course.ts draw() when no course is on) and p-drone x Settings, Data (data.ts: a
+      one-drone file shows drone.file.isDrone and the drone file's Replace/Merge line); tools/bench/test/int4-c13-seams.test.ts
+      5/5 PASS, negative control by hand (start-here.ts and data.ts of 941d59c3): 4 of 5 FAIL; typecheck rc 0; editor3,
+      course-*, p-start*, p-drone*, settings*, packages/i18n: 36 files, 246 tests PASS.
+      LEFT (exact): (1) gen-quality `cd tools/bench && npx tsx src/gen-quality.ts --set quick` once, breaks <= car 16's;
+      (2) a pilot's-path probe tools/bench/scripts/int4-c13-path.mjs, mouse at 1536x730: (a) Lublin 2f1ddf5f start on the
+      ground inside the scan with room to take off (review finding 1: the start column is under a roof, dark first view:
+      judge with a picture, render on), (b) fly, Esc, Start here, crash then the crash card's Back to start (the default
+      respawn rewinds 5 s, so 'back at his place' is the card's button or key R), reload, Use the scan's own start,
+      (c) the Drones page via p-drone-accept.mjs; plus the pause rows at 1366x768 and 844x390 (no overlap: rects of the
+      menu's rows and the top bar) and a course-on step for the new seam; add it to deploy/live-checks.sh with
+      p-start-scan-starts, p-start-accept, p-drone-accept (names as the lanes spell them); (3) gates.py once on the final
+      tree, a6-reference hash, packages/sonic-fpv tests once; (4) one release build (nine walls), served on :6180 with a
+      live-copy API; on it: p-start-accept, p-start-live-starts, p-drone-accept (with SHOTS), lod-view-on-2f1ddf5f and
+      lod-view-on-70b50d42, gen4-generate-dialog, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis,
+      sonic-course-wroclaw, car 16's m87-default-ui/m87-default-page/m87-exit-linked, the new path probe, accept-fly
+      B6-B16 (template: U:/Temp/gsfpv-train4/int4/probes-c16.sh); (5) at most eight pictures int4-car13-*.png, each
+      looked at once.
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -856,6 +878,7 @@ Car 13:
 - m90-gen (9a037d34): held, review 'Verdict: HOLD' (BLOCKER frozen flight after Esc and a second Shift+G during a
   browser walls build; MAJOR the drone jumps to the spawn while walls are built).
 - After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; typecheck rc 0.
+- S2 run 1: seams repaired 55f33fb3 (p-start x courses, p-drone x Settings, Data); the full check is left (Status).
 
 
 ## Seams
@@ -1377,6 +1400,29 @@ build, local API on a copy of U:/Temp/gsfpv-train6/live-copy with a made-up test
   course.ts calls it from toggle() and, while the menu is up, each frame (a load that ends under the menu enables its
   rows). tools/bench/test/int4-c16-menu-relabel.test.ts 2/2 PASS, both FAIL on 2569295e's menu.ts, context.ts, course.ts (negative control
   by hand: neg_control.py is not on this machine). On the build of the final head: see run 1b below.
+
+Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
+- p-start x the generator's anchor and the dialog's Here: course/anchor.ts pilotAnchor takes the spawn only while the
+  drone is parked ON it, else the drone's place; with a kept start the spawn is that start, so a parked drone is where
+  he is either way. No change. A generated or loaded course still calls placeAtStart (spawnFrom 'course').
+- p-start x car 16's courses: DEFECT repaired (55f33fb3). With a course on (default, linked, loaded), "Start here"
+  moved key R's start off gate 1 to his place and "Use the scan's own start" sent the craft to the scan's start, against
+  the rule "the scan's start and Start here apply when no course is on"; and hiding the course left key R at the course's
+  straight. Now the row keeps or drops the start for the time without a course (the line says key R starts before gate 1
+  while a course is on) and course.ts draw() with no course calls startWithoutCourse (the pilot's kept start when it
+  passes the checks, else the scan's). int4-c13-seams.test.ts.
+- p-start x rooms: a guest's course goes through the same course path (placeAtStart); useKeptStart at the session's
+  start yields to it whichever comes first. By the code; the rooms checks run in the full check.
+- p-start x tutorial and sound pages: a built-in world refuses a pilot's start ('world') and has its own scene id (no
+  kept start can exist for it); the sound mode sets the spawn itself (sonic/mode.ts). The four checks run in the full check.
+- p-start x scans whose walls are not baked: a start kept before the walls exist is not checked; when they arrive and
+  the place is not free, session setCollision falls back to findSpawn (spawnFrom 'scan') while scene.start stays kept
+  (review finding 4, not reproduced): left as is, named under Not verified.
+- p-drone x Settings, Camera, Drones: the Drones page's rows read and write the same store setting (camera.uptiltDeg per
+  drone, pilotSet) and refresh on the store's onChange; nothing else writes the uptilt. No change.
+- p-drone x the file of all settings: DEFECT (the review's minor) repaired (55f33fb3): Settings, Data opening a drone
+  file now says "This is the file of one drone, <name>: only its settings change" and shows the drone file's Replace /
+  Merge line; planImport already kept it to that drone.
 
 ## Deploy order
 
@@ -2850,3 +2896,4 @@ Car 11 (n-level2)
 - Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
 - Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.
 - Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
+- Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
