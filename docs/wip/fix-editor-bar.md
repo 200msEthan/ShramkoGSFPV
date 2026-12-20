@@ -17,7 +17,10 @@ buttons (Motor sound, Full screen, Messages, most of Share). The owner's rule: n
       a fixed box has no offsetParent); c. phone speaker and row buttons 44 px; d. an upright phone (<= 480 px) wraps the
       row from the right (max-width 100vw - 62 px). Probe on 663345cd (local4.json): 16 of 20 PASS; 390x844 FAILed 'bar over
       the editor window' (the window took the bar's bottom before moveRow's layoutTopRow moved the bar): repaired in this
-      commit (place() measures the bar again after moveRow), NOT yet rebuilt or probed.
+      commit (place() measures the bar again after moveRow). Run 3, build 656c2c35 (local5.json): 16 of 20 PASS, 390x844 still
+      'bar over the editor window' in all four languages: editor.css's max-width 520px rule put the window at row bottom
+      + 60 px, the very top of a bar under the speaker. Repaired in 66777465: that window starts at max(row bottom + 60 px,
+      --ce-topbar-bottom + 6 px); the unit test asserts it. Mouse probe on 656c2c35 8 of 8 PASS (mouse5.json).
 - [x] 3. deploy/live-checks.sh: m87-share-recipient exactly as the report's "Checks to keep" gives it (11f0ad5e).
 - [~] 4. Mouse probe tools/bench/scripts/fix-editor-bar-mouse.mjs: on build 663345cd all 8 steps PASS (mouse4.json: lock,
       Shift+B, sound, full screen, mail, Share, Exit). Share had FAILed in run 1 and on 663345cd only because the probe
