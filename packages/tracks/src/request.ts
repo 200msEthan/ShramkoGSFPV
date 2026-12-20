@@ -60,6 +60,32 @@ export function levelGaps(level: CourseLevel, craftScale = 1): CourseGaps {
     const minM = Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.round(g.minM * k)));
     return { minM, maxM: Math.max(minM + GAPS_STEP_M, Math.min(GAPS_MAX_M, Math.round(g.maxM * k))) };
 }
+/** lane m90-gen S3: the margin the dialog keeps between two gates over the gate's own size (estimate) */
+export const GAPS_GATE_MARGIN_M = 1;
+/** the least distance between gates the dialog takes for a level and a craft of bound radius `craftRadiusM` (flown m; route.ts
+ *  FIVE_INCH_RADIUS_M 0.18 when unknown): the gate's own size (the level's opening, LEVELS openingD x the craft's diameter)
+ *  plus GAPS_GATE_MARGIN_M, whole metres up */
+export function gapsFloorM(level: CourseLevel, craftRadiusM = 0.18): number {
+    const r = craftRadiusM > 0 && Number.isFinite(craftRadiusM) ? craftRadiusM : 0.18;
+    const gateM = LEVELS[level].openingD * 2 * r;
+    return Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.ceil(gateM + GAPS_GATE_MARGIN_M - 1e-9)));
+}
+/** what fitGaps changed: the least raised to the floor, the most lowered to GAPS_MAX_M, the most raised to least + 1 m */
+export type GapsFix = 'floor' | 'top' | 'order';
+/** lane m90-gen S3: the pilot's typed distances made valid for the dialog (whole metres; min >= floorM, max <= GAPS_MAX_M,
+ *  max >= min + GAPS_STEP_M); `fixed` lists what was changed, empty when the input stood */
+export function fitGaps(asked: { readonly minM: number; readonly maxM: number }, floorM: number): { gaps: CourseGaps; fixed: GapsFix[] } {
+    const fixed: GapsFix[] = [];
+    const floor = Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M - GAPS_STEP_M, Math.round(floorM)));
+    let minM = Number.isFinite(asked.minM) ? Math.round(asked.minM) : floor;
+    let maxM = Number.isFinite(asked.maxM) ? Math.round(asked.maxM) : GAPS_MAX_M;
+    if (minM !== asked.minM || maxM !== asked.maxM) fixed.push('order');
+    if (minM < floor) { minM = floor; fixed.push('floor'); }
+    if (minM > GAPS_MAX_M - GAPS_STEP_M) { minM = GAPS_MAX_M - GAPS_STEP_M; fixed.push('top'); }
+    if (maxM > GAPS_MAX_M) { maxM = GAPS_MAX_M; fixed.push('top'); }
+    if (maxM < minM + GAPS_STEP_M) { maxM = minM + GAPS_STEP_M; fixed.push('order'); }
+    return { gaps: { minM, maxM }, fixed: [...new Set(fixed)] };
+}
 /** 2: the walk (gen4a); 3: path first (lane n-route); 4: path first, a Here ask laid by the pilot or not at all (lane fix-gen3) */
 export type CourseGeneration = 2 | 3 | 4;
 /** the generation a new course is asked with */

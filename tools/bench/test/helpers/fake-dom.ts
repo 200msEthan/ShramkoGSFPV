@@ -56,6 +56,10 @@ export class FakeElement {
     constructor(readonly tagName: string) {}
 
     /** reflects the `hidden` attribute, as a browser does (h() sets it as an attribute, the classes read the property) */
+    /** an input's text: the `value` attribute h() set until the page or a test types one (lane m90-gen) */
+    private typedValue: string | null = null;
+    get value(): string { return this.typedValue ?? this.attrs.get('value') ?? ''; }
+    set value(v: string) { this.typedValue = String(v); }
     get hidden(): boolean { return this.attrs.has('hidden'); }
     set hidden(v: boolean) { if (v) this.attrs.set('hidden', ''); else this.attrs.delete('hidden'); }
 
