@@ -88,6 +88,11 @@ PRESET_SCALE_MIN, PRESET_SCALE_MAX = 0.4, 1.0         # the top render scale, a 
 _ID_RE = re.compile(r"[0-9a-f]{6,32}")
 _SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 _DRONE_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,39}")
+_COURSE_RE = re.compile(r"[0-9a-f]{6,32}-[0-9a-f]{8}")  # a saved course's id: <scene>-<8 hex> (tracks.SERVER_ID)
+
+# "Is `course` a saved course of scene `scene` that pilots can see (not hidden, not deleted)?" (tracks_admin.py
+# gives the catalogue its answer). Without one, a scene's `defaultCourse` cannot be checked and is dropped.
+CourseCheck = Callable[[str, str], bool]
 _FORMAT_RE = re.compile(r"[a-z0-9.]{1,24}")
 _THUMB_RE = re.compile(r"https://(s3-eu-west-1\.amazonaws\.com/images\.playcanvas\.com/splat|d28zzqy0iyovbz\.cloudfront\.net)/[0-9a-f]{6,32}/v[0-9]{1,6}/[a-z]{1,4}\.webp")
 _HISTORY_RE = re.compile(r"[0-9]{8}T[0-9]{6}Z(-[0-9]{1,3})?")
@@ -284,8 +289,10 @@ def _number(v, lo: float, hi: float, whole: bool = False):
     return int(v) if whole else round(float(v), 3)
 
 
-def clean_scene(e) -> dict:
-    """One catalogue entry in canonical form (the field list is in deploy/README.md, "Admin")."""
+def clean_scene(e, course_ok: CourseCheck | None = None) -> dict:
+    """One catalogue entry in canonical form (the field list is in deploy/README.md, "Admin"). `defaultCourse`
+    (the course the page shows ON when the scene opens) is kept only when `course_ok` says the course is this
+    scene's and visible."""
     if not isinstance(e, dict):
         raise BadCatalog("a scene is not an object")
     sid = e.get("id")
@@ -307,6 +314,10 @@ def clean_scene(e) -> dict:
         out["format"] = e["format"]
     if isinstance(e.get("defaultDrone"), str) and _DRONE_RE.fullmatch(e["defaultDrone"]):
         out["defaultDrone"] = e["defaultDrone"]
+    dc = e.get("defaultCourse")
+    if (course_ok is not None and isinstance(dc, str) and _COURSE_RE.fullmatch(dc) and dc.rsplit("-", 1)[0] == sid
+            and course_ok(sid, dc)):
+        out["defaultCourse"] = dc
     out["collision"] = e.get("collision") is not False
     ext = [_number(v, 0, 100000) for v in e["extentM"]] if isinstance(e.get("extentM"), list) and len(e["extentM"]) == 3 else []
     if ext and all(v is not None for v in ext):
@@ -396,7 +407,7 @@ def clean_drawing(v) -> dict | None:
     return {"presets": presets} if presets else None
 
 
-def clean_catalog(doc) -> dict:
+def clean_catalog(doc, course_ok: CourseCheck | None = None) -> dict:
     """The whole list: scenes in the admin's order (the order IS the position), collections in theirs, and the
     drawing defaults when the document has them (a document without the key says nothing about them)."""
     if not isinstance(doc, dict) or not isinstance(doc.get("scenes"), list):
@@ -416,7 +427,7 @@ def clean_catalog(doc) -> dict:
         raise BadCatalog("too many collections")
     scenes, ids = [], set()
     for e in doc["scenes"]:
-        s = clean_scene(e)
+        s = clean_scene(e, course_ok)
         if s["id"] in ids:
             raise BadCatalog(f"scene {s['id']} is listed twice")
         ids.add(s["id"])
@@ -439,10 +450,12 @@ def seed_from_showcase(path: Path | None) -> dict:
 
 class CatalogStore:
     """DATA_DIR/catalog.json (live), catalog-draft.json (the admin's work), catalog-history/<time>.json
-    (every version that went live). Seeded from showcase.json the first time it is read."""
+    (every version that went live). Seeded from showcase.json the first time it is read. `courses` checks a
+    scene's `defaultCourse` on every save, publish and restore (tracks_admin.TracksAdmin.register sets it)."""
 
-    def __init__(self, data_dir: Callable[[], Path], seed: Callable[[], Path | None], clock: Callable[[], float] = time.time):
-        self.data_dir, self.seed, self.clock = data_dir, seed, clock
+    def __init__(self, data_dir: Callable[[], Path], seed: Callable[[], Path | None], clock: Callable[[], float] = time.time,
+                 courses: CourseCheck | None = None):
+        self.data_dir, self.seed, self.clock, self.courses = data_dir, seed, clock, courses
         self._mu = threading.RLock()
         self._public: tuple[tuple, bytes, str] | None = None
 
@@ -517,13 +530,24 @@ class CatalogStore:
         return json.dumps({"collections": d.get("collections"), "scenes": d.get("scenes"), "drawing": d.get("drawing")}, sort_keys=True)
 
     def save_draft(self, doc) -> dict:
-        clean = clean_catalog(doc)
+        clean = clean_catalog(doc, self.courses)
         with self._mu:
             # a client that does not know the drawing defaults (the key is absent) must not wipe them
             if isinstance(doc, dict) and "drawing" not in doc and (kept := self.draft().get("drawing")):
                 clean["drawing"] = kept
             self._write(self._p("catalog-draft.json"), {"saved": self._stamp(), **clean})
         return clean
+
+    def forget_course(self, course: str) -> list[str]:
+        """A course was hidden or deleted: no scene of the draft keeps it as its `defaultCourse` (Publish makes that
+        live). Answers the ids of the scenes it was cleared from."""
+        with self._mu:
+            d = self.draft()
+            hit = [s.get("id") for s in d.get("scenes", []) if s.get("defaultCourse") == course]
+            if hit:
+                self.save_draft({**d, "scenes": [{k: v for k, v in s.items() if not (k == "defaultCourse" and v == course)}
+                                                 for s in d["scenes"]]})
+            return hit
 
     def _go_live(self, body: dict, note: str) -> str:
         """Write the version to history first, then make it live (caller holds the lock)."""
@@ -542,7 +566,7 @@ class CatalogStore:
     def publish(self) -> str:
         with self._mu:
             d = self.draft()
-            return self._go_live(clean_catalog(d), "publish")
+            return self._go_live(clean_catalog(d, self.courses), "publish")
 
     def discard(self) -> None:
         with self._mu:
@@ -555,7 +579,7 @@ class CatalogStore:
             doc = self._read(self._p("catalog-history") / f"{name}.json")
             if doc is None:
                 raise FileNotFoundError(name)
-            return self._go_live(clean_catalog(doc), f"restore {name}")
+            return self._go_live(clean_catalog(doc, self.courses), f"restore {name}")
 
     def history(self) -> list[dict]:
         hist = self._p("catalog-history")
