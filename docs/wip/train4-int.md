@@ -716,6 +716,25 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       (b)+(c) started as one script U:/Temp/gsfpv-train4/int4/probes-c13.sh (gates, sonic tests, then API on a fresh live
       copy c13-data3 + serve-csp :6180 on the dist of 3d0e9b69, p-drone-accept with SHOTS, live-checks.sh LIVE_ONLY of the
       lanes' and car 16's checks, accept-fly B6-B16; summary U:/Temp/gsfpv-train4/int4/logs-c13/summary.txt).
+      Results (logs-c13, evidence/2026-12-20/int4-car13/): packages/sonic-fpv tests 82 files, 1474 tests PASS;
+      p-drone-accept 6/6 PASS (drones, level, save, settings, load, where; the saved bytes in downloads-local/);
+      live-checks.sh on http://localhost:6180 (release.json sha 3d0e9b69, sonic 9ac7876): lod-view-on-2f1ddf5f,
+      lod-view-on-70b50d42, sonic-in-place-tunis, sonic-course-wroclaw, p-start-scan-starts, gen4-generate-dialog,
+      gap-sound-start, tutor-air-first-flight, m87-exit-path, m87-default-ui, m87-exit-linked, p-start-accept: all PASS
+      ("LIVE CHECKS: PASS"); accept-fly B6 B7 B9-B16 all PASS (evidence/2026-12-20/b-fly-*.json). Gates run 1 on 0237247d:
+      typecheck, api-unittest, architecture, i18n, catalog, b18, leaks PASS; vitest 564 files passed, 2 FAIL only at
+      beforeAll's 120 s hook timeout (int4-c13-seams, int4-car9-seams; the whole vitest took 1036 s while another session
+      held the GPU lock); the two alone with a6-reference.test.ts: 3 files, 9 tests PASS in 10 s (a6 holds its hash).
+      GATES2 (the second run of gates.py, logs-c13/gates2.log): RESULT-PENDING.
+      Left (d), the Lublin first view: compared with view-lod's own picture at the product start on the same build
+      (evidence/2026-12-20/lod-view/live3-2f1ddf5f-on-start.jpg: the same blur of large close splats, the lower half
+      black) and with 70b50d42's (live3-70b50d42-on-start.jpg: sharp street, cathedral, trees). The headless renderer
+      draws sharp pictures, so the blur is the START: the review's finding 1 (the start column stands under a building's
+      roof that the walls do not hold; the 2D splat mass map counts the roof's splats, rank 10.57). Path (a) holds by the
+      walls (on the ground, 80 m free above, climb 7.19 m) but the pilot's first view at Lublin is dark until he flies
+      out. Not repaired in this car: the repair is a splat height layer in packages/tracks splat-density (read by the
+      course generator too, so gen-quality and every probe again) or fuller walls for 2f1ddf5f, a design change of
+      p-start the review left to the lead. Named under 'For the lead' in Seams and under Not verified.
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -1453,6 +1472,14 @@ Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
 - p-drone x the file of all settings: DEFECT (the review's minor) repaired (55f33fb3): Settings, Data opening a drone
   file now says "This is the file of one drone, <name>: only its settings change" and shows the drone file's Replace /
   Merge line; planImport already kept it to that drone.
+- p-start x Lublin's first view (2f1ddf5f), FOR THE LEAD, not repaired: the scan's start stands under a building's roof
+  the walls do not hold (the review's finding 1). The pilot stands on the ground with room to take off (walls: 80 m free
+  above; int4-c13-path a.ground, a.takeoff PASS), but his first view is a dark blur of close splats until he flies out
+  (U:/Temp/gsfpv-train4/shots/int4-car13-lublin-start.png; view-lod's own picture of the same start is the same, while
+  70b50d42's start picture on the same build is sharp, so it is the place, not the renderer). The 2D splat mass map
+  counts the roof's splats, so decision 1 keeps the tile. A repair needs height in the start's rule (a splat height
+  layer in packages/tracks splat-density, which the generator reads too: gen-quality again) or fuller walls of 2f1ddf5f.
+  Until then a Lublin pilot can fly out once and press Start here (proven: b.startHere, b.reload).
 
 ## Deploy order
 

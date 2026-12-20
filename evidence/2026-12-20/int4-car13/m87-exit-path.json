@@ -1,0 +1,178 @@
+{
+ "address": "http://localhost:6180/en",
+ "scan": "70b50d42",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "&render=off",
+ "live": false,
+ "date": "2026-12-20T15:32:33.284Z",
+ "steps": {
+  "0.ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 3082
+  },
+  "1.open": {
+   "ok": true,
+   "ms": 21370,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 12
+  },
+  "1.change": {
+   "ok": true,
+   "how": "drag move/z then add",
+   "topLine": "The new gate is red. Gate 8 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "1.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 8 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from.",
+   "askText": "×Leave the editor?Your changes to this course are not saved.StayLeave without savingSave",
+   "buttons": [
+    "close:×",
+    "stay:Stay",
+    "leave:Leave without saving",
+    "save:Save"
+   ],
+   "active": "BUTTON"
+  },
+  "1.escStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 8 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "1.exitAsksAgain": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 8 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "1.leaveCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "The new gate is red. Gate 8 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "2.open": {
+   "ok": true,
+   "ms": 2,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 12
+  },
+  "2.change": {
+   "ok": true,
+   "how": "drag move/x",
+   "topLine": "Moved. Gate 1 of 12: ring, 0.9 m"
+  },
+  "2.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Moved. Gate 1 of 12: ring, 0.9 m",
+   "said": "Moved. Gate 1 of 12: ring, 0.9 m"
+  },
+  "2.saveNoNameStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Your name",
+   "said": "Your name",
+   "active": "INPUT.ce-name"
+  },
+  "2.exitAsksNamed": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "Your name"
+  },
+  "2.saveCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Saved as your course: Course azbkpr, version 1. It is in Courses on the top bar",
+   "posted": 1,
+   "ms": 2,
+   "warnings": null,
+   "asIs": false
+  },
+  "3.open": {
+   "ok": true,
+   "ms": 3,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 12
+  },
+  "3.onePressCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Editor open. Every key is under Keys."
+  }
+ },
+ "log": [
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()"
+ ],
+ "lock": true,
+ "final": {
+  "open": false,
+  "changed": false,
+  "said": "Editor open. Every key is under Keys.",
+  "courseGates": 12,
+  "courseOn": true,
+  "source": "server",
+  "topbar": false,
+  "topLine": null,
+  "panel": false,
+  "ask": false,
+  "askText": null,
+  "askButtons": null,
+  "override": false,
+  "paused": false,
+  "active": "BODY.flying",
+  "status": "ready"
+ },
+ "fails": []
+}
