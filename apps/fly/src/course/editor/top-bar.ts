@@ -134,14 +134,17 @@ export class TopBar {
         const rowBox = row && row.offsetParent !== null ? row.getBoundingClientRect() : null;
         const under = rowBox ? rowUnderBar(bar, rowBox) : null;
         this.moveRow(row, under === null ? null : under - this.ui.getBoundingClientRect().top);
+        // fix-editor-bar run 2: measured again, as moveRow's layoutTopRow may write a new --top-row-bottom, which moves the bar
+        // on a phone (390x844: the window began at the bar's old bottom and lay under its buttons)
+        const now = this.root.getBoundingClientRect();
         const win =this.ui.querySelector('.course-editor')?.getBoundingClientRect();
-        const room = Math.floor((win && win.width > 0 ? win.right : window.innerWidth - 8) - bar.right - 8);
-        if (bar.height > 0 && room < BESIDE_MIN) {
-            this.ui.style.setProperty('--ce-topbar-bottom', `${Math.round(bar.bottom)}px`);
+        const room = Math.floor((win && win.width > 0 ? win.right : window.innerWidth - 8) - now.right - 8);
+        if (now.height > 0 && room < BESIDE_MIN) {
+            this.ui.style.setProperty('--ce-topbar-bottom', `${Math.round(now.bottom)}px`);
             this.ui.style.removeProperty('--ce-beside');
         } else {
             this.ui.style.removeProperty('--ce-topbar-bottom');
-            if (bar.height > 0) this.ui.style.setProperty('--ce-beside', `${room}px`);
+            if (now.height > 0) this.ui.style.setProperty('--ce-beside', `${room}px`);
             else this.ui.style.removeProperty('--ce-beside');
         }
     };

@@ -8,30 +8,33 @@ buttons (Motor sound, Full screen, Messages, most of Share). The owner's rule: n
 - [x] 1. Repair: the top-row buttons go under the editor bar when the bar reaches into their columns (bar-place.ts
       rowUnderBar, top-bar.ts moveRow, editor.css #ui.ce-row-under); unit test tools/bench/test/fix-editor-bar.test.ts,
       NEG OK on b036c349. (this commit)
-- [~] 2. Layout probe tools/bench/scripts/fix-editor-bar-overlap.mjs (11f0ad5e): written, in deploy/live-checks.sh as
-      editor-bar-overlap. Negative control DONE: live (car 16 = b036c349 code) FAILs 'bar over sound-toggle,
-      fullscreen-toggle, messages-open, share-top' at 1536x730, 1920x1080, 1280x720 in en, es, pl, ru
-      (U:/Temp/gsfpv-train6/fix-editor-bar/live-neg.json). Local build 11f0ad5e on port 8041
-      (U:/Temp/gsfpv-train6/fix-editor-bar/local.json): 1536x730 and 1920x1080 PASS in all four languages. LEFT:
-      a. 1280x720 (all langs): the centred bar (l 176.8, y 8-48) lies over the OSD mode line .osd.tl (r 184.6, y 14-32.8).
-         Plan: a pure barShift in bar-place.ts (shift right to osd.r + 8 when the view has room), applied by top-bar.ts
-         place() through a CSS var in .ce-topbar's transform; unit test + NEG.
-      b. 390x844 touch: the speaker button sits under the row at (334,90)-(374,130), not in it; the editor bar
-         (top = --top-row-bottom + 4 = 86, 8..382) covers it. Plan: in place() on the phone layout, the bar starts under
-         the speaker too (or the speaker is counted in --top-row-bottom); find the speaker's phone CSS first.
-      c. 844x390 and 390x844 touch: .speaker is 40x40 (the other row buttons pass); make it 44 on the phone sizes.
-      d. 390x844 touch: messages-open at x -30.6 (the row is wider than the view; the same on live, not caused by the
-         editor). Repair (narrower row on a portrait phone) or, if out of reach, report under For the lead.
-      Then rebuild once, rerun the probe locally (all four langs), save the JSON to evidence/2026-11-19/fix-editor-bar/.
-- [x] 3. deploy/live-checks.sh: m87-share-recipient exactly as the report's "Checks to keep" gives it, wrapped in
-      `locked` like the other drawn m87 probes (11f0ad5e).
-- [~] 4. Mouse probe tools/bench/scripts/fix-editor-bar-mouse.mjs (eb6596a2). Run on build 11f0ad5e: lock, Shift+B,
-      sound, full screen, mail, Exit PASS; Share FAILed: the click reached it, nothing opened, because openFlightShare
-      gave way to dialogOpen(), which counts the edit mode. Repaired in eb6596a2 (devices/keyboard.ts windowOpen,
-      share.ts; unit test NEG OK on b036c349). LEFT: rerun on the new build, look at the picture
-      U:/Temp/gsfpv-train6/shots/fix-editor-bar.png once.
-- [ ] 5. Gates typecheck,vitest,architecture,i18n,b18; then the status parts (How a pilot uses it, Claims, Not verified,
-      For the lead), delete dist/.
+- [x] 2. Layout probe tools/bench/scripts/fix-editor-bar-overlap.mjs, live check editor-bar-overlap (now on the owner's link
+      course: QUERY=&course=d752c7bd-ca576231, scene d752c7bd; locally no API, so the probe makes a course on 70b50d42).
+      Negative control: live (b036c349 code) FAILs 'bar over' the four row buttons at 1536x730, 1920x1080, 1280x720 in all
+      four languages (U:/Temp/gsfpv-train6/fix-editor-bar/live-neg.json). Run 2 repairs (9b549ed1, 8064e1e6, 663345cd,
+      unit tests NEG OK on b036c349): a. bar-place.ts barBeside + --ce-shift/--ce-line-w (bar right of the OSD line);
+      b. barUnder + #ui .ce-topbar.ce-under-speaker (top from --top-row-bottom + 60 px; the speaker is seen by client rects,
+      a fixed box has no offsetParent); c. phone speaker and row buttons 44 px; d. an upright phone (<= 480 px) wraps the
+      row from the right (max-width 100vw - 62 px). Probe on 663345cd (local4.json): 16 of 20 PASS; 390x844 FAILed 'bar over
+      the editor window' (the window took the bar's bottom before moveRow's layoutTopRow moved the bar): repaired in this
+      commit (place() measures the bar again after moveRow), NOT yet rebuilt or probed.
+- [x] 3. deploy/live-checks.sh: m87-share-recipient exactly as the report's "Checks to keep" gives it (11f0ad5e).
+- [~] 4. Mouse probe tools/bench/scripts/fix-editor-bar-mouse.mjs: on build 663345cd all 8 steps PASS (mouse4.json: lock,
+      Shift+B, sound, full screen, mail, Share, Exit). Share had FAILed in run 1 and on 663345cd only because the probe
+      closed Messages by the first .panel-x of the page (a message's .msg-x): the list stayed open and Share gave way to it
+      (right). The probe now closes the opened panel's own cross and records windowsAfter (this commit).
+- [ ] 5. Gates.
+
+LEFT (exact, next run):
+  1. Rebuild once (node scripts/build-release.mjs, copy U:/Temp/gsfpv-train3/walls/release/* to dist/walls, serve-csp dist
+     8041; kill the old server by its Windows PID from netstat, U:/Temp/gsfpv-train6/fix-editor-bar/serve.pid).
+  2. One background command: fix-editor-bar-overlap.mjs (all four langs) then fix-editor-bar-mouse.mjs against 8041; on PASS
+     copy both JSONs to evidence/2026-11-19/fix-editor-bar/. Look once at U:/Temp/gsfpv-train6/shots/fix-editor-bar.png.
+  3. Live, read-only, en only: LANGS=en QUERY='&course=d752c7bd-ca576231' fix-editor-bar-overlap.mjs on the live site with
+     scene d752c7bd: must open the editor on the link course and FAIL 'bar over' at 1536x730 (proves the live check line).
+  4. Gates typecheck,vitest,architecture,i18n,b18 (node 22: PATH=/c/Users/andri/node-v22; neg_control needs npx.cmd).
+  5. Status parts (How a pilot uses it, Claims, Not verified, For the lead with live_only editor-bar-overlap,
+     m87-share-recipient), delete dist/, kill the server, LANE-DONE.
 
 ## How a pilot uses it
 
@@ -60,4 +63,4 @@ buttons (Motor sound, Full screen, Messages, most of Share). The owner's rule: n
 
 - Run 1: the probe runs (8 page loads each, about 10 min) and finding that Share was a dead control in the editor took the
   most replies; the 40-call cap came before the phone and 1280 fixes. Cheaper: run the probe with LANGS=en first.
-
+- Run 2: three rebuilds (each probe found the next seam: stale --ce-min-top, offsetParent of a fixed box, the window measured before moveRow); cheaper: probe one phone size with LANGS=en before the full run, and read the probe's own close step before blaming the product.

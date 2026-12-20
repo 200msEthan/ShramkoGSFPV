@@ -42,7 +42,9 @@ const sig = (sel) => page.evaluate((s) => {
     const b = document.querySelector(s);
     const shown = [...document.querySelectorAll('#ui *, body > *')].filter((e) => e.getClientRects().length > 0).length;
     return JSON.stringify({ shown, fs: !!document.fullscreenElement, cls: b ? b.className : null, pressed: b ? b.getAttribute('aria-pressed') : null,
-        label: b ? b.getAttribute('aria-label') : null, dialogs: document.querySelectorAll('[role="dialog"], .panel, .msg-panel').length });
+        label: b ? b.getAttribute('aria-label') : null, dialogs: document.querySelectorAll('[role="dialog"], .panel, .msg-panel').length,
+        // the windows Share gives way to (devices/keyboard.ts DIALOGS, windowOpen)
+        wins: [...document.querySelectorAll('.screen.radio, .panel, .screen.drones, .screen.scenes, .sonic-start:not([hidden]), .sonic-menu')].map((e) => String(e.className).slice(0, 48) + (e.getClientRects().length ? '' : ' (hidden)')) });
 }, sel);
 const centre = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel);
 
@@ -85,12 +87,15 @@ try {
         else {
             // a panel by its own cross (.panel-x, as the pause menu's closeTop finds it): Escape over the editor also closed
             // the editor (noted for the lead)
-            const x = await centre('.panel-x');
+            // the opened panel's own cross: the first .panel-x of the page was a message's (.msg-x), so the Messages list stayed
+            // open and Share rightly gave way to it (run 2)
+            const x = await centre('.panel .panel-x:not(.msg-x)');
             res.steps[`3.${name}`].closedBy = x ? 'cross' : 'Escape';
             if (x) await page.mouse.click(x[0], x[1]); else await page.keyboard.press('Escape');
         }
         await sleep(700);
         res.steps[`3.${name}`].editorAfter = await editorOpen();
+        res.steps[`3.${name}`].windowsAfter = JSON.parse(await sig(sel)).wins;
         if (!res.steps[`3.${name}`].editorAfter) { judge(`3.${name}.editorKept`, false, {}); break; }
     }
     const ex = await centre('.ce-topbar [data-top="exit"]');
