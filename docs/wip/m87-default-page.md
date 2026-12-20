@@ -9,7 +9,7 @@ is shown when the scene opens. Contract: 'the scene's default course' in docs/wi
   fetched; unit tests; negative control on 5d1ea0fb (NEG OK). Commits 0649b9f4, dddd3277 (gsfpv.course.off listed as a
   machine-local storage key in packages/prefs/src/migrate.ts; packages/prefs/test/migrate.test.ts 27 passed).
 - [x] S2 (points 2, 3, 4): on-screen Course on/off (button + key), off remembered per scene; pause menu 'Courses of this
-  scene' list; texts en es pl ru; sound pages untouched. Commit: see `git log --grep "m87-default-page S2"`.
+  scene' list; texts en es pl ru; sound pages untouched. Commit 7ca5d57f.
 - [ ] S3 (points 6, 7): mouse acceptance at 1536x730 scale 1.25 on a release build with the local API; gates; status file.
 
 ### Progress notes
