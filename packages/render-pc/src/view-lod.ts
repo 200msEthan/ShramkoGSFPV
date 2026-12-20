@@ -1,7 +1,7 @@
 // View-dependent level of detail for a streamed scan (lane lod-view, docs/wip/lod-view.md; the owner's stress test on the
 // Lublin scan, 259 M splats, flown above the roofs on a small splat budget).
 //
-// The engine (2.23.2) picks each octree node's level of detail from ONE number, a "distance": the real distance to the node,
+// The engine (2.23.2, and 2.24.2 the same) picks each octree node's level of detail from ONE number, a "distance": the real distance to the node,
 // made longer only for nodes BEHIND the camera (lodBehindPenalty). A node in front of the camera but outside the picture
 // counts like one in its centre, so part of the budget is drawn where nobody looks; and after a turn the picture shows what
 // was chosen for the old view until the engine looks again (every 10th frame, and then only after lodUpdateAngle degrees).
@@ -25,11 +25,20 @@
 // (a factor F makes a node log(F) / log(lodMultiplier) levels coarser), so the effect is the same whatever multiplier the
 // renderer sets.
 //
-// This reaches engine internals (the octree instance's evaluateNodeDistances and nodeInfos, the world's
-// _lodUpdateRequested and markInstancesNeedLodUpdate), as the accumulating renderer does (accum.ts): viewLodMissing names
-// what is not there, and then nothing is installed and the engine works as before. The wrapper calls the engine's own
-// method first and only multiplies its result, never throws into the engine's update (a failure switches it off for good
-// and is reported), and counts its calls, so a silent no-op after an engine bump shows in stats().
+// This reaches engine internals, as the accumulating renderer does (accum.ts). Since engine 2.24 (lane view-lod7,
+// docs/wip/view-lod7.md) the octree instance no longer measures every node in one pass (2.23's evaluateNodeDistances):
+// prepareDistances(cameraNode, params) takes the camera once per choice, and the budget balancer then calls
+// measureTreeNode(n) for each node its cut reaches, uses the squared distance it RETURNS and keeps it in
+// nodeInfos[n].worldDistanceSq (the download order's rank); a child is never nearer than its parent. So the frame is taken
+// once in the wrapper on prepareDistances, and the wrapper on measureTreeNode lets the engine measure the node's own
+// distance (the parent's stored value hidden for that call, since it is already scaled and the engine would clamp to it),
+// then returns max(own * factor^2, parent's stored value), written back: the factor is applied once per node and a child is
+// still never finer than its parent. So ringLevels / farLevels mean what they say for each node, unless its parent is
+// coarser still (then the parent's level holds, as the engine's own clamp does without this file). The
+// world's _lodUpdateRequested and markInstancesNeedLodUpdate ask for a choice, as before. viewLodMissing names what is not
+// there, and then nothing is installed and the engine works as before. The wrappers call the engine's own method first
+// and only multiply its result, never throw into the engine's update (a failure switches it off for good and is reported),
+// and count the choices in which a node was measured through them, so a silent no-op after an engine bump shows in stats().
 
 import { Mat4, Vec3 } from 'playcanvas';
 import type { AppBase, Entity } from 'playcanvas';
@@ -240,10 +249,14 @@ interface NodeLike {
     boundingSphere: { x: number; y: number; z: number; w: number };
 }
 interface InstanceLike {
-    octree: { nodes: NodeLike[]; lodLevels?: number; files?: { lodLevel?: number }[] };
+    /** parentIndex (2.24): each node's parent, -1 at the root; the engine's measureTreeNode clamps a child to its parent */
+    octree: { nodes: NodeLike[]; lodLevels?: number; files?: { lodLevel?: number }[]; parentIndex?: ArrayLike<number> };
     nodeInfos: { worldDistanceSq: number }[];
     placement: { node: { getWorldTransform(): Mat4 }; lodMultiplier?: number };
-    evaluateNodeDistances(cameraNode: Entity, params: unknown): void;
+    /** the engine (2.24): takes the camera once per choice of detail */
+    prepareDistances(cameraNode: Entity, params: unknown): void;
+    /** the engine (2.24): a node the cut reaches, its squared distance written to nodeInfos[n] and returned */
+    measureTreeNode(n: number): number;
     requestFile?(fileIndex: number, tier: number, distanceRank: number): boolean;
 }
 
@@ -308,7 +321,8 @@ export function viewLodMissing(app: AppBase): string[] {
     const inst = firstInstance(app);
     if (!inst) return ['no streamed scan yet'];
     const proto = Object.getPrototypeOf(inst) as Anything | null;
-    if (!proto || typeof proto.evaluateNodeDistances !== 'function') miss.push('evaluateNodeDistances');
+    if (!proto || typeof proto.prepareDistances !== 'function') miss.push('prepareDistances');
+    if (!proto || typeof proto.measureTreeNode !== 'function') miss.push('measureTreeNode');
     if (!Array.isArray(inst.nodeInfos) || (inst.nodeInfos.length > 0 && typeof inst.nodeInfos[0]?.worldDistanceSq !== 'number')) miss.push('nodeInfos.worldDistanceSq');
     const node = inst.octree?.nodes?.[0];
     if (!node || typeof node.boundingSphere?.w !== 'number') miss.push('octree.nodes.boundingSphere');
@@ -326,14 +340,14 @@ export interface ViewLodStats {
     missing: string[];
     /** the exception that switched it off, if one did */
     failed: string | null;
-    /** choices of detail made through the wrapper, and how many of them this file asked for (a turn) */
+    /** choices of detail in which the engine measured a node through the wrapper, and how many choices this file asked for (a turn) */
     calls: number;
     asked: number;
     /** file requests whose rank this file set (0 on an engine without requestFile, or with nearFirst off) */
     reordered: number;
-    /** the wrapper's own time in the last choice, ms */
+    /** the wrapper's own time in the last choice's preparation (the frame, and with rimLevels the pass for the nearest node), ms; the per-node part is not timed (a clock read would cost more than the node) */
     lastMs: number;
-    /** nodes of the last choice: touching the frame, in the ring, beyond it */
+    /** nodes the last choice measured: touching the frame, in the ring, beyond it */
     inFrame: number;
     ring: number;
     out: number;
@@ -343,22 +357,72 @@ export interface ViewLodStats {
 }
 
 interface Hook {
-    /** the engine's own method */
-    orig: (this: InstanceLike, cameraNode: Entity, params: unknown) => void;
+    /** the engine's own methods */
+    origPrepare: (this: InstanceLike, cameraNode: Entity, params: unknown) => void;
+    origMeasure: (this: InstanceLike, n: number) => number;
     /** the engine's own requestFile, when it has one to wrap (else the download order stays the engine's) */
     origRequest: ((this: InstanceLike, fileIndex: number, tier: number, distanceRank: number) => boolean) | null;
     /** the ViewLod that owns the wrapper now (null: the wrapper only calls through) */
     owner: ViewLod | null;
 }
 
+/**
+ * The frame of one choice of detail on one octree instance, in the octree's own space, as prepareDistances found it: the
+ * balancer measures the nodes of several instances in turn, so each keeps its own.
+ */
+interface Frame {
+    px: number; py: number; pz: number;
+    /** the camera's forward, right and up axes */
+    f: V3; r: V3; u: V3;
+    /** the same axes `lead` degrees further along the turn (ahead: there is a look-ahead) */
+    ahead: boolean;
+    pf: V3; pr: V3; pu: V3;
+    halfH: number; halfV: number;
+    sinH: number; cosH: number; sinV: number; cosV: number;
+    ramp: ViewRamp;
+    /** the ring's width, radians */
+    ring: number;
+    /** the far rim inside the frame: the multiplier, and the distance of the nearest node in the frame (at least a metre; Infinity: none) */
+    multiplier: number;
+    near: number;
+    /** no node has been measured through the wrapper since this frame was taken (calls counts the first) */
+    pending: boolean;
+}
+
 const _inv = new Mat4();
 const _p = new Vec3();
-const _f = new Vec3();
-const _r = new Vec3();
-const _u = new Vec3();
-const _pf = new Vec3();
-const _pr = new Vec3();
-const _pu = new Vec3();
+const _t = new Vec3();
+/** the distance of the node last placed by place() (set with its angle outside the frame) */
+let _placedD = 0;
+
+const v3 = (v: Vec3): V3 => ({ x: v.x, y: v.y, z: v.z });
+
+/**
+ * Where a node's sphere lies for a frame: -1 the camera is inside it, 0 it touches the frame (or the frame as it will be),
+ * else the angle (radians) outside it. Sets _placedD to its distance (not for -1).
+ */
+function place(fr: Frame, s: { x: number; y: number; z: number; w: number }): number {
+    const vx = s.x - fr.px, vy = s.y - fr.py, vz = s.z - fr.pz;
+    const r = s.w;
+    const d2 = vx * vx + vy * vy + vz * vz;
+    if (d2 <= r * r) return -1;
+    const z = vx * fr.f.x + vy * fr.f.y + vz * fr.f.z;
+    const x = Math.abs(vx * fr.r.x + vy * fr.r.y + vz * fr.r.z);
+    const y = Math.abs(vx * fr.u.x + vy * fr.u.y + vz * fr.u.z);
+    const d = Math.sqrt(d2);
+    _placedD = d;
+    // touches the frame (its sphere reaches over both side planes): no trigonometry for most nodes
+    if (z > -r && x * fr.cosH - z * fr.sinH <= r && y * fr.cosV - z * fr.sinV <= r) return 0;
+    let e = outsideFrame(x, y, z, d, r, fr.halfH, fr.halfV);
+    if (e > 0 && fr.ahead) {
+        const z2 = vx * fr.pf.x + vy * fr.pf.y + vz * fr.pf.z;
+        const x2 = vx * fr.pr.x + vy * fr.pr.y + vz * fr.pr.z;
+        const y2 = vx * fr.pu.x + vy * fr.pu.y + vz * fr.pu.z;
+        const e2 = outsideFrame(x2, y2, z2, d, r, fr.halfH, fr.halfV);
+        if (e2 < e) e = e2;
+    }
+    return e > 0 ? e : 0;
+}
 
 /**
  * The frame's priority on one app's streamed scan. `tick()` once per frame (it installs the wrapper as soon as a streamed
@@ -379,6 +443,8 @@ export class ViewLod {
     private askedAt = -Infinity;
     private lastMs = 0;
     private counts = { inFrame: 0, ring: 0, out: 0 };
+    /** the frame of the last choice on each octree instance (prepareDistances), read by measureTreeNode */
+    private frames = new WeakMap<object, Frame>();
     /** the view axis of the last choice (and the camera's right axis then), of the last tick, and when that tick was (ms) */
     private evalAxis: V3 | null = null;
     private evalRight: V3 | null = null;
@@ -412,13 +478,19 @@ export class ViewLod {
         const proto = Object.getPrototypeOf(inst) as Anything;
         let hook = proto.__gsfpvViewLod as Hook | undefined;
         if (!hook) {
-            const orig = proto.evaluateNodeDistances as Hook['orig'];
+            const origPrepare = proto.prepareDistances as Hook['origPrepare'];
+            const origMeasure = proto.measureTreeNode as Hook['origMeasure'];
             const origRequest = typeof proto.requestFile === 'function' ? (proto.requestFile as NonNullable<Hook['origRequest']>) : null;
-            const h: Hook = { orig, origRequest, owner: null };
+            const h: Hook = { origPrepare, origMeasure, origRequest, owner: null };
             hook = h;
-            proto.evaluateNodeDistances = function (this: InstanceLike, cameraNode: Entity, params: unknown): void {
-                orig.call(this, cameraNode, params);
-                h.owner?.after(this, cameraNode);
+            proto.prepareDistances = function (this: InstanceLike, cameraNode: Entity, params: unknown): void {
+                origPrepare.call(this, cameraNode, params);
+                h.owner?.prepared(this, cameraNode);
+            };
+            // the balancer uses the value returned (its place on the scale axis) and the request order reads the one written
+            proto.measureTreeNode = function (this: InstanceLike, n: number): number {
+                const o = h.owner;
+                return o ? o.measured(this, n, origMeasure) : origMeasure.call(this, n);
             };
             // the download order: the same call with another rank (nearFirstRank); the engine's own code decides the rest
             if (origRequest) {
@@ -441,7 +513,8 @@ export class ViewLod {
         if (this.hook && this.hook.owner === this) {
             this.hook.owner = null;
             if (this.proto && this.proto.__gsfpvViewLod === this.hook) {
-                this.proto.evaluateNodeDistances = this.hook.orig;
+                this.proto.prepareDistances = this.hook.origPrepare;
+                this.proto.measureTreeNode = this.hook.origMeasure;
                 if (this.hook.origRequest) this.proto.requestFile = this.hook.origRequest;
                 delete this.proto.__gsfpvViewLod;
             }
@@ -512,35 +585,82 @@ export class ViewLod {
         return nearFirstRank(tier, rank, level, levels);
     }
 
-    /** After the engine's own distances: the frame's factor on every node outside it. */
-    private after(inst: InstanceLike, cameraNode: Entity): void {
+    /** After the engine's own prepareDistances: the frame of this choice, in the octree's space, kept for the instance. */
+    private prepared(inst: InstanceLike, cameraNode: Entity): void {
         if (!this.enabled || this.failed) return;
         const t0 = performance.now();
         try {
-            this.apply(inst, cameraNode);
+            this.prepare(inst, cameraNode);
         } catch (e) {
             // never into the engine's update: off for good, said once (stats().failed)
-            this.failed = String((e as Error)?.message ?? e).slice(0, 200);
+            this.fail(e);
         }
-        this.calls++;
         this.lastMs = performance.now() - t0;
     }
 
-    private apply(inst: InstanceLike, cameraNode: Entity): void {
+    /**
+     * The engine's own measureTreeNode with the frame's factor applied ONCE: the node ends at
+     * max(its own squared distance * its own factor squared, its parent's stored value). The engine clamps a child to its
+     * parent's stored value, and that value is already scaled by the parent's factor; scaling the clamped value again would
+     * compound the factor down the tree outside the frame (review of view-lod7, finding 1). So the engine measures the node
+     * with the parent's value hidden for that one call (its own distance, unclamped), the parent's value goes back, and the
+     * clamp is made here on the scaled values. With a factor of 1 that is exactly the engine's own result.
+     */
+    private measured(inst: InstanceLike, n: number, orig: (this: InstanceLike, n: number) => number): number {
+        if (!this.enabled || this.failed) return orig.call(inst, n);
+        const fr = this.frames.get(inst);
+        if (!fr) return orig.call(inst, n);
+        if (fr.pending) {
+            fr.pending = false;
+            this.calls++;
+        }
+        const infos = inst.nodeInfos;
+        const parent = inst.octree.parentIndex?.[n] ?? -1;
+        const pInfo = parent >= 0 ? (infos[parent] as { worldDistanceSq: number } | undefined) : undefined;
+        const parentValue = pInfo ? pInfo.worldDistanceSq : 0;
+        let own: number;
+        if (pInfo) {
+            // the engine's clamp is `value < parent's value`: with 0 there it never fires (a distance is never below 0)
+            pInfo.worldDistanceSq = 0;
+            try {
+                own = orig.call(inst, n);
+            } finally {
+                pInfo.worldDistanceSq = parentValue;
+            }
+        } else {
+            own = orig.call(inst, n);
+        }
+        let k = 1;
+        try {
+            k = this.factorOf(fr, inst, n);
+        } catch (e) {
+            this.fail(e);
+            k = 1;
+        }
+        const value = Math.max(k > 1 ? own * k * k : own, parentValue);
+        (infos[n] as { worldDistanceSq: number }).worldDistanceSq = value;
+        return value;
+    }
+
+    private fail(e: unknown): void {
+        this.failed = String((e as Error)?.message ?? e).slice(0, 200);
+    }
+
+    private prepare(inst: InstanceLike, cameraNode: Entity): void {
         const camera = cameraNode.camera;
-        if (!camera) return;
-        const p = rampFor(this.params, inst.placement.lodMultiplier ?? ENGINE_LOD_MULTIPLIER);
+        if (!camera) {
+            this.frames.delete(inst);
+            return;
+        }
+        const multiplier = inst.placement.lodMultiplier ?? ENGINE_LOD_MULTIPLIER;
+        const ramp = rampFor(this.params, multiplier);
         const half = frameHalfAngles(camera.fov, camera.horizontalFov, camera.aspectRatio);
-        const sinH = Math.sin(half.h);
-        const cosH = Math.cos(half.h);
-        const sinV = Math.sin(half.v);
-        const cosV = Math.cos(half.v);
         // the camera in the octree's own space: its place and its three axes
         _inv.copy(inst.placement.node.getWorldTransform()).invert();
         _inv.transformPoint(cameraNode.getPosition(), _p);
-        _inv.transformVector(cameraNode.forward, _f).normalize();
-        _inv.transformVector(cameraNode.right, _r).normalize();
-        _inv.transformVector(cameraNode.up, _u).normalize();
+        const f = v3(_inv.transformVector(cameraNode.forward, _t).normalize());
+        const r = v3(_inv.transformVector(cameraNode.right, _t).normalize());
+        const u = v3(_inv.transformVector(cameraNode.up, _t).normalize());
         const fw = cameraNode.forward;
         const rt = cameraNode.right;
         this.evalAxis = { x: fw.x, y: fw.y, z: fw.z };
@@ -549,80 +669,47 @@ export class ViewLod {
         const lead = this.lead;
         this.evalLead = lead;
         const ahead = lead > 0;
+        let pf = f, pr = r, pu = u;
         if (ahead) {
-            const ax = _inv.transformVector(new Vec3(this.turnAxis.x, this.turnAxis.y, this.turnAxis.z), new Vec3()).normalize();
-            const set = (v: Vec3, to: Vec3): void => {
-                const t = turned(v, ax, lead);
-                to.set(t.x, t.y, t.z);
-            };
-            set(_f, _pf);
-            set(_r, _pr);
-            set(_u, _pu);
+            const ax = v3(_inv.transformVector(new Vec3(this.turnAxis.x, this.turnAxis.y, this.turnAxis.z), _t).normalize());
+            pf = turned(f, ax, lead);
+            pr = turned(r, ax, lead);
+            pu = turned(u, ax, lead);
         }
-        const nodes = inst.octree.nodes;
-        const infos = inst.nodeInfos;
-        const px = _p.x, py = _p.y, pz = _p.z;
-        let nIn = 0, nRing = 0, nOut = 0;
-        const ring = p.ringDeg * D2R;
-        // the far rim inside the frame (rimLevels > 0): the nodes in the frame and their distances, and the nearest one
-        const rim = this.params.rimLevels > 0;
-        const inIdx: number[] = [];
-        const inD: number[] = [];
-        let dNear = Infinity;
-        const keep = (i: number, d: number): void => {
-            if (!rim) return;
-            inIdx.push(i);
-            inD.push(d);
-            // by the centre, as the engine's own distance: a big node's surface may touch the camera
-            if (d < dNear) dNear = d;
+        const fr: Frame = {
+            px: _p.x, py: _p.y, pz: _p.z, f, r, u, ahead, pf, pr, pu,
+            halfH: half.h, halfV: half.v, sinH: Math.sin(half.h), cosH: Math.cos(half.h), sinV: Math.sin(half.v), cosV: Math.cos(half.v),
+            ramp, ring: ramp.ringDeg * D2R, multiplier, near: Infinity, pending: true
         };
-        for (let i = 0; i < nodes.length; i++) {
-            const s = (nodes[i] as NodeLike).boundingSphere;
-            const vx = s.x - px, vy = s.y - py, vz = s.z - pz;
-            const r = s.w;
-            const d2 = vx * vx + vy * vy + vz * vz;
-            if (d2 <= r * r) {
-                nIn++;
-                continue;
+        // the far rim inside the frame (rimLevels > 0): the nearest node in the frame, by its centre as the engine's own
+        // distance once was (a big node's surface may touch the camera); one pass over the nodes, only with the rim on
+        if (this.params.rimLevels > 0) {
+            let dNear = Infinity;
+            const nodes = inst.octree.nodes;
+            for (let i = 0; i < nodes.length; i++) {
+                if (place(fr, (nodes[i] as NodeLike).boundingSphere) === 0 && _placedD < dNear) dNear = _placedD;
             }
-            const z = vx * _f.x + vy * _f.y + vz * _f.z;
-            const x = Math.abs(vx * _r.x + vy * _r.y + vz * _r.z);
-            const y = Math.abs(vx * _u.x + vy * _u.y + vz * _u.z);
-            // touches the frame (its sphere reaches over both side planes): no trigonometry for most nodes
-            if (z > -r && x * cosH - z * sinH <= r && y * cosV - z * sinV <= r) {
-                nIn++;
-                keep(i, Math.sqrt(d2));
-                continue;
-            }
-            const d = Math.sqrt(d2);
-            let e = outsideFrame(x, y, z, d, r, half.h, half.v);
-            if (e > 0 && ahead) {
-                const z2 = vx * _pf.x + vy * _pf.y + vz * _pf.z;
-                const x2 = vx * _pr.x + vy * _pr.y + vz * _pr.z;
-                const y2 = vx * _pu.x + vy * _pu.y + vz * _pu.z;
-                const e2 = outsideFrame(x2, y2, z2, d, r, half.h, half.v);
-                if (e2 < e) e = e2;
-            }
-            if (!(e > 0)) {
-                nIn++;
-                keep(i, d);
-                continue;
-            }
-            if (e < ring) nRing++;
-            else nOut++;
-            const k = viewFactor(e, p);
-            (infos[i] as { worldDistanceSq: number }).worldDistanceSq *= k * k;
-        }
-        if (rim && inIdx.length) {
-            const m = inst.placement.lodMultiplier ?? ENGINE_LOD_MULTIPLIER;
             // a node around the camera's own place is no measure of the near field: at least a metre
-            const near = Math.max(1, dNear);
-            for (let j = 0; j < inIdx.length; j++) {
-                const k = rimFactor(inD[j], near, this.params.rimLevels, m);
-                if (k > 1) (infos[inIdx[j]] as { worldDistanceSq: number }).worldDistanceSq *= k * k;
-            }
+            fr.near = Math.max(1, dNear);
         }
-        this.counts = { inFrame: nIn, ring: nRing, out: nOut };
+        this.frames.set(inst, fr);
+        this.counts = { inFrame: 0, ring: 0, out: 0 };
+    }
+
+    /** The factor on node n's distance for this frame (1: the engine's own), counted into the last choice's nodes. */
+    private factorOf(fr: Frame, inst: InstanceLike, n: number): number {
+        const e = place(fr, (inst.octree.nodes[n] as NodeLike).boundingSphere);
+        if (e < 0) {
+            this.counts.inFrame++;
+            return 1;
+        }
+        if (e === 0) {
+            this.counts.inFrame++;
+            return rimFactor(_placedD, fr.near, this.params.rimLevels, fr.multiplier);
+        }
+        if (e < fr.ring) this.counts.ring++;
+        else this.counts.out++;
+        return viewFactor(e, fr.ramp);
     }
 
     /** The wrapper is on the engine's method, has not failed, is wanted, and there is a streamed scan for it to work on. */
