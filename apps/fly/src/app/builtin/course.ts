@@ -34,6 +34,7 @@ import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
+import { editPress, keepPress, type EditPressState } from '../../course/edit-press';
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
@@ -339,6 +340,10 @@ export const course: Feature = {
         /** the step that dropping unsaved changes was asked for ('regen', 'row:<id>'); doing it again goes on (Exit: exit-ask.ts) */
         let askedFor: string | null = null;
         let reopenAfter = false;
+        /** lane fix-overlap-open: what the action waiting for the walls is (a load must not be replaced by a press's random course) */
+        let wallsFor: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse';
+        /** lane fix-overlap-open: an edit press kept for a course on its way (course/edit-press.ts); if none comes, the press makes one */
+        let pressKept = false;
         let unblock: (() => void) | null = null;
         // the edit tokens of the pilot's own courses live in localStorage (store.ts myTokens, review TK-7)
         const edHook = hook.editor!;
@@ -412,6 +417,7 @@ export const course: Feature = {
             const wasEditing = ed !== null;
             if (wasEditing) closeEdit(true);
             setRun(track, source, seed);
+            if (track) pressKept = false;
             if (track && (wasEditing || reopenAfter)) {
                 reopenAfter = false;
                 openEdit();
@@ -581,6 +587,7 @@ export const course: Feature = {
             hook.problem = problem;
             endWait('fail'); // lane n-level2 S3: the editor's old course back after a failed Generate
             reopenAfter = false; // review TK-4: a failed load or generation does not open the editor later
+            pressKept = false;
             // lane ux4a: a problem stays until the pilot closes it (or the next course line takes its place); gen4b: a null
             // text means the caller shows its own box
             if (text !== null) tell({ text, kind: 'problem', key: COURSE_LINE, from: 'course' });
@@ -989,6 +996,7 @@ export const course: Feature = {
         // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
         const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
             hook.problem = null;
+            wallsFor = then;
             if (!wallsWait.want(go)) return;
             const wh = ctx.hook.walls;
             void withWalls({
@@ -1124,7 +1132,7 @@ export const course: Feature = {
             if (mine !== job) return;
             if (!got.ok || got.track.scene.id !== ctx.session.scene.id) {
                 busy = false;
-                if (quiet) return;
+                if (quiet) return pressFallback();
                 if (!only && index + 1 < rows.length) return loadServer(index + 1);
                 if (!got.ok) return fail(got.problem, t('course.server.failed'));
                 return fail('another scene', t('course.server.refused'));
@@ -1180,6 +1188,8 @@ export const course: Feature = {
             rows = got;
             hook.serverTracks = got.length;
             if (openDefault()) return;
+            // lane fix-overlap-open: an edit press kept for the list (no link course, no default course came): it makes one now
+            if (linkServer === null) window.setTimeout(pressFallback, 0);
             if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
             // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
             // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
@@ -1189,13 +1199,15 @@ export const course: Feature = {
                 linkServer = null;
                 // review TK-5: the list holds only the first page of sort=top (no course with broken reports): a link with
                 // its version loads the course directly
+                // lane fix-overlap-open: a Shift+B pressed while the list was on its way is kept (it was `= linkEdit`, which
+                // forgot it: the editor never opened)
                 if (want.version !== null) {
-                    reopenAfter = linkEdit;
+                    reopenAfter = keepPress(reopenAfter, linkEdit);
                     return void loadServer(-1, true, { id: want.id, version: want.version });
                 }
                 const i = rows.findIndex((r) => r.id === want.id);
                 if (i < 0) return fail(`link: ${want.id} not listed`, t('course.link.missing'));
-                reopenAfter = linkEdit;
+                reopenAfter = keepPress(reopenAfter, linkEdit);
                 void loadServer(i, true);
             }
         };
@@ -1435,6 +1447,7 @@ export const course: Feature = {
             setTrack(null, 'none', null);
             defaultAsked = false;
             hook.defaultCourse = null;
+            pressKept = false;
             void refresh();
             // lane m87-share: a share record's course belongs to the scene the page opened with
             if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
@@ -1649,21 +1662,54 @@ export const course: Feature = {
         };
         /** lane editfix E4: the pressed key as the keymap writes it (event.code, so any layout): Shift+T, P, F3 */
         const keyName = (e: KeyboardEvent): string => (e.shiftKey ? 'Shift+' : '') + e.code.replace(/^(Key|Digit)/, '');
+        /** lane fix-overlap-open: the page's state as the edit press needs it (course/edit-press.ts) */
+        const pressState = (): EditPressState => {
+            const listPending = hook.serverTracks === -1;
+            const def = listPending && !defaultAsked ? defaultPlan({
+                search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(ctx.scene.meta),
+                off: courseOff(ctx.session.scene.id), shown: run !== null || busy, rows: [{ id: defaultCourseOf(ctx.scene.meta) ?? '' }]
+            }) : null;
+            return {
+                editing: ed !== null, sonic: !!ctx.sonic, walls: !!ctx.session.collision, laid: run !== null, busy,
+                loadWaitsWalls: wallsWait.waiting && wallsFor === 'progress.walls.thenLoad',
+                linkListPending: linkServer !== null && listPending,
+                linkWaiting: linkCourse !== null || linkShared !== null,
+                defaultPending: def?.kind === 'load'
+            };
+        };
+        /** lane fix-overlap-open: a kept press whose course did not come (the default course not listed or not loaded): the
+         *  press makes a course as it did before, and the editor opens on it */
+        const pressFallback = (): void => {
+            if (!pressKept) return;
+            if (run || busy || ed || wallsWait.waiting || linkServer !== null || linkCourse !== null || linkShared !== null) return;
+            pressKept = false;
+            if (!reopenAfter) return;
+            hook.editPress = 'generates';
+            generate(randomSeed());
+        };
         const openEdit = (): void => {
-            if (ed || ctx.sonic) return;
             const col = ctx.session.collision;
-            // walls W3: no walls or no course yet: both come by themselves and the editor opens on the new course
-            if (!col || !run) {
-                // review T2-4: pressed while a course is being made, the editor opens on it when it arrives
-                if (busy) {
-                    reopenAfter = true;
-                    if (!checking) ctx.hud.flash(t('course.generating'), 2500);
-                    return;
-                }
+            // walls W3: no walls or no course yet: both come by themselves and the editor opens on the new course.
+            // review T2-4: pressed while a course is being made, the editor opens on it when it arrives. lane fix-overlap-open:
+            // pressed while a link's, a share record's or the default course is on its way (list or walls), the press waits for
+            // it with a short line instead of making a random course that took its place (the editor never opened)
+            const plan = editPress(pressState(), checking !== null);
+            if (plan.kind === 'none') return;
+            if (plan.kind === 'wait') {
+                reopenAfter = true;
+                if (!busy) pressKept = true;
+                hook.editPress = 'waits';
+                if (plan.line) ctx.hud.flash(t(plan.line), plan.line === 'course.edit.coming' ? 4000 : 2500);
+                return;
+            }
+            if (plan.kind === 'generate') {
+                hook.editPress = 'generates';
                 hook.problem = null;
                 reopenAfter = true;
                 return generate(randomSeed());
             }
+            if (!col || !run) return;
+            hook.editPress = 'opened';
             // review T2-1: a smaller course (K1.2) is edited at the margin it was laid with, as the worker proves it
             edMargin = marginOf(run.track);
             const q = checksOn(col);

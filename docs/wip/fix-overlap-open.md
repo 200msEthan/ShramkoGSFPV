@@ -8,6 +8,9 @@ d752c7bd-ca576231, sometimes never opens the course editor.
 - [x] S1 diagnosis: the state and the line where Shift+B does nothing; reproduced locally (old build) and on live; finding in this file
   (old build kept at U:/Temp/gsfpv-train6/fix-overlap-open/dist-old with d752c7bd walls, fixtures in .../fx; 4 of 12 live loads used)
 - [ ] S2 repair: page and/or check; negative control on 570ec08d; editor-bar-overlap local 3 x 20/20, live 2 runs
+  Done (1): page fix, course/edit-press.ts + course.ts (pressState, pressFallback, keepPress, wallsFor), key course.edit.coming
+  en/es/pl/ru, vitest tools/bench/test/edit-press.test.ts (9 pass; negative control by hand, course.ts + locales at 570ec08d:
+  3 fail; neg_control.py is not on this machine). Old plan of (1) kept below for reference.
   Left: (1) course.ts: a named "course on its way" state (link list pending, link/shared/default load waiting for walls or in
   flight); openEdit then sets reopenAfter, shows a short line (new key in fly en/es/pl/ru) and does not make a random course;
   refresh keeps a pending press (`reopenAfter ||= linkEdit`). Pure decision in a small module with a vitest.
