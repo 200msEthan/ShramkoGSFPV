@@ -17,7 +17,7 @@ Ctrl+Shift+G, not a later one while the drone flies on.
     shortcuts, so the page can prevent it: keymap `ctrlToo` on the Shift+G chord, the router calls preventDefault.
   - dialog line `course.gen.whereHint` names the key from the keymap ({key}), en es pl ru.
   - test tools/bench/test/m90-press.test.ts, NEG OK on 289a80fe (6/6 fail).
-- [x] S2 points 4-7: the pilot's distances between gates (this commit)
+- [x] S2 points 4-7: the pilot's distances between gates (commits 12b7d20a..this one)
   - request.ts: `CourseRequest.gaps` {minM, maxM} (flown m, whole metres; `gapsValid`: 1 <= min, min + 1 <= max <= 60);
     link marker `.d<min>-<max>` after the anchor and the forbid mark, on the first part and on Add here parts; a link
     without it parses exactly as before, one with distances out of bounds names no course. `LEVEL_GAPS` / `levelGaps`:
@@ -44,10 +44,29 @@ Ctrl+Shift+G, not a later one while the drone flies on.
 1. A course's place is the pilot's place at the press, carried through the dialog, the walls build and the scene-size
    wait. `npx vitest run tools/bench/test/m90-press.test.ts` - 6 passed; neg_control on 289a80fe NEG OK.
 2. Ctrl+Shift+G opens the Generate dialog as Shift+G does; other Ctrl chords stay the browser's. Same test.
+3. With the pilot's distances every course laid keeps every neighbouring gap within [min, max] and every two gates at
+   least min apart, or the answer is a not-fit box ('gaps' naming them, or 'not-here' when a far course kept them).
+   `M90_SCANS=1 npx vitest run tools/bench/test/m90-gaps.test.ts`: 75 passed (3 pure + 72 plans), logs
+   U:/Temp/gsfpv-train6/m90-gen/run-*.jsonl (Lublin at the spawn place) and run1/ (d752c7bd; Lublin at the good place).
+   NEG OK on 289a80fe (plan.ts, request.ts, generate.ts swapped; d752c7bd beginner seed 2: a 6.76 m gap under 8 m).
+   - d752c7bd 8-20: 18 of 18 laid (beginner 5-12 gates, medium 9-10 and one 1-gate walk, pro 8 and two 1-gate walks);
+     15-40: beginner 4 laid, 1 gaps, 1 not-here; medium and pro 6 of 6 not-here.
+   - 2f1ddf5f spawn 8-20: beginner 6 and medium 6 laid (2-4 gates, the walk), pro 3 laid and 3 not-here; 15-40: 18 gaps.
+     At the good place [84, 14, -72]: 36 of 36 not-here or gaps (no level lays a course there without distances either).
+4. Without distances nothing changes: a6-reference, editor3-g2, editor3-g3, share-links-table, int4-c12b-addresses,
+   m90-press, generate-dialog, sonic-in-place green; `gen-quality --set quick` PASS, 0 breaks, "vs last: all same" on
+   eb5f51dc and 887f27aa (ledger +2 lines, committed; no expectation changed, so no ledger proof is owed).
 
 ## Not verified
 
-- No browser run yet for S1 (S3 runs the mouse acceptance). No person, phone or real controller took part.
+- No browser run yet for S1 or S2 (S3 runs the mouse acceptance). No person, phone or real controller took part.
+- S2 finding, not fixed: with the pilot's 8-20 m the path-first loops often do not fit and the walk lays a short course
+  (Lublin spawn 2-4 gates; d752c7bd medium/pro three 1-gate courses). The walk's "never a refusal" keeps a short course;
+  a 1-gate course does not exercise the distances at all. Whether such a course should answer 'gaps' is the lead's call.
+- A plan with distances that ends in 'gaps' or 'not-here' often runs to the page's 120 s deadline (Lublin 15-40: every
+  one about 120 s); the pilot waits that long for the box.
+- The dialog does not yet send distances (S3 point 8); only a link with '.d<min>-<max>' or a test asks for them today.
+- Add here with distances: only the part laid now is held to them (its gaps to the kept gates are not).
 
 ## For the lead
 
@@ -56,7 +75,22 @@ Files changed outside the owned ones (S1): apps/fly/src/app/context.ts (PauseRea
 fly/course whereHint in en es pl ru, tests generate-dialog.test.ts and sonic-in-place.test.ts (expectations of the new
 text and call), tools/bench/scripts/w1-dialog-accept.mjs (hint compared with {key} filled).
 
+S2, plan.ts regions touched (gen5-lublin owns the height and band logic; none of it is touched): the import lines of
+request.ts and its types; new functions `gapsHold`, `gapSlackM`, `gapScales` right after `legsWithinServer`; in
+`planCourse` the `gaps`/`slack` consts after `planRules`, the walk's `walkReach` and `params` lines in `ladder`, the
+`gapsHold` term of `lay`'s keep test, the not-here / gaps / no-join answers after the harder-walk retry, and one
+`gapsHold` line before each of the two ok returns; `RouteSize` gains kind 'gap' and `GAP_SIZES`; in `layByRoute` the
+`gaps`/`gapRange` consts before `floorM`, `wide && !gaps`, the `sizes` line, the 'gap' branch of `scaleOf`, the
+`gapsHold` term of the candidate test in `atSize`. Also generate.ts (`CourseParams.legMaxFixed`, its use at the spread
+walk's legMaxM), request.ts (gaps, link codec, LEVEL_GAPS, 'gaps' answer), worker.ts (PlanNote 'gaps'), course.ts (the
+gaps box), generate-dialog.ts (`gapsModel`, `levelGapsOf`), locale course.gen.gapsNone / gapsLevel.
+The scan part of m90-gaps.test.ts is opt-in (M90_SCANS=1: 72 plans, about 25 min in 6 parallel `-t` groups), so the
+gates' vitest run is not held by it.
+
 ## Cost notes
 
 - S1: most replies went to tracing the pause, Esc and walls-wait paths in course.ts; a map of course.ts's job life
   (press, walls, resize, worker, show/fail) in docs/agent-map.md would save about ten reads.
+- S2: the most turns went to waiting on the 72 deadline-bound plans (and one stray run of fix-gen4's 12 Lublin plans);
+  bash's `node` is v20 (vitest 5 needs v22: prefix PATH with /c/Users/andri/node-v22) and `python` is `py`. Splitting the
+  scan test by `-t` into parallel groups from the start would have saved two reruns.
