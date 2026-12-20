@@ -779,6 +779,9 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
             if (!gapsHold(track, gaps)) return { ok: false, reason: 'gaps', kind: a.kind, fitSize: null, gaps: gaps! };
             return { ok: true, track, stats: placementStats(track, a, transform), start, shrunk: laid.opening < rules.openings[0]! - 1e-9, eased: false };
         }
+        // lane m90-gen: with the pilot's distances no loop fits: said so now, never walked (the walk laid 1 gate in the page's
+        // whole 120 s at d752c7bd x1, 10-20 m); the box offers the level's own distances
+        if (gaps) return here && here.far > 0 ? { ok: false, reason: 'not-here', kind: a.kind, fitSize: null } : { ok: false, reason: 'gaps', kind: a.kind, fitSize: null, gaps };
     }
     const chain = fallbackAsks(request);
     // an ask already walked (a compact fallback's own whole-scan ask is the asked wide one) is not walked again
