@@ -12,7 +12,16 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
 - [ ] S2 repair; unit test (12 seeds, nearGroundShare <= 0.2, underGround 0) with a negative control on 289a80fe;
       gen-quality per its reference; a6 hash holds
   - [x] repair (plan.ts routeTiers, routeTakesTiny) + test tools/bench/test/gen5-lublin-city.test.ts 12/12 on head
-  - [ ] negative control on 289a80fe's plan.ts; gen-quality quick (head vs ref 289a80fe); a6 hash
+  - [x] negative control: 289a80fe's plan.ts (the only differing tracks file) fails 12 of 12 (nearGroundShare 1,
+        scale 0.142-0.167, openings 0.614-0.768); head 12 of 12 pass
+  - [x] gen-quality quick PASS (ledger +2, committed; no city scan in the quick set); a6-reference 1 passed;
+        plan, route-shrink, route-tiny, scan tests 47 passed
+  - [x] gen-quality full on head (ledger +6, set.json + scan of the week b11e45d1): FAIL 28 breaks, U:/Temp/gsfpv-train6/
+        gen5-lublin/gq-full.log. 2f1ddf5f 9 breaks, all gate1ToAnchorM 31-37 m at the 'good' and 'add' anchors: the
+        same 9 as the 337e64e4 full row (2026-12-04, medGate1ToGoodM 36.9, medGate1ToAddM 33.11, unchanged now); its
+        spawn courses are route laps at y 18, scale 0.232. Others: 70b50d42 16 (15 at 337e64e4), 39e63ce9 1, 887f27aa 2
+  - [ ] the same full set on ref:289a80fe --no-ledger to attribute 70b50d42/39e63ce9/887f27aa breaks
+        (U:/Temp/gsfpv-train6/gen5-lublin/gq-full-ref.log)
 - [ ] S3 release build served locally: gen4-accept-probe 3 runs in a row all PASS; mouse 1536x730 picture; gates;
       gen-quality quick
 
