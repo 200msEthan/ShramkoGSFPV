@@ -86,19 +86,51 @@ largest lap on about 1 seed in 8.
 
 ## How a pilot uses it
 
-(written in S3)
+1. He opens the micro-greens scan (ab5efa0e) on the fly page, clicks into the scene and presses key Esc: the pause menu.
+2. He drags the menu's Scene size slider to x15.
+3. He presses 'Generate a course' in the menu (or key P), picks Beginner and Here, and presses Build.
+4. Within about 6-23 s the course comes: 11 to 13 gates, the start gate about 3 m from the drone, the note "Gates: N. The
+   start gate is 3 m away: follow the arrow". Every gate stands under the top of the leaves, on every press of Build (each
+   press draws a new seed); before this lane about 1 press in 8 laid the first 2-6 gates flat above the leaves.
+
+Every step is the path of gap-gen-accept step 3 (Claims 1 and 2); no person flew it.
 
 ## Claims
 
-(written as stages finish)
+1. A plants course at x15 keeps its gates under the leaves for every seed: on the micro-greens at x15, seeds 1-200, all
+   six level / spread pairs, 0 courses below underTopShare 0.8 and 0 refusals (origin/main 8c3d58c8: 25 of 200 below for
+   beginner compact). Command: `cd tools/bench && npx tsx src/gen-plants-sweep.ts --seeds 1-200 --level L --spread S`.
+   Last result: 0 of 200 for each pair (S2 table).
+2. The released page passes the live check gap-gen-accept 5 of 5: `node tools/bench/scripts/gap-gen-accept.mjs
+   http://localhost:8600/en <out>` against the release of 17979f8e. Last result: 5 runs, steps 1-5 PASS each, step 3 share
+   1 with 11-13 gates (S3 table).
+3. The vitest of 40 seeds fails on the old code and passes on the repair: `npx vitest run
+   tools/bench/test/gen-plants-sweep.test.ts`. Last result: PASS (about 60 s); with 8c3d58c8's plan.ts in place it FAILS.
+4. Nothing else moved: `npx vitest run tools/bench/test/a6-reference.test.ts tools/bench/test/gen5-lublin-city.test.ts`
+   13 of 13 PASS (a6 hash unchanged); gen-quality `--set quick` PASS, 0 breaks, exit 0 (ledger aa5c5869).
+5. The repo gates: `gates.py --only typecheck,vitest,architecture,i18n,b18,leaks`. Last result: in the S3 status line.
 
 ## Not verified
 
-(written in S3)
+- No person, phone or real controller took part; every run is headless Chrome or Node.
+- The picture shows the gates and the line but not the leaves (headless Chrome does not draw the splats), so "between the
+  leaves" in the picture is read from the plan's numbers (underTopShare 1), not seen.
+- The live site was not run as the negative control: it fails only on about 1 press in 8 (a random seed), so a few live
+  runs prove nothing; the seeded sweep and the vitest on 8c3d58c8 are the negative control instead.
+- Plants at other owner's sizes than x15 were not swept on the page's map (the audit judges plants only at x15); at x1 the
+  answer is the same lap as before by construction (the spare path runs only at scale != 1).
+- neg_control.py is missing on this machine; the negative control was done by hand (S2).
 
 ## For the lead
 
-(written in S3)
+- Files changed: packages/tracks/src/plan.ts (layByRoute: the over-the-leaves spare, export PLANTS_UNDER_TOP);
+  tools/bench/src/gen-plants-sweep.ts (new); tools/bench/test/gen-plants-sweep.test.ts (new, about 60 s);
+  tools/bench/scripts/gap-gen-accept.mjs (opt-in env SHOT only, defaults unchanged); evidence/gen-quality/ledger.jsonl (+2).
+- Deploy: page only (the fly app bundle). No API files, rooms, nginx or sound package.
+- Live checks after deploy: gap-gen-asked-course (gap-gen-accept.mjs against the live /en), several runs; step 3 must
+  hold share >= 0.8 every time.
+- Cost: a plants Build at x15 that used to stop at an over-the-leaves lap now searches on; on the sweep plan time is
+  0.6-4.8 s mean (wide up to 6.2 s with 6 sweeps in parallel); on the page step 3 took 6-23 s.
 
 ## Cost notes
 - S1: most replies went to finding why the Node sweep did not fail (the page builds the mass map over the flown walls, not the x1 cache); reading apps/fly course.ts generate() first would have saved about 10.
