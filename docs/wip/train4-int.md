@@ -642,7 +642,14 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
       (car 15's hash). packages/sonic-fpv (9ac7876): sonic rc 0 (vitest in the package). Package pin untouched; api diff
       since car 15 = apps/api/admin.py, apps/api/tracks_admin.py (+ apps/api/tests/test_default_course.py); no rooms,
       no nginx.
-- [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
+- [x] S3 the hand-over: `git fetch origin` brought origin/main fbf5e923 (lead notes docs/wip/t6-lead.md, t6-plan.md only),
+      merged fa7377da (no code: the gates enough); pin 9ac7876; every lane head an ancestor of HEAD. Live checks
+      m87-default-ui and m87-default-page added (negative control on the live site 289a80fe both FAIL, positive side on
+      the build of 83345d2a both PASS); m87-exit-linked PASS on the live site now (d752c7bd's walls published) and joins
+      live_only. Deploy order (API admin.py, tracks_admin.py restarted before the page; no walls, rooms, nginx or
+      package), Live checks, What the owner should try (a)-(d), Not verified written. Gates typecheck, architecture,
+      catalog, leaks PASS; b18 FAIL naming only the four Russian plans of origin/main (as in S2).
+      U:/Temp/gsfpv-train4/int4-car16.json written for the commit that ticks this box (held: none).
 
 ## Progress
 
@@ -2076,6 +2083,39 @@ live_only (int4-car15.json, one line): car 12b's 24 names, then edit4b-course-li
 tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path (m87-exit-linked after
 the walls of d752c7bd, see above).
 
+Car 16. After the API restart and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's
+live_only (car 15's 33 names, then m87-exit-linked and m87-default-ui), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 16 S3, the lanes' 'For the lead'). Both use the lane's probe
+tools/bench/scripts/m87-default-page-accept.mjs, which got the read-only guard of the other live checks for an http(s)
+address (every request but GET, HEAD and OPTIONS, and analytics, aborted and listed as 'blocked' in the JSON) and a
+MODE=ui; the mouse at 1536x730 x1.25, render off, a fresh profile, under the GPU lock; each honours LIVE_ONLY through
+run(); a failed step exits 1:
+- m87-default-ui (no default needed): scan d752c7bd shows the top row's Course button (the scene has saved courses),
+  the pause menu's 'Courses of this scene' lists both of the owner's courses (the catalogue's default first and marked
+  when there is one, none marked when there is none; the catalogue must be readable); nothing is loaded or saved.
+  In live_only.
+- m87-default-page (the lane's whole path: the default on at open, the button off, a reload keeps it off, the button on,
+  the list loads the other course): needs the owner's pick of a default for d752c7bd in the admin and its Publish, so it
+  is NOT in live_only: run `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh <outdir>` after Deploy order 7; when
+  he picks d752c7bd-ca576231, add `DEFAULT_COURSE=d752c7bd-ca576231 OTHER_COURSE=d752c7bd-82adfc8d`.
+Negative control against the live site (release 289a80fe, before car 16): m87-default-ui FAIL at shown and list (no
+button, no list row), m87-default-page FAIL at all five steps; blocked only POST /api/e (the page's events, aborted).
+Positive side with the guard on: the release build of 83345d2a (product = HEAD's) with the nine walls and d752c7bd's,
+served as http://localhost:6180 (an http address, so the probe runs as on a live site), local API on a copy of the live
+data: without a default m87-default-ui PASS (rows ca576231, 82adfc8d, none marked; the first run read the catalogue
+before the API was up and still passed, so the check now fails when the catalogue is unreadable, and the rerun PASS);
+on the seam copy (default d752c7bd-82adfc8d, size 1.5) m87-default-ui PASS (82adfc8d first and marked) and
+m87-default-page 5/5 PASS; blocked only POST /api/e. Logs U:/Temp/gsfpv-train4/int4/logs-c16s3, JSONs
+evidence/2026-12-20/int4-car16/s3/.
+m87-exit-linked (car 15's check, left out of car 15's live_only until d752c7bd's walls were published): the walls are
+live now (t6-lead 2026-12-20 07:40 UTC) and the check PASSes against the live site (release 289a80fe, 12:22 UTC), so it
+joins live_only: car 16 changed course.ts and the pause menu's Course row, which it watches.
+Not live checks: the admin paths (m87-default-admin-accept, m87-scale-accept, int4-c16-seams: they log in and Publish)
+ran only on the local build (S2, all PASS); the owner checks them by hand (What the owner should try, Car 16 (a)-(c)).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start); no car 16 lane touches them.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2781,3 +2821,4 @@ Car 11 (n-level2)
 - Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
 - Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
 - Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
+- Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.

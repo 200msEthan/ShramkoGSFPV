@@ -1,0 +1,144 @@
+{
+ "mode": "full",
+ "address": "https://gsfpv.flyreelstudio.eu/en",
+ "live": true,
+ "api": null,
+ "dataDir": null,
+ "scan": "d752c7bd",
+ "defId": "d752c7bd-82adfc8d",
+ "otherId": "d752c7bd-ca576231",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T11:12:43.192Z",
+ "steps": {
+  "open": {
+   "ok": false,
+   "page": {
+    "status": "ready",
+    "ms": 49490
+   },
+   "catalogDefault": null,
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": "CANVAS"
+   },
+   "ms": 120455
+  },
+  "buttonOff": {
+   "ok": false,
+   "button": {
+    "box": null,
+    "freed": {
+     "unlocked": true,
+     "menu": true
+    }
+   },
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": null
+   }
+  },
+  "reloadOff": {
+   "ok": false,
+   "page": {
+    "status": "ready",
+    "ms": 2025
+   },
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": "CANVAS"
+   }
+  },
+  "buttonOn": {
+   "ok": false,
+   "button": {
+    "box": null,
+    "freed": {
+     "unlocked": true,
+     "menu": true
+    }
+   },
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": null
+   },
+   "ms": 60246
+  },
+  "list": {
+   "ok": false,
+   "menu": {
+    "opened": true,
+    "how": "Escape twice (the first let the pointer lock go)"
+   },
+   "item": null,
+   "rows": [],
+   "row": null,
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": null
+   },
+   "ms": 60307,
+   "listGone": true
+  }
+ },
+ "catalogDefault": null,
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "fails": [
+  "open",
+  "buttonOff",
+  "reloadOff",
+  "buttonOn",
+  "list"
+ ],
+ "log": []
+}

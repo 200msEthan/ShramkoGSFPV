@@ -163,8 +163,9 @@ try {
         const rows = listUp.v;
         if (shotPath) { mkdirSync(dirname(shotPath), { recursive: true }); await page.screenshot({ path: shotPath }); }
         const cd = typeof res.catalogDefault === 'string' && !res.catalogDefault.startsWith('error') ? res.catalogDefault : null;
-        judge('list', opened && !!item && rows.length >= 2 && rows.some((r) => r.id === otherId) && (cd ? rows[0]?.id === cd && rows[0]?.isDefault : !rows.some((r) => r.isDefault)),
-            { menu: { opened }, item, rows, catalogDefault: cd });
+        const catalogRead = !String(res.catalogDefault ?? '').startsWith('error');
+        judge('list', catalogRead && opened && !!item && rows.length >= 2 && rows.some((r) => r.id === otherId) && (cd ? rows[0]?.id === cd && rows[0]?.isDefault : !rows.some((r) => r.isDefault)),
+            { menu: { opened }, item, rows, catalogDefault: cd, catalogRead });
         throw null; // done: the shared ending below writes the verdict
     }
 

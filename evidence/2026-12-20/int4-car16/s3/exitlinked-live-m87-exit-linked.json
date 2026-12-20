@@ -1,0 +1,174 @@
+{
+ "address": "https://gsfpv.flyreelstudio.eu/en",
+ "scan": "d752c7bd",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "&render=off&course=d752c7bd-ca576231",
+ "live": true,
+ "date": "2026-12-20T11:21:15.654Z",
+ "steps": {
+  "0.ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 57403
+  },
+  "L.linkedOn": {
+   "ok": true,
+   "gates": 24,
+   "source": "server",
+   "ms": 2498
+  },
+  "1.open": {
+   "ok": true,
+   "ms": 2,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 24
+  },
+  "1.change": {
+   "ok": true,
+   "how": "drag move/x",
+   "topLine": "Moved. Gate 1 of 24: square, 0.5 m"
+  },
+  "1.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Moved. Gate 1 of 24: square, 0.5 m",
+   "said": "Moved. Gate 1 of 24: square, 0.5 m",
+   "askText": "×Leave the editor?Your changes to this course are not saved.StayLeave without savingSave",
+   "buttons": [
+    "close:×",
+    "stay:Stay",
+    "leave:Leave without saving",
+    "save:Save"
+   ],
+   "active": "BUTTON"
+  },
+  "1.escStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Moved. Gate 1 of 24: square, 0.5 m",
+   "said": "Moved. Gate 1 of 24: square, 0.5 m"
+  },
+  "1.exitAsksAgain": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "Moved. Gate 1 of 24: square, 0.5 m"
+  },
+  "1.leaveCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Moved. Gate 1 of 24: square, 0.5 m"
+  },
+  "1.courseKept": {
+   "ok": true,
+   "courseOn": true,
+   "gates": 24,
+   "source": "server",
+   "want": {
+    "gates": 24,
+    "source": "server"
+   },
+   "chip": "Course f3mv7m · Intermediate",
+   "pause": {
+    "how": "Esc",
+    "open": true,
+    "row": "Course: hideShift+T",
+    "hideWord": "Course: hide"
+   }
+  },
+  "2.skipped": {
+   "ok": true,
+   "why": "a save on the live site is not allowed"
+  },
+  "3.open": {
+   "ok": true,
+   "ms": 4,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 24
+  },
+  "3.onePressCloses": {
+   "ok": true,
+   "open": false,
+   "topbar": false,
+   "panel": false,
+   "ask": false,
+   "override": false,
+   "topLine": null,
+   "said": "Editor open. Every key is under Keys."
+  },
+  "3.courseKept": {
+   "ok": true,
+   "courseOn": true,
+   "gates": 24,
+   "source": "server",
+   "want": {
+    "gates": 24,
+    "source": "server"
+   },
+   "chip": "Course f3mv7m · Intermediate",
+   "pause": {
+    "how": "Esc",
+    "open": true,
+    "row": "Course: hideShift+T",
+    "hideWord": "Course: hide"
+   }
+  }
+ },
+ "log": [
+  "console: Failed to load resource: net::ERR_FAILED",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: net::ERR_FAILED",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "lock": true,
+ "final": {
+  "open": false,
+  "changed": false,
+  "said": "Editor open. Every key is under Keys.",
+  "courseGates": 24,
+  "courseOn": true,
+  "source": "server",
+  "topbar": false,
+  "topLine": null,
+  "panel": false,
+  "ask": false,
+  "askText": null,
+  "askButtons": null,
+  "override": false,
+  "paused": false,
+  "active": "BODY.flying",
+  "status": "ready"
+ },
+ "fails": []
+}

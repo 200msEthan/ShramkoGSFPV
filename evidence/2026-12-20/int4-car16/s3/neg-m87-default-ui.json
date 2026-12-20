@@ -1,0 +1,59 @@
+{
+ "mode": "ui",
+ "address": "https://gsfpv.flyreelstudio.eu/en",
+ "live": true,
+ "api": null,
+ "dataDir": null,
+ "scan": "d752c7bd",
+ "defId": "-",
+ "otherId": "d752c7bd-ca576231",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T11:10:27.397Z",
+ "steps": {
+  "shown": {
+   "ok": false,
+   "page": {
+    "status": "ready",
+    "ms": 6044
+   },
+   "catalogDefault": null,
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": null,
+    "off": null,
+    "lock": "CANVAS"
+   },
+   "ms": 60391
+  },
+  "list": {
+   "ok": false,
+   "menu": {
+    "opened": true
+   },
+   "item": null,
+   "rows": [],
+   "catalogDefault": null
+  }
+ },
+ "catalogDefault": null,
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "fails": [
+  "shown",
+  "list"
+ ],
+ "log": []
+}
