@@ -182,8 +182,8 @@ try {
         if (await page.evaluate(() => !!document.querySelector('.pause-menu'))) { await page.keyboard.press('Escape'); await sleep(500); }
         await sleep(600);
     }
-    // the page's own visit counter (/api/events, aborted too) is no save; any other POST is
-    const saves = out.aborted.filter((x) => !/\/api\/events|analytics|beacon/i.test(x));
+    // the page's own visit counter (/api/e, aborted too) is no save; any other POST is
+    const saves = out.aborted.filter((x) => !/\/api\/(e|events)(\?|$)|analytics|beacon/i.test(x));
     check(2 + BUILDS, 'read only: nothing but GET, HEAD and OPTIONS left the page (visit counts aborted); no page error', saves.length === 0 && out.errors.length === 0, { aborted: out.aborted, errors: out.errors });
 } catch (e) {
     out.errors.push(`probe: ${String(e && e.message).slice(0, 300)}`);

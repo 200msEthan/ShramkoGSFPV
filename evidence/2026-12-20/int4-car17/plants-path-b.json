@@ -1,0 +1,410 @@
+{
+  "base": "http://localhost:6180/en",
+  "mode": "gaps",
+  "gaps": {
+    "minM": 3,
+    "maxM": 8
+  },
+  "viewport": "1536x730@1.25",
+  "steps": [
+    {
+      "step": 1,
+      "name": "key P opens the pause menu after a click took the pointer; Scene size x15 by the slider",
+      "pass": true,
+      "detail": {
+        "lock": true,
+        "menu": true,
+        "size": 15.032363891601562
+      }
+    },
+    {
+      "step": 2,
+      "name": "Build 1 with 3-8 m: a course, distances kept, share 1.000",
+      "pass": true,
+      "detail": {
+        "build": 1,
+        "lock": true,
+        "menu": true,
+        "dialog": true,
+        "pressed": [
+          "gen-level-beginner:true",
+          "gen-where-here:true",
+          "gen-where-here:true",
+          "gen-build:true"
+        ],
+        "typed": {
+          "min": "3",
+          "max": "8"
+        },
+        "seed": 765416215,
+        "gates": 5,
+        "underTopShare": 1,
+        "outside": 0,
+        "requestGaps": {
+          "minM": 3,
+          "maxM": 8
+        },
+        "legs": [
+          5.2,
+          5.63,
+          5.63,
+          5.2
+        ],
+        "least": 5.2,
+        "box": null,
+        "reason": null,
+        "ms": 7588
+      }
+    },
+    {
+      "step": 3,
+      "name": "Build 2 with 3-8 m: a course, distances kept, share 1.000",
+      "pass": true,
+      "detail": {
+        "build": 2,
+        "lock": true,
+        "menu": true,
+        "dialog": true,
+        "pressed": [
+          "gen-level-beginner:true",
+          "gen-where-here:true",
+          "gen-where-here:true",
+          "gen-build:true"
+        ],
+        "typed": {
+          "min": "3",
+          "max": "8"
+        },
+        "seed": 1508265988,
+        "gates": 5,
+        "underTopShare": 1,
+        "outside": 0,
+        "requestGaps": {
+          "minM": 3,
+          "maxM": 8
+        },
+        "legs": [
+          3.58,
+          3.06,
+          3.59,
+          3.58
+        ],
+        "least": 3.06,
+        "box": null,
+        "reason": null,
+        "ms": 2362
+      }
+    },
+    {
+      "step": 4,
+      "name": "Build 3 with 3-8 m: a course, distances kept, share 1.000",
+      "pass": true,
+      "detail": {
+        "build": 3,
+        "lock": true,
+        "menu": true,
+        "dialog": true,
+        "pressed": [
+          "gen-level-beginner:true",
+          "gen-where-here:true",
+          "gen-where-here:true",
+          "gen-build:true"
+        ],
+        "typed": {
+          "min": "3",
+          "max": "8"
+        },
+        "seed": 382359260,
+        "gates": 5,
+        "underTopShare": 1,
+        "outside": 0,
+        "requestGaps": {
+          "minM": 3,
+          "maxM": 8
+        },
+        "legs": [
+          4.45,
+          4.15,
+          4.13,
+          4.45
+        ],
+        "least": 4.13,
+        "box": null,
+        "reason": null,
+        "ms": 2293
+      }
+    },
+    {
+      "step": 5,
+      "name": "Build 4 with 3-8 m: a course, distances kept, share 1.000",
+      "pass": true,
+      "detail": {
+        "build": 4,
+        "lock": true,
+        "menu": true,
+        "dialog": true,
+        "pressed": [
+          "gen-level-beginner:true",
+          "gen-where-here:true",
+          "gen-where-here:true",
+          "gen-build:true"
+        ],
+        "typed": {
+          "min": "3",
+          "max": "8"
+        },
+        "seed": 1530300496,
+        "gates": 6,
+        "underTopShare": 1,
+        "outside": 0,
+        "requestGaps": {
+          "minM": 3,
+          "maxM": 8
+        },
+        "legs": [
+          5.83,
+          5.34,
+          5.34,
+          4.79,
+          5.35
+        ],
+        "least": 4.79,
+        "box": null,
+        "reason": null,
+        "ms": 2313
+      }
+    },
+    {
+      "step": 6,
+      "name": "Build 5 with 3-8 m: a course, distances kept, share 1.000",
+      "pass": true,
+      "detail": {
+        "build": 5,
+        "lock": true,
+        "menu": true,
+        "dialog": true,
+        "pressed": [
+          "gen-level-beginner:true",
+          "gen-where-here:true",
+          "gen-where-here:true",
+          "gen-build:true"
+        ],
+        "typed": {
+          "min": "3",
+          "max": "8"
+        },
+        "seed": 323801766,
+        "gates": 5,
+        "underTopShare": 1,
+        "outside": 0,
+        "requestGaps": {
+          "minM": 3,
+          "maxM": 8
+        },
+        "legs": [
+          3.07,
+          3.05,
+          3.33,
+          3.53
+        ],
+        "least": 3.05,
+        "box": null,
+        "reason": null,
+        "ms": 2315
+      }
+    },
+    {
+      "step": 7,
+      "name": "read only: nothing but GET, HEAD and OPTIONS left the page (visit counts aborted); no page error",
+      "pass": true,
+      "detail": {
+        "aborted": [
+          "POST http://localhost:6180/api/e",
+          "POST http://localhost:6180/api/e",
+          "POST http://localhost:6180/api/e"
+        ],
+        "errors": []
+      }
+    }
+  ],
+  "builds": [
+    {
+      "build": 1,
+      "lock": true,
+      "menu": true,
+      "dialog": true,
+      "pressed": [
+        "gen-level-beginner:true",
+        "gen-where-here:true",
+        "gen-where-here:true",
+        "gen-build:true"
+      ],
+      "typed": {
+        "min": "3",
+        "max": "8"
+      },
+      "seed": 765416215,
+      "gates": 5,
+      "underTopShare": 1,
+      "outside": 0,
+      "requestGaps": {
+        "minM": 3,
+        "maxM": 8
+      },
+      "legs": [
+        5.2,
+        5.63,
+        5.63,
+        5.2
+      ],
+      "least": 5.2,
+      "box": null,
+      "reason": null,
+      "ms": 7588
+    },
+    {
+      "build": 2,
+      "lock": true,
+      "menu": true,
+      "dialog": true,
+      "pressed": [
+        "gen-level-beginner:true",
+        "gen-where-here:true",
+        "gen-where-here:true",
+        "gen-build:true"
+      ],
+      "typed": {
+        "min": "3",
+        "max": "8"
+      },
+      "seed": 1508265988,
+      "gates": 5,
+      "underTopShare": 1,
+      "outside": 0,
+      "requestGaps": {
+        "minM": 3,
+        "maxM": 8
+      },
+      "legs": [
+        3.58,
+        3.06,
+        3.59,
+        3.58
+      ],
+      "least": 3.06,
+      "box": null,
+      "reason": null,
+      "ms": 2362
+    },
+    {
+      "build": 3,
+      "lock": true,
+      "menu": true,
+      "dialog": true,
+      "pressed": [
+        "gen-level-beginner:true",
+        "gen-where-here:true",
+        "gen-where-here:true",
+        "gen-build:true"
+      ],
+      "typed": {
+        "min": "3",
+        "max": "8"
+      },
+      "seed": 382359260,
+      "gates": 5,
+      "underTopShare": 1,
+      "outside": 0,
+      "requestGaps": {
+        "minM": 3,
+        "maxM": 8
+      },
+      "legs": [
+        4.45,
+        4.15,
+        4.13,
+        4.45
+      ],
+      "least": 4.13,
+      "box": null,
+      "reason": null,
+      "ms": 2293
+    },
+    {
+      "build": 4,
+      "lock": true,
+      "menu": true,
+      "dialog": true,
+      "pressed": [
+        "gen-level-beginner:true",
+        "gen-where-here:true",
+        "gen-where-here:true",
+        "gen-build:true"
+      ],
+      "typed": {
+        "min": "3",
+        "max": "8"
+      },
+      "seed": 1530300496,
+      "gates": 6,
+      "underTopShare": 1,
+      "outside": 0,
+      "requestGaps": {
+        "minM": 3,
+        "maxM": 8
+      },
+      "legs": [
+        5.83,
+        5.34,
+        5.34,
+        4.79,
+        5.35
+      ],
+      "least": 4.79,
+      "box": null,
+      "reason": null,
+      "ms": 2313
+    },
+    {
+      "build": 5,
+      "lock": true,
+      "menu": true,
+      "dialog": true,
+      "pressed": [
+        "gen-level-beginner:true",
+        "gen-where-here:true",
+        "gen-where-here:true",
+        "gen-build:true"
+      ],
+      "typed": {
+        "min": "3",
+        "max": "8"
+      },
+      "seed": 323801766,
+      "gates": 5,
+      "underTopShare": 1,
+      "outside": 0,
+      "requestGaps": {
+        "minM": 3,
+        "maxM": 8
+      },
+      "legs": [
+        3.07,
+        3.05,
+        3.33,
+        3.53
+      ],
+      "least": 3.05,
+      "box": null,
+      "reason": null,
+      "ms": 2315
+    }
+  ],
+  "aborted": [
+    "POST http://localhost:6180/api/e",
+    "POST http://localhost:6180/api/e",
+    "POST http://localhost:6180/api/e"
+  ],
+  "errors": [],
+  "verdict": "PASS"
+}
