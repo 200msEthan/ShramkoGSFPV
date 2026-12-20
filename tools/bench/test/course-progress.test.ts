@@ -51,7 +51,7 @@ describe('the walls build line', () => {
         expect(v.pct).toBeGreaterThan(20);
         expect(v.pct).toBeLessThan(40);
         const line = progressLine(v, EN);
-        expect(line).toContain('Walls: reading the scan. Step 2 of 3');
+        expect(line).toContain('Walls: reading the scan, 0:30 on this step. Step 2 of 3');
         expect(line).toContain('0:30 so far');
         // left: the rest of the read (72.8 - 30 s) and the voxelising (29.5 s) = 72.3 s, said as 1:30
         expect(line).toContain('about 1:30 left');
@@ -71,6 +71,21 @@ describe('the walls build line', () => {
         const v = p.view();
         expect(v.elapsedS).toBe(40);
         expect(progressLine(v, EN)).toContain('a lighter way');
+    });
+    it('m87-fit: the line says how long the running step itself has taken (message 87: "step 3 of 3 hangs 2 minutes")', () => {
+        const c = fakeNow();
+        const p = new ProgressClock('walls', steps, c.now);
+        c.go(1_000);
+        p.enter('read');
+        c.go(20_000);
+        p.enter('voxelize');
+        c.go(125_000);
+        const v = p.view();
+        expect([v.n, v.stepS, v.elapsedS]).toEqual([3, 125, 146]);
+        const line = progressLine(v, EN);
+        expect(line).toContain('building the walls on your graphics card, 2:05 on this step. Step 3 of 3');
+        expect(line).toContain('2:26 so far');
+        for (const lang of ['es', 'pl', 'ru']) expect(progressLine(v, tOf(lines(lang)))).toContain('2:05');
     });
     it('the line is re-drawn often enough: never silent for more than two seconds', () => {
         expect(PROGRESS_TICK_MS).toBeLessThanOrEqual(2000);
@@ -116,13 +131,13 @@ describe('the course line', () => {
     it('free space, then the gates; a second try is named', () => {
         const c = fakeNow();
         const p = new ProgressClock('course', courseSteps(null), c.now);
-        expect(progressLine(p.view(), EN)).toContain('Course: finding the free space. Step 1 of 2');
+        expect(progressLine(p.view(), EN)).toContain('Course: finding the free space, 0:00 on this step. Step 1 of 2');
         c.go(900);
         p.enter('lay', 46_000);
         c.go(10_000);
         const v = p.view();
         expect(v.leftS).toBe(36);
-        expect(progressLine(v, EN)).toContain('placing the gates and obstacles. Step 2 of 2');
+        expect(progressLine(v, EN)).toContain('placing the gates and obstacles, 0:10 on this step. Step 2 of 2');
         c.go(40_000);
         p.enter('lay', 46_000);
         expect(progressLine(p.view(), EN)).toContain('try 2');
