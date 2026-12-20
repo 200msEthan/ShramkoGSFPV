@@ -1602,6 +1602,40 @@ not in HEAD; the live site answered release 7b5bab91 on 2026-12-20)
    Then (car 15, not m87-fit's text): `LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>` (see Live checks:
    it needs these walls published).
 
+Car 16 (what changed since car 15's head 3ac3ddb6, released (the live site answered release 289a80fe = 3ac3ddb6 plus
+notes on 2026-12-20): `git diff 3ac3ddb6 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/admin.py, apps/api/tracks_admin.py,
+apps/api/tests/test_default_course.py, deploy/README.md (the catalogue entry's field defaultCourse) and
+deploy/live-checks.sh (m87-default-ui, m87-default-page); S3's `git fetch origin` brought origin/main fbf5e923 (three
+lead notes: docs/wip/t6-lead.md, docs/wip/t6-plan.md only), merged as fa7377da: no code, the gates are enough)
+
+1. Walls: nothing to publish. The build used the nine release walls and d752c7bd's, and d752c7bd's walls are already
+   on the live site (the lead published them after car 15, docs/wip/t6-lead.md 2026-12-20 07:40 UTC).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: apps/api/admin.py and apps/api/tracks_admin.py (lane m87-default-admin): the catalogue entry's
+   optional `defaultCourse` (a course id), kept in a saved draft only when it names a visible course of that scene
+   (admin.py clean_scene), published into GET /api/catalog by Publish; the Tracks tab's Make default / Remove default;
+   hiding or deleting the default course clears it from the draft (answer `defaultCleared`). server.py unchanged
+   (TracksAdmin.register wires the check), no new environment variable. Restart the API BEFORE the page: an old API
+   drops `defaultCourse` from a draft the new admin saves. Tests: apps/api/tests/test_default_course.py (api-unittest
+   gate, PASS in S2).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. m87-default-admin (admin bundle: the 'Default course' row in the Scenes tab's
+   Edit, admin/default-course-picker.ts, admin.css; the Tracks tab's mark and buttons, admin/tracks/default-course.ts,
+   tab.ts), m87-scale (admin Scenes: 'Default scene size' the second row of Edit with its hint; the in-flight Reset
+   forgets the pilot's own size instead of storing the default, app/builtin/scale.ts), m87-default-page (packages/scenes
+   catalog.ts reads defaultCourse; the page loads the scene's default course ON at open, course/default-course.ts; the
+   top row's Course on/off = the action of key Shift+T, off remembered per scene in the browser
+   (packages/prefs migrate.ts MACHINE_LOCAL_KEYS); the pause menu's 'Courses of this scene', course/course-switch.ts,
+   app/menu-levels.ts), car 16's seam e86e0849 (the open pause menu's 'Course: show / hide' row follows the on-screen
+   button, app/menu.ts relabel); packages/i18n admin, admin/tracks, fly/course in four locales. sim-core untouched
+   (SIM_CORE_VERSION stays, a6-reference.test.ts unchanged since 66ca8d49, its hash held in S2's gates).
+7. After the release, the owner (agents do not enter the live admin) picks the default course of d752c7bd and
+   publishes (What the owner should try, Car 16 (a)); then `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh
+   <outdir>` (with DEFAULT_COURSE / OTHER_COURSE when he picked d752c7bd-ca576231, see Live checks).
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -2419,6 +2453,24 @@ Car 15 (the site is https://gsfpv.flyreelstudio.eu after the release)
 
 For the answer to the pilots: nothing in this car. R-20261219-0001..0003 are the owner's own reports.
 
+Car 16 (the site is https://gsfpv.flyreelstudio.eu after the release; the catalogue is cached up to 60 s, so a private
+window opened at once after Publish may still show the old state: wait a minute)
+
+(a) The scene's default course: admin, Scenes, d752c7bd, Edit. The row 'Default course' lists the scene's saved courses
+    (title, who, date, gates); pick one, Publish. Open the scene in a private window: the course is already on, the drone
+    before gate 1, and the top row's button says 'Course: on'. Click it: 'Course: off', the course is gone; open the page
+    again: it stays off for this scene in this browser; click once more: on again.
+(b) The Tracks tab: admin, Tracks: the default course carries the mark 'Default course of this scene'. 'Make default'
+    on another course, or 'Remove default' on the marked one; each says it is in the draft: Publish in the Scenes tab
+    makes it live. Hiding or deleting the default course removes it from the draft too.
+(c) The default scene size: admin, Scenes, Edit a scene: 'Default scene size (0.25-100)' is the second row, its hint
+    names the keys [ and ]. Set it (for example 1.5), Publish, private window: the scene opens at that size. A pilot who
+    set his own size with the keys keeps his own; his Reset in flight brings back your size.
+(d) Another course of the same scene: on the page press key Esc, click 'Courses of this scene': the list shows the
+    scene's courses, the default first and marked 'default'; click another: it loads and is on.
+
+For the answer to the pilots: nothing in this car.
+
 ## Not verified
 
 Car 1
@@ -2615,6 +2667,16 @@ Car 11 (n-level2)
   renderer's owner). lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog fail as PAGE DEFECTs (see Live
   checks). Seen, not of this car: the editor's top bar overlaps the top-row buttons at 1536x730 and 1920x913; four
   notes stack over the START plate at the link recipient's first second.
+- Car 16: no person, phone or real controller took part; the page probes ran headless at 1536x730 x1.25 with the mouse
+  (render off: the scan not drawn), the admin paths only on a local API with a copy of the live data and a test
+  password (agents do not enter the live admin). The live check m87-default-page waits for the owner's pick of a
+  default for d752c7bd: it has not run against the live site with a default. Open minors of the reviews, not repaired
+  in this car: the owner's courses show as 'generator' in the admin list (the review's default-course.ts:35); a bad course
+  id is dropped from a draft without a reason given (admin.py); a default course that fails to load still flashes
+  'Loading the course saved for this scene...' (course.ts); a default beyond the first page of the courses list is
+  skipped silently (course/default-course.ts); a Reset in a second tab of the same scene makes the other tab store the
+  default as the pilot's own size (scale.ts, older than m87-scale); the catalogue's max-age=60 delays a new default up
+  to a minute. b18 FAILs on the final tree naming only the four Russian plans of origin/main 2c38ba59 (as car 15).
 
 ## Cost notes
 
