@@ -163,6 +163,10 @@ try {
                 steps.where ??= { pass: true, sizes: [] };
                 steps.where.sizes.push(g);
                 if (!wholeOk(g)) steps.where.pass = false;
+                // every button of the part is a target of at least 44 CSS px (the owner's rule)
+                const small = await page.$$eval('[data-testid=drone-settings] button', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { a: b.getAttribute('data-action'), w: Math.round(r.width), h: Math.round(r.height) }; }).filter((b) => b.w < 44 || b.h < 44));
+                steps.where.small = [...(steps.where.small ?? []), ...small.map((b) => ({ view: `${w}x${hh}`, ...b }))];
+                if (small.length) steps.where.pass = false;
             }
             log('where', steps.where.pass ? 'PASS' : 'FAIL', JSON.stringify(steps.where.sizes.map((g) => g && { view: g.view, inView: g.inView, clipped: g.clipped, over: g.over })));
             await page.setViewportSize(VIEW);

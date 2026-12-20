@@ -170,3 +170,8 @@ folder where your browser keeps downloads".
 
 - S2: about 30 replies; finding how UI is tested without a DOM (tools/bench/test/helpers/fake-dom.ts) and the neg_control command form (npx needs one quoted string on Windows) took the most. A note in agent-map on both would save five.
 - S1: about 12 replies; most went to reading io.ts / data.ts / drone.ts in full. A one-paragraph map of the prefs file flow in docs/agent-map.md would have saved three reads.
+- Review: about 20 tool calls; the release build (about 5 minutes) and reading the diff took the most. Reusing the lane's fake-dom harness for the reviewer's own round trip made it cheap; a ready dist of the head would save the build.
+
+## Review
+
+Verdict: SHIP (independent check, 2026-12-20). Claims (a)-(e) hold: one number control and one pilotSet for both places; the drone file goes through planImport/sanitize and the shared preview; a load asks before it changes the pilot's own values; bad, hostile and out-of-range files are clamped or refused, and the page says so; the data line is true (localStorage), whole at three sizes, the same keys in en/es/pl/ru; no flight file changed, a6 PASS. The reviewer's round trip tools/bench/test/p-drone-review.test.ts: 5 PASS, NEG OK on the base. Mouse probe on a release build of 9d49d352: 6/6 PASS, now also checking that every button is at least 44 px. DOUBTs, none holding: no "keep both under a new name" (no custom drones; "Save mine to a file first" instead); a reserved drone id is reported as a file of all settings; Settings, Data shows the generic Replace hint for a drone file. Full notes: U:/Temp/gsfpv-train4/reviews/p-drone.md.
