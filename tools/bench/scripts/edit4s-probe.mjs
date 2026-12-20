@@ -272,9 +272,10 @@ try {
     await pressSave();
     const off = await until(async () => ({ b: await boxOf('.course-editor .ce-fix-offer'), s: await snap() }), (x) => !!x.b || (x.s.s4?.fix?.offered?.length ?? 0) > 0, 30000, 300);
     const offer = await boxOf('.course-editor .ce-fix-offer .ce-fix-text');
+    const offerDom = await page.evaluate(() => [...document.querySelectorAll('.course-editor .ce-fix-offer')].map((e) => ({ cls: e.className, hidden: e.hidden, testid: e.dataset.testid, rects: e.getClientRects().length, inHidden: !!e.closest('[hidden]'), txt: e.textContent.trim().slice(0, 160), open: document.querySelector('.course-editor').className })));
     const cross = await boxOf('.course-editor .ce-fix-offer .ce-fix-close');
     judge('s5.offer', !!offer && /\b3\b/.test(offer.text) && (off.v.s.s4?.fix?.offered ?? []).some((f) => f.gates.includes(3)),
-        { select: by3, turned: !!q0 && !!q1 && JSON.stringify(q0) !== JSON.stringify(q1), text: offer?.text ?? null, offered: off.v.s.s4?.fix?.offered ?? null, cross: cross ? [Math.round(cross.w), Math.round(cross.h)] : null, line: off.v.s.topLine || off.v.s.said });
+        { offerDom, select: by3, turned: !!q0 && !!q1 && JSON.stringify(q0) !== JSON.stringify(q1), text: offer?.text ?? null, offered: off.v.s.s4?.fix?.offered ?? null, cross: cross ? [Math.round(cross.w), Math.round(cross.h)] : null, line: off.v.s.topLine || off.v.s.said });
 
     // s6: Correct and save: the overview, gate 3 selected, the change listed, the version stored
     const yes = await boxOf('.course-editor .ce-fix-yes');
