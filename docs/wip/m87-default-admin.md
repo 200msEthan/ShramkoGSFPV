@@ -13,7 +13,11 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
   tab: mark 'Default course of this scene' (plus 'not live yet' until Publish), Make default / Remove default writing the
   draft, hide/delete says in the same line when it cleared the default; texts in locales/admin/tracks (en es pl ru);
   model tracks/default-course.ts, test tools/bench/test/admin-default-course.test.ts (NEG OK). Commit 3936432c.
-- [ ] S3 (points 6, 7): mouse acceptance at 1536x730 on a release build with the local API (live copy), gates, status file parts.
+- [x] S3 (points 6, 7): mouse acceptance at 1536x730@1.25 with the local API on a copy of the live data: 9 of 9 PASS
+  (probe tools/bench/scripts/m87-default-admin-accept.mjs, commit a86c54f8; evidence/2026-11-19/m87-default-admin/accept.json).
+  The first run (full release build of a86c54f8) showed the option text cut in one grid cell: the row now spans the full
+  width (admin.css, commit 2552dd23), re-run on an admin-only build of 2552dd23 (tools/bench/scripts/admin-dist.mjs: the
+  same vite build as a release, without the landing). Gates: see Claims 5.
 
 ## Design notes (server)
 
@@ -29,7 +33,19 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 
 ## What the owner does
 
-(S3)
+After the API restart and the page release (see For the lead):
+1. Open /admin/, type the admin password, press Enter. The Scenes tab opens.
+2. In the row of the scene (for example d752c7bd) press Edit. Below Poster URL there is one row 'Default course' with a
+   drop-down: 'None' first, then every course pilots see on this scene: the admin's own first, then the newest, each as
+   "title - who made it, date, N gates" (for d752c7bd: "Course 6a4o6y - generator, 12/19/2026, 26 gates" and
+   "Course f3mv7m - generator, 12/19/2026, 24 gates").
+3. Pick one. The line under it says "Saved in the draft. Publish makes it the scene's default course for everyone." The
+   button 'open' beside it opens that course on the simulator page in a new tab.
+4. Press Publish at the top. Pilots who open the scene without a course link now get this course.
+5. Tracks tab, choose the scene: the default course's row says "Default course of this scene" (with "(in the draft:
+   Publish in the Scenes tab makes it live)" until Publish). Every other visible row has 'Make default'; the default one
+   has 'Remove default'. Both write the draft and say that Publish in the Scenes tab makes it live.
+6. Hiding or deleting the default course in the Tracks tab clears it in the draft and says so in the same line.
 
 ## Claims
 
@@ -40,13 +56,39 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 3. The drop-down lists every visible course of the scene (admin first, newest next), shows None for a default that is no
    longer visible, and the draft edit sets or removes the field. Proof: `npx vitest run tools/bench/test/admin-default-course.test.ts`
    - 4 tests OK; `neg_control.py --repo . --ref origin/main --files apps/fly/src/admin/tracks/default-course.ts -- npx.cmd vitest run tools/bench/test/admin-default-course.test.ts` - NEG OK.
+4. The admin's whole path works with the mouse at 1536x730@1.25 on the local API with a copy of the live data: login
+   (test password), Scenes, d752c7bd, Edit, Default course lists None and the owner's two courses, pick, 'open' link,
+   Publish, GET /api/catalog names the course, Tracks shows the mark, Remove default, Publish, gone. Proof:
+   `node tools/bench/scripts/m87-default-admin-accept.mjs <dist> <data copy> <out.json> <shot.png>` - 9 of 9 PASS
+   (evidence/2026-11-19/m87-default-admin/accept.json). The picture U:/Temp/gsfpv-train6/shots/m87-default-admin.png:
+   a person sees the scene's settings with a full-width 'Default course' row, "Course 6a4o6y - generator, 12/19/2026,
+   26 gates" chosen, 'open' beside it and the line "Saved in the draft. Publish makes it the scene's default course for
+   everyone."; Publish (1) at the top.
+5. Gates (gates.py, one run each on this tree): api-unittest, architecture, i18n, catalog, leaks PASS; typecheck FAIL
+   (27 errors, all in apps/fly/src/sonic/); vitest FAIL (19 of 6328, all in tools/bench/test/sonic-*.test.ts and
+   packages/tracks/test/size-flown.test.ts); b18 FAIL naming only other lanes' files (see Not verified).
 
 ## Not verified
 
 - packages/sonic-fpv shows as modified in this work copy: origin/main pins 9ac7876, which the submodule's remote does
   not serve (`git submodule update --init` fails). Not committed, not touched. Because of it `pnpm --filter ./apps/fly
   typecheck` shows 27 errors, all in src/sonic/ (none in admin files).
-- The S2 UI has not been run in a browser yet; that is S3's mouse acceptance.
+- The typecheck and vitest failures of Claims 5 come from the sound package's pin (above): every failing test imports
+  @shramko/sonic-fpv (packages/tracks/src/check.ts uses it too) and none imports a file this lane changed. They should
+  pass on a work copy whose submodule is at origin/main's pin; not checked here.
+- b18 names only files this lane did not touch (outside: docs/wip/in-direction-spec.md, in-keys-plan.md,
+  sonic-beacon-plan.md, sonic-keys-plan.md, tools/security/untrusted_scan.py, untrusted_scan_test.py; placeholders:
+  docs/wip/sound2-plan.md). This status file is not among them. Not repaired: other lanes' files.
+- The first gates run was killed by the tool's time limit after typecheck; the other gates ran once afterwards.
+- No person, phone or real controller took part: the acceptance is headless Chrome driven by Playwright's mouse on this
+  PC. A native drop-down cannot be opened by a mouse in headless Chrome: the probe clicks the select, then picks the
+  option with selectOption.
+- No negative control of the whole lane against the LIVE site: every step needs the admin login, and the live admin is
+  forbidden. The unit negative controls (Claims 2, 3) stand for it; before this lane the Scenes tab has no
+  [data-field=defaultCourse] and the probe's step 2 would fail at once.
+- The re-run after the CSS fix used an admin-only build (admin-dist.mjs, the release's vite build without the landing),
+  not a second full release build (one build a stage).
+- The page side (the scene opening its default course) is lane m87-default-page; not checked here.
 
 ## For the lead
 
@@ -54,7 +96,14 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
   (TracksAdmin.register wires the check).
 - Outside owned files: deploy/README.md (one field in the catalogue entry list); packages/i18n/locales/admin/tracks/*.json
   (new keys admin.defaultCourse.*, kept in the tracks namespace so admin-parity's namespace list is unchanged);
-  tools/bench/test/admin-default-course.test.ts (new). scenes-tab.ts: two lines only (import, the picker before placeEditor).
+  tools/bench/test/admin-default-course.test.ts (new); tools/bench/scripts/m87-default-admin-accept.mjs (new, the
+  acceptance probe); evidence/2026-11-19/m87-default-admin/accept.json. scenes-tab.ts: two lines only (import, the picker
+  before placeEditor); its CSS is in admin.css (.default-course spans the settings grid's full width).
+- Deploy order: API files apps/api/admin.py and apps/api/tracks_admin.py with an API restart, then the page (admin bundle).
+  No rooms, nginx or sound package change. An API without this lane drops `defaultCourse` from a saved draft (the old
+  clean_scene keeps only known fields), so the API goes first.
+- Live checks after deploy: GET /api/catalog still answers 200 with the scenes (no `defaultCourse` until the owner picks
+  one); in /admin/ the Scenes tab's Edit of a scene shows the 'Default course' row with that scene's courses.
 - Hidden scenes: the public `defaults` of a hidden scene still carries only `scale`; a hidden scene's default course is
   not public. Ask if the page lane needs it there.
 
@@ -63,3 +112,5 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 - S1: reading the catalogue and tracks stores took most turns; the survey's line numbers made it short.
 - S2: about 25 calls; reading tab.ts and scenes-tab.ts slices; a parity test's fixed namespace list cost one rerun (check
   admin-parity's list before adding a locale folder).
+- S3: the gates took the longest (the full vitest outran the 10-minute foreground limit and the first run was killed);
+  start gates.py with `python -u` in the background with a 2-hour limit from the start. The probe's own regex cost one re-run.
