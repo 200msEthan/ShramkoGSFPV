@@ -711,6 +711,11 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       the blur with lod-view-on-2f1ddf5f's picture of the same scan on this build; if lod-view's is sharp at the start,
       the start (review finding 1) is the cause and needs a look at the splats above the start column; if it is as blurry,
       it is the headless renderer: say so under Not verified; at most five more pictures.
+      Run 3 (2026-12-20): origin/main still e69b436f (nothing new). Left (a) DONE, 0237247d: p-start-accept,
+      p-drone-accept, int4-c13-path in deploy/live-checks.sh (locked, read only; p-start-scan-starts was already there).
+      (b)+(c) started as one script U:/Temp/gsfpv-train4/int4/probes-c13.sh (gates, sonic tests, then API on a fresh live
+      copy c13-data3 + serve-csp :6180 on the dist of 3d0e9b69, p-drone-accept with SHOTS, live-checks.sh LIVE_ONLY of the
+      lanes' and car 16's checks, accept-fly B6-B16; summary U:/Temp/gsfpv-train4/int4/logs-c13/summary.txt).
 - [ ] S3 the hand-over.
 
 ## Progress
