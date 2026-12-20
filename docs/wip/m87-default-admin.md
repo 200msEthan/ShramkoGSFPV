@@ -7,7 +7,7 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
 
 - [x] S1 (points 1, 4, 5): catalogue field `defaultCourse` in admin.py clean_scene (checked by tracks_admin course_ok),
   hide/delete clears it in the draft (answer `defaultCleared`), public catalogue carries it after publish; tests
-  apps/api/tests/test_default_course.py; negative control on 5d1ea0fb NEG OK. Commit: see git log (S1).
+  apps/api/tests/test_default_course.py; negative control on 5d1ea0fb NEG OK. Commit 8d043f23.
 - [ ] S2 (points 2, 3): Scenes tab 'Default course' drop-down + 'open' link; Tracks tab mark + Make default / Remove default; texts admin en es pl ru; unit test of the drop-down's list.
 - [ ] S3 (points 6, 7): mouse acceptance at 1536x730 on a release build with the local API (live copy), gates, status file parts.
 
