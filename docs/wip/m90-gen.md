@@ -193,6 +193,18 @@ Independent check of 621ad004 (full text: U:/Temp/gsfpv-train4/reviews/m90-gen.m
   gen-quality quick PASS; gates typecheck, vitest, architecture, i18n PASS; gen4-accept 10/11 (step 9 Lublin, not this
   lane); gitlink equals origin/main.
 
+Round 2: independent check of 2eb02021 (after fix-m90-gen; full text in the same review file). Verdict: SHIP.
+- Findings 1 and 2 fixed: d752c7bd (walls built in the browser), release build, MOUSE 1536x730, pointer locked. Before
+  each press the drone flies under a velocity-only drive; from the press on nothing writes the sim. Esc during the walls
+  build cancels (box closed, 'cancelled', flight on, nothing built) 3/3. Then Shift+G again: the drone stays 0 m from the
+  press through the walls' arrival (13-15 s), 11-13 gates at 44-47 s, gate 1 0.16-0.40 m from the press, flight not
+  paused after the course. The fresh-page Ctrl+Shift+G run gives the same result (walls 18-27 s, drone 0 m away).
+- Finding 3 fixed: the box shows from Build with the walls step. Finding 5 improved: Lublin 10-20 m 'gaps' answer in
+  62 s at x1 (was 97 s) and 25 s at x2 (was 35 s). Negative control of fix-m90-gen.test.ts on 621ad004: NEG OK. Gates
+  typecheck, architecture, i18n, b18: PASS. Gitlink equals origin/main's.
+- minor: "Taking longer than expected" on the plan step after a browser walls build (WALLS_FIRST_MS 20 s is short on
+  d752c7bd); walls-first panels (ceiling, floaters, voxels) now also keep a flying craft in place, not probed.
+
 ## Fix after review
 
 Lane fix-m90-gen (train 6), on m90-gen after merging origin/main (cfb6d3c4). Review: U:/Temp/gsfpv-train4/reviews/m90-gen.md.
@@ -298,3 +310,5 @@ Finding 8 (not this lane): gen4-accept-probe step 9 (Lublin nearGroundShare) fai
   beforeAll to the 120 s hook limit under load; a longer hookTimeout for that file would save a rerun). The probe's first
   run passed without the drone flying (parked at the spawn, S.hold 49): a 'flown in 1 s' precondition in the probe caught
   it; a shared velocity drive in tools/bench/src would save that rerun for the next lane.
+- Review round 2: one release build was lost to bash's Node v20; two probe reruns went to a resume check whose fixed +x
+  drive crashed the parked drone into the new walls (asking session.paused would have been enough).
