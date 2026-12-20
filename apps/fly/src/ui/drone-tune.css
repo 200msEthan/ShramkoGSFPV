@@ -16,3 +16,11 @@
 .dset-hint { margin: 0; }
 .dset-all { margin-top: 10px; min-height: 44px; }
 .dset-where { margin: 8px 0 0; overflow-wrap: anywhere; }
+/* lane p-drone S3: Save this drone to a file / Load a drone from a file, the line of what happened, the load's preview */
+.dset-file { margin-top: 10px; }
+.dset-file-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dset-file-row .btn, .dset-file-msg .btn { min-height: 44px; }
+.dset-file-msg { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.dset-file-msg:empty { display: none; }
+.dset-file-msg .btn { margin-left: 8px; }
+.dset-file-preview { margin-top: 8px; }

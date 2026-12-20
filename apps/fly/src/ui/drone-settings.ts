@@ -12,6 +12,8 @@ import { t } from '../i18n';
 import { numberControl } from './settings/number-control';
 import { texts } from './settings/screen';
 import type { Editor } from './settings/editors';
+import { droneFilePart } from './drone-file';
+import type { DroneFileHooks } from './drone-file';
 
 /**
  * The settings of scope 'drone' a pilot asks for most, in this order (docs/wip/p-drone.md, S1): the camera angle
@@ -30,8 +32,11 @@ export interface DroneSettingsPart {
 
 let seq = 0;
 
-/** "This drone's settings" for `drone`; `allSettings`: opens the settings screen on the drone's rows (no link without it). */
-export function droneSettingsPart(store: PrefsStore, drone: string, allSettings: (() => void) | null): DroneSettingsPart {
+/**
+ * "This drone's settings" for `drone`; `allSettings`: opens the settings screen on the drone's rows (no link without
+ * it); `file`: the hooks of "Save this drone to a file" / "Load a drone from a file" (ui/drone-file.ts).
+ */
+export function droneSettingsPart(store: PrefsStore, drone: string, allSettings: (() => void) | null, file: DroneFileHooks = {}): DroneSettingsPart {
     const ctx = { drone };
     const editors: Editor[] = [];
     const rows: HTMLElement[] = [];
@@ -60,6 +65,7 @@ export function droneSettingsPart(store: PrefsStore, drone: string, allSettings:
         allSettings ? h('button', { type: 'button', class: 'btn dset-all', 'data-action': 'drone-all-settings', onclick: () => allSettings() }, t('drone.own.all')) : null,
         // where the pilot's data is: always in sight, never behind a click (the owner's comment of 2026-11-16)
         h('p', { class: 'small dset-where', 'data-testid': 'drone-data-where' }, t('drone.data.where')),
-        h('p', { class: 'small muted dset-where', 'data-testid': 'drone-data-all' }, t('drone.data.all')));
+        h('p', { class: 'small muted dset-where', 'data-testid': 'drone-data-all' }, t('drone.data.all')),
+        droneFilePart(store, drone, file));
     return { el, refresh, dispose: off };
 }

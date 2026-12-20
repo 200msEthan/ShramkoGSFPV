@@ -126,7 +126,8 @@ export class DronePicker {
             );
             cards.append(card);
         }
-        this.own = o.store ? droneSettingsPart(o.store, current, o.settings ? () => this.onAllSettings?.() : null) : null;
+        // a drone loaded from a file is flown with the same press as its card's "Fly"
+        this.own = o.store ? droneSettingsPart(o.store, current, o.settings ? () => this.onAllSettings?.() : null, { fly: (id) => this.onPick?.(id) }) : null;
         const x = h('button', { type: 'button', class: 'panel-x', 'data-action': 'drone-close', 'aria-label': t('common.close'), 'aria-keyshortcuts': 'Escape', title: `${t('common.close')} (Esc)`, onclick: () => this.close() }, '×');
         // not modal: the top Controls and Pause buttons stay reachable above it (fly.css)
         this.root = h('div', { class: 'screen drones interactive', role: 'dialog', 'aria-labelledby': 'drone-title' },

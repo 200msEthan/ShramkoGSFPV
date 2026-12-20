@@ -8,9 +8,9 @@ Temp: U:/Temp/gsfpv-train4/p-drone. Ports 8160-8179.
 
 - [x] S1 THE READ (this file; no code) - cc361c03
 - [x] S2 THE PAGE: decision 1 and 2 in en, es, pl, ru; unit tests (one value both ways; the data line on the page); negative control on the base - 1e35f92a
-- [ ] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls
-  - [x] S3a the pure file in packages/prefs/src/io.ts (droneFileOf, droneFileName, fileKindOf, droneConflicts; planImport: a drone file touches its drone only) + packages/prefs/test/drone-file.test.ts 7 PASS, NEG OK on the base
-  - [ ] S3b the page: Save this drone to a file / Load a drone from a file on the Drones page, shared save/read/preview code with Settings, Data; locale keys; tools/bench/test/p-drone-file.test.ts
+- [x] S3 THE FILE: decision 3 and 4; pure tests in packages/prefs (save, change, Replace brings every value back; empty profile; brought-in drone whole; all-settings file and broken file messages; existing name asks); negative controls - (S3b commit, see git log)
+  - [x] S3a the pure file in packages/prefs/src/io.ts (droneFileOf, droneFileName, fileKindOf, droneConflicts; planImport: a drone file touches its drone only) + packages/prefs/test/drone-file.test.ts 7 PASS, NEG OK on the base - afb03520
+  - [x] S3b the page: Save this drone to a file / Load a drone from a file on the Drones page, shared save/read/preview code with Settings, Data; locale keys; tools/bench/test/p-drone-file.test.ts 6 PASS, NEG OK on afb03520
 - [ ] S4 THE ACCEPTANCE BY MOUSE: tools/bench/scripts/p-drone-accept.mjs local PASS, live FAIL on step 1; at most four pictures; gates typecheck,vitest,architecture,i18n,b18,leaks,catalog; dist removed; tree clean; owner and lead parts
 
 ### S1 findings (read 2026-12-20 on the base)
@@ -104,6 +104,15 @@ folder where your browser keeps downloads".
 - Texts: new namespace packages/i18n/locales/fly/dronepage (own folder, so no merge conflict on fly/en.json with other lanes).
 - Test tools/bench/test/p-drone-page.test.ts: 4 PASS; NEG OK on the base (the drone-only view: expected 85 to be 18; the part missing). vitest --changed origin/main: 61 files, 661 tests PASS. typecheck apps/fly and tools/bench: 0. architecture: ok.
 
+### S3 done (2026-12-20)
+
+- packages/prefs/src/io.ts: DroneFile = the settings file (same format and version) with `kind: 'drone'`, `drone`, `droneName`, only `settings.drone[<id>]`, `collections: {}`. droneFileOf(exportFile, id, name); droneFileName -> `gsfpv-drone-<name slug>-YYYY-MM-DD.json` (UTC); fileKindOf -> drone / settings / other(error); droneConflicts(report, id) = the pilot's own values the file changes or removes. planImport: a drone file touches its drone only (Replace swaps that drone's entries, Merge puts over them; other entries in the file are reported 'not this drone'; collections untouched), so Settings, Data's import of a drone file is safe too.
+- apps/fly/src/ui/settings/file-io.ts (new, shared): downloadJson, saveJsonFile (showSaveFilePicker where it exists, else the download; AbortError = 'Not saved.'), readJsonFile, importPreviewParts (the preview moved out of data.ts). data.ts now calls these: one mechanism.
+- apps/fly/src/ui/drone-file.ts (new): the two buttons under the data lines, the line of what happened (role=status), the preview. A file with own values that would change: the line "You have your own settings for X: N of them will change...", apply reads "Replace mine", "Save mine to a file first" beside it; nothing is written before the press. After a load of another drone: "Fly <drone>" (the card's own pick).
+- Texts: 14 keys drone.file.* in fly/dronepage en, es, pl, ru.
+- Checks: drone-file.test.ts 7 PASS + p-drone-file.test.ts 6 PASS (+ p-drone-page 4); NEG OK for both; typecheck apps/fly, tools/bench, packages/prefs 0; vitest --changed origin/main 134 files, 1632 PASS; architecture ok.
+- S4 note: headless Chrome has showSaveFilePicker; the probe must delete it with an init script (or answer its dialog) to read the bytes from the downloads folder.
+
 ## What the owner does
 
 (after S4)
@@ -121,8 +130,13 @@ folder where your browser keeps downloads".
 - apps/fly/src/ui/settings/screen.ts (not an owned file): numberControl now calls the shared ui/settings/number-control.ts; new option scope 'drone' (the drone-only view).
 - apps/fly/src/app/builtin/settings.ts (not an owned file): openSettings got a third parameter scope?: 'drone'. It and app/builtin/drone.ts now import each other (functions only, used at run time; architecture check ok).
 - Decision 4: no custom drones exist, so "keep both under a new name" becomes "save mine to a file first".
+- apps/fly/src/ui/settings/data.ts: its download and import preview moved to ui/settings/file-io.ts (shared with the Drones page; same ids, same texts).
+- Decision 3 "is chosen": after a load of a drone other than the one in use, the page shows "Fly <drone>" (one press, the card's own pick) instead of closing itself, so the pilot reads what was loaded first.
+- An old page reading a drone file treats it as a file of all settings: its preview lists the removals before anything is written.
 
 ## Cost notes
+
+- S3: about 30 replies; moving the preview out of data.ts and the fake-DOM file input (a File and the private listeners) took the most. A fake-dom helper `choose(input, text)` would save three.
 
 - S2: about 30 replies; finding how UI is tested without a DOM (tools/bench/test/helpers/fake-dom.ts) and the neg_control command form (npx needs one quoted string on Windows) took the most. A note in agent-map on both would save five.
 - S1: about 12 replies; most went to reading io.ts / data.ts / drone.ts in full. A one-paragraph map of the prefs file flow in docs/agent-map.md would have saved three reads.
