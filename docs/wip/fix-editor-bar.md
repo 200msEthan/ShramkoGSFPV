@@ -83,3 +83,39 @@ buttons is at least 44 px on a phone. Exit stays where it was, in the bar.
 - Run 2: three rebuilds (each probe found the next seam: stale --ce-min-top, offsetParent of a fixed box, the window measured before moveRow); cheaper: probe one phone size with LANGS=en before the full run, and read the probe's own close step before blaming the product.
 - Run 3: one more rebuild (the 390x844 window: a second CSS rule, editor.css max-width 520px, overrode --ce-topbar-bottom);
   about 20 tool calls. Cheaper: grep every rule that sets .course-editor's top before the first rebuild.
+- Review (independent check): about 35 tool calls; the gates (vitest 867 s) outran the default 10 min background limit
+  once and had to be started again. Cheaper: start the gates with a 60 min timeout at the first call.
+
+## Review
+
+Independent check of a05a1f90 (reviewer did not write the lane). Verdict: SHIP, with three minors.
+
+Runs, all on a release build of a05a1f90 served locally (8061) unless named:
+- fix-editor-bar-mouse.mjs at 1536x730 x1.25 (drawn, GPU lock): 8 of 8 PASS (pointer lock, Shift+B, sound, full screen,
+  mail, Share, Exit each answer a click on that very button). The picture was looked at: the bar on top, the row under it,
+  the Course editor window under the row.
+- fix-editor-bar-overlap.mjs, en es pl ru x 1536x730, 1920x1080, 1280x720, 390x844, 844x390: 20 of 20 PASS, 24 requests
+  blocked, all POST /api/e.
+- Negative control, the same probe on the live site (b036c349 code, read-only), en, link course d752c7bd-ca576231: FAIL,
+  'bar over' sound, full screen, mail and Share at 1536x730 and 1280x720, sound and full screen at 1920x1080, phone faults.
+- A probe of the reviewer's own (every pair of top-band boxes: row buttons, bar, bar controls, hint line, gate bar and its
+  buttons, editor window, OSD line, course chip, credit line, walls box, touch hint; centre hit tests; phone 44 px),
+  en es pl ru x 1536x730, 1920x1080, 1280x720, 1366x768, 390x844, 844x390: no collision among the bar, its controls, the
+  row, the window or the OSD line at any size; phone buttons all at least 44 px. Its first count also flagged the walls
+  box, which is 0 px wide (an empty node, not a collision).
+- gates.py --only typecheck,vitest,architecture,i18n,b18: all PASS, rc 0 (U:/Temp/gsfpv-gates-20261220-200515).
+- packages/sonic-fpv gitlink 9ac7876d equals origin/main's.
+- Read: editor-bar-overlap and m87-share-recipient abort every request but GET, HEAD and OPTIONS (profile B only, A
+  skipped by B_FLY); both lines are in deploy/live-checks.sh through run(), which honours LIVE_ONLY; the recipient line is
+  the report's own. The acceptance probes (11ec06ff, ea9d10e7) touch only tools/bench; v1516-admin-copy.mjs talks only to
+  127.0.0.1; m87-share-accept.mjs writes on a site only in MODE=built with profile A (one POST /api/share, by hand).
+
+Findings:
+1. minor, apps/fly/src/course/editor/gate-bar.ts:78 (not changed by this lane): at ru 390x844 the gate bar, placed at a
+   gate near the bottom of the view, lay over the scene credit line (.attribution); reviewer's own probe, ru 390x844.
+2. minor, tools/bench/scripts/fix-editor-bar-overlap.mjs:41-46: the live check measures the bar, the row, the OSD line and
+   the window, not the gate bar, the credit line or the bar's controls against each other (the reviewer's probe found no
+   such collision today, so this is coverage only).
+3. minor, not verified by the reviewer: the gate bar at a desktop size (key Tab selected a gate off the view, the bar
+   stayed hidden in every desktop run, drawn too).
+
