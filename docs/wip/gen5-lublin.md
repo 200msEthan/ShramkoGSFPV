@@ -179,6 +179,22 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
 - gen-quality full fails on main too (289a80fe: 26 breaks, 70b50d42 15, 2f1ddf5f 9, 887f27aa 1, 39e63ce9 1).
 - neg_control.py is not in the skill's scripts folder (only gates.py, leakscan.py, train_cost.py); the control ran by hand.
 
+## Review
+
+Independent check of head 12c8ab66 (2026-12-20). Verdict SHIP with minors. Full text: U:/Temp/gsfpv-train4/reviews/gen5-lublin.md.
+Logs: U:/Temp/gsfpv-train6/r-gen5-lublin.
+- Cause: the repro on archive copies of packages/tracks/src, 4 seeds: 79349d0a (no generation) bad 0; 97133eac (gen 3)
+  bad 4; 289a80fe bad 4; head bad 0 (nearGroundShare 0, gates y 17.2-18, openings 1.536).
+- Release build of 12c8ab66 served on 7921: gen4-accept-probe twice in a row 11 of 11 PASS, errors 0; drawn mouse run on
+  Lublin (1536x730@1.25, STEPS=6) 6 of 6 PASS, 11 gates.
+- Negative controls: the city test fails 12 of 12 on 289a80fe's tracks src; int4-car11-seams fails leg 6 with the old
+  autofix.ts; head 24 of 24 (city, seams, a6-reference).
+- gen-quality quick PASS (head breaks 0). Gates: typecheck, vitest, architecture, i18n PASS. b18 FAIL only on the four
+  docs/wip plans of 2c38ba59, which are identical on origin/main: main's failure. The sonic-fpv gitlink equals origin/main's.
+- Minors: the routeTakesTiny comment (plan.ts:1273) says the walk runs, but the route lays a lap at scale 0.197-0.272; the
+  Beginner lap is compact (legs 1.07-3.03 m); fixAll's routeForgives is computed once (autofix.ts:387); Claims and What
+  the owner does are empty.
+
 ## Cost notes
 
 - S1 (about 75 calls, over the stage size): most went to "Node lays a good course, the page a bad one with the same
@@ -195,3 +211,6 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
   routeAccepted -> autofix courseWarnings) showed the Save side had no route rule and sat in this lane's package;
   run 1 had stopped for a decision that one grep for courseWarnings's wrong-way would have made unnecessary. Cheaper:
   before writing "outside ownership", grep where both sides of a mismatch compute the code (here 'wrong-way').
+- Review (about 25 calls): most of the time was waiting on the full vitest inside gates.py (925 s) and on the build. One
+  call was lost to a wrong probe path (scripts/ instead of tools/bench/scripts/). Cheaper: write each script's full path in
+  the review prompt.
