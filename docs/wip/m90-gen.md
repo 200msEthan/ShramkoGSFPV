@@ -33,35 +33,55 @@ Ctrl+Shift+G, not a later one while the drone flies on.
     the press builds the same ask with the level's own: `levelGapsOf`); texts course.gen.gapsNone / gapsLevel en es pl ru.
   - test tools/bench/test/m90-gaps.test.ts: link, bounds, gapsHold (everywhere); the scan part (M90_SCANS=1, baked walls
     of 2f1ddf5f and d752c7bd): 12 seeds x 3 levels x 2 scans, asked 8-20 and 15-40 m alternately. NEG OK on 289a80fe.
-- [ ] S3 points 8-10: dialog row, prefs, Reset, 844x390, browser acceptance, gates, status parts
-  - [x] point 8 (ed111764 + this commit): generate-dialog.ts `GapsRow` / `gapsRow` / `typedGaps`, the row 'Distance between
+- [x] S3 points 8-10: dialog row, prefs, Reset, 844x390, browser acceptance, gates, status parts
+  - [x] point 8 (ed111764, 05d5a913): generate-dialog.ts `GapsRow` / `gapsRow` / `typedGaps`, the row 'Distance between
     gates: from [ ] m to [ ] m' under the level line (fields 44 px, Reset only when the pilot's own values are set, the
     corrected line `course.gen.gapsFixed`); request.ts `gapsFloorM` (the level's opening x the craft's diameter + 1 m) and
     `fitGaps`; prefs `course.gaps` (json kind 'gaps', planned, default null = the level's); course.ts pick -> prefs, open
     passes gaps and the craft radius. Test tools/bench/test/m90-gaps-dialog.test.ts 6 passed, NEG OK on 289a80fe.
-  - [x] 844x390: with the row the dialog scrolled (scrollHeight 441 in 356; gen4-accept step 10 FAIL on ed111764's build).
-    fly.css compact rule (this commit): the dialog takes min(800px, 100vw - 24px), tighter margins: measured 371 in 371, no
-    scroll (U:/Temp/gsfpv-train6/m90-gen/measure.mjs with the rule injected). Not yet run in a build.
-  - [x] probe tools/bench/scripts/m90-gen-accept.mjs (this commit); gen4-accept-probe step 10 now counts the inputs too.
-    Run on ed111764's build, no render: steps 1-5 PASS (Ctrl+Shift+G opens the dialog; Here: the drone did not move while
-    the dialog was open nor until the course showed, anchor 0.38 m and gate 1 0.38 m from the pressed place); step 6 FAIL:
-    10-20 m asked at d752c7bd x1 (the default craft: the level's own distances read 5-21 m there) laid ONE gate after the
-    page's 120 s deadline (link g4.dot743.bc.25.10.3.m2.d10-20).
-  - LEFT (exact list for the next run):
-    1. step 6: in plan.ts (my regions only: gapScales / GAP_SIZES / the gaps answer) find why 10-20 m inside the level's own
-       5-21 m lays 1 gate after 120 s; at least answer 'gaps' (the not-fit box) instead of a course of fewer than 2 gates
-       when distances were asked, and keep m90-gaps green (M90_SCANS=1 in 6 `-t` groups) and a6-reference.
-    2. rebuild once (`node scripts/build-release.mjs`; walls: the nine release folders + U:/Temp/gsfpv-train6/m87-fit/walls/
-       d752c7bd, manifests merged), serve on 7940; gen4-accept-probe: step 10 must PASS (step 9 Lublin nearGroundShare 1 is
-       gen5-lublin's regression, FAIL on 289a80fe too per the lead); m90-gen-accept with RENDER=on SHOT=U:/Temp/gsfpv-train6/
-       shots/m90-gen.png inside the GPU lock; look at the picture once.
-    3. m90-gen-accept against the live site (read only): steps 3-6 must FAIL there (the lane's negative control).
-    4. name the live check for deploy/live-checks.sh in For the lead; What the owner does; Claims 5-7; gates.py
-       --only typecheck,vitest,architecture,i18n,b18 (add catalog: a setting was added); kill the server; delete dist.
+  - [x] 844x390 (05d5a913): with the row the dialog scrolled (scrollHeight 441 in 356 on ed111764's build); fly.css compact
+    rule: the dialog takes min(800px, 100vw - 24px), tighter margins. In the build of a6e34600: gen4-accept-probe step 10
+    PASS (dialog 800 x 373, no scroll, no overlap, nothing small).
+  - [x] step 6 (b9d3bbed): 10-20 m at d752c7bd x1 laid ONE gate after the page's 120 s. Cause, measured in node
+    (U:/Temp/gsfpv-train6/m90-gen/repro6.ts): no route loop fits with 10 m between every two gates by the pressed place at
+    x1, and the fallback walk then spent the whole deadline for 1 gate. Now a route generation (g3/g4) with the pilot's
+    distances never walks: no loop -> 'not-here' (a far loop kept them) or 'gaps' (the not-fit box). Same place, same
+    seed: 'gaps' in 61 s instead of a 1-gate course in 118 s. At x2 (Shift+], near the owner's own x2.3 of this scan) the
+    same ask lays 5 gates. Tried and dropped: 16 loop shapes instead of 4 with distances (beginner loops keep max/min <= 2
+    in 91 % of shapes already, measured over 640; at x1 16 shapes only spent the route's time slice and turned 'not-here'
+    into 'gaps').
+  - [x] probe tools/bench/scripts/m90-gen-accept.mjs (05d5a913, a6e34600: Shift+] doubles the scene before steps 5-6).
+    Build of a6e34600 on port 7940: 6 of 6 PASS without render and 6 of 6 PASS drawn (RENDER=on, in the GPU lock):
+    Ctrl+Shift+G opens the dialog; Here: the drone did not move while the dialog was open nor until the course showed
+    (0.01 m), anchor 0.32 m and gate 1 0.35 m from the pressed place, 13 gates in 5.2 s; at x2 the row shows 5 to 21 m;
+    10 to 20 m: 5 gates, gaps 16.46 / 16.46 / 17.68 / 17.68 m, link g4.gga791.bc.16.14.4.m2.d10-20.
+    Picture U:/Temp/gsfpv-train6/shots/m90-gen.png, looked at once: the course gga791 Beginner, 'Gates: 5', the camera
+    against gate 1's post (the probe's drive pins the craft at the pressed place each physics step, so the page's move
+    to the start straight is undone: a probe artefact).
+  - [x] negative control on the live site (289a80fe era code, read only): steps 3, 4, 5 FAIL (Ctrl+Shift+G opened nothing;
+    the drone flew on 16 m before the course showed; no distance row); step 6 cannot run there (no distance field: the
+    probe's click timed out, listed in errors). evidence/2026-12-20/m90-gen/m90-gen-accept-live.json.
+  - [x] gen4-accept-probe on the same build: steps 1-8, 10, 11 PASS; step 9 FAIL (Lublin nearGroundShare 1: gen5-lublin's
+    regression, FAIL on 289a80fe too per the lead). accept-fly B6 B7 B9-B16 on http://localhost:7940: 10 of 10 PASS
+    (keys and the pause were touched in S1). JSONs in evidence/2026-12-20/m90-gen/.
+  - [x] live check `m90-gen-accept` added to deploy/live-checks.sh (read only).
+  - [x] gates: see Claims 8.
 
 ## What the owner does
 
-(S3)
+1. Opens a scan, flies. Wherever he wants a course, he presses key Shift+G (or Ctrl+Shift+G, as he does now). At that
+   moment the flight stops: the drone hangs where he pressed, and the Generate window opens. Its line says: the course is
+   laid where the drone was when he pressed key Shift+G.
+2. Chooses the level and Here, presses Build. The progress line shows; the drone still waits at the same place. The
+   course appears round that place, gate 1 by the drone. Esc during the making cancels it and the flight goes on.
+3. Under the level row he sees "Distance between gates: from [ ] m to [ ] m" with the chosen level's own values. He types
+   his own, for example 10 and 20. A value out of range (below the gate's own size plus margin, above 60 m, or max less
+   than min + 1 m) is corrected and a line says so. Build: every two gates in a row are 10 to 20 m apart, and no two gates
+   anywhere are closer than 10 m. The share link carries the two numbers, so a friend's link opens the same gates.
+4. His numbers are remembered for him. Reset beside them returns to the level's values. If he never touches them, the
+   course follows the level as before.
+5. When no course with his distances fits there, the not-fit box says so with his numbers and offers the level's own
+   distances with one press.
 
 ## Claims
 

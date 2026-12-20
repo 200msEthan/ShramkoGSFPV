@@ -591,6 +591,13 @@ run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPP
 # walls and the linked course never comes on (L.linkedOn FAILs after 480 s). Run it after those walls are published.
 run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" node scripts/m87-exit-path.mjs "$SITE/en" 70b50d42 "$OUT/m87-exit-path.json"
 run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
+# Train 6 car 13 (lane m90-gen, the owner's message 90): m90-gen-accept.mjs (about 3 min), the mouse at 1536x730 x1.25,
+# render off, on d752c7bd. Read-only: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed
+# ('blocked' in the JSON); no save button is pressed (the typed distances stay in the headless browser's own storage).
+# Ctrl+Shift+G opens the Generate dialog; Shift+G, Here, Build: the drone stays at the pressed place until the course shows
+# and gate 1 is by it; Shift+] (x2), the row 'Distance between gates' with the level's values; 10 to 20 m: every gap within,
+# the link carries .d10-20. Before the lane: steps 3-5 FAIL and step 6 cannot run (no distance row).
+run m90-gen-accept locked node scripts/m90-gen-accept.mjs "$SITE/en" "$OUT/m90-gen-accept.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"
