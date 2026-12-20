@@ -28,7 +28,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pickBrowser } from '../src/chrome.mjs';
 import { VoxelCollision } from '../../../packages/collision/src/vendor/voxel-collision.ts';
@@ -54,8 +54,13 @@ const turn = (a, b) => { const d = (((a - b) % 360) + 540) % 360 - 180; return M
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 // ---- the local API on an empty data folder, the page under serve-csp
+// integration car 17: LIVE_COPY=<folder> (a copy of the live data: catalog.json, catalog-history/, ...) is copied into the
+// empty data folder first, so the owner's admin works on the live catalogue (the scan 2f1ddf5f v1 is in it); the copy itself
+// is never written
+const LIVE_COPY = process.env.LIVE_COPY ? resolve(process.env.LIVE_COPY) : '';
 mkdirSync(DATA, { recursive: true });
 const emptyAtStart = readdirSync(DATA).length === 0;
+if (LIVE_COPY && emptyAtStart) cpSync(LIVE_COPY, DATA, { recursive: true });
 const show = JSON.parse(readFileSync(join(ROOT, 'apps', 'fly', 'public', 'showcase.json'), 'utf8'));
 const seed = { ...show, scenes: [...show.scenes, { id: SCAN, title: 'Lublin (local test entry)', author: 'test', license: 'CC BY 4.0', kind: 'exterior', collision: true, walls: 'on', voxelCm: 5, version: 1 }] };
 writeFileSync(join(TMP, 'seed.json'), JSON.stringify(seed));
@@ -192,7 +197,7 @@ try {
     let up = false;
     for (let i = 0; i < 80 && !up; i++) { try { up = (await fetch(`${SITE}/api/catalog`)).ok; } catch { /* not up yet */ } if (!up) await sleep(500); }
     const before = await publicStart();
-    judge('setup', emptyAtStart && before.found && before.version === 1 && before.defaultStart === null, { emptyAtStart, ...before, walls: existsSync(join(DIST, 'walls', SCAN, 'v1', 'scene.voxel.json')) });
+    judge('setup', emptyAtStart && (!LIVE_COPY || existsSync(join(DATA, 'catalog.json'))) && before.found && before.version === 1 && before.defaultStart === null, { emptyAtStart, liveCopy: LIVE_COPY || null, ...before, walls: existsSync(join(DIST, 'walls', SCAN, 'v1', 'scene.voxel.json')) });
 
     const pick = pickBrowser({ expected: chromium.executablePath() });
     browser = await chromium.launch({ ...pick.launch, headless: true });
