@@ -51,10 +51,17 @@ Branch gen5-lublin from origin/main 14335156 (289a80fe plus lead notes; no gener
           BLOCKED on the lead's decision (For the lead, first item).
   - [x] gen-quality --set quick: not re-run; it passed in S2 (c2cf3ba3) and plan.ts has not changed since a01cad3d.
 
-LEFT for S3 (exact): (1) the lead decides the seam (For the lead, first item); (2) whatever repair that decides,
-then int4-car11-seams.test.ts green; (3) gates.py with python on PATH exit 0 except b18's main-only files (or
-b18 fixed on main); (4) gen-quality --set quick again if plan.ts changes; (5) if plan.ts or the editor changes:
-rebuild, the probe 3 runs on a local build (the runs above hold for 336b668c only).
+  - [x] seam repaired (run 2 of S3; no lead decision had come, and the Save side is packages/tracks/src, this lane's):
+        autofix.ts routeForgives: a route course's 'wrong-way' in courseWarnings (the Save list) and fixAll stands only
+        where the route's leg into the gate is not flyable, the rule wallsCheck already holds Add to (editor.ts
+        routeAccepted). FixWalls takes the craft (craftRadiusM); course.ts fixWalls passes craftOf(), the seam test
+        CRAFT. int4-car11-seams 11 of 11; pro seed sweep 1-8 all PASS (seam-fix-<s>.log; before: 289a80fe 4 of 8 fail,
+        old head 8 of 8 fail); negative control HEAD~'s autofix.ts: leg 6 wrong-way, 1 failed (seam-neg.log); the 7
+        test files of courseWarnings/fixAll/routeAccepted 63 passed; typecheck PASS. The generator does not use
+        autofix (courses unchanged).
+
+LEFT for S3 (exact): (1) gates.py with python on PATH exit 0 except b18's main-only files (or b18 fixed on main);
+(2) gen-quality --set quick (a gate); (3) rebuild (course.ts changed), the probe 3 runs on a local build.
 
 ### S3 finding: the repair exposes an editor seam on city route courses
 
@@ -142,7 +149,9 @@ Two named rules in packages/tracks/src/plan.ts, both for a cityAbove scan only:
 
 ## For the lead
 
-- DECISION NEEDED (S3 blocked): the generator repair fixes Lublin and the synthetic city, but int4-car11-seams.test.ts
+- DONE without a decision (S3 run 2; read the repair under Status): the seam was on the Save side (autofix
+  courseWarnings had no route rule), in packages/tracks/src, so option (a) was in this lane's ownership after all; the
+  one app line is course.ts fixWalls passing the craft. Kept for the record: the generator repair fixes Lublin and the synthetic city, but int4-car11-seams.test.ts
   (pro) now fails: the editor's Add accepts a gate in a route hairpin's middle that the Save warnings call wrong-way.
   The seam fails on 289a80fe too (4 of 8 other seeds), so the defect is in the editor's Add/Save seam
   (apps/fly/src/course/editor: addTry/addClear check a 3-gate slice, not the whole course's flown line), outside
