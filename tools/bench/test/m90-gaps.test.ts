@@ -74,8 +74,9 @@ describe('m90-gen: the pilot\'s distances between gates in the request and the l
 const FIVE_INCH = compileParams(JSON.parse(readFileSync(join(REPO, 'packages/sim-core/presets/pavo20pro-3s.json'), 'utf8'))).boundRadius;
 interface Scan { id: string; walls: string; map: string | null; T: SceneTransform; at: readonly [number, number, number] }
 const SCANS: Scan[] = [
-    // Lublin: gen-quality's 'good' place (fix-gen4's test), its walls and mass map
-    { id: '2f1ddf5f', walls: 'U:/Temp/gsfpv-train3/walls/release/2f1ddf5f/v1', map: 'U:/Temp/gsfpv-train4/w1-forbid/cache/forbid-v2-2f1ddf5f.json', T: [1, 0, 0, 0], at: [84, 14, -72] },
+    // Lublin: gen-quality's 'spawn' place (set.json; its 'good' place [84, 14, -72] is not-here at every level without
+    // distances too, fix-gen4, so it proves only the boxes: run 1 of this test there, 36 of 36 not-here or gaps), walls, mass map
+    { id: '2f1ddf5f', walls: 'U:/Temp/gsfpv-train3/walls/release/2f1ddf5f/v1', map: 'U:/Temp/gsfpv-train4/w1-forbid/cache/forbid-v2-2f1ddf5f.json', T: [1, 0, 0, 0], at: courseAnchor([92.35, 13.7, -104.01]) },
     // the owner's scan of m87-fit at the transform and start of his saved course d752c7bd-ca576231 (no map: forbid 'none')
     { id: 'd752c7bd', walls: 'U:/Temp/gsfpv-train6/m87-fit/walls/d752c7bd/v1', map: null, T: [2.297396659851074, -36.42832946777344, -3.1644339561462402, -3.755133628845215], at: courseAnchor([2.297396659851074 * 8.962 - 36.42832946777344, 2.297396659851074 * 4.3 - 3.1644339561462402, 2.297396659851074 * 10.762 - 3.755133628845215]) }
 ];

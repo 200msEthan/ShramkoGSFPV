@@ -17,7 +17,22 @@ Ctrl+Shift+G, not a later one while the drone flies on.
     shortcuts, so the page can prevent it: keymap `ctrlToo` on the Shift+G chord, the router calls preventDefault.
   - dialog line `course.gen.whereHint` names the key from the keymap ({key}), en es pl ru.
   - test tools/bench/test/m90-press.test.ts, NEG OK on 289a80fe (6/6 fail).
-- [ ] S2 points 4-7: pilot's min and max distance in the request, plan.ts legs and spacing, address, not-fit box, test
+- [x] S2 points 4-7: the pilot's distances between gates (this commit)
+  - request.ts: `CourseRequest.gaps` {minM, maxM} (flown m, whole metres; `gapsValid`: 1 <= min, min + 1 <= max <= 60);
+    link marker `.d<min>-<max>` after the anchor and the forbid mark, on the first part and on Add here parts; a link
+    without it parses exactly as before, one with distances out of bounds names no course. `LEVEL_GAPS` / `levelGaps`:
+    each level's own distances, measured by tools/bench/scripts/m90-level-gaps.ts (route loops at their own size, 5 inch:
+    beginner 12-49, medium 6-46, pro 3-40 m), scaled by the craft.
+  - plan.ts: `gapsHold` (every leg legsWithinServer measures in [min, max], every two gates >= min), `gapSlackM` (the 1 mm
+    write of a gate's place), `gapScales`. Path first: with distances each loop is laid only at the scales that keep them
+    (`GAP_SIZES`, 5 steps of its own range), and every candidate must hold them. The walk: legMinM / legMaxM / spacingM are
+    the pilot's (not shrunk with the opening; `CourseParams.legMaxFixed` stops the spread walk's longer legs). Nothing laid
+    answers 'not-here' when a far course kept them, else the new 'gaps'. Without distances no line of the default path
+    changes (a6-reference hash, editor3-g2/g3, share-links-table, int4-c12b-addresses green).
+  - page: worker passes 'gaps' with the distances; course.ts shows `gapsModel` in the not-fit box (the distances named,
+    the press builds the same ask with the level's own: `levelGapsOf`); texts course.gen.gapsNone / gapsLevel en es pl ru.
+  - test tools/bench/test/m90-gaps.test.ts: link, bounds, gapsHold (everywhere); the scan part (M90_SCANS=1, baked walls
+    of 2f1ddf5f and d752c7bd): 12 seeds x 3 levels x 2 scans, asked 8-20 and 15-40 m alternately. NEG OK on 289a80fe.
 - [ ] S3 points 8-10: dialog row, prefs, Reset, 844x390, browser acceptance, gates, status parts
 
 ## What the owner does
