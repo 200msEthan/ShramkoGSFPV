@@ -37,15 +37,16 @@ pilots'), make one the scene's default. Contract: docs/wip/t6-plan.md, "the scen
    other-scene course; hide/delete in the Tracks tab clears it in the draft; Publish puts it into GET /api/catalog.
    Proof: `python -m unittest discover -s apps/api/tests -p test_default_course.py` - 6 tests OK.
 2. The test fails on the old code: `neg_control.py --repo . --ref 5d1ea0fb --files apps/api/admin.py apps/api/tracks_admin.py -- python -m unittest discover -s apps/api/tests -p test_default_course.py` - NEG OK (2 failures, 3 errors on the old code).
-
 3. The drop-down lists every visible course of the scene (admin first, newest next), shows None for a default that is no
-   longer visible, and the draft edit sets or removes the field. Proof: 
-   - 4 tests OK;  - NEG OK.
+   longer visible, and the draft edit sets or removes the field. Proof: `npx vitest run tools/bench/test/admin-default-course.test.ts`
+   - 4 tests OK; `neg_control.py --repo . --ref origin/main --files apps/fly/src/admin/tracks/default-course.ts -- npx.cmd vitest run tools/bench/test/admin-default-course.test.ts` - NEG OK.
 
 ## Not verified
 
 - packages/sonic-fpv shows as modified in this work copy: origin/main pins 9ac7876, which the submodule's remote does
-  not serve (`git submodule update --init` fails). Not committed, not touched.
+  not serve (`git submodule update --init` fails). Not committed, not touched. Because of it `pnpm --filter ./apps/fly
+  typecheck` shows 27 errors, all in src/sonic/ (none in admin files).
+- The S2 UI has not been run in a browser yet; that is S3's mouse acceptance.
 
 ## For the lead
 
