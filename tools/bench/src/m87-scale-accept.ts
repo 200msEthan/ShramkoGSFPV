@@ -62,8 +62,7 @@ async function main(): Promise<void> {
         const nowText = await scaleRow.locator('[data-scale-now]').textContent();
         step('the empty field says what the page uses', before === '' && /1/.test(nowText ?? ''), { before, nowText });
         await input.scrollIntoViewIfNeeded();
-        await input.click();
-        await page.keyboard.type(String(WANT));
+        await input.fill(String(WANT));
         const after = await scaleRow.locator('[data-scale-now]').textContent();
         step('the row shows the value now set for every pilot', (after ?? '').includes(String(WANT)), after);
         await scaleRow.scrollIntoViewIfNeeded();
@@ -78,7 +77,7 @@ async function main(): Promise<void> {
         const fly = await pilot.newPage();
         fly.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
         fly.on('requestfailed', (r) => console.log('reqfail', r.url().slice(0, 120)));
-        await (await pilot.newCDPSession(fly)).send('Network.setCacheDisabled', { cacheDisabled: true });
+        await fly.route('**/api/catalog*', (r) => r.continue({ headers: { ...r.request().headers(), 'cache-control': 'no-cache' } })); // a routed request skips the HTTP cache (the catalogue has max-age=60)
         const enter = async (): Promise<void> => {
             await fly.locator('.level-answer').first().click({ timeout: 30000 }).catch(() => undefined);
             await fly.mouse.click(768, 365); // into the scene first: the pointer lock the pilot's mouse path starts with
@@ -90,14 +89,18 @@ async function main(): Promise<void> {
         while (Date.now() - t0 < 60000) {
             size = await fly.evaluate(() => (window as unknown as { __gsfpv?: { scale?: { size(): number } } }).__gsfpv?.scale?.size?.() ?? null).catch(() => null);
             if (typeof size === 'number') break;
-            await fly.waitForTimeout(1000);
         }
         const why = size === WANT ? undefined : await fly.evaluate(() => { const h = (window as unknown as { __gsfpv?: { status?: string; events?: unknown[] } }).__gsfpv; return { status: h?.status, last: (h?.events ?? []).slice(-3), body: document.body.innerText.slice(0, 200) }; }).catch(() => null);
         step('a fresh profile opens the scene at the admin default', size === WANT, why ?? size);
 
         // ---- the repair after review (finding 2): the in-flight Reset goes back to the admin's size and stores nothing
         const sizeNow = (): Promise<unknown> => fly.evaluate(() => (window as unknown as { __gsfpv?: { scale?: { size(): number } } }).__gsfpv?.scale?.size?.() ?? null).catch(() => null);
-        const stored = (): Promise<string[]> => fly.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('scene.transform')));
+        // the pilot's own size lives in the one prefs document (localStorage 'gsfpv.prefs.v1'), under settings.scene.<id>
+        const stored = (): Promise<string[]> => fly.evaluate((id) => {
+            const raw = localStorage.getItem('gsfpv.prefs.v1');
+            const doc = raw ? (JSON.parse(raw) as { settings?: { scene?: Record<string, Record<string, unknown>> } }) : {};
+            return Object.keys(doc.settings?.scene?.[id] ?? {}).filter((k) => k.includes('transform'));
+        }, SCENE);
         const waitSize = async (v: number): Promise<unknown> => { let z: unknown = null; for (let i = 0; i < 40; i++) { z = await sizeNow(); if (typeof z === 'number' && Math.abs(z - v) < 1e-6) break; await fly.waitForTimeout(500); } return z; };
         const publish = async (v: number): Promise<number | undefined> => {
             await input.fill(String(v));
@@ -114,7 +117,8 @@ async function main(): Promise<void> {
         step('admin publishes 3', (await publish(3)) === 3);
         await fly.reload();
         await enter();
-        step('an untouched pilot reloads at 3 and stores nothing', (await waitSize(3)) === 3 && (await stored()).length === 0, { stored: await stored() });
+        const at3 = await waitSize(3);
+        step('an untouched pilot reloads at 3 and stores nothing', at3 === 3 && (await stored()).length === 0, { size: at3, stored: await stored() });
         await fly.evaluate(() => (window as unknown as { __gsfpv: { scale: { set(s: number): void } } }).__gsfpv.scale.set(2));
         const own = await waitSize(2);
         const keptOwn = await stored();
