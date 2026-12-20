@@ -9,11 +9,27 @@ The plants rule at the owner's size: a plant tray's course keeps its gates betwe
 - [x] S2 repair: planCourse keeps underTopShare >= 0.8 at x15 for every seed; vitest of 40 seeds; negative control (d4be6047, 2691a90f, aa5c5869)
 - [ ] S3 release build, gap-gen-accept 5 of 5, mouse picture, gates
 
-Left after S2 (S3 exactly): `node scripts/build-release.mjs`; `serve-csp.mjs dist 8600`; `tools/bench/scripts/gap-gen-accept.mjs`
-against it 5 times, 5 of 5 PASS; MOUSE at 1536x730 (open ab5efa0e, Scene size x15, P, Beginner, compact, Build) one
-picture U:/Temp/gsfpv-train6/shots/gen-plants.png; `gates.py --only typecheck,vitest,architecture,i18n,b18` exit 0
-(put Node 22 first on PATH: `/c/Users/andri/node-v22`, the default node v20.10 cannot start vitest 5); then How a pilot
-uses it, Claims, Not verified, For the lead.
+Left in S3: `gates.py --only typecheck,vitest,architecture,i18n,b18` exit 0 (Node 22 first on PATH), then this box.
+
+### S3 result: the release
+
+`node scripts/build-release.mjs` (sha 17979f8e, 2605 files), the nine wall folders of U:/Temp/gsfpv-train3/walls/release
+in dist/walls, `node tools/bench/scripts/serve-csp.mjs dist 8600`, then `node tools/bench/scripts/gap-gen-accept.mjs
+http://localhost:8600/en <out>` five times in a row (the mouse at 1536x730, device scale 1.25):
+
+| run | verdict | step 3 (micro-greens x15 beginner Here) gates / underTopShare / ms |
+|---|---|---|
+| 1 | PASS 1-5 | 11 / 1 / 8837 |
+| 2 | PASS 1-5 | 12 / 1 / 6816 |
+| 3 | PASS 1-5 | 12 / 1 / 12085 |
+| 4 | PASS 1-5 | 13 / 1 / 22946 |
+| 5 | PASS 1-5 | 13 / 1 / 6200 |
+
+The picture: the probe got an opt-in env SHOT=<png> (the page is drawn, no render=off; step 3 saves one picture), run once
+with ONLY=3 under the GPU lock: PASS, 13 gates. U:/Temp/gsfpv-train6/shots/gen-plants.png: a person sees the
+black-and-white start gate right in front of the drone, a row of teal gates behind it joined by the brown flight line,
+the note "Gates: 13. The start gate is 3 m away: follow the arrow" and the course card "Course 66c1xg - Beginner"; the
+scan itself is black (headless Chrome draws the course but not the splats), so the leaves are not in the picture.
 
 ### S2 result: the repair
 
