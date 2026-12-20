@@ -9,7 +9,8 @@
 //                 (p-start-table.mjs --good: placeStart, then goodStart) within 1 m, and its tile's rank is >= FORBID_SHARE
 //   fly20         Space and W: the craft flies 20 m from the start and is not crashed
 //   resetToStart  key R: the craft is back at the scan's start (0.5 m across, heading within 3 degrees)
-//   startHere     after a second 20 m: key Esc, a click on the menu item pause.startHere (its label "Start here"): the
+//   startHere     after a second 20 m: key Esc, the wheel over the menu until the row is in the window (at 730 px it
+//                 stands below the edge), a click on the menu item pause.startHere (its label "Start here"): the
 //                 pose is kept for this scan (scene.start), the start is that pose, the line "Key R and your next visit
 //                 start here" is shown when the menu is gone (the row's second label is judged in useScanStart)
 //   resetToMine   Continue, the pointer again, a flight of 5 m away, key R: the craft is at his place, turned as he was
@@ -111,6 +112,19 @@ async function fly(m, up = 900) {
     s = await snap();
     return { from: a.here?.map(r2), to: s.here?.map(r2), metres: r2(across(s.here, a.here)), crashed: s.crashed, ms: Date.now() - t0 };
 }
+/** the row below the window's edge (the pause menu is taller than 730 px): the wheel over the menu, as a person scrolls it
+ *  (at most 6 turns); the turns it took */
+async function rowInView() {
+    let n = 0;
+    for (; n < 6; n++) {
+        const b = await page.evaluate(() => { const e = document.querySelector('[data-action="pause.startHere"]'); const r = e?.getBoundingClientRect(); return r ? { top: r.top, bottom: r.bottom } : null; });
+        if (!b || (b.top >= 0 && b.bottom <= H)) break;
+        await page.mouse.move(W / 2, H / 2);
+        await page.mouse.wheel(0, b.bottom > H ? 240 : -240);
+        await sleep(300);
+    }
+    return n;
+}
 /** the lines on the flight view now (ui/messages.ts: a window over the flight holds them back until it closes) */
 const lines = () => page.evaluate(() => [...document.querySelectorAll('.msg-text')].map((e) => e.textContent.trim()));
 
@@ -149,6 +163,18 @@ try {
     const label0 = (await snap()).row;
     // what the session would answer now (read only: pilotStartHere keeps nothing)
     const would = await page.evaluate(() => { try { const r = window.__gsfpv.session.pilotStartHere?.(); return r ? (r.ok ? 'ok' : r.why) : 'none'; } catch (e) { return String(e.message).slice(0, 80); } });
+    // what the pointer meets at the row's middle (a row behind "More" or under another layer would not be the row)
+    const hit = await page.evaluate(() => {
+        const e = [...document.querySelectorAll('[data-action="pause.startHere"]')].find((x) => x.getClientRects().length);
+        if (!e) return null;
+        const b = e.getBoundingClientRect();
+        const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return { lock: !!document.pointerLockElement, menus: document.querySelectorAll('[data-action="pause.startHere"]').length, rect: [b.left, b.top, b.width, b.height].map(Math.round), top: t ? `${t.tagName}.${t.className}` : null, action: t?.closest('[data-action]')?.getAttribute('data-action') ?? null };
+    });
+    res.rowHit = hit;
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    res.wheels = await rowInView();
+    res.rowAfterWheel = await page.evaluate(() => { const r = document.querySelector('[data-action="pause.startHere"]')?.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom)] : null; });
     const clicked = await press('[data-action="pause.startHere"]', 900);
     s = await snap();
     // Continue: the line the row said shows once the menu is gone
@@ -184,6 +210,7 @@ try {
     await page.keyboard.press('Escape');
     await sleep(900);
     const label1 = (await snap()).row;
+    res.wheels2 = await rowInView();
     const clicked2 = await press('[data-action="pause.startHere"]', 900);
     s = await snap();
     judge('useScanStart', clicked2 && label1 === "Use the scan's own start" && s.kept === null && across(s.spawn, scanStart) < 0.3 && across(s.here, scanStart) < 0.5,
