@@ -737,7 +737,15 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       out. Not repaired in this car: the repair is a splat height layer in packages/tracks splat-density (read by the
       course generator too, so gen-quality and every probe again) or fuller walls for 2f1ddf5f, a design change of
       p-start the review left to the lead. Named under 'For the lead' in Seams and under Not verified.
-- [ ] S3 the hand-over.
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge; since S2's gates
+      only docs and evidence changed). Car 16's head 83e5fe76. Every merged lane head (p-start, p-drone, view-lod7,
+      gen5-lublin) an ancestor of HEAD; m90-gen held (its review said HOLD when S1 began; it says SHIP now: the next
+      car's). Pin 9ac7876, no api/rooms/nginx diff since 83e5fe76, a6-reference.test.ts unchanged. Negative control of the
+      new live checks on the live site (83e5fe76): p-start-accept, p-drone-accept, int4-c13-path FAIL, p-start-scan-starts
+      PASS (a guard: no start moves on today's catalogue); see Live checks, Car 13. Deploy order (the page only), Live
+      checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified written. Gates
+      typecheck, architecture, i18n, catalog, b18, leaks PASS rc 0 (U:\Temp\gsfpv-gates-20261220-170549).
+      U:/Temp/gsfpv-train4/int4-car13.json written for the commit that ticks this box (held: m90-gen).
 
 ## Progress
 
@@ -930,6 +938,7 @@ Car 13:
   browser walls build; MAJOR the drone jumps to the spawn while walls are built).
 - After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; typecheck rc 0.
 - S2 run 1: seams repaired 55f33fb3 (p-start x courses, p-drone x Settings, Data); the full check is left (Status).
+- S3: no merge (origin/main in HEAD); held in the hand-over: m90-gen (HOLD at S1).
 
 
 ## Seams
@@ -2271,6 +2280,37 @@ ran only on the local build (S2, all PASS); the owner checks them by hand (What 
 The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
 tutor-air-first-flight, tutor-say-start); no car 16 lane touches them.
 
+Car 13. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car 16's
+35 names, then p-start-scan-starts, p-start-accept, p-drone-accept, int4-c13-path), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 13, 0237247d; the lanes' 'For the lead' and point 8 of the header). Each is read only
+(every non-GET request to /api/ and the usage counter /api/e aborted in the browser; a local setting and a downloaded
+file are not a save on the server), runs under the GPU lock ('locked'), honours LIVE_ONLY through run(), and exits 1
+on a failed step:
+- p-start-accept (lane p-start, scripts/p-start-accept.mjs, the keyboard): Lublin 2f1ddf5f, the scan's start good,
+  fly 20 m, key R to the start, 'Start here', key R to his place, a reload keeps it, 'Use the scan's own start'.
+- p-drone-accept (lane p-drone, scripts/p-drone-accept.mjs, the mouse at 1536x730): Esc, Drones; the drone's own
+  settings with camera uptilt first, set to 0; the line where the data is kept; 'Save this drone to a file'; Settings
+  and the Drones page one value; 'Load a drone from a file' in a fresh browser context.
+- int4-c13-path (car 13, scripts/int4-c13-path.mjs, the MOUSE at 1536x730, the pointer locked by a click): the pilot's
+  path (a), (b), the pause rows at 1366x768 and 844x390, and with d752c7bd's course linked the start before gate 1.
+- p-start-scan-starts (lane p-start, already in the file, no lock): every catalogue scan's start is Node's start of the
+  well scanned part within 1 m.
+Negative control against the live site (release 83e5fe76 = car 16, 2026-12-20 16:00-16:20 UTC; JSONs in
+evidence/2026-12-20/int4-car13/s3-neg/): p-start-accept FAIL at startHere, resetToMine, reload, useScanStart (lock,
+startGood, fly20, resetToStart PASS); p-drone-accept FAIL at all five steps (no own settings on the Drones page);
+int4-c13-path FAIL at a.ground (the live page does not yet tell where the start came from: spawnFrom null; the place
+itself is the same, 1.5 m over the ground, 80 m free above), b.startHere, b.crashBack, b.reload, b.useScanStart,
+course.keep (a.lock, a.takeoff, both rows PASS). p-start-scan-starts PASSES on the live site already: no catalogue
+scan's start is moved by the map today (movedByMapM 0 on every row, Lublin included), so it is a guard of the rule
+for later scans and walls, not a negative control. Positive side: all four PASS on the release build of 3d0e9b69
+served as http://localhost:6180 (S2 runs 2 and 3; Status, Car 13).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start, in live_only); gap-sound-start and tutor-air-first-flight PASSED on the build
+of 3d0e9b69 (p-start's seam: a lesson
+world keeps its own start). view-lod7's lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gen5-lublin's
+gen4-generate-dialog are in live_only (car 16's names) and PASSED on that build.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -3058,4 +3098,8 @@ Car 11 (n-level2)
 - Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
 - Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
 - Car 13 S2 run 2: about 50 calls; the most went to making a crash happen by the keys (above the roofs no wall in reach, a ground touch at the game keys' descent is a landing): aim by the session's queryRay at the nearest wall at about 3 m over the ground. Cheaper: a shared probe helper crashInto(page) next to capture() and fly().
+- Car 13 S3: about 40 calls; the most went to finding out what each lane really changed for the pilots' answers (p-start
+  moved no catalogue start, Lublin's included; gen5-lublin's 'city above' means courses over the roofs) and to waiting
+  on the live negative control (three locked probes, ~20 min); cheaper: each lane's 'For the lead' could carry a
+  two-line 'what a pilot sees now' that the car copies, and S2 could run the live negative control while the gates run.
 - Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).

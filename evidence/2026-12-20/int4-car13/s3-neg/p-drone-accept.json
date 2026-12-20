@@ -1,0 +1,136 @@
+{
+ "probe": "p-drone-accept",
+ "base": "https://gsfpv.flyreelstudio.eu",
+ "browser": "system-chrome",
+ "view": "1536x730@1.25",
+ "at": "2026-12-20T16:06:21.549Z",
+ "pass": false,
+ "steps": {
+  "drones": {
+   "pass": false,
+   "pointerLock": true,
+   "menu": true,
+   "hasItem": true,
+   "screen": true,
+   "part": false,
+   "rows": [],
+   "where": null,
+   "all": null
+  },
+  "level": {
+   "pass": false,
+   "before": {
+    "presetId": "pavo20pro-3s",
+    "uptilt": 20
+   },
+   "field": null,
+   "after": {
+    "presetId": "pavo20pro-3s",
+    "uptilt": 20
+   }
+  },
+  "save": {
+   "pass": false,
+   "hasSave": false,
+   "file": null,
+   "size": 0,
+   "kind": null,
+   "drone": null,
+   "droneName": null,
+   "format": null,
+   "entries": [],
+   "otherScopes": null,
+   "msg": null
+  },
+  "settings": {
+   "pass": false,
+   "hasAll": false,
+   "setVal": null,
+   "scope": null
+  },
+  "load": {
+   "pass": false,
+   "pointerLock": true,
+   "menu": true,
+   "hasItem": true,
+   "screen": true,
+   "before": {
+    "presetId": "pavo20pro-3s",
+    "uptilt": 20
+   },
+   "field0": null,
+   "hasLoad": false,
+   "preview": false,
+   "applied": false,
+   "msg": null,
+   "field": null,
+   "after": {
+    "presetId": "pavo20pro-3s",
+    "uptilt": 20
+   }
+  }
+ },
+ "errors": [],
+ "sent": {
+  "count": 12,
+  "outsideApi": [
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/lod-meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/scene.voxel.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/lod-meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/scene.voxel.json",
+    "api": false
+   }
+  ],
+  "first": [
+   {
+    "method": "POST",
+    "url": "https://gsfpv.flyreelstudio.eu/api/e",
+    "api": true
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/lod-meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/meta.json",
+    "api": false
+   },
+   {
+    "method": "HEAD",
+    "url": "https://d28zzqy0iyovbz.cloudfront.net/39e63ce9/v1/scene.voxel.json",
+    "api": false
+   },
+   {
+    "method": "POST",
+    "url": "https://gsfpv.flyreelstudio.eu/api/e",
+    "api": true
+   }
+  ]
+ }
+}

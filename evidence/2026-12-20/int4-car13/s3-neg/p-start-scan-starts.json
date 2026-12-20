@@ -1,0 +1,311 @@
+{
+ "probe": "p-start-live-starts",
+ "address": "https://gsfpv.flyreelstudio.eu/en",
+ "at": "2026-12-20T16:03:04.892Z",
+ "forbidShare": 1,
+ "rows": [
+  {
+   "scene": "f924b0f5",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     -2.33,
+     1.87,
+     0.14
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "593f8c06",
+   "page": {
+    "status": "ready",
+    "walls": true,
+    "spawnFrom": null,
+    "start": [
+     0.32,
+     0.46,
+     -4.34
+    ]
+   },
+   "node": {
+    "walls": "shipped",
+    "from": "camera",
+    "start": [
+     0.32,
+     0.46,
+     -4.34
+    ],
+    "rank": 2.31,
+    "movedByMapM": 0
+   },
+   "metres": 0.01,
+   "verdict": "good",
+   "pass": true
+  },
+  {
+   "scene": "a39abad1",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     -3.33,
+     2.58,
+     -0.53
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "28ad27ed",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     0.97,
+     1.09,
+     -1.28
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "98f74d54",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     2,
+     2,
+     -2
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "143e76b0",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     0,
+     0,
+     0
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "70b50d42",
+   "page": {
+    "status": "ready",
+    "walls": true,
+    "spawnFrom": null,
+    "start": [
+     -11.9,
+     3.12,
+     -16.83
+    ]
+   },
+   "node": {
+    "walls": "published",
+    "from": "camera",
+    "start": [
+     -11.9,
+     3.12,
+     -16.83
+    ],
+    "rank": 95.8,
+    "movedByMapM": 0
+   },
+   "metres": 0,
+   "verdict": "good",
+   "pass": true
+  },
+  {
+   "scene": "a5d25fb4",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     3.29,
+     1.65,
+     1.13
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "c67edb74",
+   "page": {
+    "status": "ready",
+    "walls": true,
+    "spawnFrom": null,
+    "start": [
+     -8.1,
+     1.48,
+     5.5
+    ]
+   },
+   "node": {
+    "walls": "shipped",
+    "from": "camera",
+    "start": [
+     -8.1,
+     1.48,
+     5.5
+    ],
+    "rank": null,
+    "movedByMapM": 0
+   },
+   "verdict": "no map",
+   "pass": true
+  },
+  {
+   "scene": "2f1ddf5f",
+   "page": {
+    "status": "ready",
+    "walls": true,
+    "spawnFrom": null,
+    "start": [
+     92.35,
+     13.7,
+     -104.01
+    ]
+   },
+   "node": {
+    "walls": "published",
+    "from": "around",
+    "start": [
+     92.35,
+     13.7,
+     -104.01
+    ],
+    "rank": 10.57,
+    "movedByMapM": 0
+   },
+   "metres": 0,
+   "verdict": "good",
+   "pass": true
+  },
+  {
+   "scene": "5c0f892e",
+   "page": {
+    "status": "ready",
+    "walls": false,
+    "spawnFrom": null,
+    "start": [
+     26.72,
+     27.71,
+     -6.55
+    ]
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "no walls",
+   "pass": true
+  },
+  {
+   "scene": "5012e205",
+   "page": {
+    "status": "error"
+   },
+   "node": {
+    "walls": "none",
+    "from": "camera (no walls)",
+    "start": null,
+    "rank": null,
+    "movedByMapM": null
+   },
+   "verdict": "does not open (no walls)",
+   "pass": true
+  }
+ ],
+ "sent": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+  "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)"
+ ],
+ "fails": [],
+ "pass": true
+}
