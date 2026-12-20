@@ -30,8 +30,11 @@
 // prepareDistances(cameraNode, params) takes the camera once per choice, and the budget balancer then calls
 // measureTreeNode(n) for each node its cut reaches, uses the squared distance it RETURNS and keeps it in
 // nodeInfos[n].worldDistanceSq (the download order's rank); a child is never nearer than its parent. So the frame is taken
-// once in the wrapper on prepareDistances, and the wrapper on measureTreeNode multiplies the engine's returned value by the
-// node's factor squared, writes it back and returns it (the factor is >= 1, so the engine's parent clamp still holds). The
+// once in the wrapper on prepareDistances, and the wrapper on measureTreeNode lets the engine measure the node's own
+// distance (the parent's stored value hidden for that call, since it is already scaled and the engine would clamp to it),
+// then returns max(own * factor^2, parent's stored value), written back: the factor is applied once per node and a child is
+// still never finer than its parent. So ringLevels / farLevels mean what they say for each node, unless its parent is
+// coarser still (then the parent's level holds, as the engine's own clamp does without this file). The
 // world's _lodUpdateRequested and markInstancesNeedLodUpdate ask for a choice, as before. viewLodMissing names what is not
 // there, and then nothing is installed and the engine works as before. The wrappers call the engine's own method first
 // and only multiply its result, never throw into the engine's update (a failure switches it off for good and is reported),
@@ -246,7 +249,8 @@ interface NodeLike {
     boundingSphere: { x: number; y: number; z: number; w: number };
 }
 interface InstanceLike {
-    octree: { nodes: NodeLike[]; lodLevels?: number; files?: { lodLevel?: number }[] };
+    /** parentIndex (2.24): each node's parent, -1 at the root; the engine's measureTreeNode clamps a child to its parent */
+    octree: { nodes: NodeLike[]; lodLevels?: number; files?: { lodLevel?: number }[]; parentIndex?: ArrayLike<number> };
     nodeInfos: { worldDistanceSq: number }[];
     placement: { node: { getWorldTransform(): Mat4 }; lodMultiplier?: number };
     /** the engine (2.24): takes the camera once per choice of detail */
@@ -485,9 +489,8 @@ export class ViewLod {
             };
             // the balancer uses the value returned (its place on the scale axis) and the request order reads the one written
             proto.measureTreeNode = function (this: InstanceLike, n: number): number {
-                const value = origMeasure.call(this, n);
                 const o = h.owner;
-                return o ? o.measured(this, n, value) : value;
+                return o ? o.measured(this, n, origMeasure) : origMeasure.call(this, n);
             };
             // the download order: the same call with another rank (nearFirstRank); the engine's own code decides the rest
             if (origRequest) {
@@ -595,26 +598,48 @@ export class ViewLod {
         this.lastMs = performance.now() - t0;
     }
 
-    /** After the engine's own measureTreeNode: its value times the node's factor squared, written back and returned. */
-    private measured(inst: InstanceLike, n: number, value: number): number {
-        if (!this.enabled || this.failed) return value;
+    /**
+     * The engine's own measureTreeNode with the frame's factor applied ONCE: the node ends at
+     * max(its own squared distance * its own factor squared, its parent's stored value). The engine clamps a child to its
+     * parent's stored value, and that value is already scaled by the parent's factor; scaling the clamped value again would
+     * compound the factor down the tree outside the frame (review of view-lod7, finding 1). So the engine measures the node
+     * with the parent's value hidden for that one call (its own distance, unclamped), the parent's value goes back, and the
+     * clamp is made here on the scaled values. With a factor of 1 that is exactly the engine's own result.
+     */
+    private measured(inst: InstanceLike, n: number, orig: (this: InstanceLike, n: number) => number): number {
+        if (!this.enabled || this.failed) return orig.call(inst, n);
         const fr = this.frames.get(inst);
-        if (!fr) return value;
+        if (!fr) return orig.call(inst, n);
         if (fr.pending) {
             fr.pending = false;
             this.calls++;
+        }
+        const infos = inst.nodeInfos;
+        const parent = inst.octree.parentIndex?.[n] ?? -1;
+        const pInfo = parent >= 0 ? (infos[parent] as { worldDistanceSq: number } | undefined) : undefined;
+        const parentValue = pInfo ? pInfo.worldDistanceSq : 0;
+        let own: number;
+        if (pInfo) {
+            // the engine's clamp is `value < parent's value`: with 0 there it never fires (a distance is never below 0)
+            pInfo.worldDistanceSq = 0;
+            try {
+                own = orig.call(inst, n);
+            } finally {
+                pInfo.worldDistanceSq = parentValue;
+            }
+        } else {
+            own = orig.call(inst, n);
         }
         let k = 1;
         try {
             k = this.factorOf(fr, inst, n);
         } catch (e) {
             this.fail(e);
-            return value;
+            k = 1;
         }
-        if (!(k > 1)) return value;
-        const scaled = value * k * k;
-        (inst.nodeInfos[n] as { worldDistanceSq: number }).worldDistanceSq = scaled;
-        return scaled;
+        const value = Math.max(k > 1 ? own * k * k : own, parentValue);
+        (infos[n] as { worldDistanceSq: number }).worldDistanceSq = value;
+        return value;
     }
 
     private fail(e: unknown): void {

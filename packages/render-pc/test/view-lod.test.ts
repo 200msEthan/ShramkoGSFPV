@@ -405,6 +405,76 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const [parent, child] = choose(inst, cam);
         expect(parent).toBeCloseTo(10000 * ramp.farFactor ** 2, 3);
         expect(child).toBeGreaterThanOrEqual(parent as number);
+        // an in-frame child under an out-of-frame parent: its own factor is 1, so it ends exactly at the parent's level
+        expect(child).toBeCloseTo(parent as number, 3);
+        expect((inst.nodeInfos[1] as { worldDistanceSq: number }).worldDistanceSq).toBe(child);
+        v.dispose();
+    });
+
+    // review of view-lod7, finding 1: the engine clamps to the parent's STORED value, which the wrapper already scaled;
+    // scaling the clamped value again compounded the factor down the tree (0, 4.6, 9.3 levels coarser at 100/110/120 m)
+    it('the factor is applied once per node: a chain behind the camera at 100/110/120 m gives each node d^2 * farFactor^2', () => {
+        const inst = new FakeInstance([node(180, 100), node(180, 110), node(180, 120)]);
+        inst.octree.parentIndex[1] = 0;
+        inst.octree.parentIndex[2] = 1;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const got = choose(inst, cam);
+        [100, 110, 120].forEach((d, i) => {
+            const want = d * d * ramp.farFactor ** 2;
+            expect(Math.abs((got[i] as number) / want - 1), `node ${i} at ${d} m: ${got[i]} vs ${want}`).toBeLessThan(0.01);
+            expect((inst.nodeInfos[i] as { worldDistanceSq: number }).worldDistanceSq).toBe(got[i]);
+        });
+        // the parent clamp still holds: never finer than the parent
+        expect(got[1] as number).toBeGreaterThanOrEqual(got[0] as number);
+        expect(got[2] as number).toBeGreaterThanOrEqual(got[1] as number);
+        v.dispose();
+    });
+
+    it('an out-of-frame child under an in-frame parent: its OWN distance times its own factor, not the clamped parent value times it', () => {
+        // parent ahead at 100 m (in the frame, factor 1); child behind at 50 m, which the engine alone would clamp to 100 m
+        const inst = new FakeInstance([node(0, 100), node(180, 50)]);
+        inst.octree.parentIndex[1] = 0;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const [parent, child] = choose(inst, cam);
+        expect(parent).toBeCloseTo(10000, 3);
+        expect(child).toBeCloseTo(2500 * ramp.farFactor ** 2, 3);
+        // the parent's stored value is back where it was after the child was measured
+        expect((inst.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000, 3);
+        // and a child whose own scaled distance is still nearer than its parent stays at the parent (the clamp)
+        const near = new FakeInstance([node(0, 100), node(180, 1)]);
+        near.octree.parentIndex[1] = 0;
+        const n = fakeApp(near);
+        const v2 = new ViewLod(n.app, cam, params);
+        v.dispose();
+        v2.install();
+        const [, c2] = choose(near, cam);
+        expect(c2).toBeCloseTo(10000, 3);
+        v2.dispose();
+    });
+
+    it('ringLevels means what it says: a node in the ring under a ring parent is ringLevels coarser than its own distance, not more', () => {
+        const f = frameHalfAngles(115, true, 2);
+        // at ringDeg beyond the frame's edge, small spheres, chained
+        const yaw = f.h / D2R + params.ringDeg;
+        const inst = new FakeInstance([node(yaw, 100, 0.01), node(yaw, 105, 0.01)]);
+        inst.octree.parentIndex[1] = 0;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const [parent, child] = choose(inst, cam);
+        const levels = (value: number, d: number): number => Math.log(Math.sqrt(value) / d) / Math.log(ENGINE_LOD_MULTIPLIER);
+        for (const [value, d] of [[parent, 100], [child, 105]] as [number, number][]) {
+            expect(levels(value, d), `${d} m`).toBeLessThanOrEqual(params.ringLevels + 1e-6);
+            expect(levels(value, d), `${d} m`).toBeGreaterThan(params.ringLevels - 0.05);
+        }
+        expect(v.stats()).toMatchObject({ ring: 2, out: 0 });
         v.dispose();
     });
 

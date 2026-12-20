@@ -163,6 +163,46 @@ Independent check of head eb28282d (2026-12-20). Verdict: HOLD. Full report: U:/
   - Mouse flight at 1536x730: PASS.
   - NEG OK on 289a80fe; a6 holds; typecheck, vitest, architecture and i18n PASS; gitlink equals origin/main.
 
+## Fix after review
+
+Lane fix-view-lod7 (train 6, 2026-12-20): the repair of findings 1-3 of the review above; finding 4 (b18 on base
+docs/wip files) is not this lane's (the lead repairs it on main).
+
+- [x] F1 (finding 1, major): ViewLod#measured applies the frame's factor once per node; unit tests; NEG OK on eb28282d
+- [ ] F3 (finding 3): view-lod7-mouse-flight.mjs counts console errors, expected CDN lookups listed by URL pattern
+- [ ] F2 (finding 2): release build of the head, on/off frame-time pair on the lane's route, p95 per segment in evidence
+- [ ] gates typecheck,vitest,architecture,i18n; LIVE_ONLY lod-view-on/off checks on the build; one mouse flight
+
+### Claims
+
+1. The factor no longer compounds down the tree. packages/render-pc/src/view-lod.ts ViewLod#measured now hides the
+   parent's stored value (sets it to 0 for the one call, then puts it back) so the engine's measureTreeNode returns the
+   node's OWN distance, and returns max(own * k^2, parent's stored value), written to nodeInfos[n]. Checked against the
+   engine: playcanvas@2.24.2 build line 145959-145962, the returned value is the parent's worldDistanceSq exactly when
+   `value < nodeInfos[parent].worldDistanceSq`. With k = 1 (in the frame) the result is the engine's own.
+   Proof: `node node_modules/vitest/vitest.mjs run packages/render-pc/test/view-lod.test.ts` -> 43 passed. New tests:
+   the chain behind the camera at 100/110/120 m gives each node d^2 * 27^2 within 1 %; an in-frame child under an
+   out-of-frame parent ends at the parent's level; an out-of-frame child under an in-frame parent gets its own 50 m
+   times 27 (the engine alone would clamp it to 100 m), and a child whose scaled distance is still nearer stays at the
+   parent; a ring chain is ringLevels coarser, not more. Negative control: `neg_control.py --ref eb28282d --files
+   packages/render-pc/src/view-lod.ts -- node vitest.mjs run packages/render-pc/test/view-lod.test.ts` -> NEG OK, and
+   NEG OK for the chain test and the out-of-frame-child test run alone (old code: node 1 at 110 m 5.314e9 vs 8.821e6).
+2. What the params mean after the repair: ringLevels is how many levels coarser than its own distance a node is at
+   ringDeg beyond the frame's edge, farLevels the same at farDeg beyond it and behind; each is applied ONCE per node. The
+   only thing that can make a node coarser still is the parent clamp: a node is never finer than its parent's level.
+3. Correction of the lane's S1/S2 text "the parent clamp still holds: the engine clamps a child to its parent's already
+   scaled value and the factor is >= 1": the clamp did hold, but the wrapper then scaled the clamped value again, so
+   outside the frame the factor compounded (review finding 1). The design note at the top of view-lod.ts now says
+   what the code does.
+
+### Not verified
+
+- No person, phone or real controller took part.
+
+### For the lead
+
+- Files changed: packages/render-pc/src/view-lod.ts, packages/render-pc/test/view-lod.test.ts, this file.
+
 ## Cost notes
 
 - Review: the most time went to waiting (gates 21 min, drawn runs 8 min). My own harness fault (MSYS2_ARG_CONV_EXCL
