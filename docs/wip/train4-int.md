@@ -593,6 +593,8 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       only on the four Russian plans unless they are translated), a6 grep in its vitest log, packages/sonic-fpv tests once;
       look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); kill servers; then S2 is done.
       (The lod-view probe's JSONs of the seven are committed in evidence/2026-12-20/lod-view/, its jpgs not.)
+      Run 2: origin/main had nothing new; U:/Temp/gsfpv-train4/int4/probes-c15b.sh (rebuild of bf336cf6, walls, the
+      m87-exit-path pair, edit4s-drafts, edit4b-course-life; logs-c15b/summary.txt) started in the background.
 - [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
 
 ## Progress
