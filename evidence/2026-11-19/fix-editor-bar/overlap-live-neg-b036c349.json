@@ -1,0 +1,826 @@
+{
+ "site": "https://gsfpv.flyreelstudio.eu",
+ "scene": "d752c7bd",
+ "query": "&course=d752c7bd-ca576231",
+ "date": "2026-12-20T18:13:44.570Z",
+ "langs": [
+  "en"
+ ],
+ "runs": [
+  {
+   "lang": "en",
+   "profile": "desktop",
+   "sizes": [
+    {
+     "size": "1536x730",
+     "ok": false,
+     "bad": [
+      "bar over sound-toggle",
+      "bar over fullscreen-toggle",
+      "bar over messages-open",
+      "bar over share-top",
+      "bar over open-settings"
+     ],
+     "w": 1536,
+     "h": 730,
+     "open": true,
+     "bar": {
+      "l": 304.8,
+      "t": 8,
+      "r": 1231.2,
+      "b": 48
+     },
+     "line": {
+      "l": 804.2,
+      "t": 18,
+      "r": 1224.2,
+      "b": 38,
+      "text": "Editor open. Every key is under Keys."
+     },
+     "osd": {
+      "l": 44,
+      "t": 14,
+      "r": 184.6,
+      "b": 32.8
+     },
+     "win": {
+      "l": 1148,
+      "t": 90,
+      "r": 1528,
+      "b": 133.3
+     },
+     "row": [
+      {
+       "id": "sound-toggle",
+       "l": 968.3,
+       "t": 38,
+       "r": 1010.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "fullscreen-toggle",
+       "l": 1018.3,
+       "t": 38,
+       "r": 1060.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "messages-open",
+       "l": 1068.3,
+       "t": 38,
+       "r": 1112.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "share-top",
+       "l": 1120.3,
+       "t": 38,
+       "r": 1207.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-settings",
+       "l": 1215.4,
+       "t": 38,
+       "r": 1261.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-feedback",
+       "l": 1269.4,
+       "t": 38,
+       "r": 1358.1,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-controls",
+       "l": 1366.1,
+       "t": 38,
+       "r": 1447.8,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "pause",
+       "l": 1455.8,
+       "t": 38,
+       "r": 1520,
+       "b": 82,
+       "hit": true
+      }
+     ],
+     "ctrls": [
+      {
+       "id": "add",
+       "l": 311.8,
+       "t": 13,
+       "r": 387.1,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "undo",
+       "l": 393.1,
+       "t": 13,
+       "r": 447,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "redo",
+       "l": 453,
+       "t": 13,
+       "r": 506.9,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "fly",
+       "l": 512.9,
+       "t": 13,
+       "r": 618.6,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "save",
+       "l": 624.6,
+       "t": 13,
+       "r": 677,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "course",
+       "l": 683,
+       "t": 13,
+       "r": 748,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "exit",
+       "l": 754,
+       "t": 13,
+       "r": 798.2,
+       "b": 43,
+       "hit": true
+      }
+     ]
+    },
+    {
+     "size": "1920x1080",
+     "ok": false,
+     "bad": [
+      "bar over sound-toggle",
+      "bar over fullscreen-toggle"
+     ],
+     "w": 1920,
+     "h": 1080,
+     "open": true,
+     "bar": {
+      "l": 496.8,
+      "t": 8,
+      "r": 1423.2,
+      "b": 48
+     },
+     "line": {
+      "l": 996.2,
+      "t": 18,
+      "r": 1416.2,
+      "b": 38,
+      "text": "Editor open. Every key is under Keys."
+     },
+     "osd": {
+      "l": 44,
+      "t": 14,
+      "r": 184.6,
+      "b": 32.8
+     },
+     "win": {
+      "l": 1532,
+      "t": 90,
+      "r": 1912,
+      "b": 133.3
+     },
+     "row": [
+      {
+       "id": "sound-toggle",
+       "l": 1352.3,
+       "t": 38,
+       "r": 1394.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "fullscreen-toggle",
+       "l": 1402.3,
+       "t": 38,
+       "r": 1444.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "messages-open",
+       "l": 1452.3,
+       "t": 38,
+       "r": 1496.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "share-top",
+       "l": 1504.3,
+       "t": 38,
+       "r": 1591.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-settings",
+       "l": 1599.4,
+       "t": 38,
+       "r": 1645.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-feedback",
+       "l": 1653.4,
+       "t": 38,
+       "r": 1742.1,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-controls",
+       "l": 1750.1,
+       "t": 38,
+       "r": 1831.8,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "pause",
+       "l": 1839.8,
+       "t": 38,
+       "r": 1904,
+       "b": 82,
+       "hit": true
+      }
+     ],
+     "ctrls": [
+      {
+       "id": "add",
+       "l": 503.8,
+       "t": 13,
+       "r": 579.1,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "undo",
+       "l": 585.1,
+       "t": 13,
+       "r": 639,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "redo",
+       "l": 645,
+       "t": 13,
+       "r": 698.9,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "fly",
+       "l": 704.9,
+       "t": 13,
+       "r": 810.6,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "save",
+       "l": 816.6,
+       "t": 13,
+       "r": 869,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "course",
+       "l": 875,
+       "t": 13,
+       "r": 940,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "exit",
+       "l": 946,
+       "t": 13,
+       "r": 990.2,
+       "b": 43,
+       "hit": true
+      }
+     ]
+    },
+    {
+     "size": "1280x720",
+     "ok": false,
+     "bad": [
+      "bar over sound-toggle",
+      "bar over fullscreen-toggle",
+      "bar over messages-open",
+      "bar over share-top",
+      "bar over open-settings",
+      "bar over open-feedback",
+      "bar over the OSD mode line"
+     ],
+     "w": 1280,
+     "h": 720,
+     "open": true,
+     "bar": {
+      "l": 176.8,
+      "t": 8,
+      "r": 1103.2,
+      "b": 48
+     },
+     "line": {
+      "l": 676.2,
+      "t": 18,
+      "r": 1096.2,
+      "b": 38,
+      "text": "Editor open. Every key is under Keys."
+     },
+     "osd": {
+      "l": 44,
+      "t": 14,
+      "r": 184.6,
+      "b": 32.8
+     },
+     "win": {
+      "l": 892,
+      "t": 90,
+      "r": 1272,
+      "b": 133.3
+     },
+     "row": [
+      {
+       "id": "sound-toggle",
+       "l": 712.3,
+       "t": 38,
+       "r": 754.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "fullscreen-toggle",
+       "l": 762.3,
+       "t": 38,
+       "r": 804.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "messages-open",
+       "l": 812.3,
+       "t": 38,
+       "r": 856.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "share-top",
+       "l": 864.3,
+       "t": 38,
+       "r": 951.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-settings",
+       "l": 959.4,
+       "t": 38,
+       "r": 1005.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-feedback",
+       "l": 1013.4,
+       "t": 38,
+       "r": 1102.1,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-controls",
+       "l": 1110.1,
+       "t": 38,
+       "r": 1191.8,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "pause",
+       "l": 1199.8,
+       "t": 38,
+       "r": 1264,
+       "b": 82,
+       "hit": true
+      }
+     ],
+     "ctrls": [
+      {
+       "id": "add",
+       "l": 183.8,
+       "t": 13,
+       "r": 259.1,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "undo",
+       "l": 265.1,
+       "t": 13,
+       "r": 319,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "redo",
+       "l": 325,
+       "t": 13,
+       "r": 378.9,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "fly",
+       "l": 384.9,
+       "t": 13,
+       "r": 490.6,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "save",
+       "l": 496.6,
+       "t": 13,
+       "r": 549,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "course",
+       "l": 555,
+       "t": 13,
+       "r": 620,
+       "b": 43,
+       "hit": true
+      },
+      {
+       "id": "exit",
+       "l": 626,
+       "t": 13,
+       "r": 670.2,
+       "b": 43,
+       "hit": true
+      }
+     ]
+    }
+   ],
+   "ready": "ready",
+   "openMs": 1969
+  },
+  {
+   "lang": "en",
+   "profile": "phone",
+   "sizes": [
+    {
+     "size": "390x844",
+     "ok": false,
+     "bad": [
+      "bar over sound-toggle",
+      "sound-toggle centre answers another element",
+      "sound-toggle under 44 px",
+      "messages-open centre answers another element",
+      "share-top under 44 px"
+     ],
+     "w": 390,
+     "h": 844,
+     "open": true,
+     "bar": {
+      "l": 8,
+      "t": 86,
+      "r": 382,
+      "b": 138
+     },
+     "line": null,
+     "osd": {
+      "l": 44,
+      "t": 14,
+      "r": 184.6,
+      "b": 32.8
+     },
+     "win": {
+      "l": 138.8,
+      "t": 142,
+      "r": 326,
+      "b": 185.3
+     },
+     "row": [
+      {
+       "id": "sound-toggle",
+       "l": 334,
+       "t": 90,
+       "r": 374,
+       "b": 130,
+       "hit": false
+      },
+      {
+       "id": "messages-open",
+       "l": -30.6,
+       "t": 38,
+       "r": 13.4,
+       "b": 82,
+       "hit": false
+      },
+      {
+       "id": "share-top",
+       "l": 21.4,
+       "t": 38,
+       "r": 61.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-settings",
+       "l": 69.4,
+       "t": 38,
+       "r": 115.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-feedback",
+       "l": 123.4,
+       "t": 38,
+       "r": 212.1,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-controls",
+       "l": 220.1,
+       "t": 38,
+       "r": 301.8,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "pause",
+       "l": 309.8,
+       "t": 38,
+       "r": 374,
+       "b": 82,
+       "hit": true
+      }
+     ],
+     "ctrls": [
+      {
+       "id": "add",
+       "l": 13,
+       "t": 90,
+       "r": 62.4,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "undo",
+       "l": 66.4,
+       "t": 90,
+       "r": 110.4,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "redo",
+       "l": 114.4,
+       "t": 90,
+       "r": 158.4,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "fly",
+       "l": 162.4,
+       "t": 90,
+       "r": 233,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "save",
+       "l": 237,
+       "t": 90,
+       "r": 281,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "course",
+       "l": 285,
+       "t": 90,
+       "r": 329,
+       "b": 134,
+       "hit": true
+      },
+      {
+       "id": "exit",
+       "l": 333,
+       "t": 90,
+       "r": 377,
+       "b": 134,
+       "hit": true
+      }
+     ]
+    },
+    {
+     "size": "844x390",
+     "ok": false,
+     "bad": [
+      "sound-toggle under 44 px"
+     ],
+     "w": 844,
+     "h": 390,
+     "open": true,
+     "bar": {
+      "l": 8,
+      "t": 127,
+      "r": 434.1,
+      "b": 179
+     },
+     "line": null,
+     "osd": {
+      "l": 44,
+      "t": 14,
+      "r": 184.6,
+      "b": 32.8
+     },
+     "win": {
+      "l": 443,
+      "t": 90,
+      "r": 780,
+      "b": 125.3
+     },
+     "row": [
+      {
+       "id": "sound-toggle",
+       "l": 788,
+       "t": 90,
+       "r": 828,
+       "b": 130,
+       "hit": true
+      },
+      {
+       "id": "messages-open",
+       "l": 376.3,
+       "t": 38,
+       "r": 420.3,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "share-top",
+       "l": 428.3,
+       "t": 38,
+       "r": 515.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-settings",
+       "l": 523.4,
+       "t": 38,
+       "r": 569.4,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-feedback",
+       "l": 577.4,
+       "t": 38,
+       "r": 666.1,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "open-controls",
+       "l": 674.1,
+       "t": 38,
+       "r": 755.8,
+       "b": 82,
+       "hit": true
+      },
+      {
+       "id": "pause",
+       "l": 763.8,
+       "t": 38,
+       "r": 828,
+       "b": 82,
+       "hit": true
+      }
+     ],
+     "ctrls": [
+      {
+       "id": "add",
+       "l": 13,
+       "t": 131,
+       "r": 78.4,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "undo",
+       "l": 82.4,
+       "t": 131,
+       "r": 126.4,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "redo",
+       "l": 130.4,
+       "t": 131,
+       "r": 174.4,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "fly",
+       "l": 178.4,
+       "t": 131,
+       "r": 274.1,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "save",
+       "l": 278.1,
+       "t": 131,
+       "r": 322.1,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "course",
+       "l": 326.1,
+       "t": 131,
+       "r": 381.1,
+       "b": 175,
+       "hit": true
+      },
+      {
+       "id": "exit",
+       "l": 385.1,
+       "t": 131,
+       "r": 429.1,
+       "b": 175,
+       "hit": true
+      }
+     ]
+    }
+   ],
+   "ready": "ready",
+   "openMs": 4
+  }
+ ],
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "log": [],
+ "ok": false,
+ "summary": [
+  "en 1536x730: FAIL bar over sound-toggle; bar over fullscreen-toggle; bar over messages-open; bar over share-top",
+  "en 1920x1080: FAIL bar over sound-toggle; bar over fullscreen-toggle",
+  "en 1280x720: FAIL bar over sound-toggle; bar over fullscreen-toggle; bar over messages-open; bar over share-top",
+  "en 390x844: FAIL bar over sound-toggle; sound-toggle centre answers another element; sound-toggle under 44 px; messages-open centre answers another element",
+  "en 844x390: FAIL sound-toggle under 44 px"
+ ]
+}
