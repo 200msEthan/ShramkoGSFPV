@@ -35,6 +35,10 @@ const TRACE_GATE = Number(process.env.TRACE_GATE ?? 3);
 const SCALE = process.env.SCALE ? Number(process.env.SCALE) : null;
 const WINDOW_MS = 500;
 const TRACE_SKIP_MS = Number(process.env.TRACE_SKIP_MS ?? 1000);
+/** CPU=4: the main thread 4x slower (CDP Emulation.setCPUThrottlingRate), a slower laptop's share of the pass's own work */
+const CPU = Number(process.env.CPU ?? 1);
+/** the owner's settings (R-0001: course level medium, spread wide, camera uptilt 21) and the crash on: OWNER=1 */
+const OWNER = process.env.OWNER === '1';
 
 /** in the page before any script: the frame clock, the long tasks, the pass times; WEBGL hides WebGPU from the engine */
 const RECORDER = (webgl: boolean): void => {
@@ -42,8 +46,24 @@ const RECORDER = (webgl: boolean): void => {
     // held: animation frames the renderer did not draw (SplatRenderer.framesHeld: the GPU had not finished the frames before;
     // the screen shows the old picture while the flight goes on, up to its HOLD_MAX_MS). rAF goes on through a hold, so the
     // picture's freeze is the gap between DRAWN frames, not the rAF delta.
-    const gh = { frames: [] as number[], held: [] as number[], gpu: [] as [number, number][], passes: [] as [number, number, number][], lt: [] as [number, number][], on: false };
+    const gh = { frames: [] as number[], held: [] as number[], gpu: [] as [number, number][], passes: [] as [number, number, number][], lt: [] as [number, number][], ops: [] as [number, string, number][], on: false };
     (window as unknown as { __gh: typeof gh }).__gh = gh;
+    // the GPU objects and uploads the page makes (WebGPU): a pipeline, a shader module, a texture or a canvas copy made at a
+    // pass is GPU work a slower or colder card (shader compile, cross-device copy) can stall on; per pass they are counted
+    const spy = (proto: any, name: string, size: (a: any[]) => number = () => 1): void => {
+        const f = proto?.[name];
+        if (typeof f !== 'function') return;
+        proto[name] = function (this: unknown, ...a: any[]) { if (gh.on) gh.ops.push([performance.now(), name, size(a)]); return f.apply(this, a); };
+    };
+    const G = globalThis as any;
+    if (!webgl) {
+        for (const n of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createShaderModule', 'createTexture', 'createSampler', 'createBuffer']) spy(G.GPUDevice?.prototype, n);
+        spy(G.GPUQueue?.prototype, 'copyExternalImageToTexture');
+        spy(G.GPUQueue?.prototype, 'writeBuffer', (a) => (typeof a[4] === 'number' ? a[4] : (a[2]?.byteLength ?? 0)));
+        spy(G.GPUQueue?.prototype, 'writeTexture');
+    }
+    const ce = Document.prototype.createElement;
+    Document.prototype.createElement = function (this: Document, tag: string, o?: ElementCreationOptions) { if (gh.on && String(tag).toLowerCase() === 'canvas') gh.ops.push([performance.now(), 'canvas', 1]); return ce.call(this, tag, o); } as typeof ce;
     try {
         new PerformanceObserver((l) => { for (const e of l.getEntries()) gh.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
     } catch { /* no long task timing in this browser */ }
@@ -206,6 +226,9 @@ async function main(): Promise<void> {
     r.browser = which;
     const context = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
+    r.cpuThrottle = CPU;
+    r.owner = OWNER;
+    if (CPU > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
     page.on('pageerror', (e) => r.errors.push(String(e.message).slice(0, 200)));
     await page.route('**/*', (route) => {
         const m = route.request().method();
@@ -220,7 +243,7 @@ async function main(): Promise<void> {
     let ok = false;
     try {
         const course = COURSE === 'gen' ? '' : `&course=${COURSE}`;
-        await page.goto(`${SITE}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&simradio=scenario&set.crash.enabled=0${course}`, { waitUntil: 'load', timeout: 120000 });
+        await page.goto(`${SITE}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&simradio=scenario${OWNER ? '&set.course.level=medium&set.course.spread=wide&set.camera.uptiltDeg=21' : '&set.crash.enabled=0'}${course}`, { waitUntil: 'load', timeout: 120000 });
         await page.waitForFunction(() => ['ready', 'error'].includes((window as any).__gsfpv?.status), null, { timeout: 180000 });
         await page.waitForFunction(() => { const w = (window as any).__gsfpv?.walls; return w && w.state !== 'checking'; }, null, { timeout: 90000 }).catch(() => 0);
         await page.waitForTimeout(2000);
@@ -298,7 +321,7 @@ async function main(): Promise<void> {
             builds.push(await ev(() => (window as any).__gsfpv.course.look?.()?.path?.builds ?? null));
         }
         await page.waitForTimeout(800);
-        const gh: { frames: number[]; held: number[]; gpu: [number, number][]; passes: [number, number, number][]; lt: [number, number][] } = await ev(() => (window as any).__gh);
+        const gh: { frames: number[]; held: number[]; gpu: [number, number][]; passes: [number, number, number][]; lt: [number, number][]; ops: [number, string, number][] } = await ev(() => (window as any).__gh);
         const deltas = gh.frames.slice(1).map((t, i) => [t, t - gh.frames[i]!] as const);
         const heldAt = new Set(gh.held);
         const drawnTimes = gh.frames.filter((t) => !heldAt.has(t));
@@ -313,8 +336,17 @@ async function main(): Promise<void> {
             // the screen's own freeze: the longest time between two drawn frames (a held frame shows the picture before)
             const frozen = gaps.filter(([t]) => within(t, tp)).reduce((m, d) => Math.max(m, d[1]), 0);
             const lts = gh.lt.filter(([s, d]) => s + d >= tp - WINDOW_MS && s <= tp + WINDOW_MS).map(([, d]) => r1(d));
-            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, gpuDoneMaxMs: r1(gh.gpu.filter(([t]) => within(t, tp)).reduce((m, g) => Math.max(m, g[1]), 0)), longTasksMs: lts, pathBuilds: builds[i] ?? null };
+            // the GPU objects made from the pass to 0.5 s after it (writeBuffer: bytes; the rest: calls)
+            const ops: Record<string, number> = {};
+            for (const [t, name, size] of gh.ops) if (t >= tp - 20 && t <= tp + WINDOW_MS) ops[name] = (ops[name] ?? 0) + size;
+            return { gate: from + 1, next: to, longestFrameMs: r1(longest), screenFrozenMs: r1(frozen), held: gh.held.filter((t) => within(t, tp)).length, gpuDoneMaxMs: r1(gh.gpu.filter(([t]) => within(t, tp)).reduce((m, g) => Math.max(m, g[1]), 0)), longTasksMs: lts, pathBuilds: builds[i] ?? null, ops };
         });
+        // the same per 0.5 s away from any pass (the steady flight's own uploads, to compare)
+        const far = gh.ops.filter(([t]) => passes.every(([tp]) => Math.abs(t - tp) > 1000));
+        const farMs = Math.max(1, gh.frames.length > 1 ? (gh.frames[gh.frames.length - 1]! - gh.frames[0]!) - passes.length * 2000 : 1);
+        const steady: Record<string, number> = {};
+        for (const [, name, size] of far) steady[name] = (steady[name] ?? 0) + size;
+        r.steadyOpsPerHalfSecond = Object.fromEntries(Object.entries(steady).map(([k, v]) => [k, r1((v * WINDOW_MS) / farMs)]));
         const worst = r.table.map((x: any) => Math.max(x.longestFrameMs, x.screenFrozenMs) as number).sort((a: number, b: number) => a - b);
         r.passesSeen = r.table.length;
         r.medianWorstMs = worst.length ? worst[Math.floor(worst.length / 2)] : null;
