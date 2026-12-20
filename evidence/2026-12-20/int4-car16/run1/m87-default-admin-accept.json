@@ -1,0 +1,84 @@
+{
+  "probe": "m87-default-admin-accept",
+  "site": "http://127.0.0.1:7540",
+  "data": "U:/Temp/gsfpv-train4/int4/c16-admin",
+  "view": "1536x730@1.25",
+  "pass": true,
+  "steps": {
+    "0-public-catalogue-before": {
+      "pass": true,
+      "status": 200,
+      "found": true,
+      "defaultCourse": null
+    },
+    "1-login-test-password": {
+      "pass": true,
+      "posts": [
+        "/api/admin/login 200"
+      ]
+    },
+    "2-default-course-row-lists-owner-courses": {
+      "pass": true,
+      "label": "Default course",
+      "options": [
+        {
+          "value": "",
+          "text": "None"
+        },
+        {
+          "value": "d752c7bd-ca576231",
+          "text": "Course f3mv7m - generator, 12/19/2026, 24 gates"
+        },
+        {
+          "value": "d752c7bd-82adfc8d",
+          "text": "Course 6a4o6y - generator, 12/19/2026, 26 gates"
+        }
+      ],
+      "openHiddenBefore": true
+    },
+    "3-pick-writes-draft-open-link": {
+      "pass": true,
+      "open": {
+        "hidden": false,
+        "href": "/en/fly/?scene=d752c7bd&course=d752c7bd-82adfc8d",
+        "target": "_blank"
+      },
+      "note": "Saved in the draft. Publish makes it the scene's default course for everyone."
+    },
+    "4-publish-public-catalogue-names-it": {
+      "pass": true,
+      "publish": 200,
+      "status": 200,
+      "found": true,
+      "defaultCourse": "d752c7bd-82adfc8d"
+    },
+    "5-tracks-shows-mark": {
+      "pass": true,
+      "mark": {
+        "text": "Default course of this scene",
+        "visible": true
+      },
+      "otherMarks": 0,
+      "makeOnOther": 1
+    },
+    "6-remove-default-writes-draft": {
+      "pass": true,
+      "said": "Default course removed in the draft. Publish in the Scenes tab makes it live.",
+      "liveOnly": [
+        "Default course on the site now; the draft removes it on Publish."
+      ]
+    },
+    "7-publish-again-gone": {
+      "pass": true,
+      "publish": 200,
+      "status": 200,
+      "found": true,
+      "defaultCourse": null,
+      "marksEnd": 0
+    },
+    "8-no-page-errors": {
+      "pass": true,
+      "errors": []
+    }
+  }
+}

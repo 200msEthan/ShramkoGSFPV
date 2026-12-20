@@ -624,6 +624,11 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
 - [ ] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
       (15e8e06f); U:/Temp/gsfpv-train4/int4/probes-c16.sh started (build of HEAD + walls, the seam probe, the three lane
       probes, car 15's course probes, edit4b/edit4s live checks, accept-fly; logs-c16/summary.txt). Gates after it.
+      Run 1 on the build of 2569295e (evidence/2026-12-20/int4-car16/run1): seam probe d, a, b PASS; c FAIL only on the
+      probe's own regex (the throttle hint's 'cannot start'); e FAIL = a real seam, repaired e86e0849 (see Seams);
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all steps, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts, accept-fly B6-B16 all PASS. The product changed
+      (course.ts, menu.ts): probes-c16b.sh = the same script on the build of the final head (logs-c16b).
 - [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
 
 ## Progress

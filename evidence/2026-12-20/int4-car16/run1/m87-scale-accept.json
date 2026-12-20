@@ -1,0 +1,90 @@
+{
+  "lane": "m87-scale",
+  "viewport": "1536x730@1.25",
+  "pass": true,
+  "steps": [
+    {
+      "step": "admin login with the test password",
+      "pass": true
+    },
+    {
+      "step": "scene d752c7bd is in the list",
+      "pass": true
+    },
+    {
+      "step": "the size row is near the top of the editor (second block, under 150 px from its top)",
+      "pass": true,
+      "got": {
+        "fromEditorTop": 61,
+        "index": 1,
+        "children": 18,
+        "visible": false
+      }
+    },
+    {
+      "step": "the empty field says what the page uses",
+      "pass": true,
+      "got": {
+        "before": "",
+        "nowText": "Empty: the page uses 1"
+      }
+    },
+    {
+      "step": "the row shows the value now set for every pilot",
+      "pass": true,
+      "got": "Now set for every pilot: 1.5"
+    },
+    {
+      "step": "the published catalogue carries the scale",
+      "pass": true,
+      "got": 1.5
+    },
+    {
+      "step": "a fresh profile opens the scene at the admin default",
+      "pass": true,
+      "got": 1.5
+    },
+    {
+      "step": "admin publishes 3",
+      "pass": true
+    },
+    {
+      "step": "an untouched pilot reloads at 3 and stores nothing",
+      "pass": true,
+      "got": {
+        "size": 3,
+        "stored": []
+      }
+    },
+    {
+      "step": "the pilot sets his own 2 (stored)",
+      "pass": true,
+      "got": {
+        "own": 2,
+        "keptOwn": [
+          "scene.transform"
+        ]
+      }
+    },
+    {
+      "step": "the in-flight Reset returns to the admin size 3 and stores nothing",
+      "pass": true,
+      "got": {
+        "back": 3,
+        "left": []
+      }
+    },
+    {
+      "step": "admin publishes 4",
+      "pass": true
+    },
+    {
+      "step": "after the Reset the pilot follows the new default 4 on reload",
+      "pass": true,
+      "got": {
+        "four": 4,
+        "stored": []
+      }
+    }
+  ]
+}
