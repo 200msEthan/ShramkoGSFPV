@@ -65,6 +65,10 @@ GET  /api/superspl/explore
                  token bucket (at most 60 upstream calls in any 60 s, their limit is 120), stale
                  answers when the bucket is empty or the upstream fails, fields trimmed to what the
                  scene picker shows. Nothing from the visitor (cookies, headers, address) goes on.
+POST /api/starts  a pilot offers his own start of a scan to everyone (lane p-start-server, starts.py): stored as an
+                 offer only, the owner accepts it in the admin (starts_admin.py) into the catalogue's draft. JSON of
+                 at most 1 KB, checked again here (the pose, a published scan, its version, the walls when
+                 STARTS_WALLS_DIR holds them); limits in starts.LIMITS; nothing about the sender is stored.
 GET  /api/tracks?scene=<hex>, GET /api/tracks/<id>/v<n>, POST /api/tracks
                  courses of gates saved for everyone per scene (train 1, tracks.py, docs/tracks-api.md): the list
                  newest first (ETag/304, max-age 30), the file (immutable), a create (body at most 64 KB, a course of
@@ -118,6 +122,8 @@ import session_delivery
 import sessions
 import sessions_admin
 import superspl_facts
+import starts
+import starts_admin
 import tracks
 import tracks_admin
 import translate
@@ -185,6 +191,8 @@ _trhits: dict[str, deque] = defaultdict(deque)    # POST /api/tracks, per client
 _trbad: dict[str, deque] = defaultdict(deque)     # POST /api/tracks the store refused (4xx), per client: their own count
                                                   # (lane edit4s E9: a refused body no longer uses up the creates)
 _trvhits: dict[str, deque] = defaultdict(deque)   # POST /api/tracks/<id>/versions|vote|broken, per kind and client
+_stohits: dict[str, deque] = defaultdict(deque)   # POST /api/starts, per client (starts.LIMITS offers_per_client_hour)
+_stoday: dict[str, deque] = defaultdict(deque)    # POST /api/starts stored, per scene and client (offers_per_client_scene_day)
 _tghits: dict[str, deque] = defaultdict(deque)    # the owner bot's webhook, per client address (not shared:
                                                   # a stranger's flood must not use up Telegram's deliveries)
 DRAIN_MAX = 1 << 20  # Handler._refuse: the largest body read and dropped before an early refusal (reports and shares: 512 KB)
@@ -1563,6 +1571,13 @@ TRACK_FILE_ROUTE = re.compile(r"/api/tracks/([0-9a-f]{6,32}-[0-9a-f]{8})/v([0-9]
 TRACK_ACTION_ROUTE = re.compile(r"/api/tracks/([0-9a-f]{6,32}-[0-9a-f]{8})/(versions|vote|broken)")
 tracks_admin.TracksAdmin(lambda: TRACKS, ADMIN.audit).register(ADMIN)
 
+# ---------------- starts pilots offer for a scan (train 5 car 14, lane p-start-server): starts.py, starts_admin.py ----------------
+# STARTS_WALLS_DIR: the published walls (releases/walls, read-only) for the server's point check; unset: offers are "unchecked"
+STARTS_WALLS_DIR = os.environ.get("STARTS_WALLS_DIR") or None
+STARTS = starts.StartStore(lambda: DATA_DIR, min_free_bytes=lambda: int(MIN_FREE_GB * 1e9),
+                           walls=starts.VoxelWalls(lambda: STARTS_WALLS_DIR) if STARTS_WALLS_DIR else None)
+starts_admin.StartsAdmin(lambda: STARTS, ADMIN.audit).register(ADMIN)
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "gsfpv-api"
@@ -1894,6 +1909,58 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self._json(500, {"ok": False, "error": "io"})
 
+    def _starts(self) -> None:
+        """POST /api/starts: a pilot's offer of a start (starts.py). Every refusal is {"ok": false, "error": <code>} with its
+        status, so the page can say it in the pilot's language; every 429 carries Retry-After."""
+        lim = starts.LIMITS
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        # as /api/tracks: a JSON content type (no cross-site form can send it without a preflight) and no cross-site fetch
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            if 0 < n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(415, {"ok": False, "error": "content-type"})
+        if (self.headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            if 0 < n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(403, {"ok": False, "error": "cross-site"})
+        if n > lim["body_bytes"]:
+            if n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(413, {"ok": False, "error": "too-large"})
+        if n <= 0:
+            return self._json(400, {"ok": False, "error": "bad-length"})
+        client = self._client()
+        if not _rate(_stohits, client, lim["offers_per_client_hour"], 3600.0):
+            self._drain(n)
+            return self._json(429, {"ok": False, "error": "too-often"}, _retry_s(_stohits, client, 3600.0))
+        if not _rate(_all_hits, "starts-offer", lim["offers_all_hour"], 3600.0):
+            _give_back(_stohits, client)
+            self._drain(n)
+            return self._json(429, {"ok": False, "error": "too-often"}, _retry_s(_all_hits, "starts-offer", 3600.0))
+        try:
+            body = json.loads(self.rfile.read(n))
+        except ValueError:
+            return self._json(400, {"ok": False, "error": "bad-json"})
+        scene = body.get("scene") if isinstance(body, dict) else None
+        day = f"{scene}:{client}"
+        if isinstance(scene, str) and _full(_stoday, day, lim["offers_per_client_scene_day"], 86400.0):
+            return self._json(429, {"ok": False, "error": "today"}, _retry_s(_stoday, day, 86400.0))
+        if _guard["tripped"]:
+            return self._json(507, {"ok": False, "error": "disk-full"})
+        try:
+            out = STARTS.offer(body, ADMIN.catalog.published())
+        except starts.StartError as e:
+            return self._json(e.status, {"ok": False, "error": e.code, **e.extra})
+        except OSError:
+            return self._json(500, {"ok": False, "error": "io"})
+        if out.get("same"):
+            return self._json(200, {"ok": True, **out})
+        _rate(_stoday, day, lim["offers_per_client_scene_day"], 86400.0)
+        return self._json(201, {"ok": True, **out})
+
     def do_HEAD(self):
         path = self.path.split("?")[0]
         if path.startswith("/s/"):
@@ -2004,6 +2071,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._session("POST", path, self.path.partition("?")[2])
         if path == "/api/tracks" or path.startswith("/api/tracks/"):
             return self._tracks("POST", path, "")
+        if path == "/api/starts":
+            return self._starts()
         if path == "/api/share":
             if not _rate(_shits, self._client(), 12, 3600.0) or not _rate(_all_hits, "share", 300, 3600.0):
                 return self._refuse(429)

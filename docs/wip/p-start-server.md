@@ -7,8 +7,14 @@ Item N-20261023-0001 of the pilots' queue, the server part. Base: origin/main 21
 - [x] S1 THE READ AND THE CONTRACT: patterns, the store's shape, the two requests, the catalogue field (below); the store and
       its pure checks with Python unit tests (apps/api/tests/test_starts.py: 15 tests OK; NEG OK against 21fd3b0a for
       starts.py + admin.py, and for admin.py alone on CatalogField). Commit: `git log --grep "p-start-server S1"`.
-- [ ] S2 THE API: the public request with its limits, the admin's requests behind the session and the CSRF token, a test for
-      every refusal, `gates.py --only api-unittest`
+- [x] S2 THE API: POST /api/starts in server.py Handler._starts (limits, refusals with codes), starts_admin.py (GET list,
+      accept with edited numbers into the draft, reject, back to the own start) behind the session and X-CSRF, the walls'
+      point lookup starts.VoxelWalls. apps/api/tests/test_starts_api.py (18 tests: too big, too often, today, bad numbers,
+      unknown scan, version, wall, outside, content type, cross-site, no session, wrong token, version moved on accept);
+      NEG OK against 77064687 for starts.py + server.py + starts_admin.py. gates api-unittest: 538 tests, one FAIL
+      (test_admin_routes lists every wired admin route: the four starts routes added there), then that file + the starts
+      and defaultCourse tests: 42 OK. Walls lookup = the vendored TS on real walls: p-start-server-walls.mjs, 27000 points
+      on 9 scans, 0 differences, 2365 inside walls. Commit: `git log --grep "p-start-server S2"`.
 - [ ] S3 THE ADMIN'S PAGE: the part "Starts" (three actions, the picture), its texts, accept through draft and publish
 - [ ] S4 THE PILOT'S STEP AND THE USE: "Offer this start to everyone"; an accepted start used on load, a broken one not,
       the pilot's own outranks it; en, es, pl, ru
@@ -38,8 +44,9 @@ The pose is lane p-start's (packages/prefs defs/scene.ts validatePilotStart): p 
 (walls' frame, before Scene size), yawDeg -180..180, v the scan version (integer). The server checks AGAIN: three finite
 numbers within 10000 m, a finite heading within -180..180, an integer version 1..999999, a scan id of the PUBLISHED
 catalogue that is not hidden, the version equal to the catalogue's `version` when the entry has one, a release text
-([0-9A-Za-z._+-], at most 40). The walls: see S2 (the server reads the published walls when it can; else "unchecked" and the
-admin's page checks).
+([0-9A-Za-z._+-], at most 40). The walls (decided in S2): the server looks the point up in the published walls when
+STARTS_WALLS_DIR holds <scene>/v<N>/scene.voxel.json + .bin (starts.VoxelWalls, a Python reading of the vendored octree by
+seeks, nothing loaded whole); else the offer is "unchecked" and the admin's page runs the page's own sphere check (S3).
 Difference from the p-start contract: it says the server can run @gsfpv/collision; the API is Python and its container
 holds no walls (nginx serves releases/walls/). S2 decides the server's walls check (a point lookup in the published walls
 read from a folder given by STARTS_WALLS_DIR, a read-only mount: a deploy line for the lead) or leaves it to the admin's page.
@@ -49,10 +56,14 @@ The two requests:
   201 {ok: true, id}                  stored as an offer (nothing changes for anyone)
   200 {ok: true, id, same: true}      the same pose of that scan was offered already: not stored twice
   refusals {ok: false, error}: 400 bad-json | bad-scene | bad-pose | bad-release, 404 unknown-scene, 409 version,
-  422 wall | outside (S2), 413 (too big), 415 content-type, 403 cross-site, 429 (Retry-After; error "today" when this
-  client offered a start of this scan within 24 h), 507 disk-full.
+  422 wall | outside, 413 too-large, 400 bad-length, 415 content-type, 403 cross-site, 429 too-often (6 an hour a client,
+  120 an hour all clients) | today (this client's offer of this scan was stored within 24 h; a refused or a "same" one does
+  not count), every 429 with Retry-After; 507 disk-full; 500 io.
 - the admin (behind the session and X-CSRF, audit action starts.<what>):
-  GET  /api/admin/starts                     -> {ok, offers: [rows], dropped: {scene: n}, unreviewed: n}
+  GET  /api/admin/starts                     -> {ok, offers: [rows], dropped: {scene: n}, unreviewed: n, walls: bool,
+                                                current: {scene: {draft: defaultStart|null, published: defaultStart|null}}}
+       refusals {ok: false, reason}: 400 bad-request | confirm | bad-pose, 404 not-found | not-in-catalogue,
+       409 version (the draft's scan has another version), 422 wall | outside (the edited numbers)
   POST /api/admin/starts/<id>/accept  {p?, yawDeg?}  the offer (corrected numbers if given) becomes the DRAFT catalogue's
        `defaultStart` of its scan, the offer leaves the queue; Publish (the Scenes tab's) makes it live
   POST /api/admin/starts/<id>/reject  {confirm: true}  the offer goes
@@ -76,9 +87,13 @@ The catalogue field (packages/scenes/src/catalog.ts CatalogScene, apps/api/admin
 
 ## For the lead
 
-(S5)
+(S5; known needs so far: nginx `location = /api/starts` (POST only, the real-IP lines and proxy headers of /api/tracks,
+client_max_body_size 4k); the API container: STARTS_WALLS_DIR=/srv/releases/walls with releases/walls mounted read-only,
+else offers stay "unchecked"; the API files starts.py, starts_admin.py, server.py, admin.py.)
 
 ## Cost notes
 
 - S1: about 25 replies; most went to reading server.py, admin.py and the p-start seam by slices. Cheaper: a short map of
   the API's route patterns in docs/agent-map.md (the public route checks, add_route, the catalogue field pattern).
+- S2: about 25 replies; the most went to the walls' point lookup (reading the vendored octree, a cross-check on real walls)
+  and one full api-unittest run (170 s). Cheaper: a note in docs/agent-map.md that test_admin_routes lists every admin route.

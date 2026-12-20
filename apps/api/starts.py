@@ -18,6 +18,7 @@ import os
 import re
 import secrets
 import shutil
+import struct
 import threading
 import time
 from pathlib import Path
@@ -114,6 +115,76 @@ def check_offer(body, catalog) -> dict:
 # "Where is this place in the scan's walls?" for an offer: "ok", "wall" (inside a solid voxel), "outside" (outside the walls'
 # grid) or None (the walls of that scan and version cannot be read here: the offer is kept as "unchecked").
 WallsCheck = Callable[[str, int, list], "str | None"]
+
+SOLID_LEAF = 0xFF000000
+
+
+class VoxelWalls:
+    """WallsCheck over the published walls (deploy/release-walls.sh: <root>/<scene>/v<N>/scene.voxel.json + .bin, the
+    format of packages/collision/src/vendor/voxel-collision.ts, read here, never edited there): the voxel under the point,
+    looked up as VoxelCollision.isVoxelSolid does (the octree of u32 nodes, then the 4x4x4 bit mask of a mixed leaf;
+    format 1.0 negates x and y). The .bin is read by seeks (a few u32 a lookup), never loaded whole. A point test only:
+    the admin's page runs the page's own check (a sphere the size of the craft) before the owner accepts."""
+
+    def __init__(self, root: Callable[[], "Path | None"]) -> None:
+        self.root = root
+
+    def __call__(self, scene: str, v: int, p: list) -> "str | None":
+        base = self.root()
+        if not base or not SCENE_ID.fullmatch(scene) or isinstance(v, bool) or not isinstance(v, int):
+            return None
+        folder = Path(base) / scene / f"v{v}"
+        try:
+            meta = json.loads((folder / "scene.voxel.json").read_text(encoding="utf-8"))
+            with (folder / "scene.voxel.bin").open("rb") as f:
+                return self._where(meta, f, p)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, struct.error):
+            return None
+
+    @staticmethod
+    def _where(meta: dict, f, p: list) -> "str | None":
+        lo, hi = meta["gridBounds"]["min"], meta["gridBounds"]["max"]
+        res, leaf, depth = float(meta["voxelResolution"]), int(meta["leafSize"]), int(meta["treeDepth"])
+        n_nodes, n_leaf = int(meta["nodeCount"]), int(meta["leafDataCount"])
+        if res <= 0 or leaf != 4 or not 0 < depth <= 24 or n_nodes <= 0:
+            return None
+        x, y, z = (float(c) for c in p)
+        if not meta.get("version") or float(meta["version"]) < 1.1:
+            x, y = -x, -y                       # FlippedVoxelCollision: the legacy data's own axes
+        n = [math.floor((float(hi[i]) - float(lo[i])) / res + 0.5) for i in range(3)]
+        ix, iy, iz = (math.floor((c - float(lo[i])) / res) for i, c in enumerate((x, y, z)))
+        if not (0 <= ix < n[0] and 0 <= iy < n[1] and 0 <= iz < n[2]):
+            return "outside"
+
+        def u32(i: int) -> int:
+            f.seek(4 * i)
+            return struct.unpack("<I", f.read(4))[0]
+
+        def leaf_bit(node: int) -> bool:
+            li = node & 0x00FFFFFF
+            if li >= n_leaf:
+                raise IndexError(li)
+            bit = (iz & 3) * 16 + (iy & 3) * 4 + (ix & 3)
+            word = u32(n_nodes + li * 2 + (bit >= 32))
+            return (word >> (bit % 32)) & 1 == 1
+
+        bx, by, bz = ix // leaf, iy // leaf, iz // leaf
+        idx = 0
+        for level in range(depth - 1, -1, -1):
+            node = u32(idx)
+            if node == SOLID_LEAF:
+                return "wall"
+            mask = (node >> 24) & 0xFF
+            if mask == 0:
+                return "wall" if leaf_bit(node) else "ok"
+            octant = (((bz >> level) & 1) << 2) | (((by >> level) & 1) << 1) | ((bx >> level) & 1)
+            if not mask & (1 << octant):
+                return "ok"
+            idx = (node & 0x00FFFFFF) + bin(mask & ((1 << octant) - 1)).count("1")
+            if idx >= n_nodes:
+                raise IndexError(idx)
+        node = u32(idx)
+        return "wall" if node == SOLID_LEAF or leaf_bit(node) else "ok"
 
 
 def _write(path: Path, data: bytes) -> None:
