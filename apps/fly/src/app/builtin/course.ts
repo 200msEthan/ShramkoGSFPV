@@ -51,6 +51,7 @@ import { dialogOpen } from '../../devices/keyboard';
 import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-core';
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
+import { closeInOrder } from '../../course/editor/close';
 import { FRAME_GLIDE_MS, frameGate } from '../../course/editor/frame';
 import type { FixAnswer } from '../../course/editor/fixes';
 import { GateGhosts } from '../../course/editor/flash';
@@ -1613,49 +1614,44 @@ export const course: Feature = {
         /** `quiet`: the course is replaced right after (no redraw for flight) */
         function closeEdit(quiet = false): void {
             if (!ed) return;
-            // lane edit4s: a waiting draft is written before the editor's course goes
-            keeper?.dispose();
-            keeper = null;
-            bus?.emit('closed', {});
-            partsOff?.();
-            partsOff = null;
+            // lane m87-exit: every step runs even when one throws (logged to the console and the report); the top bar and the
+            // flight's camera go first, so a throw later on never leaves the bar on the screen with the editor half closed
+            closeInOrder([
+                { name: 'top bar', run: () => { const t0 = top; top = null; t0?.destroy(); } },
+                { name: 'camera', run: () => { ctx.session.cameraOverride = false; } },
+                { name: 'keys', run: () => { const u = unblock; unblock = null; u?.(); } },
+                { name: 'panel', run: () => { const p = panel; panel = null; p?.destroy(); } },
+                { name: 'gate bar', run: () => { const b = bar; bar = null; b?.destroy(); } },
+                { name: 'warnings bar', run: () => { const w = warnBar; warnBar = null; warns = null; w?.destroy(); } },
+                { name: 'add chooser', run: () => { const c = chooser; chooser = null; c?.destroy(); } },
+                // lane edit4s: a waiting draft is written before the editor's course goes
+                { name: 'drafts', run: () => { const k = keeper; keeper = null; k?.dispose(); } },
+                { name: 'parts', run: () => { bus?.emit('closed', {}); } },
+                { name: 'parts off', run: () => { const off = partsOff; partsOff = null; off?.(); } },
+                { name: 'view', run: () => { const v = view; view = null; v?.dispose(); } },
+                { name: 'drag frame', run: () => { dragBase = null; cancelAnimationFrame(dragFrame); } },
+            ]);
             bus = null;
             menus.clear();
             ed = null;
             reopenAfter = false; // review TK-4: a generation or load asked from the editor does not reopen it after Esc
-            panel?.destroy();
-            panel = null;
-            unblock?.();
-            unblock = null;
             edHook.open = false;
             edHook.view = null;
             camForward = null;
             camView = null;
-            view?.dispose();
-            view = null;
-            bar?.destroy();
-            bar = null;
-            warnBar?.destroy();
-            warnBar = null;
-            warns = null;
-            chooser?.destroy();
-            chooser = null;
-            top?.destroy();
-            top = null;
             mode = 'edit';
             (edHook as { flying?: boolean }).flying = false;
-            dragBase = null;
-            cancelAnimationFrame(dragFrame);
-            ctx.session.cameraOverride = false;
             // review TK-1: unsaved changes are dropped, the course flown is the one editing started from (or was saved as)
-            if (!quiet && edSource) {
-                run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
-                provenOn = ctx.session.collision;
-            }
-            if (!quiet && run) {
-                run.reset();
-                draw();
-            }
+            closeInOrder([{ name: 'course for flight', run: () => {
+                if (!quiet && edSource) {
+                    run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
+                    provenOn = ctx.session.collision;
+                }
+                if (!quiet && run) {
+                    run.reset();
+                    draw();
+                }
+            } }]);
         }
         /** lane editor3 E2: a click took gate `i` (the camera stays: the pilot put it there) */
         const pickAt = (i: number): void => {
