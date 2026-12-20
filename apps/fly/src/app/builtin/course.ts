@@ -1937,7 +1937,14 @@ export const course: Feature = {
                 return false;
             }
             const { name, title } = panel.names();
-            await saveMine(name, title);
+            // lane m87-exit S3: warnings open the Save dialog in the window first (n-save askSave); the save its Save as it is or
+            // Fix all leads to closes the editor then, so the pilot's one Exit still ends outside (a save done at once is closed
+            // by exitEditor)
+            let answeredLater = false;
+            await saveMine(name, title, false, () => {
+                if (answeredLater && ed) closeEdit();
+            });
+            answeredLater = true;
             return !!ed && !edChanged;
         };
         const command = (c: EditorCommand): void => {
@@ -2151,8 +2158,11 @@ export const course: Feature = {
             panel?.offerAgain(w.again);
             say(t(w.key, w.args), true);
         };
-        /** `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again */
-        const saveMine = async (nameIn: string, titleIn: string, asIs = false): Promise<void> => {
+        /**
+         * `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again.
+         * `onSaved` (lane m87-exit S3): runs once when this save, or the one its Save dialog leads to, went through.
+         */
+        const saveMine = async (nameIn: string, titleIn: string, asIs = false, onSaved: (() => void) | null = null): Promise<void> => {
             if (!ed || !edSource || saving) return;
             await checked();
             if (!ed || !edSource) return;
@@ -2167,7 +2177,7 @@ export const course: Feature = {
             const v = verdictNow({ name, title });
             if (!v) return;
             if (v.blockers.length > 0) return blockedSave(v.blockers[0]!);
-            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true));
+            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true, onSaved));
             const edited = toTrackV1(ed.course);
             const baseVersion = hook.track?.version ?? edSource.version;
             const token = serverId ? myTokens()[serverId] ?? null : null;
@@ -2196,6 +2206,7 @@ export const course: Feature = {
             say(t('course.edit.savedMine', { title, v: r.version }));
             await refresh(true);
             renderList();
+            onSaved?.();
         };
         const saveAll = async (): Promise<void> => {
             if (!ed) return;
