@@ -1386,7 +1386,7 @@ export const course: Feature = {
         /** lane n-save: the walls the fixer and the warnings see (null before the scan's walls are in) */
         const fixWalls = (): FixWalls | null => {
             const col = ctx.session.collision;
-            return col ? { col, transform: flownTransform(), margin: edMargin } : null;
+            return col ? { col, transform: flownTransform(), margin: edMargin, craftRadiusM: craftOf() } : null;
         };
         /**
          * Lane n-save (the owner's wish 1, t7-plan Decision 1): the Save verdict of the course where it stands. Blockers are
