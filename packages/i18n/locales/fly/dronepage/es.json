@@ -19,6 +19,7 @@
   "drone.file.loaded": "{drone} cargado: {n} ajustes cambiados.",
   "drone.file.fly": "Volar {drone}",
   "drone.file.isSettings": "Este es un archivo con todos los ajustes. Abre Ajustes, Datos, Importar ajustes.",
+  "drone.file.isDrone": "Este es el archivo de un solo dron, {drone}: solo cambian sus ajustes. Tus otros drones y ajustes no cambian.",
   "drone.file.notDrone": "Este no es un archivo de dron de ShramkoGSFPV. Elige un archivo guardado con Guardar este dron en un archivo.",
   "drone.file.unknownDrone": "Este archivo es de un dron que esta página no tiene: {drone}. Recarga la página para tener la versión más nueva y vuelve a intentarlo."
 }

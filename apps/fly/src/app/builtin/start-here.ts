@@ -15,8 +15,8 @@ export const START_SETTING = 'scene.start';
 
 /** what the row did, or why not (each one a line of the start namespace: startHereText) */
 export type StartHereResult =
-    | { did: 'kept'; start: PilotStart }
-    | { did: 'dropped' }
+    | { did: 'kept'; start: PilotStart; course?: true }
+    | { did: 'dropped'; course?: true }
     | { did: 'refused'; why: PilotStartRefusal | 'version' };
 
 /** what a visit did with a kept start: used, nothing kept, a course's start stands, or not used (and why) */
@@ -42,18 +42,26 @@ export function startHereLabelKey(prefs: Pick<PrefsStore, 'get'>, sceneId: strin
 /**
  * The row picked. No start of his own: the craft's pose now is kept for this scan and becomes the start (the craft stays
  * where it is), or the refusal. A start of his own: it is dropped and the craft goes to the scan's own start (key R's
- * 'start' respawn), so he sees where that is.
+ * 'start' respawn), so he sees where that is. Integration car 13 (the seam with car 16's courses): while a course is on,
+ * key R starts before its gate 1 as before, so the choice is kept or dropped for the time without a course while the
+ * craft and key R's start stay where they are (course: true; the line says so); startWithoutCourse applies it then.
  */
 export function pressStartHere(s: StartHereSession, prefs: Pick<PrefsStore, 'get' | 'set' | 'reset'>): StartHereResult {
     const id = s.scene.id;
+    const courseOn = s.spawnFrom === 'course';
     if (keptStart(prefs, id)) {
         prefs.reset(START_SETTING, { scene: id });
+        if (courseOn) return { did: 'dropped', course: true };
         s.usePilotStart(null);
         s.respawnStart();
         return { did: 'dropped' };
     }
     const here = s.pilotStartHere();
     if (!here.ok) return { did: 'refused', why: here.why };
+    if (courseOn) {
+        prefs.set(START_SETTING, here.start, { scene: id });
+        return { did: 'kept', start: keptStart(prefs, id) ?? here.start, course: true };
+    }
     const why = s.usePilotStart(here.start);
     if (why) return { did: 'refused', why };
     prefs.set(START_SETTING, here.start, { scene: id });
@@ -76,11 +84,23 @@ export function useKeptStart(s: StartHereSession, prefs: Pick<PrefsStore, 'get'>
     return { did: 'used' };
 }
 
+/**
+ * Integration car 13: the course went off (Course off, a course the pilot hid, a course closed). Key R's start was the
+ * course's straight before gate 1; it goes back to the pilot's own start of this scan when he kept one that passes the
+ * checks now, else to the scan's own. The craft does not move. Nothing happens when the start is not a course's.
+ */
+export function startWithoutCourse(s: Pick<StartHereSession, 'spawnFrom' | 'usePilotStart'> & { scene: { id: string } }, prefs: Pick<PrefsStore, 'get'>): void {
+    if (s.spawnFrom !== 'course') return;
+    const kept = keptStart(prefs, s.scene.id);
+    if (kept && s.usePilotStart(kept) === null) return;
+    s.usePilotStart(null);
+}
+
 /** the one line the page shows for a result (packages/i18n/locales/fly/start) */
 export function startHereText(r: StartHereResult | KeptStartResult): string | null {
     switch (r.did) {
-        case 'kept': return t('start.kept');
-        case 'dropped': return t('start.dropped');
+        case 'kept': return t(r.course ? 'start.keptCourse' : 'start.kept');
+        case 'dropped': return t(r.course ? 'start.droppedCourse' : 'start.dropped');
         case 'refused': return t(`start.refused.${r.why}`);
         case 'used': return t('start.used');
         case 'not-used': return t(r.why === 'version' ? 'start.notUsed.version' : 'start.notUsed.place');

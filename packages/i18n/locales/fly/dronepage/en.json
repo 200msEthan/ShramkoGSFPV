@@ -19,6 +19,7 @@
   "drone.file.loaded": "Loaded {drone}: {n} settings changed.",
   "drone.file.fly": "Fly {drone}",
   "drone.file.isSettings": "This is a file of all settings. Open Settings, Data, Import settings.",
+  "drone.file.isDrone": "This is the file of one drone, {drone}: only its settings change. Your other drones and settings are not touched.",
   "drone.file.notDrone": "This is not a drone file of ShramkoGSFPV. Choose a file saved with Save this drone to a file.",
   "drone.file.unknownDrone": "This file is for a drone this page does not have: {drone}. Reload the page to get the newest version, then try again."
 }

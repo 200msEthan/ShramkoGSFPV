@@ -19,6 +19,7 @@
   "drone.file.loaded": "Wczytano {drone}: zmieniono ustawień: {n}.",
   "drone.file.fly": "Leć: {drone}",
   "drone.file.isSettings": "To plik ze wszystkimi ustawieniami. Otwórz Ustawienia, Dane, Importuj ustawienia.",
+  "drone.file.isDrone": "To plik jednego drona, {drone}: zmieniają się tylko jego ustawienia. Twoje inne drony i ustawienia się nie zmieniają.",
   "drone.file.notDrone": "To nie jest plik drona ShramkoGSFPV. Wybierz plik zapisany przyciskiem Zapisz tego drona do pliku.",
   "drone.file.unknownDrone": "Ten plik jest dla drona, którego ta strona nie ma: {drone}. Odśwież stronę, aby mieć najnowszą wersję, i spróbuj ponownie."
 }

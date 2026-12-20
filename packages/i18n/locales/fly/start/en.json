@@ -3,6 +3,8 @@
   "start.useScan": "Use the scan's own start",
   "start.kept": "Your start on this scan is here now. Key R and your next visit start here. To undo: pause menu, Use the scan's own start.",
   "start.dropped": "Your own start is gone. The drone is at the scan's own start.",
+  "start.keptCourse": "Your start on this scan is kept. While a course is on, key R starts before its gate 1; with the course hidden, key R and your next visit start here.",
+  "start.droppedCourse": "Your own start is gone. While a course is on, key R starts before its gate 1; with the course hidden, at the scan's own start.",
   "start.used": "You start at your own place on this scan. To change back: pause menu, Use the scan's own start.",
   "start.notUsed.version": "This scan has a new version, so your old start may be wrong: the scan's own start is used. Fly to a place and choose Start here again.",
   "start.notUsed.place": "Your start on this scan is not free now: the scan's own start is used. Fly to an open place and choose Start here again.",

@@ -3,6 +3,8 @@
   "start.useScan": "Usar el inicio del escaneo",
   "start.kept": "Tu inicio en este escaneo está aquí. La tecla R y tu próxima visita empiezan aquí. Para deshacer: menú de pausa, Usar el inicio del escaneo.",
   "start.dropped": "Tu inicio propio se ha quitado. El dron está en el inicio del escaneo.",
+  "start.keptCourse": "Tu inicio en este escaneo está guardado. Con un circuito visible, la tecla R empieza antes de su puerta 1; con el circuito oculto, la tecla R y tu próxima visita empiezan aquí.",
+  "start.droppedCourse": "Tu inicio propio se ha quitado. Con un circuito visible, la tecla R empieza antes de su puerta 1; con el circuito oculto, en el inicio del escaneo.",
   "start.used": "Empiezas en tu propio lugar de este escaneo. Para volver: menú de pausa, Usar el inicio del escaneo.",
   "start.notUsed.version": "Este escaneo tiene una versión nueva y tu inicio antiguo puede estar mal: se usa el inicio del escaneo. Vuela a un lugar y elige Empezar aquí otra vez.",
   "start.notUsed.place": "Tu inicio en este escaneo ya no está libre: se usa el inicio del escaneo. Vuela a un lugar abierto y elige Empezar aquí otra vez.",

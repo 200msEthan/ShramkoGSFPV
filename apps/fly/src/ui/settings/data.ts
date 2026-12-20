@@ -2,7 +2,7 @@
 // settings to a file, import one (a preview of what changes first, then replace or merge), reset
 // every setting, erase everything (with a second press), and the storage's state: saved or not,
 // kept or not when the disk fills up, with navigator.storage.persist() only on the pilot's click.
-import { exportFileName } from '@gsfpv/prefs';
+import { exportFileName, fileKindOf } from '@gsfpv/prefs';
 import type { ImportMode, PrefsStore } from '@gsfpv/prefs';
 import { askPersistence, eraseEverything, forgetAllLinks, readPersisted, storageStatus } from '../../app/prefs';
 import { h } from '../dom';
@@ -58,7 +58,12 @@ export function dataSection(host: DataHost): { el: HTMLElement; refresh(): void 
 
     const showPreview = (mode: ImportMode): void => {
         if (!pending) return;
+        // integration car 13 (the seam with p-drone): a file of one drone says so here too, and the line under Replace /
+        // Merge is the drone file's (planImport keeps such a file to its drone)
+        const kind = fileKindOf(pending.json);
+        const one = kind.kind === 'drone' ? kind.droneName : null;
         const { parts, title } = importPreviewParts({
+            ...(one !== null ? { lead: [h('p', { 'data-testid': 'import-one-drone' }, t('drone.file.isDrone', { drone: one }))], modeHint: t('drone.file.modeHint', { drone: one }) } : {}),
             report: store.previewImport(pending.json, mode), file: pending.name, mode, idBase: 'data',
             onMode: showPreview,
             onApply: (m) => {
