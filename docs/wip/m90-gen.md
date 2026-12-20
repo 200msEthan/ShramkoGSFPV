@@ -101,16 +101,33 @@ Ctrl+Shift+G, not a later one while the drone flies on.
    m90-press, generate-dialog, sonic-in-place green; `gen-quality --set quick` PASS, 0 breaks, "vs last: all same" on
    eb5f51dc and 887f27aa (ledger +2 lines, committed; no expectation changed, so no ledger proof is owed).
 
+5. With distances asked, a route generation never lays a course by the old walk: no loop -> the not-fit box. d752c7bd x1,
+   beginner, 10-20 m, seed 827733315 at [25, 10, 3]: 'gaps' in 61 s (before b9d3bbed: 1 gate in 118 s); at x2 5 gates.
+   `npx tsx U:/Temp/gsfpv-train6/m90-gen/repro6.ts 827733315 10 20 beginner 120000 1` (and `... 2`).
+6. The dialog row, prefs, Reset and corrected input: `npx vitest run tools/bench/test/m90-gaps-dialog.test.ts` 6 passed,
+   NEG OK on 289a80fe; at 844x390 the dialog fits with the row (gen4-accept-probe step 10 PASS on a6e34600's build).
+7. The pilot's path in the browser (release build of a6e34600, MOUSE 1536x730 x1.25, pointer lock by a click):
+   `node tools/bench/scripts/m90-gen-accept.mjs http://localhost:7940/en <out>` 6 of 6 PASS, drawn and not drawn; the same
+   against https://gsfpv.flyreelstudio.eu/en: steps 3-5 FAIL, step 6 cannot run (no distance row). accept-fly B6 B7
+   B9-B16 10 of 10 PASS on the same build. evidence/2026-12-20/m90-gen/.
+8. Gates: `python -X utf8 C:/Users/andri/.claude/skills/gsfpv/scripts/gates.py --repo C:/dev/gsfpv-t7-n-save --only
+   typecheck,vitest,architecture,i18n,b18,catalog` GATES_RESULT
+
 ## Not verified
 
-- No browser run yet for S1 or S2 (S3 runs the mouse acceptance). No person, phone or real controller took part.
-- S2 finding, not fixed: with the pilot's 8-20 m the path-first loops often do not fit and the walk lays a short course
-  (Lublin spawn 2-4 gates; d752c7bd medium/pro three 1-gate courses). The walk's "never a refusal" keeps a short course;
-  a 1-gate course does not exercise the distances at all. Whether such a course should answer 'gaps' is the lead's call.
-- A plan with distances that ends in 'gaps' or 'not-here' often runs to the page's 120 s deadline (Lublin 15-40: every
-  one about 120 s); the pilot waits that long for the box.
-- The dialog does not yet send distances (S3 point 8); only a link with '.d<min>-<max>' or a test asks for them today.
-- Add here with distances: only the part laid now is held to them (its gaps to the kept gates are not).
+- No person, phone or real controller took part. The browser runs are headless Chrome with a scripted mouse; the drive
+  sets the craft's velocity each physics step (no real stick).
+- Ctrl+Shift+G in Firefox and Safari: only Chrome was run. Chrome binds it to Find previous, which a page may prevent;
+  another browser that reserves it would keep it (Shift+G still opens the dialog there).
+- Claim 3's per-scan numbers were measured on 0b3ea873, before b9d3bbed. Since then a route generation with distances no
+  longer walks, so the walked courses listed there (Lublin spawn 2-4 gates, d752c7bd medium/pro 1-gate) now answer 'gaps'.
+  The test accepts either answer; SCAN_RERUN
+- A plan with distances that ends in 'gaps' still takes about 50-60 s at d752c7bd x1 (every loop size is tried before the
+  box); the progress line shows meanwhile. Lublin 15-40 m 'gaps' answers ran to about 120 s on 0b3ea873; not re-timed.
+- Add here, and old g2 links with distances, still use the walk: a short course (even 1 gate) can be laid there. Add here
+  holds only the part laid now to the distances (its gaps to the kept gates are not).
+- The level's own distances shown in the row are measured once per level (LEVEL_GAPS, 5 inch, scaled by the craft); the
+  scene size does not change them (at x1 and x2 the row reads 5 to 21 m for the default craft).
 
 ## For the lead
 
@@ -132,7 +149,15 @@ S3 files outside the owned ones: packages/prefs/src/schema.ts (JsonDef kind 'gap
 (`course.gaps`, `validateCourseGaps`), packages/prefs/src/defs/levels.ts, packages/prefs/test/defs.test.ts (95 settings),
 apps/fly/src/fly.css (.gen-gaps and the 844x390 compact rule of .gen-dialog), tools/bench/test/helpers/fake-dom.ts (a
 `value` property), tools/bench/scripts/gen4-accept-probe.mjs (step 10 counts inputs), locale fly/course gaps* and
-set.course.gaps in en es pl ru. No plan.ts region touched in S3.
+set.course.gaps in en es pl ru.
+S3 plan.ts region (b9d3bbed, one statement): in `planCourse`, inside the generation 3/4 branch, right after the
+`if (laid) { ... }` block: `if (gaps) return ... not-here / gaps` (a route generation with distances never walks). Nothing
+of gen5-lublin's height or band logic. Also S3: deploy/live-checks.sh (one new run line and its comment, at the end),
+tools/bench/scripts/m90-gen-accept.mjs (new probe), evidence/2026-12-20/m90-gen/ (JSON only).
+Deploy order: page only (no API, rooms, nginx or sound package change).
+Live check to run after the deploy: `m90-gen-accept` (deploy/live-checks.sh; read only: non-GET requests and analytics
+aborted, no save pressed; needs the published walls of d752c7bd, which the live site already serves: its course built
+there in the negative control). Expect 6 of 6 PASS.
 The scan part of m90-gaps.test.ts is opt-in (M90_SCANS=1: 72 plans, about 25 min in 6 parallel `-t` groups), so the
 gates' vitest run is not held by it.
 
