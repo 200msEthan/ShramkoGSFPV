@@ -50,6 +50,8 @@ try {
     await page.waitForFunction(() => !!(window.__gsfpv && window.__gsfpv.session && window.__gsfpv.session.baseCollision), null, { timeout: 180000 }).catch(() => 0);
     await sleep(1000);
     out.loaded = await page.evaluate(STATE);
+    out.wallHash = await page.evaluate(() => { const c = window.__gsfpv.session.collision; const h = (a) => { const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2); let x = 2166136261; for (let i = 0; i < u.length; i++) { x = Math.imul(x ^ u[i], 16777619) >>> 0; } return x.toString(16) + ':' + u.length; }; return { nodes: h(c.nodes), leaf: h(c.leafData), ctor: c.constructor.name }; });
+    console.log(JSON.stringify({ wallHash: out.wallHash }));
     await page.mouse.click(768, 438);
     await sleep(500);
     await page.keyboard.press('Escape');
