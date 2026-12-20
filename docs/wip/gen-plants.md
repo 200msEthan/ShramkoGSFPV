@@ -6,12 +6,39 @@ The plants rule at the owner's size: a plant tray's course keeps its gates betwe
 ## Status
 
 - [x] S1 diagnosis: seed sweep 1-200 on origin/main and on 83e5fe76 (tools/bench/src/gen-plants-sweep.ts), table, cause (ff34ec15, 4a8cdee9)
-- [ ] S2 repair: planCourse keeps underTopShare >= 0.8 at x15 for every seed; vitest of 40 seeds; negative control
+- [x] S2 repair: planCourse keeps underTopShare >= 0.8 at x15 for every seed; vitest of 40 seeds; negative control (d4be6047, 2691a90f, aa5c5869)
 - [ ] S3 release build, gap-gen-accept 5 of 5, mouse picture, gates
 
-Left after S1: S2 (repair in plan.ts layByRoute / routeTiers, the sweep 0 of 200 at x15 for every level and spread the
-audit judges, the Lublin test and the a6 hash unchanged, gen-quality quick exit 0, vitest of 40 seeds failing on
-origin/main, neg_control), then S3.
+Left after S2 (S3 exactly): `node scripts/build-release.mjs`; `serve-csp.mjs dist 8600`; `tools/bench/scripts/gap-gen-accept.mjs`
+against it 5 times, 5 of 5 PASS; MOUSE at 1536x730 (open ab5efa0e, Scene size x15, P, Beginner, compact, Build) one
+picture U:/Temp/gsfpv-train6/shots/gen-plants.png; `gates.py --only typecheck,vitest,architecture,i18n,b18` exit 0
+(put Node 22 first on PATH: `/c/Users/andri/node-v22`, the default node v20.10 cannot start vitest 5); then How a pilot
+uses it, Claims, Not verified, For the lead.
+
+### S2 result: the repair
+
+`packages/tracks/src/plan.ts` layByRoute: at the owner's size (transform scale != 1) a plants lap with underTopShare <
+PLANTS_UNDER_TOP (new export, 0.8) that passes every other check becomes the spare (the first one only; later
+over-the-leaves candidates skip checkTrack) and the search goes on: the next candidate, size, tier, opening, the far
+laps. The spare is returned only where layByRoute returned null before (late() and the end), so a course comes wherever
+one came. Elsewhere (x1, every other kind) the answer is the same lap as before: the first candidate that holds is
+returned unchanged (placementStats is now computed before checkTrack, same value).
+
+Sweep on the repair (`npx tsx src/gen-plants-sweep.ts --seeds 1-200 --level L --spread S`, the page's map, x15; the audit
+judges plants only at x15):
+
+| level / spread | below 0.8 or no course (of 200) | plan ms mean / max (6 sweeps in parallel) |
+|---|---|---|
+| beginner compact | 0 (gates 11 x36, 12 x90, 13 x74) | 1603 / 1932 |
+| medium compact | 0 | 688 / 1458 |
+| pro compact | 0 | 1230 / 2250 |
+| beginner wide | 0 | 4783 / 6229 |
+| medium wide | 0 | 2099 / 4661 |
+| pro wide | 0 | 2950 / 5148 |
+
+Checks: tools/bench/test/gen-plants-sweep.test.ts (seeds 1-40, about 60 s) passes; negative control by hand (no
+neg_control.py on this machine): 8c3d58c8's plan.ts in place, the test FAILS, file restored. a6-reference and
+gen5-lublin-city: 13 of 13 pass. gen-quality --set quick: PASS, 0 breaks, exit 0 (ledger +2, aa5c5869).
 
 ### S1 result: the seed sweep (Node, the page's request)
 
@@ -59,3 +86,4 @@ largest lap on about 1 seed in 8.
 
 ## Cost notes
 - S1: most replies went to finding why the Node sweep did not fail (the page builds the mass map over the flown walls, not the x1 cache); reading apps/fly course.ts generate() first would have saved about 10.
+- S2: about 30 tool calls; the 6 sweeps in parallel (wide about 1 h) were the wall time; neg_control.py is missing, done by hand.
