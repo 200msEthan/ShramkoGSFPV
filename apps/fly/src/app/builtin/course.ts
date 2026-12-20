@@ -1191,7 +1191,7 @@ export const course: Feature = {
             const unsaved = from !== 'editor' && !!ed && edChanged;
             // lane w1-forbid: the map's read starts while the pilot chooses (the course then need not wait for it)
             if (ctx.session.scene && ctx.session.collision) void sceneDensity(ctx.session.scene.contentUrl, ctx.session.scene.contentKind, densityFootprint(ctx.session.collision));
-            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, unsaved, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), craftRadiusM: craftOf() });
+            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), craftRadiusM: craftOf(), unsaved });
         };
         hook.generateDialog = (from) => openGenerateDialog(from);
         // lane m90-gen: while the flight waits for the course at the pressed place, Esc cancels the making and the flight goes
