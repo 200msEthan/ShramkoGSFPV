@@ -47,3 +47,13 @@ Integration: C:/dev/gsfpv-v13-int, branch train4. Releases in order: car 15, car
 - Any course of the scene can be the default: the admin's or a pilot's.
 - Share with a course on always carries the course.
 - Budget: the owner allowed the subscription to zero until the weekly reset 2026-12-24 12:00 UTC (limit_reserve allow-zero, h5-line 100).
+
+## Car 13 additions (2026-12-20, after car 15's release 289a80fe)
+
+| Lane | Work copy | Why | Owns |
+|---|---|---|---|
+| view-lod7 | C:/dev/gsfpv-t7-hot | live checks lod-view-on-*: playcanvas 2.24.2 (since 2026-11-20) has no evaluateNodeDistances, view LOD inactive | packages/render-pc/src/view-lod.ts and tests |
+| gen5-lublin | C:/dev/gsfpv-t7-n-route | live check gen4-generate-dialog step 9: Lublin city course with every gate near the ground (last PASS 2026-11-28) | packages/tracks/src height and band logic |
+| m90-gen | C:/dev/gsfpv-t7-n-save | the owner's message 90: the course grows from the place of the Shift+G press; the pilot sets min and max distance between gates | course request fields, leg and spacing params, generate-dialog.ts, anchor.ts, course.ts openGenerateDialog and generate() |
+
+plan.ts is touched by gen5-lublin and m90-gen: car 13 merges gen5-lublin first, then m90-gen, by the regions m90-gen's For the lead names.
