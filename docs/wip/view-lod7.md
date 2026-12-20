@@ -141,6 +141,29 @@ S3 (2026-12-20), release build of 6db9ff31 served on http://localhost:7500 (neve
 
 ## Review
 
+### Round 2
+
+Independent check of head 8f156a08, the fix diff eb28282d..view-lod7 (2026-12-20). Verdict: SHIP. Full report:
+U:/Temp/gsfpv-train4/reviews/view-lod7.md. No new findings.
+
+- Finding 1 (major) is resolved.
+  - The repair is in view-lod.ts:609-643. The wrapper hides the parent's stored value for the one engine call and
+    returns max(own * k^2, the parent's value).
+  - It matches the engine's clamp at playcanvas.dbg.mjs:145959-145962.
+  - The view-lod tests pass 43/43 on the head. On eb28282d's view-lod.ts exactly the 3 new tests fail.
+- Finding 2 (minor) is resolved. Own on/off pair on a local release of 8f156a08, 2f1ddf5f:
+  - Frame time p95: the worst rise with the view LOD on is +0.1 ms (yaw95, 34.6 vs 34.5 ms). The other five turns are
+    better with it on.
+  - Detail: the frame is finer with it on at every sample of all six turns.
+- Finding 3 (minor) is resolved. Own mouse flight at 1536x730 with the pointer locked passed every step: pageErrors 0,
+  console errors 8 expected (CDN lookups, favicon) and 0 other.
+- Finding 4 belongs to main (b18 on base docs/wip files).
+- Gates on the head: typecheck, architecture and i18n PASS, exit 0.
+  - The full vitest was not rerun. The lane's own PASS on 4c22f36c holds, because after it only this file changed.
+- The gitlink packages/sonic-fpv equals origin/main (9ac7876d).
+
+### Round 1
+
 Independent check of head eb28282d (2026-12-20). Verdict: HOLD. Full report: U:/Temp/gsfpv-train4/reviews/view-lod7.md.
 
 - MAJOR, packages/render-pc/src/view-lod.ts:614-617: the frame's factor compounds down the tree outside the frame.
@@ -277,3 +300,4 @@ docs/wip files) is not this lane's (the lead repairs it on main).
   60 frames/s run (an extra still repeat). Cheaper: run gates.py with `python -u` in the background from the start;
   let lodrun's own on/off files be the measurement only if the probe runs both with turns (lodrun's off has
   --no-turns, so a separate off run with turns was needed).
+- Review round 2 (about 30 calls, ~$0.85): the code check and the negative control were cheap. One measurement rerun was lost to Git Bash rewriting --path /en/fly/; set MSYS2_ARG_CONV_EXCL in the runner from the start. The full vitest was skipped because only docs changed after the lane's PASS.
