@@ -165,7 +165,7 @@ export class TopBar {
             this.setVar('--ce-line-w', null);
         }
         const speaker = this.ui.querySelector<HTMLElement>(':scope > .top-actions .speaker');
-        const lone = phone && speaker && speaker.offsetParent !== null && getComputedStyle(speaker).position === 'fixed';
+        const lone = phone && speaker && speaker.getClientRects().length > 0 && getComputedStyle(speaker).position === 'fixed'; // a fixed box has no offsetParent
         bar = this.root.getBoundingClientRect();
         const under = !!lone && barUnder(bar, speaker.getBoundingClientRect()) !== null;
         if (this.root.classList.contains('ce-under-speaker') !== under) this.root.classList.toggle('ce-under-speaker', under);
