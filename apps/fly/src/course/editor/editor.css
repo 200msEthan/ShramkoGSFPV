@@ -219,8 +219,7 @@
 @media (max-width: 900px), (max-height: 500px) {
     /* H2-look pass 2: below the page's top row (Share, Feedback: ui/top-row.ts writes --top-row-bottom) and on the left,
        so it covers neither that row nor the OSD line above it, and ends before the 'Course editor' window (x 400 at 844) */
-    /* fix-editor-bar run 2: and under the lone sound button when it reaches into its column (390x844; top-bar.ts --ce-min-top) */
-    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-min-top, 0px)); left: 8px; transform: none; padding: 3px 4px; gap: 4px; flex-wrap: nowrap; }
+    .ce-topbar { top: calc(var(--top-row-bottom, 78px) + 4px); left: 8px; transform: none; padding: 3px 4px; gap: 4px; flex-wrap: nowrap; }
     /* H2-look: every button of the two bars is a 44 px target on a phone */
     .ce-topbar .ce-tb { min-height: 44px; min-width: 44px; padding: 3px 5px; }
     .ce-topbar .ce-tb-line { display: none; }
@@ -237,7 +236,13 @@
 /* train 3 I2 (D7): a view lower than 500 px: the bar goes under the scene credit and the Walls chip's summary (top-bar.ts
    place() writes their lowest bottom edge to --ce-below), so 'Walls 5 cm' and the credit stay readable */
 @media (max-height: 500px) {
-    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-below, 0px), var(--ce-min-top, 0px)); }
+    .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-below, 0px)); }
+}
+/* fix-editor-bar run 2 (390x844: the bar under the row lay over the lone sound button, fly.css .btn.speaker: 8 px under the
+   row, 44 px): when the bar reaches into the button's column (top-bar.ts clearSides, bar-place.ts barUnder) it starts 8 px
+   under the button. From --top-row-bottom, so a row that wraps or grows takes the bar along at once */
+@media (max-width: 640px), (max-height: 500px) {
+    .ce-topbar.ce-under-speaker { top: max(calc(var(--top-row-bottom, 78px) + 60px), var(--ce-below, 0px)); }
 }
 /* lane editor3 H2-look: the opening in metres beside the Size handle while it is dragged (view-mouse.ts showTag) */
 .ce-size-tag {

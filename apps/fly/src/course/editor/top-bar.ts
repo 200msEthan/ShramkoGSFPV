@@ -104,7 +104,10 @@ export class TopBar {
     private readonly place = (): void => {
         // int4: the bar itself is watched too (its width follows the language and Fly / Back to editing)
         const osd = this.ui.querySelector<HTMLElement>('.osd.tl');
-        const parts = [...this.ui.querySelectorAll('.attribution, [data-testid="walls-box"]'), this.root, ...(osd ? [osd] : [])];
+        // fix-editor-bar run 2: the OSD line and the top row are watched for their size only (the bar keeps right of the line;
+        // a row that wraps on an upright phone moves the bar, and the window measured from the bar's bottom)
+        const topRow = this.ui.querySelector<HTMLElement>(':scope > .top-actions');
+        const parts = [...this.ui.querySelectorAll('.attribution, [data-testid="walls-box"]'), this.root, ...(osd ? [osd] : []), ...(topRow ? [topRow] : [])];
         if (this.watch && (parts.length !== this.watched.length || parts.some((p, i) => p !== this.watched[i]))) {
             this.watch.disconnect();
             for (const p of parts) this.watch.observe(p);
@@ -113,7 +116,7 @@ export class TopBar {
         let below = 0;
         for (const p of parts) {
             // the bar is watched for its size only: its own bottom must not push it down (it walked to mid-view at 844x390)
-            if (p === this.root || p === osd) continue;
+            if (p === this.root || p === osd || p === topRow) continue;
             const r = p.getBoundingClientRect();
             if (r.height > 0 && r.top < window.innerHeight / 2) below = Math.max(below, r.bottom);
         }
@@ -145,7 +148,7 @@ export class TopBar {
 
     /** fix-editor-bar run 2: the bar keeps clear of the OSD mode line on a wide view (centred, editor.css --ce-shift and
      * --ce-line-w: bar-place.ts barBeside) and of the lone sound button on a phone or a low view (under the top row,
-     * --ce-min-top: barUnder). Each is measured from the bar as the CSS lays it without that var; returns the bar's edges. */
+     * .ce-under-speaker: barUnder). Each is measured from the bar as the CSS lays it without that var; returns the bar's edges. */
     private clearSides(osd: HTMLElement | null): DOMRect {
         const phone = window.matchMedia('(max-width: 900px), (max-height: 500px)').matches;
         const line = this.root.querySelector<HTMLElement>('.ce-tb-line');
@@ -164,8 +167,8 @@ export class TopBar {
         const speaker = this.ui.querySelector<HTMLElement>(':scope > .top-actions .speaker');
         const lone = phone && speaker && speaker.offsetParent !== null && getComputedStyle(speaker).position === 'fixed';
         bar = this.root.getBoundingClientRect();
-        const under = lone ? barUnder(bar, speaker.getBoundingClientRect()) : null;
-        this.setVar('--ce-min-top', under === null ? null : `${Math.round(under - this.ui.getBoundingClientRect().top)}px`);
+        const under = !!lone && barUnder(bar, speaker.getBoundingClientRect()) !== null;
+        if (this.root.classList.contains('ce-under-speaker') !== under) this.root.classList.toggle('ce-under-speaker', under);
         return this.root.getBoundingClientRect();
     }
 

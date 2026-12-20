@@ -106,10 +106,11 @@ describe('fix-editor-bar run 2: the bar keeps clear of the OSD mode line and the
 
     it('the CSS reads the vars, the phone speaker is 44 px and an upright phone wraps the row', () => {
         const css = readFileSync(join(__dirname, '../../../apps/fly/src/course/editor/editor.css'), 'utf8');
+        const fly = readFileSync(join(__dirname, '../../../apps/fly/src/fly.css'), 'utf8');
         expect(css).toMatch(/translateX\(calc\(-50% \+ var\(--ce-shift, 0px\)\)\)/);
         expect(css).toMatch(/width: var\(--ce-line-w, 420px\)/);
-        expect(css.match(/var\(--ce-min-top, 0px\)/g)?.length).toBe(2);
-        const fly = readFileSync(join(__dirname, '../../../apps/fly/src/fly.css'), 'utf8');
+        expect(css).toMatch(/\.ce-topbar\.ce-under-speaker \{ top: max\(calc\(var\(--top-row-bottom, 78px\) \+ 60px\)/);
+        expect(fly).toMatch(/\.top-actions \.btn \{ min-width: 44px; min-height: 44px; \}/);
         expect(fly).toMatch(/\.btn\.speaker \{ position: fixed;[^}]*width: 44px; height: 44px; min-height: 44px;/);
         expect(fly).toMatch(/@media \(max-width: 480px\) \{ \.top-actions \{ flex-wrap: wrap;/);
     });

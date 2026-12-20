@@ -627,10 +627,10 @@ run m87-share-recipient locked env MODE=built B_ROWS=fly,picture B_GATES=11 B_FL
 # Train 6 lane fix-editor-bar (the same acceptance: at 1536x730 the course editor's hint lay over Motor sound, Full
 # screen, Messages and Share). fix-editor-bar-overlap.mjs (about 10 min, render off, no GPU lock), read-only (every
 # request but GET, HEAD and OPTIONS aborted): in en, es, pl, ru, at 1536x730 x1.25, 1920x1080, 1280x720 and as a touch
-# phone at 844x390 and 390x844, key Shift+B opens the editor on 70b50d42 (a course is made, never saved); the editor bar
+# phone at 844x390 and 390x844, key Shift+B opens the editor on the owner's link course d752c7bd-ca576231; the editor bar
 # meets no top-row button, the OSD mode line or the editor's window, every button's centre answers itself, the phone's
 # buttons are 44 px. Before the lane: FAIL 'bar over' the row's buttons at 1536x730 (the negative control).
-run editor-bar-overlap node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json"
+run editor-bar-overlap env QUERY="&course=d752c7bd-ca576231" node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json" d752c7bd
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"
