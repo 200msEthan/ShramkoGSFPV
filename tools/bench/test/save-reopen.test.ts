@@ -13,7 +13,7 @@ const LANGS = ['en', 'es', 'pl', 'ru'] as const;
 /** the part of the worker's answer that handles a proven stored course */
 function checkedPart(): string {
     const a = src.indexOf("if (m.t === 'checked')");
-    const b = src.indexOf('if (!m.track)', a);
+    const b = src.indexOf('if (!m.track', a);
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     return src.slice(a, b);
@@ -21,15 +21,13 @@ function checkedPart(): string {
 
 describe('a course saved with warnings opens again', () => {
     it('a named course that fails the walls proof is shown, with the line about its warnings', () => {
+        // lane m87-fit: the verdict is mapped by fitShown (course/load-check.ts, tested in m87-fit-load.test.ts); the
+        // worker's answer shows every checked course and never refuses it
         const part = checkedPart();
-        const named = part.indexOf('!m.ok && why.only');
-        expect(named).toBeGreaterThan(0);
-        const branch = part.slice(named, part.indexOf('return;', named));
-        expect(branch).toMatch(/setTrack\(tr, 'server'/);
-        expect(branch).toMatch(/course\.edit\.saveOpenedWarned/);
-        expect(branch).not.toMatch(/fail\(/);
-        // it stands before the refusal, which is left for the courses tried on their own
-        expect(named).toBeLessThan(part.lastIndexOf("t('course.server.refused')"));
+        expect(part).toMatch(/fitShown\(m\.verdict, why\.kind === 'again' \? 'again' : why\.only \? 'named' : 'saved'\)/);
+        expect(part).toMatch(/setTrack\(tr, 'server'/);
+        expect(part).not.toMatch(/fail\(/);
+        expect(part).not.toMatch(/course\.server\.refused/);
     });
 
     it('the line exists in en, es, pl, ru, names the gates and the way on (Save)', () => {

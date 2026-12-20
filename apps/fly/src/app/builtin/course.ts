@@ -32,6 +32,7 @@ import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
+import { fitShown } from '../../course/load-check';
 import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
@@ -596,29 +597,17 @@ export const course: Feature = {
                 const why = checkFor;
                 checking = null;
                 if (!tr) return;
-                if (why.kind === 'again') {
-                    // TR-5: the scene was rescaled or its walls changed under a shown course
-                    if (!m.ok) return fail(`moved: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                    setTrack(tr, why.source, why.seed);
-                    return;
-                }
-                // a course that does not fit the pilot's own walls is never shown (the server cannot see walls); TR-3: the next
-                // saved course is tried instead of stopping at the newest
-                // lane n-save: a course the pilot named (a row's Open, a link) is shown even so: it was saved as it is with
-                // warnings (the owner's wish 1 of 2026-11-20); the editor names them and Save fixes them in one press
-                if (!m.ok && why.only) {
+                // lane m87-fit (the lead's decision of 2026-12-20): a checked course is never hidden by the wall check; the
+                // editor's rule (a route course by its route) decides, and where a wall still touches it one warning line
+                // says so (fitShown). TR-5 'again': the scene was rescaled or its walls changed under a shown course.
+                hook.problem = m.issues.length > 0 ? `touches: ${m.issues.join('; ')}`.slice(0, 200) : null;
+                const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
+                if (why.kind === 'again') setTrack(tr, why.source, why.seed);
+                else {
                     setTrack(tr, 'server', tr.generator?.seed ?? null);
                     dropLink();
-                    tell({ text: t('course.edit.saveOpenedWarned', { n: tr.gates.length }), kind: 'info', key: COURSE_LINE });
-                    return;
                 }
-                if (!m.ok) {
-                    if (!why.only && why.index + 1 < rows.length) return void loadServer(why.index + 1);
-                    return fail(`refused: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                }
-                setTrack(tr, 'server', tr.generator?.seed ?? null);
-                dropLink();
-                tell({ text: t('course.server.loaded', { n: tr.gates.length }), kind: 'done', key: COURSE_LINE });
+                if (shown) tell({ text: t(shown.key, { n: tr.gates.length }), kind: shown.kind, key: COURSE_LINE });
                 return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'no-join') {
@@ -998,7 +987,7 @@ export const course: Feature = {
             busy = true;
             checking = tr;
             checkFor = again;
-            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };
@@ -1025,7 +1014,7 @@ export const course: Feature = {
             }
             checking = got.track;
             checkFor = { kind: 'server', index, only };
-            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };

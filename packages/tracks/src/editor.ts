@@ -75,10 +75,16 @@ export type CourseCheck = (course: Course) => CourseProblem[];
  * air within NEAR_GRID_M of the walls' grid is no problem here.
  */
 export function wallsCheck(walls: VoxelCollision, transform: SceneTransform, marginM = MARGIN_M, craftRadiusM: number | null = null): CourseCheck {
-    return (course) => {
-        const track = toTrackV1(course);
-        return routeAccepted(reportProblems(checkTrack(track, walls, transform, marginM, false, false, NEAR_GRID_M)), track, walls, transform, craftRadiusM);
-    };
+    return (course) => trackProblems(toTrackV1(course), walls, transform, marginM, craftRadiusM);
+}
+
+/**
+ * Lane m87-fit: the one rule a course file is held to on the pilot's walls, shared by the editor (wallsCheck) and the
+ * saved course's load check (apps/fly course worker, 'check' job): the proof without the free radii, a gate within
+ * NEAR_GRID_M of the grid allowed, a route course held to its route (routeAccepted). An empty list: the course fits.
+ */
+export function trackProblems(track: TrackFile, walls: VoxelCollision, transform: SceneTransform, marginM = MARGIN_M, craftRadiusM: number | null = null): CourseProblem[] {
+    return routeAccepted(reportProblems(checkTrack(track, walls, transform, marginM, false, false, NEAR_GRID_M)), track, walls, transform, craftRadiusM);
 }
 
 /**
