@@ -27,20 +27,35 @@ export const START_RING_M = 60;
 /** ... on a grid of this step (metres). */
 export const START_RING_STEP_M = 1;
 
+/** A start on a poor tile (lane p-start): the well scanned part is searched this far round it (metres) ... */
+export const START_GOOD_M = 150;
+/** ... and a place there needs a free sphere of this radius round it (metres) ... */
+export const START_GOOD_CLEAR_M = 1;
+/** ... and at least one side open this far (metres, horizontally); the start faces its most open side. */
+export const START_GOOD_OPEN_M = 5;
+/** the horizontal rays that find the open side are cut at this length (metres) */
+const START_GOOD_RAY_M = 50;
+
 const RAY_M = 1000;
 
 /**
  * Why the start is where it is: the camera itself, a point down the camera's line, the nearest ground
- * around the camera's target, or the camera with nothing better.
+ * around the camera's target, the camera with nothing better, or (goodStart) the nearest place of the
+ * well scanned part when the place found first stood on a poor tile of the splat mass map.
  */
-export type StartFrom = 'camera' | 'line' | 'around' | 'camera-no-ground';
+export type StartFrom = 'camera' | 'line' | 'around' | 'camera-no-ground' | 'good-part';
 
 export interface StartPlace {
     pos: [number, number, number];
     from: StartFrom;
     /** the ground under the start (y), null when none was found */
     groundY: number | null;
+    /** the heading a start moved by goodStart faces (degrees, atan2(dx, -dz), its most open side); absent: the camera's */
+    yawDeg?: number;
 }
+
+/** true where the scan is poorly scanned (flown world x, z): a tile the splat mass map ranks poor or forbidden */
+export type PoorAt = (x: number, z: number) => boolean;
 
 function free(col: Collision, x: number, y: number, z: number, r: number): [number, number, number] | null {
     const push = { x: 0, y: 0, z: 0 };
@@ -93,4 +108,56 @@ export function placeStart(col: Collision, cam: readonly number[], target: reado
         if (best) return { pos: best.p, from: 'around', groundY: best.g };
     }
     return { pos: here, from: under ? 'camera' : 'camera-no-ground', groundY: under ? under.y : null };
+}
+
+const H = Math.SQRT1_2;
+/** the 8 horizontal directions a start may face: [dx, dz, heading in degrees (atan2(dx, -dz))] */
+const SIDES: readonly (readonly [number, number, number])[] = [
+    [0, -1, 0], [H, -H, 45], [1, 0, 90], [H, H, 135], [0, 1, 180], [-H, H, -135], [-1, 0, -90], [-H, -H, -45]
+];
+
+/** the most open of the 8 sides at `p` (the longest free horizontal ray, cut at START_GOOD_RAY_M) */
+export function openSide(col: Collision, p: readonly number[]): { yawDeg: number; m: number } {
+    let best = { yawDeg: 0, m: -1 };
+    for (const [dx, dz, yaw] of SIDES) {
+        const hit = col.queryRay(p[0]!, p[1]!, p[2]!, dx, 0, dz, START_GOOD_RAY_M);
+        const m = hit ? Math.sqrt((hit.x - p[0]!) * (hit.x - p[0]!) + (hit.z - p[2]!) * (hit.z - p[2]!)) : START_GOOD_RAY_M;
+        if (m > best.m) best = { yawDeg: yaw, m };
+    }
+    return best;
+}
+
+/**
+ * Lane p-start (decision 1): the start stands in the well scanned part. `place` (placeStart's) is kept when its
+ * tile is not poor (`poor`, the splat mass map's rule; null: no map yet, the start stays as it is). Otherwise the
+ * nearest column of a good tile within START_GOOD_M, ring by ring, that has ground under it (looked for from
+ * START_MAX_OVER_GROUND_M over the place, so the street rather than a roof above it), a free sphere of
+ * START_GOOD_CLEAR_M at START_OVER_GROUND_M over that ground and one side open START_GOOD_OPEN_M: the start, facing
+ * its most open side. Nothing such: `place` as it was.
+ */
+export function goodStart(col: Collision, place: StartPlace, poor: PoorAt | null, r: number): StartPlace {
+    const [ax, ay, az] = place.pos;
+    if (!poor || !poor(ax, az)) return place;
+    const top = ay + START_MAX_OVER_GROUND_M;
+    const push = { x: 0, y: 0, z: 0 };
+    const clear = Math.max(r, START_GOOD_CLEAR_M);
+    for (let k = 1; k * START_RING_STEP_M <= START_GOOD_M; k++) {
+        let best: { s: StartPlace; d: number } | null = null;
+        for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) {
+            if (Math.max(Math.abs(i), Math.abs(j)) !== k) continue;
+            const d = i * i + j * j;
+            if (best && d >= best.d) continue;
+            const px = ax + i * START_RING_STEP_M, pz = az + j * START_RING_STEP_M;
+            if (poor(px, pz)) continue;
+            const hit = col.queryRay(px, top, pz, 0, -1, 0, RAY_M);
+            if (!hit) continue;
+            const y = hit.y + START_OVER_GROUND_M;
+            if (col.querySphere(px, y, pz, clear, push)) continue;
+            const side = openSide(col, [px, y, pz]);
+            if (side.m < START_GOOD_OPEN_M) continue;
+            best = { s: { pos: [px, y, pz], from: 'good-part', groundY: hit.y, yawDeg: side.yawDeg }, d };
+        }
+        if (best) return best.s;
+    }
+    return place;
 }

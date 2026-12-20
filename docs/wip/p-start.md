@@ -44,8 +44,23 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
       the craft had not moved: the R-after-a-flight case is S4's). respawn.target only steers the AUTOMATIC respawn after a
       crash: 'rewind' puts the craft 5 s back along its path, so a pilot who crashed soon after a bad start is put back
       into the same bad place again and again; key Y does the same by hand. The way out is one press: key R.
-- [ ] S2 DECISION 1 with pure tests on recorded maps of 2f1ddf5f and one scan that starts well (must not move); negative
-      control on the base; the S1 table again: no scan on a poor tile, the good starts moved at most 1 m.
+- [x] S2 DECISION 1 (this commit). packages/collision/src/start.ts goodStart(col, place, poor, r): placeStart's place is
+      kept when its tile is not poor; otherwise the nearest column (rings of 1 m, to START_GOOD_M 150 m) of a good tile
+      with ground under it (looked for from 6 m over the place: the street, not a roof above), a free 1 m sphere at
+      1.5 m over that ground and one side open 5 m; it faces its most open side of 8 (yawDeg; from 'good-part').
+      apps/fly/src/session/start-map.ts poorAtOf / startMapNow: the generator's rule (mass < FORBID_SHARE x median, the
+      walls' frame, the transform undone) from course/density.ts densityNow. session findSpawn applies it ONCE, when it
+      places the start: a map not read yet (the course dialog starts the read) gives null, the start stays as today and
+      is never moved later; the reset to the start (key R) uses the same this.spawn.
+      Test tools/bench/test/p-start-good.test.ts (synthetic scan always; recorded maps + walls of 2f1ddf5f and 39e63ce9
+      (kept, the same object) and d10c5638, ab5efa0e (moved onto a good tile) from the lane's U: cache, skipped where it
+      is absent: scan data is not stored in the repo). neg_control on the base: NEG OK.
+      The table again (`p-start-table.mjs --good`, evidence/2026-11-19/p-start/s2-starts.json): poor = none of 23 rows;
+      moved by the map: d10c5638 5.44 m (rank 0.23 -> 3.16, yaw 0, all 8 sides open), ab5efa0e 2.69 m (0.50 -> 1.96);
+      every other scan 0 m (2f1ddf5f stays at 92.35, 13.7, -104.01, rank 10.6).
+      Found: start-map.ts must not import the @gsfpv/tracks index (it reaches the sound package; sonic-int-lazy failed),
+      so it holds START_FORBID_SHARE = 1 with a test that keeps it equal to plan.ts FORBID_SHARE.
+      apps/fly typecheck: 27 errors, all in src/sonic (the submodule checkout 719aaf54 is not its pin), none in this lane.
 - [ ] S3 DECISIONS 2 and 3 (Start here / Use the scan's own start; the one press back to the start), en es pl ru, unit
       tests with negative controls.
 - [ ] S4 THE ACCEPTANCE BY MOUSE (p-start-accept.mjs, local build PASS, live FAILs 'Start here'), the live check of the
@@ -62,6 +77,11 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
 ## Not verified
 
 - No person, phone or real controller took part.
+- Decision 1 acts only when the scan's mass map is already read when the start is placed (in a page session, after the
+  course dialog was opened on that scan); on a first load the map is not read yet and the start is today's. Reading
+  the map at every scan load (a 4-20 s worker) was not added: a cost the lead decides on.
+- d10c5638's moved start (10.18, 25.1, -0.67) has all 8 sides open 50 m: it may stand on a roof or a large flat top;
+  not looked at in a picture.
 
 ## For the lead
 
@@ -70,3 +90,6 @@ The submodule packages/sonic-fpv stays at 719aaf54 (its pin 9ac7876d cannot be f
 ## Cost notes
 - S1: about 30 replies; most went to finding which scans have walls (only 4 of the 12 scans-open ids) and reading the
   map in Node; a list of the walled scans with their cached maps beside the catalogue would make it cheaper.
+- S2: about 30 replies; `vitest --changed` took 9.5 min (fix-gen4-here alone is minutes) and found the sound-package
+  import through the @gsfpv/tracks index; a note in agent-map that the session must import only tracks subpaths
+  would have saved a run.

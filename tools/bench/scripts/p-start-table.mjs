@@ -5,11 +5,12 @@
 // `from`, the height over the ground, inside the walls' box or not, the rank of its tile in the splat mass map
 // (massAt / median: the course generator forbids a point under FORBID_SHARE x median, packages/tracks plan.ts) and the
 // free air round it.
-//   cd tools/bench && npx tsx scripts/p-start-table.mjs [--scenes a,b] [--out f.json] [--cache dir] [--walls dir]
+//   cd tools/bench && npx tsx scripts/p-start-table.mjs [--scenes a,b] [--out f.json] [--cache dir] [--walls dir] [--good]
+// --good (S2): the start as the page places it once the map is read (goodStart); movedByMapM is how far the map moved it.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { openVoxelCollision, placeStart } from '@gsfpv/collision';
+import { goodStart, openVoxelCollision, placeStart } from '@gsfpv/collision';
 import { FORBID_SHARE, massAt } from '@gsfpv/tracks';
 import { forbidMap } from '../src/forbid-map.ts';
 
@@ -23,6 +24,7 @@ const RELEASE = arg('--walls') ?? 'U:/Temp/gsfpv-train3/walls/release';
 export const CATALOGUE = ['f924b0f5', '593f8c06', 'a39abad1', '28ad27ed', '98f74d54', '143e76b0', '70b50d42', 'a5d25fb4', 'c67edb74', '2f1ddf5f', '5c0f892e', '5012e205'];
 /** the craft's bound radius + 0.03 as the session asks (session/index.ts findSpawn); the default 5-inch preset's 0.17 */
 const R = 0.2;
+const GOOD = process.argv.includes('--good');
 const r2 = (n) => (n === null || n === undefined ? null : Math.round(n * 100) / 100);
 mkdirSync(CACHE, { recursive: true });
 
@@ -84,11 +86,15 @@ export async function startRow(id, place = placeStart) {
     const cam = set.cameras?.[0]?.initial ?? set.camera;
     const w = await walls(id, v);
     if (!w) return { scene: id, v, walls: 'none', from: 'camera (no walls)', cam: cam?.position?.map(r2) ?? null };
-    const st = place(w.col, cam.position, cam.target ?? null, R);
-    const p = st.pos;
-    const dn = w.col.queryRay(p[0], p[1], p[2], 0, -1, 0, 1000);
     let map = null, why = null;
     try { map = await forbidMap(id, existsSync(join(MAPS, `forbid-v2-${id}.json`)) ? MAPS : CACHE, w.col); } catch (e) { why = String(e?.message ?? e); }
+    const base = place(w.col, cam.position, cam.target ?? null, R);
+    // --good (S2): the start the page places with the map read (start.ts goodStart over start-map.ts poorAtOf; Node: no transform)
+    const poorAt = GOOD && map && map.density.median > 0 ? (x, z) => massAt(map.density, x, z) < FORBID_SHARE * map.density.median : null;
+    const st = GOOD ? goodStart(w.col, base, poorAt, R) : base;
+    const p = st.pos;
+    const movedByMapM = r2(Math.sqrt((p[0] - base.pos[0]) ** 2 + (p[1] - base.pos[1]) ** 2 + (p[2] - base.pos[2]) ** 2));
+    const dn = w.col.queryRay(p[0], p[1], p[2], 0, -1, 0, 1000);
     const mass = map ? massAt(map.density, p[0], p[2]) : null;
     const rank = map && map.density.median > 0 ? r2(mass / map.density.median) : null;
     // --ground: the ground's height on a 2 m grid 40 m round the start (a start on a roof stands over most of it)
@@ -102,7 +108,7 @@ export async function startRow(id, place = placeStart) {
     }
     return {
         groundAround,
-        scene: id, v, walls: w.from, res: w.col.voxelResolution, from: st.from, cam: cam.position.map(r2), start: p.map(r2),
+        scene: id, v, walls: w.from, res: w.col.voxelResolution, from: st.from, movedByMapM, yawDeg: st.yawDeg ?? null, cam: cam.position.map(r2), start: p.map(r2),
         movedFromCamM: r2(Math.sqrt((p[0] - cam.position[0]) ** 2 + (p[1] - cam.position[1]) ** 2 + (p[2] - cam.position[2]) ** 2)),
         overGroundM: dn ? r2(p[1] - dn.y) : null, camInBox: inBox(w.col, cam.position), startInBox: inBox(w.col, p),
         rank, poor: rank === null ? null : rank < FORBID_SHARE, map: map ? { hash: map.hash, level: map.level, cell: r2(map.density.cell) } : why, ...air(w.col, p)

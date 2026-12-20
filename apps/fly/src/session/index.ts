@@ -10,7 +10,7 @@
 // R and Y), so every respawn is a log record and lands on the same tick at any frame split.
 import { Sim, Runner, S, compileParams, SIM_CORE_VERSION, sha256Hex, attitude, FlightStats, RespawnDirector, StateHistory, DEFAULT_RESPAWN_POLICY, hoverStickOf, makeLifeHeader, WIND_SEED_MAX } from '@gsfpv/sim-core';
 import type { SimParams, ParamOverrides, SimEvent, Life, LifeHeader, RespawnOpts, RespawnPolicy, RespawnReason, WindConfig } from '@gsfpv/sim-core';
-import { VoxelContactWorld, openVoxelCollision, placeStart } from '@gsfpv/collision';
+import { VoxelContactWorld, goodStart, openVoxelCollision, placeStart } from '@gsfpv/collision';
 import { validCeiling, validMinBlocks } from '@gsfpv/collision';
 import type { FloaterFilter, VoxelCollision, VoxelMetadata } from '@gsfpv/collision';
 import { resolveScene, headingFromCamera, noContentError } from '@gsfpv/scenes';
@@ -41,6 +41,7 @@ import type { WindSpec } from './wind-source';
 import { NO_LATENCY, PoseDelay, cleanLatency } from './latency';
 import type { DelayedPose, LinkLatency } from './latency';
 import type { StartPose } from '@gsfpv/tracks';
+import { startMapNow } from './start-map';
 
 export type { LoadStage, LoadPart, LoadProgress, LoadView } from './loader';
 export { FlyNow } from './reveal';
@@ -491,9 +492,16 @@ export class FlightSession {
     private findSpawn(): [number, number, number, number] {
         const cam = this.scene.camera;
         let pos: [number, number, number] = this.toFlown(cam ? cam.position : [0, 1.5, 0]);
-        const yaw = cam ? headingFromCamera(cam) : 0;
-        // an overview camera (no ground near under it) moves down its own line onto the scan (@gsfpv/collision start.ts)
-        if (this.collision) pos = placeStart(this.collision, pos, cam ? this.toFlown(cam.target) : null, this.params.boundRadius + 0.03).pos;
+        let yaw = cam ? headingFromCamera(cam) : 0;
+        if (this.collision) {
+            const r = this.params.boundRadius + 0.03;
+            // an overview camera (no ground near under it) moves down its own line onto the scan (@gsfpv/collision start.ts);
+            // lane p-start: a start on a poor tile of the splat mass map (when the map is read already) moves to the nearest
+            // place of the well scanned part, facing its open side (goodStart; start-map.ts)
+            const st = goodStart(this.collision, placeStart(this.collision, pos, cam ? this.toFlown(cam.target) : null, r), startMapNow(this.scene.contentUrl, this.collision, this.transform), r);
+            pos = st.pos;
+            if (st.yawDeg !== undefined) yaw = st.yawDeg;
+        }
         return [pos[0], pos[1], pos[2], yaw];
     }
 
