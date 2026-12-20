@@ -1,0 +1,48 @@
+{
+  "lane": "m87-scale",
+  "viewport": "1536x730@1.25",
+  "pass": true,
+  "steps": [
+    {
+      "step": "admin login with the test password",
+      "pass": true
+    },
+    {
+      "step": "scene d752c7bd is in the list",
+      "pass": true
+    },
+    {
+      "step": "the size row is near the top of the editor (second block, under 150 px from its top)",
+      "pass": true,
+      "got": {
+        "fromEditorTop": 61,
+        "index": 1,
+        "children": 17,
+        "visible": false
+      }
+    },
+    {
+      "step": "the empty field says what the page uses",
+      "pass": true,
+      "got": {
+        "before": "",
+        "nowText": "Empty: the page uses 1"
+      }
+    },
+    {
+      "step": "the row shows the value now set for every pilot",
+      "pass": true,
+      "got": "Now set for every pilot: 1.5"
+    },
+    {
+      "step": "the published catalogue carries the scale",
+      "pass": true,
+      "got": 1.5
+    },
+    {
+      "step": "a fresh profile opens the scene at the admin default",
+      "pass": true,
+      "got": 1.5
+    }
+  ]
+}
