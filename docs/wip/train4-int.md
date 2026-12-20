@@ -616,6 +616,14 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       only the four Russian plans of origin/main (as in S2); loadq-hold and int4-c15-exit-drafts tests 8/8 PASS.
       U:/Temp/gsfpv-train4/int4-car15.json written for the commit that ticks this box (held: none).
 
+Car 16 (job int4, train 6, the owner's message 87: the scene's default course and size; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 289a80fe merged).
+
+- [x] S1 the merges: m87-default-admin, m87-scale, m87-default-page (all three reviews SHIP; held of car 15: none);
+      one course.ts conflict resolved (63b8eafb); pin 9ac7876; typecheck rc 0; see Progress (Car 16).
+- [ ] S2 the seams (a)-(e), the one full check
+- [ ] S3 the hand-over (U:/Temp/gsfpv-train4/int4-car16.json)
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -782,6 +790,17 @@ lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 
   m87-exit-path LINKED=1 eb5894fe. Probes on the build: see 'Seams' (Car 15). Left: see Status.
 - S3: origin/main had nothing new (no merge). m87-exit-path got the live read-only guard; m87-exit-path and
   m87-exit-linked added to deploy/live-checks.sh; hand-over parts written; int4-car15.json (nginx true, api server.py).
+
+Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and its four notes-only commits, files
+.gitleaksignore, docs/wip/app-usage.md, docs/wip/t6-lead.md, docs/wip/train5-lead.md; no code)
+- held lanes of int4-car15.json: none.
+- m87-default-admin (5dbd37c3, review SHIP): merged clean.
+- m87-scale (2bfeab75 = reviewed head 9bf3c639 + its review commit, round 2 SHIP after fix-m87-scale): merged clean;
+  packages/sonic-fpv still at 9ac7876 (the lane's old move to 53a5675 was undone on its branch).
+- m87-default-page (bbf4bd9e, review SHIP): one conflict in apps/fly/src/app/builtin/course.ts loadServer's wall wait:
+  car 15's progress key 'progress.walls.thenLoad' and the lane's `quiet` argument both kept (63b8eafb).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; pnpm -r typecheck
+  rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
 
 ## Seams
 
@@ -2650,3 +2669,4 @@ Car 11 (n-level2)
 - Car 15 S2 run 1 INCIDENT: probes-c15.sh's note() ran 'touch C:/dev/.gpu-lock' after the lock was let go, which made an empty FILE of that name: every lane's mkdir failed from 06:57:40 to 07:17 (accept-fly waited too). Found by the lock's age, the empty file removed at 07:17; the running script still held the old note() and made the file again at 07:23:33 after accept-fly (removed at once, about 6 min). note() now touches only an existing directory. Rule for scripts: never touch the lock path, only mkdir/rmdir.
 - Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
 - Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
+- Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
