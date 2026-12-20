@@ -36,7 +36,14 @@ Item N-20261023-0001 of the pilots' queue, the server part. Base: origin/main 21
       tools/bench/test/p-start-server-page.test.ts 11 tests + p-start-here 9 + menu4-menus + admin-parity + catalog + S3's:
       45 OK; NEG OK against 036b477f (catalog.ts, session, start-here.ts, start-offer.ts, the four start locales; menu-levels.ts
       on menu4-menus; the four admin locales on admin-parity); typecheck fly and bench OK. Commit: `git log --grep "p-start-server S4"`.
-- [ ] S5 THE ACCEPTANCE on a local server, the gates, the hand-over parts
+- [x] S5 THE ACCEPTANCE on a local server: tools/bench/scripts/p-start-server-accept.mjs, 12 of 12 steps PASS
+      (evidence/2026-11-19/p-start-server/s5-accept-local.json; release build of 02d7ab7c, the API of this tree on an empty
+      data folder, a test password made for the run). Found and repaired on the way: "Sending your start..." was said before
+      the 'today' line of an offer that is not sent (start-offer.ts sending(), test, NEG OK); "1 offers to review" (the admin's
+      counts as "Offers to review: {n}", test, NEG OK); the offer log key gsfpv.startOffers.v1 was not classified in
+      packages/prefs migrate.ts (the vitest gate's only failure, 2 tests of migrate.test.ts; repaired, NEG OK, file 27/27).
+      Gates: typecheck, api-unittest, architecture, i18n, catalog, b18, leaks PASS; vitest FAIL only on migrate.test.ts (above,
+      repaired after the run, that file re-run: 27 OK). dist and the test data folder removed. Commits: `git log --grep "p-start-server S5"`.
 
 ## Contract (S1)
 
@@ -94,27 +101,77 @@ The catalogue field (packages/scenes/src/catalog.ts CatalogScene, apps/api/admin
 ## How a pilot uses it
 
 (S5 proves it by the mouse.) Fly to a good place over the scan, key Esc, "Start here": the start is kept for this browser.
-Key Esc again, "Offer this start to everyone": "Sending your start...", then "Sent. The author of the site will look at it;
+Key Esc again (picking a row closes the menu), "Offer this start to everyone": "Sending your start...", then "Sent. The author of the site will look at it;
 once accepted, every pilot starts here. Your own start already works for you." Pressed again: "This start was offered
-already..." (nothing sent). Once the owner accepts it, every pilot who opens that scan starts there; a pilot's own Start
+already..." (nothing sent); another start of the same scan the same day: "You offered a start on this scan today. You can
+offer another one tomorrow..." (nothing sent; the server refuses it too). Once the owner accepts it, every pilot who opens that scan starts there; a pilot's own Start
 here still wins for that pilot, and "Use the scan's own start" brings the craft to the accepted start.
+
+## What the owner does
+
+1. Admin, tab "Starts (n)": n is the count of offers waiting; each scan has a card, each offer a row with a picture from above
+   (yellow dot and line: the offer and its heading; blue ring: the present start; red: walls at that height) and its numbers.
+2. Accept: the offer becomes the scan's start in the DRAFT; then "Publish in the Scenes tab", Publish: every pilot starts there.
+3. Edit: correct x, y, z or the heading (the page checks the walls as you type), "Accept with these numbers", then Publish.
+4. Reject (click, then "Sure? Click again"): the offer is deleted; nothing changes for pilots.
+5. "Back to the scan's own start" (two clicks), then Publish: the accepted start is removed (the catalogue's history restores it).
 
 ## Claims
 
-(S5)
+1. A pilot offers a kept start from the pause menu and is told in one line; a second offer of that scan the same day is
+   refused honestly by the page and by the server (429 today); the admin shows the offer with place, height over the ground
+   (or "No ground under it"), heading, distance, date, release, the page's check and a picture drawn from the walls; Edit,
+   Accept, Publish make it the scan's start for a fresh browser (spawnFrom accepted, the edited heading); Back to the scan's
+   own start and Publish give the scan's own start to a fresh browser. Proof: `cd tools/bench && npx tsx
+   scripts/p-start-server-accept.mjs ../../dist <temp> <out.json>` after `node scripts/build-release.mjs` and the nine walls
+   copied into dist/walls; last result 12/12 PASS (s5-accept-local.json).
+2. The lane's negative control: POST /api/starts with a pose inside a wall answers 422 wall, with an unknown scan id 404
+   unknown-scene, and nothing is stored (step negative of the same run: 0 offers in the store).
+3. Server refusals (too big, too often, today, bad numbers, unknown scan, version, wall, outside, content type, cross-site, no
+   session, wrong token): `cd apps/api && python -m unittest tests.test_starts tests.test_starts_api`; gate api-unittest PASS.
+4. The page's rules (an accepted start is used; a broken one is not; the pilot's own outranks it; "Sending" only when sent):
+   `npx vitest run tools/bench/test/p-start-server-page.test.ts tools/bench/test/p-start-server-admin.test.ts` 11 + 13 OK.
+
+Pictures (U:/Temp/gsfpv-train4/shots): p-start-server-1-offer-line.png: the flight view (render off) with the line "Sent. The
+author of the site will look at it; once accepted, every pilot starts here. Your own start already works for you." over
+"Sending your start...". p-start-server-2-admin-offer.png: the admin's tab "Starts (1)", the Lublin card, one offer row with
+the picture from above (yellow dot with its heading line, the blue ring of the scan's own start at the right edge), the
+numbers and Accept, Edit, Reject.
 
 ## Not verified
 
-(S5)
+- No person, phone or real controller took part; every step was a script's mouse and keys in headless Chrome.
+- The live admin was not entered and nothing was offered on the live site: a live run of the probe would store an offer, so
+  the live negative control is not run; the live site simply has no "Offer this start to everyone" row and no /api/starts.
+- The acceptance ran on the release build of 02d7ab7c; the three small repairs after it (the "Sending" line, the count words,
+  the prefs key list) are proven by unit tests with negative controls, not by a second drawn run (one build a stage).
+- The full vitest gate was not run again after the prefs key repair (16 minutes on the shared machine); its only failures were
+  the two tests of migrate.test.ts, which pass now.
+- The Telegram card for a new offer is not built (see For the lead).
+- The local seed of scan 2f1ddf5f was a test entry (the repo's showcase.json lacks it); the live catalogue's own entry and
+  version were not read.
 
 ## For the lead
 
-(S5; known needs so far: nginx `location = /api/starts` (POST only, the real-IP lines and proxy headers of /api/tracks,
-client_max_body_size 4k); the API container: STARTS_WALLS_DIR=/srv/releases/walls with releases/walls mounted read-only,
-else offers stay "unchecked"; the API files starts.py, starts_admin.py, server.py, admin.py. Outside my files:
-packages/i18n/test/admin-parity.test.ts names the new admin locale folder 'starts' in its list of folders;
-S4: apps/fly/src/session/index.ts (useAcceptedStart, SpawnFrom 'accepted'), apps/fly/src/app/menu-levels.ts (the offer row at
-level first) and tools/bench/test/menu4-menus.test.ts (the first and sim counts 11 and 22).)
+- Deploy order: the API first (apps/api/starts.py, starts_admin.py, server.py, admin.py; restart gsfpv-api), then nginx, then
+  the page. An old page against the new API is fine (no one offers); a new page against the old API gets 404 and says "failed".
+- nginx NEEDS a block: no generic /api/ location exists, so add `location = /api/starts` like `^~ /api/tracks` (limit_except
+  POST; the real-IP lines; client_max_body_size 4k; proxy_set_header X-Forwarded-For $remote_addr; Cookie and Authorization
+  cleared). Without it the request is 404; without the real-IP lines every pilot shares one rate bucket. The admin's
+  /api/admin/starts... goes through the existing `^~ /api/admin/` block.
+- The API container: mount releases/walls read-only and set STARTS_WALLS_DIR to it (config.env); unset, offers are stored as
+  "unchecked" and only the admin's page checks the walls. Nothing else in config.env.
+- Data: DATA_DIR/starts/offers.json, made on the first offer; it starts absent (= no offers). No address is stored.
+- Limits: body 1024 bytes; 6 offers an hour a client; 1 stored offer a scan a client a day; 120 an hour all clients; 20
+  unreviewed a scan (the oldest falls out, counted in the admin); disk guard 1 GB; coordinates within 10000 m.
+- Live checks, read only: `curl -s $SITE/api/catalog` (no defaultStart until the owner accepts); `curl -s -o /dev/null -w
+  "%{http_code}" $SITE/api/admin/starts` = 401 (the route is wired, no session); `cd tools/bench && npx tsx
+  scripts/p-start-accept.mjs "$SITE/en" o.json` (aborts every non-GET: proves scans still start right). Nothing is offered.
+- Files outside my list: packages/i18n/test/admin-parity.test.ts (the folder 'starts'), apps/fly/src/session/index.ts
+  (useAcceptedStart, SpawnFrom 'accepted'), apps/fly/src/app/menu-levels.ts, tools/bench/test/menu4-menus.test.ts (counts),
+  packages/prefs/src/migrate.ts + test (gsfpv.startOffers.v1 machine-local), evidence/2026-11-19/p-start-server/.
+- Not verified: no person; the live admin not entered. Telegram card for a new offer: not built; recommended later as one
+  line to the owner's bot (scan, place, a link to the Starts tab), since otherwise offers wait until he opens the admin.
 
 ## Cost notes
 
@@ -128,3 +185,6 @@ level first) and tools/bench/test/menu4-menus.test.ts (the first and sim counts 
 - S4: about 30 replies; the most went to finding where the scene's catalogue entry reaches the session (ctx.scene.meta) and
   one test failure: diagnostics.ts (releaseId) registers the page's test hook on window, so start-here.ts loads it lazily.
   Cheaper: releaseId in a small module of its own without the test hook.
+- S5: about 40 replies; the most went to four probe runs (a picked menu row closes the menu; the two-click guard of 600 ms; a
+  wall point on a voxel face) and the full vitest gate (16 min) failing on an unclassified storage key. Cheaper: a line in
+  docs/agent-map.md that a new localStorage key goes into packages/prefs migrate.ts MACHINE_LOCAL_KEYS and its fixture.
