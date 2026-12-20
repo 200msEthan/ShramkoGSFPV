@@ -660,7 +660,7 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       with no answer after Esc during a browser walls build and a second Shift+G, and a MAJOR, the drone moves to the
       spawn while walls are built); car 16's held list was empty. Every lane head an ancestor of HEAD; pin 9ac7876;
       gen-catalog up to date; pnpm -r typecheck rc 0 (after the conflict merge and after the last merge).
-- [ ] S2 the seams (p-start: generator anchor and Here, tutorial and sound starts, rooms, crash card and reset, scans
+- [x] S2 the seams (p-start: generator anchor and Here, tutorial and sound starts, rooms, crash card and reset, scans
       without baked walls, car 16's default course; p-drone: Settings/Camera/Drones one value, the all-settings file,
       menu levels, diff all; both: pause rows at 1366x768 and 844x390, locales), gen-quality quick once, gates once,
       a6, package tests, release build, lane probes, accept-fly B6-B16.
@@ -725,7 +725,9 @@ C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, 
       typecheck, api-unittest, architecture, i18n, catalog, b18, leaks PASS; vitest 564 files passed, 2 FAIL only at
       beforeAll's 120 s hook timeout (int4-c13-seams, int4-car9-seams; the whole vitest took 1036 s while another session
       held the GPU lock); the two alone with a6-reference.test.ts: 3 files, 9 tests PASS in 10 s (a6 holds its hash).
-      GATES2 (the second run of gates.py, logs-c13/gates2.log): RESULT-PENDING.
+      Gates run 2 (logs-c13/gates2.log, U:\Temp\gsfpv-gates-20261220-164142, on 0efc4944's code, only docs and evidence
+      after it): typecheck, vitest (879 s, a6-reference within), api-unittest, architecture, i18n, catalog, b18, leaks:
+      all PASS, rc 0. S2 DONE. The nine walls' dist of 3d0e9b69 stays in place; servers stopped.
       Left (d), the Lublin first view: compared with view-lod's own picture at the product start on the same build
       (evidence/2026-12-20/lod-view/live3-2f1ddf5f-on-start.jpg: the same blur of large close splats, the lower half
       black) and with 70b50d42's (live3-70b50d42-on-start.jpg: sharp street, cathedral, trees). The headless renderer
@@ -2955,3 +2957,4 @@ Car 11 (n-level2)
 - Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
 - Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
 - Car 13 S2 run 2: about 50 calls; the most went to making a crash happen by the keys (above the roofs no wall in reach, a ground touch at the game keys' descent is a landing): aim by the session's queryRay at the nearest wall at about 3 m over the ground. Cheaper: a shared probe helper crashInto(page) next to capture() and fly().
+- Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).
