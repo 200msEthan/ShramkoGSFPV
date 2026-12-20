@@ -582,16 +582,17 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       U:/Temp/gsfpv-train4/int4/logs-c15/summary.txt, evidence/2026-12-20/int4-car15/). Results in 'Seams' (Car 15):
       m87-share-accept 9/9, m87-fit-accept 4/4, gate-hitch link and server PASS; m87-exit-path LINKED found the seam
       m87-exit x edit4s (repaired 8097555f, product changed after the build); the seven: 4 PASS (tutor-say-start was
-      running), 3 FAIL = the lane's two PAGE DEFECTs. accept-fly was to run on that build after the seven.
-      LEFT (exact): read logs-c15 summary (tutor-say-start, accept-fly B6-B16 on the eb5894fe build: flight untouched
-      since, valid); rebuild dist from HEAD (product changed 8097555f) with the nine walls + m87-fit's d752c7bd walls
+      running, then PASS: 4 of 7 PASS), 3 FAIL = the lane's two PAGE DEFECTs. accept-fly on that build
+      (http://localhost:6180, first line names it): B6 B7 B9 B10 B11 B12 B13 B14 B15 B16 all PASS (flight untouched
+      since; evidence/2026-12-20/b-fly-*.json). Servers gone at the end of the script.
+      LEFT (exact): rebuild dist from HEAD (product changed 8097555f) with the nine walls + m87-fit's d752c7bd walls
       (U:/Temp/gsfpv-train6/m87-fit/walls/d752c7bd -> dist/walls/d752c7bd), serve 6180 + local API 6181 as probes-c15.sh
       phase 2; under one GPU lock rerun m87-exit-path LINKED=1 (QUERY '&render=off&course=d752c7bd-ca576231') and plain on
       70b50d42 (SHOT must be a png path, not 0), edit4s-drafts and edit4b-course-life (LIVE_ONLY via deploy/live-checks.sh);
       gates.py once with node 22 + Python on PATH (export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH; b18 will fail
       only on the four Russian plans unless they are translated), a6 grep in its vitest log, packages/sonic-fpv tests once;
-      look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); decide whether the evidence of the
-      lod-view probe (evidence/2026-12-20/lod-view/, written by the seven) is committed; kill servers; then S2 is done.
+      look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); kill servers; then S2 is done.
+      (The lod-view probe's JSONs of the seven are committed in evidence/2026-12-20/lod-view/, its jpgs not.)
 - [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
 
 ## Progress

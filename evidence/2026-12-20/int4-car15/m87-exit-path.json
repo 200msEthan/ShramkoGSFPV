@@ -1,0 +1,104 @@
+{
+ "address": "http://localhost:6180/en",
+ "scan": "70b50d42",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "&render=off",
+ "live": false,
+ "date": "2026-12-20T05:44:09.370Z",
+ "steps": {
+  "0.ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 2137
+  },
+  "1.open": {
+   "ok": true,
+   "ms": 32263,
+   "topLine": "Editor open. Every key is under Keys.",
+   "gates": 13
+  },
+  "1.change": {
+   "ok": true,
+   "how": "none then add",
+   "topLine": "The new gate is red. Gate 9 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "1.exitAsks": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 9 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from.",
+   "askText": "×Leave the editor?Your changes to this course are not saved.StayLeave without savingSave",
+   "buttons": [
+    "close:×",
+    "stay:Stay",
+    "leave:Leave without saving",
+    "save:Save"
+   ],
+   "active": "BUTTON"
+  },
+  "1.escStays": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": false,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 9 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  },
+  "1.exitAsksAgain": {
+   "ok": true,
+   "open": true,
+   "topbar": true,
+   "panel": true,
+   "ask": true,
+   "override": true,
+   "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+   "said": "The new gate is red. Gate 9 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from."
+  }
+ },
+ "log": [
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()",
+  "console: Failed to load resource: the server responded with a status of 403 ()"
+ ],
+ "lock": true,
+ "error": "Error: path: unsupported mime type \"null\"",
+ "final": {
+  "open": true,
+  "changed": true,
+  "said": "The new gate is red. Gate 9 faces away from the way in. Press Turn on its bar and pull a ring until it faces the way you come from.",
+  "courseGates": 14,
+  "courseOn": true,
+  "source": "generated",
+  "topbar": true,
+  "topLine": "Click a gate to change it. Fly the course (or key Space, or your controller's arm switch) flies it at once",
+  "panel": true,
+  "ask": true,
+  "askText": "×Leave the editor?Your changes to this course are not saved.StayLeave without savingSave",
+  "askButtons": [
+   "close:×",
+   "stay:Stay",
+   "leave:Leave without saving",
+   "save:Save"
+  ],
+  "override": true,
+  "paused": false,
+  "active": "BUTTON",
+  "status": "ready"
+ },
+ "fails": [
+  "error"
+ ]
+}
