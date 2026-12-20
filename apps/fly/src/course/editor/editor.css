@@ -284,7 +284,10 @@ body:has(.course-editor:not(.ce-flying)) :is(.mode-chip, .hud .osd.bl, .hud .osd
    its padding and border) instead of over Undo, Redo and Exit */
 @media (max-width: 520px) {
     .ce-gatebar { max-width: calc(100vw - 16px); flex-wrap: wrap; box-sizing: border-box; }
-    .course-editor { top: calc(var(--top-row-bottom, 78px) + 60px); }
+    /* fix-editor-bar run 3 (390x844): when the bar went under the lone sound button (.ce-under-speaker, row bottom + 60 px)
+       the window began at the bar's top and lay over Fly, Save and Course; it starts under the bar's bottom edge
+       (top-bar.ts place() writes --ce-topbar-bottom) when that is lower */
+    .course-editor { top: max(calc(var(--top-row-bottom, 78px) + 60px), calc(var(--ce-topbar-bottom, 0px) + 6px)); }
 }
 @media (max-height: 480px) {
     .course-editor { font-size: 0.75rem; padding: 6px 8px; }

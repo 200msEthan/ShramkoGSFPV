@@ -110,6 +110,8 @@ describe('fix-editor-bar run 2: the bar keeps clear of the OSD mode line and the
         expect(css).toMatch(/translateX\(calc\(-50% \+ var\(--ce-shift, 0px\)\)\)/);
         expect(css).toMatch(/width: var\(--ce-line-w, 420px\)/);
         expect(css).toMatch(/\.ce-topbar\.ce-under-speaker \{ top: max\(calc\(var\(--top-row-bottom, 78px\) \+ 60px\)/);
+        // run 3: an upright phone's window starts under the bar's bottom edge when the bar went under the speaker
+        expect(css).toMatch(/\.course-editor \{ top: max\(calc\(var\(--top-row-bottom, 78px\) \+ 60px\), calc\(var\(--ce-topbar-bottom, 0px\) \+ 6px\)\); \}/);
         expect(fly).toMatch(/\.top-actions \.btn \{ min-width: 44px; min-height: 44px; \}/);
         expect(fly).toMatch(/\.btn\.speaker \{ position: fixed;[^}]*width: 44px; height: 44px; min-height: 44px;/);
         expect(fly).toMatch(/@media \(max-width: 480px\) \{ \.top-actions \{ flex-wrap: wrap;/);
