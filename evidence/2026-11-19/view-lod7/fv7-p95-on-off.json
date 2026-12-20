@@ -1,0 +1,79 @@
+{
+ "on": "fv7-lub-1-on",
+ "off": "fv7-lub-1-off",
+ "onUrl": "http://localhost:7500/en/fly/?scene=2f1ddf5f&nowarn=1&input=touch&governor=0&budget=1&drawing=sorted&set.display.deviceClass=desktop-strong",
+ "offUrl": "http://localhost:7500/en/fly/?scene=2f1ddf5f&nowarn=1&input=touch&governor=0&budget=1&drawing=sorted&set.display.deviceClass=desktop-strong&viewlod=0",
+ "onViewStats": {
+  "installedAt": 2240,
+  "on": false,
+  "calls": 0,
+  "ms": 0,
+  "forced": 0,
+  "inFrustum": 0,
+  "ring": 0,
+  "out": 0
+ },
+ "rows": [
+  {
+   "turn": "yaw95",
+   "onP95": 34.6,
+   "offP95": 35,
+   "diffMs": -0.4,
+   "onMax": 67.4,
+   "offMax": 68.2,
+   "onHeld": 1,
+   "offHeld": 3
+  },
+  {
+   "turn": "yaw185",
+   "onP95": 34.7,
+   "offP95": 35,
+   "diffMs": -0.3,
+   "onMax": 76.4,
+   "offMax": 68.8,
+   "onHeld": 4,
+   "offHeld": 3
+  },
+  {
+   "turn": "pitchUp",
+   "onP95": 35.4,
+   "offP95": 35.6,
+   "diffMs": -0.2,
+   "onMax": 67.1,
+   "offMax": 68.6,
+   "onHeld": 1,
+   "offHeld": 3
+  },
+  {
+   "turn": "pitchDown",
+   "onP95": 34.6,
+   "offP95": 34.9,
+   "diffMs": -0.3,
+   "onMax": 75.6,
+   "offMax": 68.5,
+   "onHeld": 5,
+   "offHeld": 3
+  },
+  {
+   "turn": "spin360",
+   "onP95": 40.5,
+   "offP95": 41,
+   "diffMs": -0.5,
+   "onMax": 52.1,
+   "offMax": 65.8,
+   "onHeld": 0,
+   "offHeld": 1
+  },
+  {
+   "turn": "afterSpin",
+   "onP95": 34.7,
+   "offP95": 34.6,
+   "diffMs": 0.1,
+   "onMax": 67.8,
+   "offMax": 66.8,
+   "onHeld": 2,
+   "offHeld": 2
+  }
+ ],
+ "worse5": []
+}

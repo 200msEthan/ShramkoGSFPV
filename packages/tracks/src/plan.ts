@@ -29,7 +29,7 @@ import type { SplatDensity } from './splat-density';
 import type { ScanAnalysis } from './scan';
 import { LEVELS, VOXEL_VIEW_GATES, addedLinkId, courseLinkId } from './request';
 import { addRoom, joinCourses, occupiedOf } from './extend';
-import type { CourseForbid, CourseLevel, CourseRequest, LevelRules, PlanAnswer, PlanHooks, PlanInput, PlanStats } from './request';
+import type { CourseForbid, CourseLevel, CourseRequest, LevelRules, PlanAnswer, PlanHooks, PlanInput, PlanStats, ScanKind } from './request';
 import type { Quat, SceneTransform, TrackFile, TrackGate, Vec3, VoxelCollision } from './types';
 
 /** a tile is well scanned from this share of the scan's best tenth (ESTIMATE, design section 3). Lane w1-forbid: read only
@@ -1260,6 +1260,24 @@ export function routePasses(openings: readonly number[], sizes: readonly RouteSi
     ];
 }
 
+/** The zone tiers layByRoute tries, strictest first. `anchored` (the mass map or no filter): tier 1 is tier 0 and tier 3
+ *  is tier 2 there (zoneAt), so only [0, 2]. Lane gen5-lublin: a cityAbove scan never drops its kind rule in the route
+ *  (tier >= 2 lays the lap on the street by the pilot: Lublin, nearGroundShare 1 since 97133eac); with no route lap over
+ *  the roofs the open course and the walk run, and the walk's strict-kind fallback stays the one place the rule drops. */
+export function routeTiers(kind: ScanKind, anchored: boolean): number[] {
+    if (kind === 'cityAbove') return anchored ? [0] : [0, 1];
+    if (anchored) return [0, 2];
+    return kind === 'room' || kind === 'object' || kind === 'plants' ? [0, 1, 2, LOOSEST_TIER] : [0, 2, 1, LOOSEST_TIER];
+}
+
+/** Lane gen5-lublin: the laps under TINY_SCALE are for a scan too small for the level's lap (route-tiny.test.ts, Winter
+ *  Garden); a city scan flown above the roofs is never one. On Lublin the anchored near pass took a tier-0 tiny lap (scale
+ *  0.063, legs 0.35-0.7 m under 0.77 m gates, gate 1 0.3 m from the pilot) before any far lap: with none the walk lays
+ *  the course it laid on ship-car7 (legs 2.4-10 m, gates over the roofs). */
+export function routeTakesTiny(kind: ScanKind): boolean {
+    return kind !== 'cityAbove';
+}
+
 /** the largest plan distance of two gates, flown m (the extent 'compact' and 'whole scene' are compared by) */
 export function gateSpanM(gates: readonly { readonly pos: readonly number[] }[]): number {
     let best = 0;
@@ -1329,7 +1347,7 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
         floorM = WIDE_SPAN * (compact ? compact.spanM : Number.isFinite(least) ? least : 0);
     }
     const notSmaller = (x: { track: TrackFile; opening: number; spanM: number } | null): { track: TrackFile; opening: number; spanM: number } | null => notSmallerThan(compact, x);
-    const sizes = routeSizes(wide, a.extentM, floorM);
+    const sizes = routeSizes(wide, a.extentM, floorM).filter((z) => routeTakesTiny(a.kind) || !(z.kind === 'scale' && z.s < TINY_SCALE - 1e-9));
     /** the scale of variant v at a size, or null when it would stretch a leg over the server's MAX_LEG_M; a span under the
      *  unit loop's shrinks it (shrunkLimits: a small scan's wide course is still WIDE_SPAN x its compact one) */
     const scaleOf = (v: number, z: RouteSize): number | null => {
@@ -1359,7 +1377,7 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
     // to it alone (anchoredScore); only an old link (the roughness filter) keeps the old score. Without the roughness
     // filter tier 1 is tier 0 and tier 3 is tier 2 (zoneAt), so those are not tried twice
     const anchored = filter.by !== 'rough';
-    const tiers = anchored ? [0, 2] : a.kind === 'room' || a.kind === 'object' || a.kind === 'cityAbove' || a.kind === 'plants' ? [0, 1, 2, LOOSEST_TIER] : [0, 2, 1, LOOSEST_TIER];
+    const tiers = routeTiers(a.kind, anchored);
     /** the clearance a size is laid with (shrunkLimits: it shrinks only under TINY_SCALE) */
     const needAt = (z: RouteSize): number => Math.max(z.kind === 'scale' ? shrunkLimits(limits, z.s).clearanceM : limits.clearanceM, 0);
     /** an anchored ask's far laps, one entry an opening (each keeps its opening's free space), tried after every near pass */

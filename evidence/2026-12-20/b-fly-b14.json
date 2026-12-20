@@ -7,8 +7,8 @@
       "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
       "why": "installed"
     },
-    "date": "2026-12-20T10:37:19.170Z",
-    "gitHead": "83345d2a",
+    "date": "2026-12-20T15:39:37.257Z",
+    "gitHead": "0efc4944",
     "gitDirty": true,
     "node": "v22.13.0",
     "platform": "win32 10.0.19045",
@@ -54,9 +54,9 @@
         "seconds": 10,
         "crashed": false,
         "armedAll": true,
-        "minY": 3.654486725250584,
-        "maxY": 3.694834562308477,
-        "target": 2.7980274165787975
+        "minY": 3.4913674638554277,
+        "maxY": 3.8944630213101807,
+        "target": 2.7980273164081675
       },
       "view": {
         "scrollX": 0,
@@ -116,9 +116,9 @@
         "seconds": 10,
         "crashed": false,
         "armedAll": true,
-        "minY": 3.642417109587561,
-        "maxY": 3.682770451591595,
-        "target": 2.798027481758075
+        "minY": 3.499763509104268,
+        "maxY": 3.8383971581955016,
+        "target": 2.7980275814700253
       },
       "view": {
         "scrollX": 0,

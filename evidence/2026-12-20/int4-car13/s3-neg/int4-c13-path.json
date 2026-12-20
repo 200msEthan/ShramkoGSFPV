@@ -1,0 +1,274 @@
+{
+  "probe": "int4-c13-path",
+  "address": "https://gsfpv.flyreelstudio.eu/en",
+  "scan": "2f1ddf5f",
+  "view": "1536x730@1.25",
+  "at": "2026-12-20T16:06:22.138Z",
+  "steps": {
+    "a.lock": {
+      "ok": true
+    },
+    "a.ground": {
+      "ok": false,
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "dy": 0,
+      "v": 0,
+      "spawnFrom": null,
+      "overGroundM": 1.5,
+      "freeAboveM": 80,
+      "shot": null
+    },
+    "a.takeoff": {
+      "ok": true,
+      "climb": 7.78,
+      "craft": [
+        92.35,
+        21.48,
+        -104.01,
+        -93.37
+      ]
+    },
+    "b.startHere": {
+      "ok": false,
+      "flight": {
+        "from": [
+          92.35,
+          13.7,
+          -104.01,
+          -93.37
+        ],
+        "to": [
+          66.34,
+          18.29,
+          -102.48,
+          -93.37
+        ],
+        "metres": 26.06,
+        "crashed": false
+      },
+      "label": null,
+      "clicked": false,
+      "kept": "no setting",
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "pose": [
+        66.34,
+        18.29,
+        -102.48,
+        -93.37
+      ],
+      "said": []
+    },
+    "b.crashBack": {
+      "ok": false,
+      "crashed": true,
+      "crashedAt": [
+        51.88,
+        18.6,
+        -140.73,
+        -80.43
+      ],
+      "crashMs": 8073,
+      "shift": false,
+      "toast": "Crash at 6.2 m/s. The drone comes back by itself. Enter: stay here.Crash 6.2 m/s · back 5 s in 1.2 sEnterStayRBack to startNNext sceneShift+FFavourite",
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ]
+    },
+    "b.reload": {
+      "ok": false,
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "spawnFrom": null
+    },
+    "b.useScanStart": {
+      "ok": false,
+      "label": null,
+      "clicked": false,
+      "kept": "no setting",
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "scanStart": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ]
+    },
+    "rows.1366x768": {
+      "ok": true,
+      "panel": true,
+      "rows": 40,
+      "bad": [],
+      "locked": true
+    },
+    "rows.844x390": {
+      "ok": true,
+      "panel": true,
+      "rows": 40,
+      "bad": [],
+      "locked": false
+    },
+    "course.keep": {
+      "ok": false,
+      "courseOn": true,
+      "gates": 24,
+      "onMs": 5,
+      "gate1Start": [
+        9.56,
+        4.3,
+        11.36,
+        -45
+      ],
+      "fromBefore": null,
+      "keep": {
+        "flight": {
+          "from": [
+            9.56,
+            4.3,
+            11.36,
+            -45
+          ],
+          "to": [
+            -0.87,
+            9,
+            0.93,
+            -45
+          ],
+          "metres": 14.75,
+          "crashed": false
+        },
+        "label": null,
+        "clicked": false,
+        "kept": true,
+        "spawnFrom": null,
+        "start": [
+          9.56,
+          4.3,
+          11.36,
+          -45
+        ],
+        "said": [
+          "Course opened, gates: 24. Some gates have warnings (a wall or another gate too near): press Save to see them or fix them all in one press.",
+          "This scene has a course saved by pilots: Shift+T flies it"
+        ]
+      },
+      "offClicked": true,
+      "off": {
+        "courseOn": false,
+        "start": [
+          9.56,
+          4.3,
+          11.36,
+          -45
+        ],
+        "spawnFrom": null,
+        "pose": [
+          -0.87,
+          9,
+          0.93,
+          -45
+        ]
+      },
+      "onClicked": true,
+      "on": {
+        "courseOn": true,
+        "start": [
+          9.56,
+          4.3,
+          11.36,
+          -45
+        ],
+        "spawnFrom": null
+      },
+      "drop": {
+        "label": null,
+        "clicked": false,
+        "kept": "no setting",
+        "spawnFrom": null
+      }
+    }
+  },
+  "errors": [],
+  "sent": [
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)"
+  ],
+  "overGround0": null,
+  "overGround1": null,
+  "aim": {
+    "heading": 340,
+    "down": false,
+    "m": 41.175531502518034
+  },
+  "aimHeading": -20.753482936757923,
+  "pass": false,
+  "fails": [
+    "a.ground",
+    "b.startHere",
+    "b.crashBack",
+    "b.reload",
+    "b.useScanStart",
+    "course.keep"
+  ]
+}

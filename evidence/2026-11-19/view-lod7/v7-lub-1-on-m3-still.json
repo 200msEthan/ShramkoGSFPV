@@ -1,0 +1,617 @@
+{
+ "name": "lod-view/v7-lub-1-on-m3-still",
+ "date": "2026-12-20T10:24:07.397Z",
+ "label": "v7-lub-1-on-m3-still",
+ "scene": "2f1ddf5f",
+ "url": "http://localhost:7500/en/fly/?scene=2f1ddf5f&nowarn=1&input=touch&governor=0&budget=1&drawing=sorted&set.display.deviceClass=desktop-strong&lodmul=3",
+ "variant": "force-hp",
+ "budgetM": 1,
+ "view": null,
+ "forceDeg": 0,
+ "lodUpdateAngle": 90,
+ "tune": {},
+ "bandsMetres": [
+  25,
+  100,
+  400,
+  "more"
+ ],
+ "thermalBefore": {
+  "tempC": 53,
+  "powerW": 70.3,
+  "clockMHz": 2745,
+  "pstate": "P2",
+  "throttleReasons": "0x0000000000000400",
+  "thermalSlowdown": false,
+  "utilPct": 23
+ },
+ "browser": {
+  "product": "Chrome/159.0.8154.59",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+ },
+ "revealS": 3.49,
+ "scan": {
+  "nodes": 43730,
+  "levels": 13,
+  "files": 2076,
+  "scale": 1,
+  "min": [
+   -677.3,
+   -46.3,
+   -327.1
+  ],
+  "max": [
+   419.2,
+   84.2,
+   535.6
+  ],
+  "splatsPerLevelM": {
+   "0": 258.95,
+   "1": 129.48,
+   "2": 64.74,
+   "3": 32.37,
+   "4": 16.18,
+   "5": 8.09,
+   "6": 4.05,
+   "7": 2.02,
+   "8": 1.01,
+   "9": 0.51,
+   "10": 0.25,
+   "11": 0.13,
+   "12": 0.06
+  },
+  "start": {
+   "pos": [
+    92.4,
+    13.7,
+    -104
+   ],
+   "yawDeg": -86.6,
+   "pitchDeg": 20
+  },
+  "fov": 115,
+  "horizontalFov": true,
+  "aspect": 1.949
+ },
+ "setup": {
+  "at": 2439,
+  "cfg": {
+   "view": false,
+   "predict": 0,
+   "force": 0,
+   "ring": 25,
+   "ringFactor": 1.6,
+   "far": 80,
+   "farFactor": 16,
+   "angle": 90,
+   "tune": {},
+   "product": true
+  },
+  "before": {
+   "underfill": 2,
+   "behind": 1.001,
+   "angle": 6,
+   "cooldown": 100
+  },
+  "view": {
+   "installedAt": 2439,
+   "on": false,
+   "calls": 0,
+   "ms": 0,
+   "forced": 0,
+   "inFrustum": 0,
+   "ring": 0,
+   "out": 0
+  }
+ },
+ "places": [
+  {
+   "place": "start",
+   "settledS": 5.42,
+   "timedOut": false,
+   "megabytes": 65.18,
+   "frames": {
+    "frames": 121,
+    "fps": 30.14,
+    "p50ms": 33.4,
+    "p95ms": 34.8,
+    "p99ms": 35.3,
+    "maxMs": 35.6,
+    "over25ms": 1,
+    "over50ms": 0,
+    "ticks": 121,
+    "tickFps": 30.14,
+    "held": 0,
+    "heldShare": 0
+   },
+   "state": {
+    "t": 11419,
+    "loading": 0,
+    "drawn": 970488,
+    "budgetM": 1,
+    "step": 0,
+    "scale": 1,
+    "held": 6,
+    "place": "start",
+    "pending": 0,
+    "prefetch": 0,
+    "inFrustum": {
+     "n": 27326,
+     "none": 27028,
+     "atWanted": 0,
+     "meanShown": 7.56,
+     "meanWanted": 0,
+     "splatsM": 0.78
+    },
+    "outside": {
+     "n": 16404,
+     "none": 16331,
+     "atWanted": 0,
+     "meanShown": 8.01,
+     "meanWanted": 0,
+     "splatsM": 0.19
+    },
+    "centre": {
+     "n": 1283,
+     "none": 1264,
+     "atWanted": 0,
+     "meanShown": 6.26,
+     "meanWanted": 0,
+     "splatsM": 0.05
+    },
+    "bands": [
+     {
+      "n": 310,
+      "none": 282,
+      "atWanted": 0,
+      "meanShown": 5.11,
+      "meanWanted": 0,
+      "splatsM": 0.09
+     },
+     {
+      "n": 3034,
+      "none": 2939,
+      "atWanted": 0,
+      "meanShown": 7.14,
+      "meanWanted": 0,
+      "splatsM": 0.25
+     },
+     {
+      "n": 13160,
+      "none": 13010,
+      "atWanted": 0,
+      "meanShown": 8.05,
+      "meanWanted": 0,
+      "splatsM": 0.38
+     },
+     {
+      "n": 10822,
+      "none": 10797,
+      "atWanted": 0,
+      "meanShown": 9,
+      "meanWanted": 0,
+      "splatsM": 0.07
+     }
+    ],
+    "shareInFrustum": 0.8,
+    "areaLevel": 5.68,
+    "areaEmptyShare": 0.921
+   },
+   "picture": "v7-lub-1-on-m3-still-start.jpg"
+  },
+  {
+   "place": "up40",
+   "heightM": 40,
+   "pitchDeg": -20,
+   "settledS": 1.05,
+   "timedOut": false,
+   "megabytesHere": 3.62,
+   "frames": {
+    "frames": 119,
+    "fps": 29.99,
+    "p50ms": 33.4,
+    "p95ms": 34.9,
+    "p99ms": 35.3,
+    "maxMs": 35.4,
+    "over25ms": 1,
+    "over50ms": 0,
+    "ticks": 119,
+    "tickFps": 29.99,
+    "held": 0,
+    "heldShare": 0
+   },
+   "state": {
+    "t": 22218,
+    "loading": 0,
+    "drawn": 974949,
+    "budgetM": 1,
+    "step": 0,
+    "scale": 1,
+    "held": 11,
+    "place": "up40",
+    "pending": 0,
+    "prefetch": 0,
+    "inFrustum": {
+     "n": 27976,
+     "none": 27690,
+     "atWanted": 0,
+     "meanShown": 7.73,
+     "meanWanted": 0,
+     "splatsM": 0.74
+    },
+    "outside": {
+     "n": 15754,
+     "none": 15663,
+     "atWanted": 0,
+     "meanShown": 7.87,
+     "meanWanted": 0,
+     "splatsM": 0.23
+    },
+    "centre": {
+     "n": 1126,
+     "none": 1114,
+     "atWanted": 0,
+     "meanShown": 7.5,
+     "meanWanted": 0,
+     "splatsM": 0.03
+    },
+    "bands": [
+     {
+      "n": 223,
+      "none": 206,
+      "atWanted": 0,
+      "meanShown": 6.06,
+      "meanWanted": 0,
+      "splatsM": 0.05
+     },
+     {
+      "n": 2998,
+      "none": 2911,
+      "atWanted": 0,
+      "meanShown": 7.09,
+      "meanWanted": 0,
+      "splatsM": 0.23
+     },
+     {
+      "n": 13581,
+      "none": 13424,
+      "atWanted": 0,
+      "meanShown": 8.07,
+      "meanWanted": 0,
+      "splatsM": 0.39
+     },
+     {
+      "n": 11174,
+      "none": 11149,
+      "atWanted": 0,
+      "meanShown": 9,
+      "meanWanted": 0,
+      "splatsM": 0.07
+     }
+    ],
+    "shareInFrustum": 0.761,
+    "areaLevel": 7.05,
+    "areaEmptyShare": 0.942
+   },
+   "firstSeconds": [
+    {
+     "ms": 263,
+     "loading": 3,
+     "pending": 0,
+     "drawnM": 0.96,
+     "share": 0.778,
+     "inM": 0.75,
+     "area": 7.14,
+     "shown": 7.73,
+     "wanted": 0,
+     "centreShown": 7.36,
+     "centreWanted": 0,
+     "behind": 27976
+    },
+    {
+     "ms": 1387,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.761,
+     "inM": 0.74,
+     "area": 7.05,
+     "shown": 7.73,
+     "wanted": 0,
+     "centreShown": 7.5,
+     "centreWanted": 0,
+     "behind": 27976
+    },
+    {
+     "ms": 2490,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.761,
+     "inM": 0.74,
+     "area": 7.05,
+     "shown": 7.73,
+     "wanted": 0,
+     "centreShown": 7.5,
+     "centreWanted": 0,
+     "behind": 27976
+    },
+    {
+     "ms": 3545,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.761,
+     "inM": 0.74,
+     "area": 7.05,
+     "shown": 7.73,
+     "wanted": 0,
+     "centreShown": 7.5,
+     "centreWanted": 0,
+     "behind": 27976
+    }
+   ],
+   "picture": "v7-lub-1-on-m3-still-up40.jpg"
+  },
+  {
+   "place": "up140",
+   "heightM": 140,
+   "pitchDeg": -35,
+   "settledS": 0.99,
+   "timedOut": false,
+   "megabytesHere": 5.5,
+   "frames": {
+    "frames": 118,
+    "fps": 29.76,
+    "p50ms": 33.3,
+    "p95ms": 34.7,
+    "p99ms": 35.3,
+    "maxMs": 67,
+    "over25ms": 1,
+    "over50ms": 0.01,
+    "ticks": 119,
+    "tickFps": 30.01,
+    "held": 1,
+    "heldShare": 0.01
+   },
+   "state": {
+    "t": 33131,
+    "loading": 0,
+    "drawn": 974346,
+    "budgetM": 1,
+    "step": 0,
+    "scale": 1,
+    "held": 13,
+    "place": "up140",
+    "pending": 0,
+    "prefetch": 0,
+    "inFrustum": {
+     "n": 31657,
+     "none": 31353,
+     "atWanted": 0,
+     "meanShown": 7.9,
+     "meanWanted": 0,
+     "splatsM": 0.78
+    },
+    "outside": {
+     "n": 12073,
+     "none": 11996,
+     "atWanted": 0,
+     "meanShown": 7.95,
+     "meanWanted": 0,
+     "splatsM": 0.2
+    },
+    "centre": {
+     "n": 2048,
+     "none": 2029,
+     "atWanted": 0,
+     "meanShown": 7.84,
+     "meanWanted": 0,
+     "splatsM": 0.05
+    },
+    "bands": [
+     {
+      "n": 4,
+      "none": 4,
+      "atWanted": 0,
+      "meanShown": null,
+      "meanWanted": 0,
+      "splatsM": 0
+     },
+     {
+      "n": 30,
+      "none": 29,
+      "atWanted": 0,
+      "meanShown": 7,
+      "meanWanted": 0,
+      "splatsM": 0
+     },
+     {
+      "n": 19328,
+      "none": 19057,
+      "atWanted": 0,
+      "meanShown": 7.79,
+      "meanWanted": 0,
+      "splatsM": 0.69
+     },
+     {
+      "n": 12295,
+      "none": 12263,
+      "atWanted": 0,
+      "meanShown": 8.88,
+      "meanWanted": 0,
+      "splatsM": 0.08
+     }
+    ],
+    "shareInFrustum": 0.797,
+    "areaLevel": 7.87,
+    "areaEmptyShare": 0.952
+   },
+   "firstSeconds": [
+    {
+     "ms": 267,
+     "loading": 5,
+     "pending": 0,
+     "drawnM": 0.93,
+     "share": 0.802,
+     "inM": 0.75,
+     "area": 7.98,
+     "shown": 7.94,
+     "wanted": 0,
+     "centreShown": 7.84,
+     "centreWanted": 0,
+     "behind": 31657
+    },
+    {
+     "ms": 1358,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.797,
+     "inM": 0.78,
+     "area": 7.87,
+     "shown": 7.9,
+     "wanted": 0,
+     "centreShown": 7.84,
+     "centreWanted": 0,
+     "behind": 31657
+    },
+    {
+     "ms": 2419,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.797,
+     "inM": 0.78,
+     "area": 7.87,
+     "shown": 7.9,
+     "wanted": 0,
+     "centreShown": 7.84,
+     "centreWanted": 0,
+     "behind": 31657
+    },
+    {
+     "ms": 3485,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.97,
+     "share": 0.797,
+     "inM": 0.78,
+     "area": 7.87,
+     "shown": 7.9,
+     "wanted": 0,
+     "centreShown": 7.84,
+     "centreWanted": 0,
+     "behind": 31657
+    }
+   ],
+   "picture": "v7-lub-1-on-m3-still-up140.jpg"
+  }
+ ],
+ "megabytes": 74.3,
+ "filesFetched": 1155,
+ "viewStats": {
+  "installedAt": 2439,
+  "on": false,
+  "calls": 0,
+  "ms": 0,
+  "forced": 0,
+  "inFrustum": 0,
+  "ring": 0,
+  "out": 0
+ },
+ "product": {
+  "viewLod": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 29,
+   "asked": 5,
+   "reordered": 1467,
+   "lastMs": 0.1,
+   "inFrame": 626,
+   "ring": 100,
+   "out": 17,
+   "turnDegS": 0,
+   "leadDeg": 0
+  },
+  "engine": {
+   "lodBehindPenalty": 1.001,
+   "lodUpdateAngle": 6,
+   "lodUnderfillLimit": 2,
+   "cooldownTicks": 100,
+   "lodMultiplier": 3,
+   "parallelLoads": 6
+  }
+ },
+ "thermalAfter": {
+  "tempC": 54,
+  "powerW": 73.62,
+  "clockMHz": 2745,
+  "pstate": "P2",
+  "throttleReasons": "0x0000000000000001",
+  "thermalSlowdown": false,
+  "utilPct": 59
+ },
+ "page": {
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "lovelace",
+   "device": "",
+   "description": "",
+   "isFallback": false,
+   "maxBufferSize": 2147483648
+  },
+  "cls": "desktop-strong",
+  "drawn": "sorted",
+  "backbuffer": [
+   3840,
+   1970
+  ],
+  "lod": {
+   "kind": "lod-meta",
+   "levels": 13,
+   "range": [
+    0,
+    12
+   ],
+   "mode": "auto",
+   "drawn": 974346,
+   "budgetM": 1,
+   "loading": 0,
+   "contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v1/lod-meta.json",
+   "contentFailures": [],
+   "renderScale": 1,
+   "topBudgetM": 1,
+   "governorStep": 0,
+   "governorBudgetM": 1,
+   "settingBudgetM": 1,
+   "streamHitches": 0,
+   "view": {
+    "active": true,
+    "missing": [],
+    "failed": null,
+    "calls": 29,
+    "asked": 5,
+    "reordered": 1467,
+    "lastMs": 0.1,
+    "inFrame": 626,
+    "ring": 100,
+    "out": 17,
+    "turnDegS": 0,
+    "leadDeg": 0
+   }
+  }
+ },
+ "verdict": {
+  "adapter": "nvidia lovelace",
+  "scan": "43730 nodes, 13 levels, 258.95 M splats",
+  "places": [
+   "start: 80 % of 0.97 M drawn splats in the frame (0.78 M), level over the picture 5.68 (by node 7.56, centre 6.26), empty 92 %, 30.14 frames/s, settled 5.42 s",
+   "up40: 76 % of 0.97 M drawn splats in the frame (0.74 M), level over the picture 7.05 (by node 7.73, centre 7.5), empty 94 %, 29.99 frames/s, settled 1.05 s",
+   "up140: 80 % of 0.97 M drawn splats in the frame (0.78 M), level over the picture 7.87 (by node 7.9, centre 7.84), empty 95 %, 29.76 frames/s, settled 0.99 s"
+  ],
+  "turns": [],
+  "megabytes": 74.3
+ }
+}

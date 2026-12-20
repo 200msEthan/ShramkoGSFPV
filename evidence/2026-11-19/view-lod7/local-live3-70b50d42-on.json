@@ -1,0 +1,880 @@
+{
+ "name": "lod-view/live3-70b50d42-on",
+ "date": "2026-12-20T12:23:16.327Z",
+ "label": "live3-70b50d42-on",
+ "scene": "70b50d42",
+ "url": "http://localhost:7500/en/fly/?scene=70b50d42&nowarn=1&input=touch&governor=0&budget=1",
+ "variant": "default",
+ "budgetM": 1,
+ "view": null,
+ "forceDeg": 0,
+ "lodUpdateAngle": 90,
+ "tune": {},
+ "bandsMetres": [
+  25,
+  100,
+  400,
+  "more"
+ ],
+ "thermalBefore": {
+  "tempC": 50,
+  "powerW": 6.44,
+  "clockMHz": 210,
+  "pstate": "P8",
+  "throttleReasons": "0x0000000000000001",
+  "thermalSlowdown": false,
+  "utilPct": 18
+ },
+ "browser": {
+  "product": "Chrome/159.0.8154.59",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+ },
+ "revealS": 2.9,
+ "scan": {
+  "nodes": 7408,
+  "levels": 10,
+  "files": 413,
+  "scale": 1,
+  "min": [
+   -6719.2,
+   -6085.8,
+   -6866.8
+  ],
+  "max": [
+   6817,
+   6460.9,
+   6644.9
+  ],
+  "splatsPerLevelM": {
+   "0": 43.09,
+   "1": 21.55,
+   "2": 10.77,
+   "3": 5.39,
+   "4": 2.69,
+   "5": 1.35,
+   "6": 0.67,
+   "7": 0.34,
+   "8": 0.17,
+   "9": 0.08
+  },
+  "start": {
+   "pos": [
+    -11.9,
+    3.1,
+    -16.8
+   ],
+   "yawDeg": 86.8,
+   "pitchDeg": 20
+  },
+  "fov": 115,
+  "horizontalFov": true,
+  "aspect": 1.949
+ },
+ "setup": {
+  "at": 1543,
+  "cfg": {
+   "view": false,
+   "predict": 0,
+   "force": 0,
+   "ring": 25,
+   "ringFactor": 1.6,
+   "far": 80,
+   "farFactor": 16,
+   "angle": 90,
+   "tune": {},
+   "product": true
+  },
+  "before": {
+   "underfill": 2,
+   "behind": 1.001,
+   "angle": 6,
+   "cooldown": 100
+  },
+  "view": {
+   "installedAt": 1543,
+   "on": false,
+   "calls": 0,
+   "ms": 0,
+   "forced": 0,
+   "inFrustum": 0,
+   "ring": 0,
+   "out": 0
+  }
+ },
+ "places": [
+  {
+   "place": "start",
+   "settledS": 14.84,
+   "timedOut": false,
+   "megabytes": 336.9,
+   "frames": {
+    "frames": 120,
+    "fps": 30.04,
+    "p50ms": 33.3,
+    "p95ms": 34.4,
+    "p99ms": 34.6,
+    "maxMs": 34.8,
+    "over25ms": 1,
+    "over50ms": 0,
+    "ticks": 120,
+    "tickFps": 30.04,
+    "held": 0,
+    "heldShare": 0
+   },
+   "state": {
+    "t": 20253,
+    "loading": 0,
+    "drawn": 953023,
+    "budgetM": 1,
+    "step": 0,
+    "scale": 1,
+    "held": 6,
+    "place": "start",
+    "pending": 0,
+    "prefetch": 0,
+    "inFrustum": {
+     "n": 4071,
+     "none": 3859,
+     "atWanted": 0,
+     "meanShown": 5.32,
+     "meanWanted": 0,
+     "splatsM": 0.78
+    },
+    "outside": {
+     "n": 3337,
+     "none": 3261,
+     "atWanted": 0,
+     "meanShown": 5.43,
+     "meanWanted": 0,
+     "splatsM": 0.18
+    },
+    "centre": {
+     "n": 499,
+     "none": 447,
+     "atWanted": 0,
+     "meanShown": 3.9,
+     "meanWanted": 0,
+     "splatsM": 0.38
+    },
+    "bands": [
+     {
+      "n": 1468,
+      "none": 1327,
+      "atWanted": 0,
+      "meanShown": 4.72,
+      "meanWanted": 0,
+      "splatsM": 0.63
+     },
+     {
+      "n": 2319,
+      "none": 2250,
+      "atWanted": 0,
+      "meanShown": 6.58,
+      "meanWanted": 0,
+      "splatsM": 0.14
+     },
+     {
+      "n": 284,
+      "none": 282,
+      "atWanted": 0,
+      "meanShown": 4,
+      "meanWanted": 0,
+      "splatsM": 0
+     },
+     {
+      "n": 0,
+      "none": 0,
+      "atWanted": 0,
+      "meanShown": null,
+      "meanWanted": null,
+      "splatsM": 0
+     }
+    ],
+    "shareInFrustum": 0.815,
+    "areaLevel": 4.96,
+    "areaEmptyShare": 0.876
+   },
+   "picture": "live3-70b50d42-on-start.jpg"
+  },
+  {
+   "place": "up0",
+   "heightM": 0,
+   "pitchDeg": -20,
+   "settledS": 0.42,
+   "timedOut": false,
+   "megabytesHere": 2.05,
+   "frames": {
+    "frames": 120,
+    "fps": 30,
+    "p50ms": 33.3,
+    "p95ms": 34.6,
+    "p99ms": 34.8,
+    "maxMs": 34.8,
+    "over25ms": 1,
+    "over50ms": 0,
+    "ticks": 120,
+    "tickFps": 30,
+    "held": 0,
+    "heldShare": 0
+   },
+   "state": {
+    "t": 31361,
+    "loading": 0,
+    "drawn": 948978,
+    "budgetM": 1,
+    "step": 0,
+    "scale": 1,
+    "held": 7,
+    "place": "up0",
+    "pending": 0,
+    "prefetch": 0,
+    "inFrustum": {
+     "n": 3920,
+     "none": 3714,
+     "atWanted": 0,
+     "meanShown": 5.31,
+     "meanWanted": 0,
+     "splatsM": 0.75
+    },
+    "outside": {
+     "n": 3488,
+     "none": 3404,
+     "atWanted": 0,
+     "meanShown": 5.42,
+     "meanWanted": 0,
+     "splatsM": 0.2
+    },
+    "centre": {
+     "n": 363,
+     "none": 320,
+     "atWanted": 0,
+     "meanShown": 3.3,
+     "meanWanted": 0,
+     "splatsM": 0.35
+    },
+    "bands": [
+     {
+      "n": 1392,
+      "none": 1255,
+      "atWanted": 0,
+      "meanShown": 4.71,
+      "meanWanted": 0,
+      "splatsM": 0.61
+     },
+     {
+      "n": 2244,
+      "none": 2177,
+      "atWanted": 0,
+      "meanShown": 6.58,
+      "meanWanted": 0,
+      "splatsM": 0.14
+     },
+     {
+      "n": 284,
+      "none": 282,
+      "atWanted": 0,
+      "meanShown": 4,
+      "meanWanted": 0,
+      "splatsM": 0
+     },
+     {
+      "n": 0,
+      "none": 0,
+      "atWanted": 0,
+      "meanShown": null,
+      "meanWanted": null,
+      "splatsM": 0
+     }
+    ],
+    "shareInFrustum": 0.792,
+    "areaLevel": 4.94,
+    "areaEmptyShare": 0.875
+   },
+   "firstSeconds": [
+    {
+     "ms": 270,
+     "loading": 1,
+     "pending": 0,
+     "drawnM": 0.95,
+     "share": 0.798,
+     "inM": 0.75,
+     "area": 4.95,
+     "shown": 5.32,
+     "wanted": 0,
+     "centreShown": 3.3,
+     "centreWanted": 0,
+     "behind": 3920
+    },
+    {
+     "ms": 1336,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.95,
+     "share": 0.792,
+     "inM": 0.75,
+     "area": 4.94,
+     "shown": 5.31,
+     "wanted": 0,
+     "centreShown": 3.3,
+     "centreWanted": 0,
+     "behind": 3920
+    },
+    {
+     "ms": 2386,
+     "loading": 0,
+     "pending": 0,
+     "drawnM": 0.95,
+     "share": 0.792,
+     "inM": 0.75,
+     "area": 4.94,
+     "shown": 5.31,
+     "wanted": 0,
+     "centreShown": 3.3,
+     "centreWanted": 0,
+     "behind": 3920
+    }
+   ],
+   "picture": "live3-70b50d42-on-up0.jpg"
+  }
+ ],
+ "turns": [
+  {
+   "turn": "yaw95",
+   "holdS": 7,
+   "pictures": {
+    "atOnceMs": 4104,
+    "laterMs": 8477
+   },
+   "frames": {
+    "frames": 370,
+    "fps": 29.44,
+    "p50ms": 33.3,
+    "p95ms": 34.6,
+    "p99ms": 61.5,
+    "maxMs": 135.1,
+    "over25ms": 1,
+    "over50ms": 0.01,
+    "ticks": 374,
+    "tickFps": 29.76,
+    "held": 4,
+    "heldShare": 0.01
+   },
+   "areaLevelAtOnce": 4.56,
+   "areaLevelAfter1s": 4.56,
+   "areaLevelAfter3s": 4.56,
+   "areaLevelAtEnd": 4.56,
+   "gapAtFirstSample": 0,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 8489,
+   "emptyAreaAtFirstSample": 0.878,
+   "emptyNodesAtFirstSample": 2955,
+   "inFrameAtOnceM": 0.72,
+   "inFrameAtEndM": 0.72,
+   "shareInFrustumAtOnce": 0.76,
+   "shareInFrustumAtEnd": 0.76,
+   "maxLoading": 0,
+   "samples": [
+    {
+     "ms": 8489,
+     "loading": 0,
+     "share": 0.76,
+     "inM": 0.72,
+     "shown": 4.76,
+     "wanted": 0,
+     "area": 4.56,
+     "empty": 0.878,
+     "centreShown": 3.23,
+     "centreWanted": 0,
+     "behind": 3131,
+     "n": 3131,
+     "none": 2955
+    }
+   ]
+  },
+  {
+   "turn": "yaw185",
+   "holdS": 7,
+   "pictures": {
+    "atOnceMs": 4113,
+    "laterMs": 8324
+   },
+   "frames": {
+    "frames": 381,
+    "fps": 29.69,
+    "p50ms": 33.3,
+    "p95ms": 34.5,
+    "p99ms": 65.7,
+    "maxMs": 68.2,
+    "over25ms": 1,
+    "over50ms": 0.01,
+    "ticks": 385,
+    "tickFps": 30,
+    "held": 4,
+    "heldShare": 0.01
+   },
+   "areaLevelAtOnce": 4.82,
+   "areaLevelAfter1s": 4.82,
+   "areaLevelAfter3s": 4.82,
+   "areaLevelAtEnd": 4.82,
+   "gapAtFirstSample": 0,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 8329,
+   "emptyAreaAtFirstSample": 0.879,
+   "emptyNodesAtFirstSample": 4421,
+   "inFrameAtOnceM": 0.8,
+   "inFrameAtEndM": 0.8,
+   "shareInFrustumAtOnce": 0.845,
+   "shareInFrustumAtEnd": 0.845,
+   "maxLoading": 0,
+   "samples": [
+    {
+     "ms": 8329,
+     "loading": 0,
+     "share": 0.845,
+     "inM": 0.8,
+     "shown": 5.27,
+     "wanted": 0,
+     "area": 4.82,
+     "empty": 0.879,
+     "centreShown": 3.32,
+     "centreWanted": 0,
+     "behind": 4643,
+     "n": 4643,
+     "none": 4421
+    }
+   ]
+  },
+  {
+   "turn": "pitchUp",
+   "holdS": 6,
+   "pictures": {
+    "atOnceMs": 3886,
+    "laterMs": 7933
+   },
+   "frames": {
+    "frames": 350,
+    "fps": 29.74,
+    "p50ms": 33.3,
+    "p95ms": 34.4,
+    "p99ms": 36.6,
+    "maxMs": 70.7,
+    "over25ms": 1,
+    "over50ms": 0.01,
+    "ticks": 353,
+    "tickFps": 30,
+    "held": 3,
+    "heldShare": 0.01
+   },
+   "areaLevelAtOnce": 4.87,
+   "areaLevelAfter1s": 4.87,
+   "areaLevelAfter3s": 4.87,
+   "areaLevelAtEnd": 4.87,
+   "gapAtFirstSample": 0,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 7945,
+   "emptyAreaAtFirstSample": 0.878,
+   "emptyNodesAtFirstSample": 4634,
+   "inFrameAtOnceM": 0.8,
+   "inFrameAtEndM": 0.8,
+   "shareInFrustumAtOnce": 0.851,
+   "shareInFrustumAtEnd": 0.851,
+   "maxLoading": 0,
+   "samples": [
+    {
+     "ms": 7945,
+     "loading": 0,
+     "share": 0.851,
+     "inM": 0.8,
+     "shown": 5.3,
+     "wanted": 0,
+     "area": 4.87,
+     "empty": 0.878,
+     "centreShown": 4.02,
+     "centreWanted": 0,
+     "behind": 4862,
+     "n": 4862,
+     "none": 4634
+    }
+   ]
+  },
+  {
+   "turn": "pitchDown",
+   "holdS": 6,
+   "pictures": {
+    "atOnceMs": 4185,
+    "laterMs": 8349
+   },
+   "frames": {
+    "frames": 380,
+    "fps": 29.38,
+    "p50ms": 33.3,
+    "p95ms": 34.4,
+    "p99ms": 67.6,
+    "maxMs": 116.7,
+    "over25ms": 0.99,
+    "over50ms": 0.02,
+    "ticks": 386,
+    "tickFps": 29.85,
+    "held": 6,
+    "heldShare": 0.02
+   },
+   "areaLevelAtOnce": 4.83,
+   "areaLevelAfter1s": 4.83,
+   "areaLevelAfter3s": 4.83,
+   "areaLevelAtEnd": 4.83,
+   "gapAtFirstSample": 0,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 8357,
+   "emptyAreaAtFirstSample": 0.875,
+   "emptyNodesAtFirstSample": 1694,
+   "inFrameAtOnceM": 0.74,
+   "inFrameAtEndM": 0.74,
+   "shareInFrustumAtOnce": 0.777,
+   "shareInFrustumAtEnd": 0.777,
+   "maxLoading": 0,
+   "samples": [
+    {
+     "ms": 8357,
+     "loading": 0,
+     "share": 0.777,
+     "inM": 0.74,
+     "shown": 5.1,
+     "wanted": 0,
+     "area": 4.83,
+     "empty": 0.875,
+     "centreShown": 3.24,
+     "centreWanted": 0,
+     "behind": 1890,
+     "n": 1890,
+     "none": 1694
+    }
+   ]
+  },
+  {
+   "turn": "spin360",
+   "holdS": 3,
+   "pictures": null,
+   "frames": {
+    "frames": 94,
+    "fps": 29.98,
+    "p50ms": 33.7,
+    "p95ms": 36.9,
+    "p99ms": 37.5,
+    "maxMs": 37.5,
+    "over25ms": 1,
+    "over50ms": 0,
+    "ticks": 94,
+    "tickFps": 29.98,
+    "held": 0,
+    "heldShare": 0
+   },
+   "areaLevelAtOnce": 4.96,
+   "areaLevelAfter1s": 4.94,
+   "areaLevelAfter3s": 4.94,
+   "areaLevelAtEnd": 4.94,
+   "gapAtFirstSample": 0.02,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 128,
+   "emptyAreaAtFirstSample": 0.878,
+   "emptyNodesAtFirstSample": 4192,
+   "inFrameAtOnceM": 0.78,
+   "inFrameAtEndM": 0.78,
+   "shareInFrustumAtOnce": 0.818,
+   "shareInFrustumAtEnd": 0.817,
+   "maxLoading": 2,
+   "samples": [
+    {
+     "ms": 128,
+     "loading": 0,
+     "share": 0.818,
+     "inM": 0.78,
+     "shown": 5.35,
+     "wanted": 0,
+     "area": 4.96,
+     "empty": 0.878,
+     "centreShown": 3.38,
+     "centreWanted": 0,
+     "behind": 4415,
+     "n": 4415,
+     "none": 4192
+    },
+    {
+     "ms": 514,
+     "loading": 2,
+     "share": 0.745,
+     "inM": 0.71,
+     "shown": 4.84,
+     "wanted": 0,
+     "area": 4.66,
+     "empty": 0.875,
+     "centreShown": 3.21,
+     "centreWanted": 0,
+     "behind": 3111,
+     "n": 3111,
+     "none": 2935
+    },
+    {
+     "ms": 917,
+     "loading": 0,
+     "share": 0.819,
+     "inM": 0.78,
+     "shown": 5.12,
+     "wanted": 0,
+     "area": 4.83,
+     "empty": 0.876,
+     "centreShown": 3.26,
+     "centreWanted": 0,
+     "behind": 2921,
+     "n": 2921,
+     "none": 2711
+    },
+    {
+     "ms": 1320,
+     "loading": 0,
+     "share": 0.797,
+     "inM": 0.76,
+     "shown": 5.22,
+     "wanted": 0,
+     "area": 4.92,
+     "empty": 0.875,
+     "centreShown": 3.29,
+     "centreWanted": 0,
+     "behind": 3404,
+     "n": 3404,
+     "none": 3202
+    },
+    {
+     "ms": 1707,
+     "loading": 0,
+     "share": 0.722,
+     "inM": 0.69,
+     "shown": 4.91,
+     "wanted": 0,
+     "area": 4.79,
+     "empty": 0.873,
+     "centreShown": 3.24,
+     "centreWanted": 0,
+     "behind": 2409,
+     "n": 2409,
+     "none": 2240
+    },
+    {
+     "ms": 2083,
+     "loading": 0,
+     "share": 0.814,
+     "inM": 0.78,
+     "shown": 5.34,
+     "wanted": 0,
+     "area": 4.94,
+     "empty": 0.88,
+     "centreShown": 3.38,
+     "centreWanted": 0,
+     "behind": 4743,
+     "n": 4743,
+     "none": 4522
+    },
+    {
+     "ms": 2473,
+     "loading": 0,
+     "share": 0.764,
+     "inM": 0.73,
+     "shown": 4.86,
+     "wanted": 0,
+     "area": 4.68,
+     "empty": 0.875,
+     "centreShown": 3.32,
+     "centreWanted": 0,
+     "behind": 3141,
+     "n": 3141,
+     "none": 2961
+    },
+    {
+     "ms": 2873,
+     "loading": 0,
+     "share": 0.779,
+     "inM": 0.74,
+     "shown": 5.06,
+     "wanted": 0,
+     "area": 4.81,
+     "empty": 0.876,
+     "centreShown": 3.2,
+     "centreWanted": 0,
+     "behind": 2719,
+     "n": 2719,
+     "none": 2522
+    }
+   ]
+  },
+  {
+   "turn": "afterSpin",
+   "holdS": 6,
+   "pictures": {
+    "atOnceMs": 4268,
+    "laterMs": 8715
+   },
+   "frames": {
+    "frames": 383,
+    "fps": 29.69,
+    "p50ms": 33.3,
+    "p95ms": 34.5,
+    "p99ms": 38.3,
+    "maxMs": 101.7,
+    "over25ms": 1,
+    "over50ms": 0.01,
+    "ticks": 387,
+    "tickFps": 30,
+    "held": 4,
+    "heldShare": 0.01
+   },
+   "areaLevelAtOnce": 4.63,
+   "areaLevelAfter1s": 4.63,
+   "areaLevelAfter3s": 4.63,
+   "areaLevelAtEnd": 4.63,
+   "gapAtFirstSample": 0,
+   "gapAfter1s": 0,
+   "gapAfter3s": 0,
+   "msToQuarterLevel": 8726,
+   "emptyAreaAtFirstSample": 0.872,
+   "emptyNodesAtFirstSample": 2462,
+   "inFrameAtOnceM": 0.72,
+   "inFrameAtEndM": 0.72,
+   "shareInFrustumAtOnce": 0.766,
+   "shareInFrustumAtEnd": 0.766,
+   "maxLoading": 0,
+   "samples": [
+    {
+     "ms": 8726,
+     "loading": 0,
+     "share": 0.766,
+     "inM": 0.72,
+     "shown": 4.78,
+     "wanted": 0,
+     "area": 4.63,
+     "empty": 0.872,
+     "centreShown": 2.98,
+     "centreWanted": 0,
+     "behind": 2634,
+     "n": 2634,
+     "none": 2462
+    }
+   ]
+  }
+ ],
+ "megabytes": 389.59,
+ "filesFetched": 1367,
+ "viewStats": {
+  "installedAt": 1543,
+  "on": false,
+  "calls": 0,
+  "ms": 0,
+  "forced": 0,
+  "inFrustum": 0,
+  "ring": 0,
+  "out": 0
+ },
+ "product": {
+  "viewLod": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 105,
+   "asked": 55,
+   "reordered": 2228,
+   "lastMs": 0,
+   "inFrame": 463,
+   "ring": 9,
+   "out": 108,
+   "turnDegS": 0,
+   "leadDeg": 0
+  },
+  "engine": {
+   "lodBehindPenalty": 1.001,
+   "lodUpdateAngle": 6,
+   "lodUnderfillLimit": 2,
+   "cooldownTicks": 100,
+   "lodMultiplier": 2,
+   "parallelLoads": 6
+  }
+ },
+ "thermalAfter": {
+  "tempC": 50,
+  "powerW": 16.95,
+  "clockMHz": 405,
+  "pstate": "P8",
+  "throttleReasons": "0x0000000000000001",
+  "thermalSlowdown": false,
+  "utilPct": 47
+ },
+ "page": {
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "lovelace",
+   "device": "",
+   "description": "",
+   "isFallback": false,
+   "maxBufferSize": 2147483648
+  },
+  "cls": "desktop-strong",
+  "drawn": "sorted",
+  "backbuffer": [
+   3840,
+   1970
+  ],
+  "lod": {
+   "kind": "lod-meta",
+   "levels": 10,
+   "range": [
+    0,
+    9
+   ],
+   "mode": "auto",
+   "drawn": 946649,
+   "budgetM": 1,
+   "loading": 0,
+   "contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/70b50d42/v1/lod-meta.json",
+   "contentFailures": [],
+   "renderScale": 1,
+   "topBudgetM": 1,
+   "governorStep": 0,
+   "governorBudgetM": 1,
+   "settingBudgetM": 1,
+   "streamHitches": 6,
+   "view": {
+    "active": true,
+    "missing": [],
+    "failed": null,
+    "calls": 105,
+    "asked": 55,
+    "reordered": 2228,
+    "lastMs": 0,
+    "inFrame": 463,
+    "ring": 9,
+    "out": 108,
+    "turnDegS": 0,
+    "leadDeg": 0
+   }
+  }
+ },
+ "verdict": {
+  "adapter": "nvidia lovelace",
+  "scan": "7408 nodes, 10 levels, 43.09 M splats",
+  "places": [
+   "start: 82 % of 0.95 M drawn splats in the frame (0.78 M), level over the picture 4.96 (by node 5.32, centre 3.9), empty 88 %, 30.04 frames/s, settled 14.84 s",
+   "up0: 79 % of 0.95 M drawn splats in the frame (0.75 M), level over the picture 4.94 (by node 5.31, centre 3.3), empty 88 %, 30 frames/s, settled 0.42 s"
+  ],
+  "turns": [
+   "yaw95: level over the picture 4.56 at once, 4.56 after 1 s, 4.56 after 3 s, 4.56 at the end; within a quarter level in 8489 ms; in the frame 0.72 M at once, 0.72 M at the end; 29.44 frames/s",
+   "yaw185: level over the picture 4.82 at once, 4.82 after 1 s, 4.82 after 3 s, 4.82 at the end; within a quarter level in 8329 ms; in the frame 0.8 M at once, 0.8 M at the end; 29.69 frames/s",
+   "pitchUp: level over the picture 4.87 at once, 4.87 after 1 s, 4.87 after 3 s, 4.87 at the end; within a quarter level in 7945 ms; in the frame 0.8 M at once, 0.8 M at the end; 29.74 frames/s",
+   "pitchDown: level over the picture 4.83 at once, 4.83 after 1 s, 4.83 after 3 s, 4.83 at the end; within a quarter level in 8357 ms; in the frame 0.74 M at once, 0.74 M at the end; 29.38 frames/s",
+   "spin360: level over the picture 4.96 at once, 4.94 after 1 s, 4.94 after 3 s, 4.94 at the end; within a quarter level in 128 ms; in the frame 0.78 M at once, 0.78 M at the end; 29.98 frames/s",
+   "afterSpin: level over the picture 4.63 at once, 4.63 after 1 s, 4.63 after 3 s, 4.63 at the end; within a quarter level in 8726 ms; in the frame 0.72 M at once, 0.72 M at the end; 29.69 frames/s"
+  ],
+  "megabytes": 389.59
+ }
+}

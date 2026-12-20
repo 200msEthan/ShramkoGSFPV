@@ -99,6 +99,7 @@ export const LEVEL_TABLE: Readonly<Record<string, MenuLevel>> = {
     'scenes.order': 'expert',
     'scenes.allowNoWalls': 'expert',
     'scene.transform': 'expert',
+    'scene.start': 'expert',
     'scene.dropFloaters': 'expert',
     'scene.ceilingM': 'expert',
     'voxels.show': 'expert',

@@ -112,7 +112,7 @@ describe('car 11 seam: a gate Add puts on a route leg is one the Save verdict na
                 if (!out.ok) continue;
                 const c = out.state.course;
                 const fresh = c.gates.find((g) => !course.gates.some((x) => x.id === g.id))!;
-                const warned = courseWarnings(c, { col: walls, transform: TR, margin }).filter((w) => w.gates.includes(fresh.id) && w.kind !== 'leg-blocked');
+                const warned = courseWarnings(c, { col: walls, transform: TR, margin, craftRadiusM: CRAFT }).filter((w) => w.gates.includes(fresh.id) && w.kind !== 'leg-blocked');
                 const verdict = saveVerdict(c, check(c), warned.flatMap((w) => w.gates.map((gate) => ({ code: w.kind, gate }))));
                 report.push(`leg ${leg}: ${warned.map((w) => w.kind).join(',') || 'none'} blockers ${verdict.blockers.length}`);
                 expect(warned.map((w) => w.kind), `leg ${leg}`).toEqual([]);

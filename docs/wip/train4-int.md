@@ -651,6 +651,102 @@ C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 28
       catalog, leaks PASS; b18 FAIL naming only the four Russian plans of origin/main (as in S2).
       U:/Temp/gsfpv-train4/int4-car16.json written for the commit that ticks this box (held: none).
 
+Car 13 (job int4, train 5 / train 6, the pilots' items p-start and p-drone, view-lod7, gen5-lublin, m90-gen; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, released) and origin/main b036c349).
+
+- [x] S1 the merges: origin/main b036c349 (fast-forward: docs only, the four Russian sound plans leave the repo, a lead
+      note), p-start 96417d0a (one conflict, menu4-menus.test.ts pinned counts: both kept, 10/21), p-drone fe9b79c3,
+      view-lod7 bf5c868e, gen5-lublin 941d59c3; held: m90-gen (review 'Verdict: HOLD' at S1: a BLOCKER, a frozen flight
+      with no answer after Esc during a browser walls build and a second Shift+G, and a MAJOR, the drone moves to the
+      spawn while walls are built); car 16's held list was empty. Every lane head an ancestor of HEAD; pin 9ac7876;
+      gen-catalog up to date; pnpm -r typecheck rc 0 (after the conflict merge and after the last merge).
+- [x] S2 the seams (p-start: generator anchor and Here, tutorial and sound starts, rooms, crash card and reset, scans
+      without baked walls, car 16's default course; p-drone: Settings/Camera/Drones one value, the all-settings file,
+      menu levels, diff all; both: pause rows at 1366x768 and 844x390, locales), gen-quality quick once, gates once,
+      a6, package tests, release build, lane probes, accept-fly B6-B16.
+      Run 1 (2026-12-20): origin/main still b036c349 (nothing new). Seams read in the code (see Seams, Car 13): the
+      generator's anchor, rooms, tutorial and sound starts, Settings/Camera/Drones one value: no change needed. Two seams
+      repaired, 55f33fb3: p-start x courses (start-here.ts pressStartHere with a course on keeps or drops the pilot's
+      start for the time without a course and leaves key R before gate 1, two new lines start.keptCourse/droppedCourse;
+      startWithoutCourse called from course.ts draw() when no course is on) and p-drone x Settings, Data (data.ts: a
+      one-drone file shows drone.file.isDrone and the drone file's Replace/Merge line); tools/bench/test/int4-c13-seams.test.ts
+      5/5 PASS, negative control by hand (start-here.ts and data.ts of 941d59c3): 4 of 5 FAIL; typecheck rc 0; editor3,
+      course-*, p-start*, p-drone*, settings*, packages/i18n: 36 files, 246 tests PASS.
+      LEFT (exact): (1) gen-quality `cd tools/bench && npx tsx src/gen-quality.ts --set quick` once, breaks <= car 16's;
+      (2) a pilot's-path probe tools/bench/scripts/int4-c13-path.mjs, mouse at 1536x730: (a) Lublin 2f1ddf5f start on the
+      ground inside the scan with room to take off (review finding 1: the start column is under a roof, dark first view:
+      judge with a picture, render on), (b) fly, Esc, Start here, crash then the crash card's Back to start (the default
+      respawn rewinds 5 s, so 'back at his place' is the card's button or key R), reload, Use the scan's own start,
+      (c) the Drones page via p-drone-accept.mjs; plus the pause rows at 1366x768 and 844x390 (no overlap: rects of the
+      menu's rows and the top bar) and a course-on step for the new seam; add it to deploy/live-checks.sh with
+      p-start-scan-starts, p-start-accept, p-drone-accept (names as the lanes spell them); (3) gates.py once on the final
+      tree, a6-reference hash, packages/sonic-fpv tests once; (4) one release build (nine walls), served on :6180 with a
+      live-copy API; on it: p-start-accept, p-start-live-starts, p-drone-accept (with SHOTS), lod-view-on-2f1ddf5f and
+      lod-view-on-70b50d42, gen4-generate-dialog, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis,
+      sonic-course-wroclaw, car 16's m87-default-ui/m87-default-page/m87-exit-linked, the new path probe, accept-fly
+      B6-B16 (template: U:/Temp/gsfpv-train4/int4/probes-c16.sh); (5) at most eight pictures int4-car13-*.png, each
+      looked at once.
+      Run 2 (2026-12-20): origin/main e69b436f merged (docs only: one line of docs/wip/t6-lead.md). Left item (1) DONE:
+      gen-quality quick PASS, head breaks 0 (car 16's tree: 0; "vs last: all same"), ledger +2 committed. Item (2) DONE
+      on the local release: tools/bench/scripts/int4-c13-path.mjs (paths a and b by the mouse at 1536x730, the pause rows
+      at 1366x768 and 844x390, with COURSE=d752c7bd:d752c7bd-ca576231 the course-on step); release build 3d0e9b69 (2605
+      files, U:/Temp/gsfpv-train4/int4/build-c13.log) with the nine walls and d752c7bd's walls in dist, API on a fresh
+      live copy (U:/Temp/gsfpv-train4/int4/c13-data), served on :6180 (servers stopped at the end of run 2): 10/10 PASS,
+      evidence/2026-12-20/int4-car13/int4-c13-path.json: a.ground (spawnFrom scan, 1.5 m over the walls' ground, 80 m
+      free above, still for 1 s), a.takeoff (climb 7.19 m), b.startHere, b.crashBack (a crash at 7.4 m/s into a wall
+      41 m off; the toast names "R Back to start"; key R: at his place, 0 m, heading equal), b.reload, b.useScanStart,
+      rows.1366x768, rows.844x390 (there the click does not take the pointer: the top bar's Pause button opens the menu),
+      course.keep (24 gates on; Start here keeps the start before gate 1 and says so; the menu's Course off: his place;
+      on: gate 1; Use the scan's own start: nothing kept). Three pictures looked at: int4-car13-lublin-start.png (16 s)
+      and -air.png (7 m up) are both a blur of large close splats, so the PICTURE does not show a street: "inside the
+      scan" rests on the walls and p-start-accept's startGood; open question below.
+      LEFT (exact): (a) deploy/live-checks.sh: add `run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node
+      scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"`, p-start-accept (npx tsx scripts/p-start-accept.mjs),
+      p-drone-accept (node scripts/p-drone-accept.mjs "$SITE"); (b) gates.py once on the final tree, a6-reference hash,
+      packages/sonic-fpv tests once; (c) dist of 3d0e9b69 is still in place (only tools/bench and docs changed since):
+      restart API (DATA_DIR c13-data, port 6181) and serve-csp on :6180, then p-start-accept, p-start-scan-starts
+      (p-start-live-starts.mjs), p-drone-accept (SHOTS), lod-view-on-2f1ddf5f/70b50d42, gen4-generate-dialog,
+      tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis, sonic-course-wroclaw, m87-default-ui, m87-exit-path,
+      m87-exit-linked, accept-fly B6-B16 (logs to U:/Temp/gsfpv-train4/int4/logs-c13); (d) the Lublin first view: compare
+      the blur with lod-view-on-2f1ddf5f's picture of the same scan on this build; if lod-view's is sharp at the start,
+      the start (review finding 1) is the cause and needs a look at the splats above the start column; if it is as blurry,
+      it is the headless renderer: say so under Not verified; at most five more pictures.
+      Run 3 (2026-12-20): origin/main still e69b436f (nothing new). Left (a) DONE, 0237247d: p-start-accept,
+      p-drone-accept, int4-c13-path in deploy/live-checks.sh (locked, read only; p-start-scan-starts was already there).
+      (b)+(c) started as one script U:/Temp/gsfpv-train4/int4/probes-c13.sh (gates, sonic tests, then API on a fresh live
+      copy c13-data3 + serve-csp :6180 on the dist of 3d0e9b69, p-drone-accept with SHOTS, live-checks.sh LIVE_ONLY of the
+      lanes' and car 16's checks, accept-fly B6-B16; summary U:/Temp/gsfpv-train4/int4/logs-c13/summary.txt).
+      Results (logs-c13, evidence/2026-12-20/int4-car13/): packages/sonic-fpv tests 82 files, 1474 tests PASS;
+      p-drone-accept 6/6 PASS (drones, level, save, settings, load, where; the saved bytes in downloads-local/);
+      live-checks.sh on http://localhost:6180 (release.json sha 3d0e9b69, sonic 9ac7876): lod-view-on-2f1ddf5f,
+      lod-view-on-70b50d42, sonic-in-place-tunis, sonic-course-wroclaw, p-start-scan-starts, gen4-generate-dialog,
+      gap-sound-start, tutor-air-first-flight, m87-exit-path, m87-default-ui, m87-exit-linked, p-start-accept: all PASS
+      ("LIVE CHECKS: PASS"); accept-fly B6 B7 B9-B16 all PASS (evidence/2026-12-20/b-fly-*.json). Gates run 1 on 0237247d:
+      typecheck, api-unittest, architecture, i18n, catalog, b18, leaks PASS; vitest 564 files passed, 2 FAIL only at
+      beforeAll's 120 s hook timeout (int4-c13-seams, int4-car9-seams; the whole vitest took 1036 s while another session
+      held the GPU lock); the two alone with a6-reference.test.ts: 3 files, 9 tests PASS in 10 s (a6 holds its hash).
+      Gates run 2 (logs-c13/gates2.log, U:\Temp\gsfpv-gates-20261220-164142, on 0efc4944's code, only docs and evidence
+      after it): typecheck, vitest (879 s, a6-reference within), api-unittest, architecture, i18n, catalog, b18, leaks:
+      all PASS, rc 0. S2 DONE. The nine walls' dist of 3d0e9b69 stays in place; servers stopped.
+      Left (d), the Lublin first view: compared with view-lod's own picture at the product start on the same build
+      (evidence/2026-12-20/lod-view/live3-2f1ddf5f-on-start.jpg: the same blur of large close splats, the lower half
+      black) and with 70b50d42's (live3-70b50d42-on-start.jpg: sharp street, cathedral, trees). The headless renderer
+      draws sharp pictures, so the blur is the START: the review's finding 1 (the start column stands under a building's
+      roof that the walls do not hold; the 2D splat mass map counts the roof's splats, rank 10.57). Path (a) holds by the
+      walls (on the ground, 80 m free above, climb 7.19 m) but the pilot's first view at Lublin is dark until he flies
+      out. Not repaired in this car: the repair is a splat height layer in packages/tracks splat-density (read by the
+      course generator too, so gen-quality and every probe again) or fuller walls for 2f1ddf5f, a design change of
+      p-start the review left to the lead. Named under 'For the lead' in Seams and under Not verified.
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge; since S2's gates
+      only docs and evidence changed). Car 16's head 83e5fe76. Every merged lane head (p-start, p-drone, view-lod7,
+      gen5-lublin) an ancestor of HEAD; m90-gen held (its review said HOLD when S1 began; it says SHIP now: the next
+      car's). Pin 9ac7876, no api/rooms/nginx diff since 83e5fe76, a6-reference.test.ts unchanged. Negative control of the
+      new live checks on the live site (83e5fe76): p-start-accept, p-drone-accept, int4-c13-path FAIL, p-start-scan-starts
+      PASS (a guard: no start moves on today's catalogue); see Live checks, Car 13. Deploy order (the page only), Live
+      checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified written. Gates
+      typecheck, architecture, i18n, catalog, b18, leaks PASS rc 0 (U:\Temp\gsfpv-gates-20261220-170549).
+      U:/Temp/gsfpv-train4/int4-car13.json written for the commit that ticks this box (held: m90-gen).
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -830,6 +926,20 @@ Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and
   rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
 - S2: origin/main had nothing new. Seam probe int4-c16-seams.mjs; seam (e) repaired e86e0849 (PauseMenu.relabel);
   car 15's walls-first pin updated for the merged `quiet` argument; final build 83345d2a: every probe and accept-fly PASS.
+
+Car 13:
+- origin/main b036c349 fast-forward (docs only).
+- p-start (1ddb5993, review SHIP): one conflict in tools/bench/test/menu4-menus.test.ts, the pinned menu counts: car 16's
+  m87-default-page row at sim and p-start's start row at first and sim both kept, [10, 21, all] (96417d0a); 5/5 PASS.
+- p-drone (4b52bf28, review SHIP): clean (fe9b79c3).
+- view-lod7 (5908db28, review SHIP): clean (bf5c868e).
+- gen5-lublin (01bc4eb9, review SHIP): clean (941d59c3).
+- m90-gen (9a037d34): held, review 'Verdict: HOLD' (BLOCKER frozen flight after Esc and a second Shift+G during a
+  browser walls build; MAJOR the drone jumps to the spawn while walls are built).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; typecheck rc 0.
+- S2 run 1: seams repaired 55f33fb3 (p-start x courses, p-drone x Settings, Data); the full check is left (Status).
+- S3: no merge (origin/main in HEAD); held in the hand-over: m90-gen (HOLD at S1).
+
 
 ## Seams
 
@@ -1351,6 +1461,37 @@ build, local API on a copy of U:/Temp/gsfpv-train6/live-copy with a made-up test
   rows). tools/bench/test/int4-c16-menu-relabel.test.ts 2/2 PASS, both FAIL on 2569295e's menu.ts, context.ts, course.ts (negative control
   by hand: neg_control.py is not on this machine). On the build of the final head: see run 1b below.
 
+Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
+- p-start x the generator's anchor and the dialog's Here: course/anchor.ts pilotAnchor takes the spawn only while the
+  drone is parked ON it, else the drone's place; with a kept start the spawn is that start, so a parked drone is where
+  he is either way. No change. A generated or loaded course still calls placeAtStart (spawnFrom 'course').
+- p-start x car 16's courses: DEFECT repaired (55f33fb3). With a course on (default, linked, loaded), "Start here"
+  moved key R's start off gate 1 to his place and "Use the scan's own start" sent the craft to the scan's start, against
+  the rule "the scan's start and Start here apply when no course is on"; and hiding the course left key R at the course's
+  straight. Now the row keeps or drops the start for the time without a course (the line says key R starts before gate 1
+  while a course is on) and course.ts draw() with no course calls startWithoutCourse (the pilot's kept start when it
+  passes the checks, else the scan's). int4-c13-seams.test.ts.
+- p-start x rooms: a guest's course goes through the same course path (placeAtStart); useKeptStart at the session's
+  start yields to it whichever comes first. By the code; the rooms checks run in the full check.
+- p-start x tutorial and sound pages: a built-in world refuses a pilot's start ('world') and has its own scene id (no
+  kept start can exist for it); the sound mode sets the spawn itself (sonic/mode.ts). The four checks run in the full check.
+- p-start x scans whose walls are not baked: a start kept before the walls exist is not checked; when they arrive and
+  the place is not free, session setCollision falls back to findSpawn (spawnFrom 'scan') while scene.start stays kept
+  (review finding 4, not reproduced): left as is, named under Not verified.
+- p-drone x Settings, Camera, Drones: the Drones page's rows read and write the same store setting (camera.uptiltDeg per
+  drone, pilotSet) and refresh on the store's onChange; nothing else writes the uptilt. No change.
+- p-drone x the file of all settings: DEFECT (the review's minor) repaired (55f33fb3): Settings, Data opening a drone
+  file now says "This is the file of one drone, <name>: only its settings change" and shows the drone file's Replace /
+  Merge line; planImport already kept it to that drone.
+- p-start x Lublin's first view (2f1ddf5f), FOR THE LEAD, not repaired: the scan's start stands under a building's roof
+  the walls do not hold (the review's finding 1). The pilot stands on the ground with room to take off (walls: 80 m free
+  above; int4-c13-path a.ground, a.takeoff PASS), but his first view is a dark blur of close splats until he flies out
+  (U:/Temp/gsfpv-train4/shots/int4-car13-lublin-start.png; view-lod's own picture of the same start is the same, while
+  70b50d42's start picture on the same build is sharp, so it is the place, not the renderer). The 2D splat mass map
+  counts the roof's splats, so decision 1 keeps the tile. A repair needs height in the start's rule (a splat height
+  layer in packages/tracks splat-density, which the generator reads too: gen-quality again) or fuller walls of 2f1ddf5f.
+  Until then a Lublin pilot can fly out once and press Start here (proven: b.startHere, b.reload).
+
 ## Deploy order
 
 Car 1 (from the merged lanes' 'For the lead' and `git diff origin/main HEAD -- apps/api deploy packages/sonic-fpv`)
@@ -1642,6 +1783,29 @@ lead notes: docs/wip/t6-lead.md, docs/wip/t6-plan.md only), merged as fa7377da: 
 7. After the release, the owner (agents do not enter the live admin) picks the default course of d752c7bd and
    publishes (What the owner should try, Car 16 (a)); then `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh
    <outdir>` (with DEFAULT_COURSE / OTHER_COURSE when he picked d752c7bd-ca576231, see Live checks).
+
+Car 13 (what changed since car 16's head 83e5fe76, released (the live site answered release 83e5fe76, sonic 9ac7876 on
+2026-12-20): `git diff 83e5fe76 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives only deploy/live-checks.sh (p-start-accept, p-drone-accept,
+int4-c13-path); S3's `git fetch origin` found nothing on origin/main that is not in HEAD: no merge)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls and d752c7bd's (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: none (apps/api unchanged; no restart needed).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. p-start (packages/collision start.ts: the scan's start in the well scanned part;
+   session/start-map.ts, session/index.ts; app/builtin/start-here.ts: the pause menu's 'Start here' and 'Use the scan's
+   own start', the start kept per scan in this browser, packages/prefs defs/scene.ts, levels.ts), p-drone (ui/drone.ts,
+   drone-settings.ts, drone-file.ts, drone-tune.css: the Drones page's own settings with the camera uptilt first, the
+   line where the data is kept, 'Save this drone to a file' / 'Load a drone from a file'; packages/prefs io.ts,
+   schema.ts), view-lod7 (packages/render-pc view-lod.ts on engine 2.24.2), gen5-lublin (packages/tracks plan.ts,
+   autofix.ts: Lublin's 'city above'), car 13's seams 55f33fb3 (start-here.ts with a course on, course.ts
+   startWithoutCourse, ui/settings/data.ts a one-drone file); packages/i18n fly/start and fly/dronepage in four locales;
+   llms.txt and features.json regenerated. sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged
+   since 66ca8d49, its hash held in S2's gates).
+7. After the page: `LIVE_ONLY=<live_only of int4-car13.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 13).
 
 ## Live checks
 
@@ -2116,6 +2280,37 @@ ran only on the local build (S2, all PASS); the owner checks them by hand (What 
 The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
 tutor-air-first-flight, tutor-say-start); no car 16 lane touches them.
 
+Car 13. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car 16's
+35 names, then p-start-scan-starts, p-start-accept, p-drone-accept, int4-c13-path), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 13, 0237247d; the lanes' 'For the lead' and point 8 of the header). Each is read only
+(every non-GET request to /api/ and the usage counter /api/e aborted in the browser; a local setting and a downloaded
+file are not a save on the server), runs under the GPU lock ('locked'), honours LIVE_ONLY through run(), and exits 1
+on a failed step:
+- p-start-accept (lane p-start, scripts/p-start-accept.mjs, the keyboard): Lublin 2f1ddf5f, the scan's start good,
+  fly 20 m, key R to the start, 'Start here', key R to his place, a reload keeps it, 'Use the scan's own start'.
+- p-drone-accept (lane p-drone, scripts/p-drone-accept.mjs, the mouse at 1536x730): Esc, Drones; the drone's own
+  settings with camera uptilt first, set to 0; the line where the data is kept; 'Save this drone to a file'; Settings
+  and the Drones page one value; 'Load a drone from a file' in a fresh browser context.
+- int4-c13-path (car 13, scripts/int4-c13-path.mjs, the MOUSE at 1536x730, the pointer locked by a click): the pilot's
+  path (a), (b), the pause rows at 1366x768 and 844x390, and with d752c7bd's course linked the start before gate 1.
+- p-start-scan-starts (lane p-start, already in the file, no lock): every catalogue scan's start is Node's start of the
+  well scanned part within 1 m.
+Negative control against the live site (release 83e5fe76 = car 16, 2026-12-20 16:00-16:20 UTC; JSONs in
+evidence/2026-12-20/int4-car13/s3-neg/): p-start-accept FAIL at startHere, resetToMine, reload, useScanStart (lock,
+startGood, fly20, resetToStart PASS); p-drone-accept FAIL at all five steps (no own settings on the Drones page);
+int4-c13-path FAIL at a.ground (the live page does not yet tell where the start came from: spawnFrom null; the place
+itself is the same, 1.5 m over the ground, 80 m free above), b.startHere, b.crashBack, b.reload, b.useScanStart,
+course.keep (a.lock, a.takeoff, both rows PASS). p-start-scan-starts PASSES on the live site already: no catalogue
+scan's start is moved by the map today (movedByMapM 0 on every row, Lublin included), so it is a guard of the rule
+for later scans and walls, not a negative control. Positive side: all four PASS on the release build of 3d0e9b69
+served as http://localhost:6180 (S2 runs 2 and 3; Status, Car 13).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start, in live_only); gap-sound-start and tutor-air-first-flight PASSED on the build
+of 3d0e9b69 (p-start's seam: a lesson
+world keeps its own start). view-lod7's lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gen5-lublin's
+gen4-generate-dialog are in live_only (car 16's names) and PASSED on that build.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2511,6 +2706,71 @@ window opened at once after Publish may still show the old state: wait a minute)
 
 For the answer to the pilots: nothing in this car.
 
+## How a pilot uses it
+
+Car 13 (a guide for the release note; every step below ran in the car's own headless browser, see Proved on the pilot's
+path; nothing here is a step for the owner)
+
+- Where a flight begins. Open a scan: the drone stands in the well scanned part of the scan, on the ground, with open
+  air above it (today this moves two scans' starts, d10c5638 by 5.4 m and ab5efa0e by 2.7 m; the others
+  already stood there). At Lublin (2f1ddf5f) the start lies under a part of a roof the scan barely holds, so the first view is
+  dark: take off and fly out, and the street is there.
+- Your own start. Fly to a place you like, press Esc and click 'Start here' (beside 'Choose a scan'; on a short
+  window turn the mouse wheel once to reach it). From then on key R, a crash's 'Back to
+  start' and your next visit to this scan start at that place, in this browser only. 'Use the scan's own start' in the
+  same menu undoes it. A place inside a wall, over nothing or in a crash is refused, and the line says why.
+- With a course on (the scene's default course, a linked one, one you loaded or generated) the drone still starts before
+  gate 1; your own start comes back when the course is hidden.
+- The drone's own settings. Esc, Drones: under the list, 'This drone's settings' with Camera uptilt first. 0 ° is a level
+  camera for cinematic flying; it is the same value as Settings, Camera, so a change in one place shows in the other.
+  'Show all settings' opens all of them for this drone.
+- Where your data is kept: the line on the Drones page says your drones and settings live in this browser on this
+  computer. 'Save this drone to a file' writes one file (in the downloads folder); on another computer or in another
+  browser, 'Load a drone from a file' brings the drone back with its settings. Settings, Data still saves and loads the
+  file of all settings, and a one-drone file opened there says that only that drone changes.
+- Courses at Lublin: the course generator (Shift+G) builds a city course over the roofs again, not a tiny lap down in
+  the street.
+- The far parts of large scans are drawn in less detail, so the view stays smooth (the view LOD now works on the
+  current engine).
+
+## Proved on the pilot's path
+
+Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
+
+- (a) Lublin 2f1ddf5f, on the ground inside the scan with room to take off: int4-c13-path a.ground (spawnFrom scan,
+  1.5 m over the walls' ground, 80 m free above, still for 1 s) and a.takeoff (climb 7.19 m): PASS on the local release
+  build 3d0e9b69 (S2 run 2, evidence/2026-12-20/int4-car13/int4-c13-path.json, 10/10). p-start-accept (the keyboard
+  path of the lane) PASS on the same build (S2 run 3, live-checks.sh on http://localhost:6180). The first view there is
+  dark under a roof (Seams, Car 13, for the lead; Not verified).
+- (b) fly, Esc, Start here; a crash; reload; Use the scan's own start: int4-c13-path b.startHere, b.crashBack (a crash
+  at 7.4 m/s into a wall 41 m off, the toast names 'R Back to start', key R: at his place, 0 m off, heading equal),
+  b.reload, b.useScanStart; course.keep with d752c7bd's course linked: PASS on 3d0e9b69 (same JSON).
+- (c) the Drones page: camera uptilt first, set to 0 (uptilt 20 -> 0), the line where the drones are kept (in view, not
+  clipped, nothing over it), Save this drone to a file, Load a drone from a file in a fresh browser context (a private
+  window): the drone and its settings are back: p-drone-accept 6/6 PASS on 3d0e9b69 (S2 run 3,
+  evidence/2026-12-20/int4-car13/p-drone-accept.json).
+- The pause menu's rows at 1366x768 and 844x390, nothing lying over another: int4-c13-path rows.1366x768, rows.844x390
+  PASS on 3d0e9b69.
+- After the release, the same three as read-only live checks: int4-c13-path, p-start-accept, p-drone-accept (and
+  p-start-scan-starts, the starts of all catalogue scans) in deploy/live-checks.sh and in live_only. Before the release
+  each FAILs on the live site (the negative control, Live checks, Car 13).
+- No admin step in this car (no lane touches the admin).
+
+For the answer to the pilots (Car 13; one answer an item, in plain words)
+
+- N-20261023-0001, the start in a bad place: a scan now starts you in its well scanned part, on the ground with free air
+  above. If you prefer another place, fly there, press Esc and click 'Start here': key R, the crash's Back to start and
+  your next visit start there (in this browser). 'Use the scan's own start' in the same menu takes it back.
+- R-20261121-0002 (its second part), Lublin outside the scan: we checked Lublin's start: you stand inside the scan, on
+  the street's ground, with open air above (the drone takes off from there). The first view is dark, because the
+  start is under the edge of a roof the scan holds only in part; take off and fly out a little, and the street opens.
+  Then press Esc, 'Start here', and Lublin will start you at that place from then on. A brighter
+  start for Lublin itself is on the developers' list; until then, your own start does the job.
+- R-20261115-0001, the camera angle: press Esc, Drones. Under your drone, 'Camera uptilt' is the first setting; 0 ° is a
+  level camera. Each drone keeps its own value, and it is the same as Settings, Camera. The line under it says your
+  drones are kept in this browser; 'Save this drone to a file' and 'Load a drone from a file' move a drone with all its
+  settings to another computer.
+
 ## Not verified
 
 Car 1
@@ -2717,6 +2977,19 @@ Car 11 (n-level2)
   skipped silently (course/default-course.ts); a Reset in a second tab of the same scene makes the other tab store the
   default as the pilot's own size (scale.ts, older than m87-scale); the catalogue's max-age=60 delays a new default up
   to a minute. b18 FAILs on the final tree naming only the four Russian plans of origin/main 2c38ba59 (as car 15).
+- Car 13: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the pilots who
+  wrote N-20261023-0001, R-20261121-0002 and R-20261115-0001 are the real check. Lublin's first view (2f1ddf5f) is a
+  dark blur of close splats: the scan's start stands under the edge of a roof the walls do not hold (p-start review
+  finding 1; the live site places the same start, so not a regression). The pilot stands on the ground with 80 m free
+  above and takes off (int4-c13-path a.ground, a.takeoff), but a bright first view needs a splat height layer in the
+  start's rule or fuller walls of 2f1ddf5f: for the lead (Seams, Car 13). p-start review finding 4 (a start kept
+  before a scan's walls arrive, then not free: the session falls back to the scan's start while the kept start stays)
+  was read in the code, not reproduced. Lublin's walls have no street floor (the walls' lane). At 730 px the pause
+  menu's 'Start here' rows lie below the window's edge (one wheel turn; the probe scrolls to them); nothing lies over
+  another (rows.1366x768, rows.844x390). es, pl, ru texts of fly/start and fly/dronepage were checked for keys and
+  placeholders by the tests, not read by a native speaker. m90-gen is held (review HOLD when S1 began; it says SHIP
+  now: the next car's). The view LOD (view-lod7) was measured on this machine's GPU only.
 
 ## Cost notes
 
@@ -2822,3 +3095,11 @@ Car 11 (n-level2)
 - Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
 - Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
 - Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.
+- Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
+- Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
+- Car 13 S2 run 2: about 50 calls; the most went to making a crash happen by the keys (above the roofs no wall in reach, a ground touch at the game keys' descent is a landing): aim by the session's queryRay at the nearest wall at about 3 m over the ground. Cheaper: a shared probe helper crashInto(page) next to capture() and fly().
+- Car 13 S3: about 40 calls; the most went to finding out what each lane really changed for the pilots' answers (p-start
+  moved no catalogue start, Lublin's included; gen5-lublin's 'city above' means courses over the roofs) and to waiting
+  on the live negative control (three locked probes, ~20 min); cheaper: each lane's 'For the lead' could carry a
+  two-line 'what a pilot sees now' that the car copies, and S2 could run the live negative control while the gates run.
+- Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).

@@ -1,0 +1,196 @@
+{
+  "probe": "p-start-accept",
+  "address": "https://gsfpv.flyreelstudio.eu/en",
+  "scan": "2f1ddf5f",
+  "view": "1536x730@1.25",
+  "live": true,
+  "at": "2026-12-20T16:04:26.677Z",
+  "steps": {
+    "lock": {
+      "ok": true
+    },
+    "startGood": {
+      "ok": true,
+      "pageStart": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "nodeStart": [
+        92.35,
+        13.7,
+        -104.01
+      ],
+      "from": "around",
+      "rank": 10.57,
+      "forbidShare": 1,
+      "metres": 0,
+      "spawnFrom": null
+    },
+    "fly20": {
+      "ok": true,
+      "from": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "to": [
+        66.39,
+        18.21,
+        -102.48,
+        -93.37
+      ],
+      "metres": 26.01,
+      "crashed": false,
+      "ms": 5044
+    },
+    "resetToStart": {
+      "ok": true,
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.32
+      ],
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ]
+    },
+    "startHere": {
+      "ok": false,
+      "flight": {
+        "from": [
+          92.35,
+          13.7,
+          -104.01,
+          -93.32
+        ],
+        "to": [
+          66.27,
+          18.52,
+          -102.5,
+          -93.31
+        ],
+        "metres": 26.12,
+        "crashed": false,
+        "ms": 5056
+      },
+      "would": "none",
+      "said": [],
+      "clicked": false,
+      "label": null,
+      "labelAfter": null,
+      "kept": "no setting",
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "pose": [
+        66.27,
+        18.52,
+        -102.5,
+        -93.31
+      ],
+      "line": false
+    },
+    "resetToMine": {
+      "ok": false,
+      "flight": {
+        "from": [
+          66.41,
+          18.61,
+          -102.51,
+          -93.31
+        ],
+        "to": [
+          55.96,
+          20.27,
+          -104.92,
+          -33.65
+        ],
+        "metres": 10.73,
+        "crashed": false,
+        "ms": 3272
+      },
+      "craft": [
+        92.36,
+        13.7,
+        -104.01,
+        -93.21
+      ]
+    },
+    "reload": {
+      "ok": false,
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "usedLine": false,
+      "kept": "no setting",
+      "spawnFrom": null
+    },
+    "useScanStart": {
+      "ok": false,
+      "clicked": false,
+      "label": null,
+      "labelAfter": null,
+      "kept": "no setting",
+      "start": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "craft": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ],
+      "scanStart": [
+        92.35,
+        13.7,
+        -104.01,
+        -93.37
+      ]
+    }
+  },
+  "errors": [],
+  "sent": [
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)",
+    "POST https://gsfpv.flyreelstudio.eu/api/e (aborted)"
+  ],
+  "rowHit": null,
+  "wheels": 0,
+  "rowAfterWheel": null,
+  "wheels2": 0,
+  "pass": false,
+  "fails": [
+    "startHere",
+    "resetToMine",
+    "reload",
+    "useScanStart"
+  ]
+}

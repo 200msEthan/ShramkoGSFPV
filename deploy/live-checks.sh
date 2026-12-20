@@ -326,6 +326,10 @@ run menu4-first-minute locked node scripts/menu4-first-minute-probe.mjs "$SITE/e
 # tails4-review-start.mjs (header: opens three scans in the page, one click into the scene, sticks still, render off; it
 # reads the start the page placed): on 2f1ddf5f, d10c5638 and ab5efa0e the drone starts near the ground, free of the walls.
 run tails4-start-moved locked node scripts/tails4-review-start.mjs "$SITE/en" "$OUT/tails4-start-moved.json"
+# p-start (docs/wip/p-start.md, decision 1) p-start-live-starts.mjs (header: opens every catalogue scan in the page, presses
+# nothing, render off: no GPU lock; Node reads the scans' public CDN files): the start the page placed is the start of the well scanned
+# part (placeStart, then goodStart over the splat mass map) and its tile's rank is >= FORBID_SHARE.
+run p-start-scan-starts npx tsx scripts/p-start-live-starts.mjs "$SITE/en" "$OUT/p-start-scan-starts.json"
 # hot-sog3 (docs/wip/hot-sog3.md): SuperSplat scans in SOG version 3 open and are DRAWN (engine 2.24.2). Reads only
 # (hot-sog3-scans.mjs header: opens /fly/?scene=<id>, presses nothing): each id passes when the page is ready, the engine
 # draws splats and over 5 % of the picture differs from the clear colour, with no console error and no CSP report.
@@ -603,6 +607,19 @@ run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" n
 run m87-default-ui locked env MODE=ui node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd - d752c7bd-ca576231 "$OUT/m87-default-ui.json" "$OUT/m87-default-ui.png"
 run m87-default-page locked node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd "${DEFAULT_COURSE:-d752c7bd-82adfc8d}" "${OTHER_COURSE:-d752c7bd-ca576231}" "$OUT/m87-default-page.json" "$OUT/m87-default-page.png"
 run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
+# Train 5 car 13 (the pilots' items N-20261023-0001, R-20261121-0002 B, R-20261115-0001). All three read only: a local
+# setting is not a save on the server; every non-GET request to /api/ and the usage counter /api/e are aborted in the
+# browser (each probe's header). p-start-accept.mjs (lane p-start): Lublin 2f1ddf5f by the keyboard, the scan's start in
+# the well scanned part, key R, 'Start here' kept over a reload, 'Use the scan's own start'. p-drone-accept.mjs (lane
+# p-drone): the Drones page by the mouse, the camera angle first, set to 0 the view is level, the line about where the
+# data is kept, 'Save this drone to a file' and 'Load a drone from a file' in a fresh browser context. int4-c13-path.mjs
+# (car 13, the pilot's path by the MOUSE at 1536x730): Lublin on the ground with room to take off, Start here, a crash and
+# key R back at his place, a reload, the scan's own start, the pause rows at 1366x768 and 844x390 with nothing lying over
+# another, and with d752c7bd's course linked: the course keeps the start before gate 1. Before car 13 each fails at its
+# first own step (no 'Start here', no Drones page settings): the negative control.
+run p-start-accept locked npx tsx scripts/p-start-accept.mjs "$SITE/en" "$OUT/p-start-accept.json"
+run p-drone-accept locked node scripts/p-drone-accept.mjs "$SITE" "$OUT/p-drone-accept.json"
+run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"

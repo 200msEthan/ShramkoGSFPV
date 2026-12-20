@@ -104,6 +104,7 @@ import { shareArrows, STAGE_NAME, type ScaleNode } from '../../course/editor/arr
 import { EDIT_ARROW_SHARE } from '../../course/editor/handle-look';
 import { readBests } from '../../course/link';
 import { AdminClient, ApiError, adminHinted } from '../../admin/api';
+import { startWithoutCourse } from './start-here';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
 /** Lane quiet (Q3): the course is ready, said with the narrator off by the short chime (sonic/quiet-cues.ts, the walls ready alike). */
@@ -356,6 +357,8 @@ export const course: Feature = {
                 stage.hide();
                 hud.update(null, 0);
                 shownNext = -2;
+                // integration car 13: no course on, key R's start is the pilot's own start or the scan's again
+                startWithoutCourse(ctx.session, ctx.prefs);
                 sync();
                 return;
             }
@@ -1386,7 +1389,7 @@ export const course: Feature = {
         /** lane n-save: the walls the fixer and the warnings see (null before the scan's walls are in) */
         const fixWalls = (): FixWalls | null => {
             const col = ctx.session.collision;
-            return col ? { col, transform: flownTransform(), margin: edMargin } : null;
+            return col ? { col, transform: flownTransform(), margin: edMargin, craftRadiusM: craftOf() } : null;
         };
         /**
          * Lane n-save (the owner's wish 1, t7-plan Decision 1): the Save verdict of the course where it stands. Blockers are

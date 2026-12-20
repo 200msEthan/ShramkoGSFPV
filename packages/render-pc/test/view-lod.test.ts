@@ -13,7 +13,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { Mat4, Vec3 } from 'playcanvas';
 import type { AppBase, Entity } from 'playcanvas';
-import { ENGINE_LOD_MULTIPLIER, ENGINE_RULE, MAX_LEAD_DEG, MIN_ASK_MS, TIER_PREFETCH, TIER_SWITCH, TIER_VISIBLE, TURN_MIN_DEG_S, VIEW_LOD_DEFAULTS, ViewLod, frameHalfAngles, leadDeg, lodRule, nearFirstRank, outsideFrame, rampFor, turnOf, turned, viewFactor, viewLodMissing } from '../src/view-lod';
+import { ENGINE_LOD_MULTIPLIER, ENGINE_RULE, MAX_LEAD_DEG, MIN_ASK_MS, RIM_FROM, RIM_SPAN, TIER_PREFETCH, TIER_SWITCH, TIER_VISIBLE, TURN_MIN_DEG_S, VIEW_LOD_DEFAULTS, ViewLod, frameHalfAngles, leadDeg, lodRule, nearFirstRank, outsideFrame, rampFor, rimFactor, turnOf, turned, viewFactor, viewLodMissing } from '../src/view-lod';
 
 // review 2026-11-14: the engine's parameters follow whether the frame's priority is AT WORK, not whether it is wanted, so
 // a load where it failed or cannot run on the engine is drawn as before the lane (the multiplier included)
@@ -223,7 +223,7 @@ interface FakeNode {
     boundingSphere: { x: number; y: number; z: number; w: number };
 }
 class FakeInstance {
-    octree: { nodes: FakeNode[]; lodLevels: number; files: { lodLevel: number }[] };
+    octree: { nodes: FakeNode[]; lodLevels: number; files: { lodLevel: number }[]; parentIndex: Int32Array };
     /** file index -> the priority the engine's formula gave it (the highest asked) */
     requests = new Map<number, number>();
     nodeInfos: { worldDistanceSq: number }[];
@@ -231,7 +231,7 @@ class FakeInstance {
     engineCalls = 0;
     constructor(nodes: FakeNode[]) {
         // ten levels; file k holds level k (0 the finest, 9 the coarsest)
-        this.octree = { nodes, lodLevels: 10, files: Array.from({ length: 10 }, (_, k) => ({ lodLevel: k })) };
+        this.octree = { nodes, lodLevels: 10, files: Array.from({ length: 10 }, (_, k) => ({ lodLevel: k })), parentIndex: new Int32Array(nodes.length).fill(-1) };
         this.nodeInfos = nodes.map(() => ({ worldDistanceSq: 0 }));
     }
     /** the engine's request (gsplat-octree-instance.js requestFile): tier, then the file's level, then the rank */
@@ -241,15 +241,36 @@ class FakeInstance {
         if (current === undefined || priority > current) this.requests.set(fileIndex, priority);
         return false;
     }
-    /** the engine's part: the squared distance from the camera to each node's centre */
-    evaluateNodeDistances(cameraNode: Entity, _params: unknown): void {
+    /** the camera as prepareDistances took it (2.24.2 keeps it in octree space in _cameraPos) */
+    _cameraPos = new Vec3();
+    /** the engine (2.24.2 gsplat-octree-instance.js prepareDistances): the camera once per choice */
+    prepareDistances(cameraNode: Entity, _params: unknown): void {
         this.engineCalls++;
-        const p = cameraNode.getPosition();
-        this.octree.nodes.forEach((n, i) => {
-            const s = n.boundingSphere;
-            (this.nodeInfos[i] as { worldDistanceSq: number }).worldDistanceSq = (s.x - p.x) ** 2 + (s.y - p.y) ** 2 + (s.z - p.z) ** 2;
-        });
+        this._cameraPos.copy(cameraNode.getPosition());
     }
+    /**
+     * the engine (2.24.2 measureTreeNode): the squared distance from the camera to the node's centre, never nearer than its
+     * parent's (already measured) value, written to nodeInfos and returned
+     */
+    measureTreeNode(n: number): number {
+        const s = (this.octree.nodes[n] as FakeNode).boundingSphere;
+        const p = this._cameraPos;
+        let value = (s.x - p.x) ** 2 + (s.y - p.y) ** 2 + (s.z - p.z) ** 2;
+        const parent = this.octree.parentIndex[n] as number;
+        if (parent >= 0 && value < (this.nodeInfos[parent] as { worldDistanceSq: number }).worldDistanceSq) value = (this.nodeInfos[parent] as { worldDistanceSq: number }).worldDistanceSq;
+        (this.nodeInfos[n] as { worldDistanceSq: number }).worldDistanceSq = value;
+        return value;
+    }
+}
+
+/**
+ * One choice of detail as 2.24.2 makes it: the world prepares each instance (gsplat-world LOD update), then the budget
+ * balancer measures the nodes its cut reaches, parents first (GSplatBudgetBalancer _visitNode), and uses the RETURNED value.
+ * `only`: the nodes the cut reaches (default all). Returns what the balancer got.
+ */
+function choose(inst: FakeInstance, cam: Entity, only?: number[]): number[] {
+    inst.prepareDistances(cam, {});
+    return (only ?? inst.octree.nodes.map((_, i) => i)).map((n) => inst.measureTreeNode(n));
 }
 
 /** A camera at the origin looking along +z by default, a horizontal 115 degree lens on a 2:1 picture. */
@@ -291,12 +312,14 @@ function fakeApp(inst: FakeInstance | null): { app: AppBase; world: { _octreeIns
 const node = (yaw: number, d = 100, r = 1): FakeNode => ({ boundingSphere: { x: Math.sin(yaw * D2R) * d, y: 0, z: Math.cos(yaw * D2R) * d, w: r } });
 
 /** The stand-in's own method, as written above: every test leaves the class as it found it, whatever it did. */
-const ENGINE_METHOD = FakeInstance.prototype.evaluateNodeDistances;
+const ENGINE_PREPARE = FakeInstance.prototype.prepareDistances;
+const ENGINE_MEASURE = FakeInstance.prototype.measureTreeNode;
 const ENGINE_REQUEST = FakeInstance.prototype.requestFile;
 
 describe('the wrapper on the engine\'s choice of detail', () => {
     afterEach(() => {
-        FakeInstance.prototype.evaluateNodeDistances = ENGINE_METHOD;
+        FakeInstance.prototype.prepareDistances = ENGINE_PREPARE;
+        FakeInstance.prototype.measureTreeNode = ENGINE_MEASURE;
         FakeInstance.prototype.requestFile = ENGINE_REQUEST;
         delete (FakeInstance.prototype as unknown as { __gsfpvViewLod?: unknown }).__gsfpvViewLod;
     });
@@ -316,8 +339,179 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         expect(viewLodMissing({ renderer: {} } as unknown as AppBase)).toEqual(['gsplatDirector']);
         expect(viewLodMissing(fakeApp(null).app)).toEqual(['no streamed scan yet']);
         const broken = { octree: { nodes: [node(0)] }, nodeInfos: [{ worldDistanceSq: 0 }], placement: { node: { getWorldTransform: (): Mat4 => new Mat4() } } };
-        expect(viewLodMissing(fakeApp(broken as unknown as FakeInstance).app)).toContain('evaluateNodeDistances');
+        expect(viewLodMissing(fakeApp(broken as unknown as FakeInstance).app)).toEqual(expect.arrayContaining(['prepareDistances', 'measureTreeNode']));
         expect(viewLodMissing(fakeApp(new FakeInstance(NODES)).app)).toEqual([]);
+    });
+
+    // lane view-lod7: 2.24 removed the one-pass evaluateNodeDistances; an instance shaped like 2.23's is named, never wrapped
+    it('an instance shaped like engine 2.23 (evaluateNodeDistances, no prepare/measure): both 2.24 names missing, nothing installed', () => {
+        class Old {
+            octree = { nodes: [node(0)] };
+            nodeInfos = [{ worldDistanceSq: 0 }];
+            placement = { node: { getWorldTransform: (): Mat4 => new Mat4() } };
+            evaluateNodeDistances(): void {}
+        }
+        const old = new Old();
+        const { app } = fakeApp(old as unknown as FakeInstance);
+        expect(viewLodMissing(app)).toEqual(['prepareDistances', 'measureTreeNode']);
+        const v = new ViewLod(app, fakeCamera(), params);
+        v.tick(0);
+        expect(v.stats()).toMatchObject({ active: false, missing: ['prepareDistances', 'measureTreeNode'], calls: 0 });
+        expect(Object.prototype.hasOwnProperty.call(Old.prototype, '__gsfpvViewLod')).toBe(false);
+        v.dispose();
+    });
+
+    it('the balancer gets the scaled value: what measureTreeNode returns is what it wrote, and a choice counts once however many nodes it measured', () => {
+        const inst = new FakeInstance(NODES);
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const got = choose(inst, cam);
+        expect(got).toEqual(inst.nodeInfos.map((n) => n.worldDistanceSq));
+        expect(got[4]).toBeCloseTo(10000 * ramp.farFactor ** 2, 3);
+        choose(inst, cam);
+        expect(v.stats().calls).toBe(2);
+        v.dispose();
+    });
+
+    it('a choice in which the engine measures no node through the wrapper is not counted (a silent no-op after an engine bump shows)', () => {
+        const inst = new FakeInstance(NODES);
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        inst.prepareDistances(cam, {});
+        inst.prepareDistances(cam, {});
+        expect(v.stats()).toMatchObject({ active: true, calls: 0 });
+        choose(inst, cam);
+        expect(v.stats().calls).toBe(1);
+        // a node measured on an instance never prepared through the wrapper: the engine's own value, nothing counted
+        const other = new FakeInstance(NODES);
+        other._cameraPos.set(0, 0, 0);
+        expect(other.measureTreeNode(4)).toBeCloseTo(10000, 3);
+        expect(v.stats().calls).toBe(1);
+        v.dispose();
+    });
+
+    it('the engine\'s parent clamp reads the parent\'s SCALED value: a child is never nearer than its parent after the frame\'s factor', () => {
+        // node 1 (ahead, in the frame) hangs under node 0 (behind): the engine measures the parent first
+        const inst = new FakeInstance([node(180), node(0)]);
+        inst.octree.parentIndex[1] = 0;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const [parent, child] = choose(inst, cam);
+        expect(parent).toBeCloseTo(10000 * ramp.farFactor ** 2, 3);
+        expect(child).toBeGreaterThanOrEqual(parent as number);
+        // an in-frame child under an out-of-frame parent: its own factor is 1, so it ends exactly at the parent's level
+        expect(child).toBeCloseTo(parent as number, 3);
+        expect((inst.nodeInfos[1] as { worldDistanceSq: number }).worldDistanceSq).toBe(child);
+        v.dispose();
+    });
+
+    // review of view-lod7, finding 1: the engine clamps to the parent's STORED value, which the wrapper already scaled;
+    // scaling the clamped value again compounded the factor down the tree (0, 4.6, 9.3 levels coarser at 100/110/120 m)
+    it('the factor is applied once per node: a chain behind the camera at 100/110/120 m gives each node d^2 * farFactor^2', () => {
+        const inst = new FakeInstance([node(180, 100), node(180, 110), node(180, 120)]);
+        inst.octree.parentIndex[1] = 0;
+        inst.octree.parentIndex[2] = 1;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const got = choose(inst, cam);
+        [100, 110, 120].forEach((d, i) => {
+            const want = d * d * ramp.farFactor ** 2;
+            expect(Math.abs((got[i] as number) / want - 1), `node ${i} at ${d} m: ${got[i]} vs ${want}`).toBeLessThan(0.01);
+            expect((inst.nodeInfos[i] as { worldDistanceSq: number }).worldDistanceSq).toBe(got[i]);
+        });
+        // the parent clamp still holds: never finer than the parent
+        expect(got[1] as number).toBeGreaterThanOrEqual(got[0] as number);
+        expect(got[2] as number).toBeGreaterThanOrEqual(got[1] as number);
+        v.dispose();
+    });
+
+    it('an out-of-frame child under an in-frame parent: its OWN distance times its own factor, not the clamped parent value times it', () => {
+        // parent ahead at 100 m (in the frame, factor 1); child behind at 50 m, which the engine alone would clamp to 100 m
+        const inst = new FakeInstance([node(0, 100), node(180, 50)]);
+        inst.octree.parentIndex[1] = 0;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const [parent, child] = choose(inst, cam);
+        expect(parent).toBeCloseTo(10000, 3);
+        expect(child).toBeCloseTo(2500 * ramp.farFactor ** 2, 3);
+        // the parent's stored value is back where it was after the child was measured
+        expect((inst.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000, 3);
+        // and a child whose own scaled distance is still nearer than its parent stays at the parent (the clamp)
+        const near = new FakeInstance([node(0, 100), node(180, 1)]);
+        near.octree.parentIndex[1] = 0;
+        const n = fakeApp(near);
+        const v2 = new ViewLod(n.app, cam, params);
+        v.dispose();
+        v2.install();
+        const [, c2] = choose(near, cam);
+        expect(c2).toBeCloseTo(10000, 3);
+        v2.dispose();
+    });
+
+    it('ringLevels means what it says: a node in the ring under a ring parent is ringLevels coarser than its own distance, not more', () => {
+        const f = frameHalfAngles(115, true, 2);
+        // at ringDeg beyond the frame's edge, small spheres, chained
+        const yaw = f.h / D2R + params.ringDeg;
+        const inst = new FakeInstance([node(yaw, 100, 0.01), node(yaw, 105, 0.01)]);
+        inst.octree.parentIndex[1] = 0;
+        const { app } = fakeApp(inst);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        const [parent, child] = choose(inst, cam);
+        const levels = (value: number, d: number): number => Math.log(Math.sqrt(value) / d) / Math.log(ENGINE_LOD_MULTIPLIER);
+        for (const [value, d] of [[parent, 100], [child, 105]] as [number, number][]) {
+            expect(levels(value, d), `${d} m`).toBeLessThanOrEqual(params.ringLevels + 1e-6);
+            expect(levels(value, d), `${d} m`).toBeGreaterThan(params.ringLevels - 0.05);
+        }
+        expect(v.stats()).toMatchObject({ ring: 2, out: 0 });
+        v.dispose();
+    });
+
+    it('several scans: the balancer measures them in turn, each with the frame of its own prepare (control: the frame of the other would push the node ahead away)', () => {
+        const a = new FakeInstance([node(0)]);
+        const b = new FakeInstance([node(0)]);
+        // scan b is placed turned half round: its node at +z of its own space lies behind the camera
+        b.placement = { node: { getWorldTransform: (): Mat4 => new Mat4().setFromAxisAngle(new Vec3(0, 1, 0), 180) } };
+        const { app, world } = fakeApp(a);
+        world._octreeInstances.set(2, b);
+        const cam = fakeCamera();
+        const v = new ViewLod(app, cam, params);
+        v.install();
+        a.prepareDistances(cam, {});
+        b.prepareDistances(cam, {});
+        expect(a.measureTreeNode(0)).toBeCloseTo(10000, 3);
+        expect(b.measureTreeNode(0)).toBeCloseTo(10000 * ramp.farFactor ** 2, 3);
+        v.dispose();
+    });
+
+    it('the far rim inside the frame (rimLevels): a node in the frame far beyond the nearest one is coarser; off by default (control)', () => {
+        const near = { boundingSphere: { x: 0, y: 0, z: 10, w: 1 } };
+        const far = { boundingSphere: { x: 0, y: 0, z: 10 * RIM_FROM * RIM_SPAN, w: 1 } };
+        for (const rimLevels of [0, 2]) {
+            const inst = new FakeInstance([near, far]);
+            inst.placement.lodMultiplier = 2;
+            const { app } = fakeApp(inst);
+            const cam = fakeCamera();
+            const v = new ViewLod(app, cam, { ...params, rimLevels });
+            v.install();
+            const [dn, df] = choose(inst, cam);
+            const d = 10 * RIM_FROM * RIM_SPAN;
+            expect(dn, `rim ${rimLevels}`).toBeCloseTo(100, 6);
+            expect(df, `rim ${rimLevels}`).toBeCloseTo(d * d * rimFactor(d, 10, rimLevels, 2) ** 2, 3);
+            if (rimLevels) expect(df).toBeCloseTo(d * d * 16, 3);
+            v.dispose();
+        }
     });
 
     it('keeps the engine\'s distance for what touches the frame and multiplies it outside: the ring a little, far out and behind by the full factor', () => {
@@ -327,7 +521,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const v = new ViewLod(app, cam, params);
         expect(v.install()).toBe(true);
         expect(v.active).toBe(true);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         const d2 = inst.nodeInfos.map((n) => n.worldDistanceSq);
         // straight ahead and 40 degrees to the side: in the frame (57.5), the engine's own 100 m squared
         expect(d2[0]).toBeCloseTo(10000, 3);
@@ -354,7 +548,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
             const cam = fakeCamera();
             const v = make(app, cam);
             v.install();
-            inst.evaluateNodeDistances(cam, {});
+            choose(inst, cam);
             for (const n of inst.nodeInfos) expect(n.worldDistanceSq).toBeCloseTo(10000, 3);
             v.dispose();
         }
@@ -366,7 +560,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const cam = fakeCamera(100);
         const v = new ViewLod(app, cam, params);
         v.install();
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         expect((inst.nodeInfos[3] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000, 3);
         expect((inst.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000 * expected(0, 100) ** 2, 3);
         expect(expected(0, 100)).toBeGreaterThan(ramp.ringFactor);
@@ -379,7 +573,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const cam = fakeCamera();
         const v = new ViewLod(app, cam, params);
         v.tick(0);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         // a turn smaller than the refresh angle: nothing asked
         cam.yaw(params.refreshDeg - 1);
         v.tick(100);
@@ -393,7 +587,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         expect(v.stats().asked).toBe(1);
         // the engine chooses again: from then on the new axis is the one to leave
         world._lodUpdateRequested = false;
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         v.tick(300);
         expect(world._lodUpdateRequested).toBe(false);
         v.dispose();
@@ -407,7 +601,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const cam = fakeCamera();
         const v = new ViewLod(app, cam, params);
         v.tick(0);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         expect(v.active).toBe(true);
         world._octreeInstances.clear();
         // the view turns far past the refresh angle, for a second of frames
@@ -424,7 +618,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         world._octreeInstances.set(2, next);
         v.tick(2000);
         expect(v.active).toBe(true);
-        next.evaluateNodeDistances(cam, {});
+        choose(next, cam);
         cam.yaw(180 + params.refreshDeg + 1);
         v.tick(2100);
         expect(world.marked).toBe(1);
@@ -439,7 +633,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
             const cam = fakeCamera();
             const v = new ViewLod(app, cam, params);
             v.install();
-            inst.evaluateNodeDistances(cam, {});
+            choose(inst, cam);
             expect((inst.nodeInfos[4] as { worldDistanceSq: number }).worldDistanceSq, `multiplier ${m}`).toBeCloseTo(10000 * factor * factor, 2);
             v.dispose();
         }
@@ -451,7 +645,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const cam = fakeCamera();
         const v = new ViewLod(app, cam, params);
         v.tick(0);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         cam.roll(params.refreshDeg);
         v.tick(100);
         expect(world.marked).toBe(0);
@@ -467,12 +661,12 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const cam = fakeCamera();
         const v = new ViewLod(app, cam, params);
         v.tick(0);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         cam.yaw(20);
         v.tick(10);
         expect(world.marked).toBe(1);
         // the engine has chosen for the new view; the view runs on at once
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         cam.yaw(40);
         v.tick(20);
         expect(world.marked).toBe(1);
@@ -496,7 +690,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const s = v.stats();
         expect(s.turnDegS).toBeGreaterThan(150);
         expect(s.leadDeg).toBeGreaterThan(35);
-        ahead.evaluateNodeDistances(cam, {});
+        choose(ahead, cam);
         const lead = (ahead.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq;
         const trail = (ahead.nodeInfos[1] as { worldDistanceSq: number }).worldDistanceSq;
         // the node on the right, where the view will be: the engine's own distance; the one on the left: pushed away
@@ -509,7 +703,7 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         const v2 = new ViewLod(b.app, cam2, { ...VIEW_LOD_DEFAULTS, predictS: 0.25 });
         v.dispose();
         v2.install();
-        still.evaluateNodeDistances(cam2, {});
+        choose(still, cam2);
         expect((still.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq).toBeGreaterThan(10000 * 1.02);
         expect((still.nodeInfos[0] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo((still.nodeInfos[1] as { worldDistanceSq: number }).worldDistanceSq, 3);
         v2.dispose();
@@ -527,13 +721,13 @@ describe('the wrapper on the engine\'s choice of detail', () => {
         // (the second read of all is the frame's part of the first call: only that one finds nothing)
         let reads = 0;
         Object.defineProperty(nodes[1], 'boundingSphere', { get: () => (reads++ === 1 ? null : sphere) });
-        expect(() => inst.evaluateNodeDistances(cam, {})).not.toThrow();
+        expect(() => choose(inst, cam)).not.toThrow();
         expect(v.stats().failed).not.toBeNull();
         expect(v.active).toBe(false);
         // the node behind was never reached: its distance is the engine's own
         expect((inst.nodeInfos[2] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000, 3);
         // and from now on the wrapper only calls through
-        expect(() => inst.evaluateNodeDistances(cam, {})).not.toThrow();
+        expect(() => choose(inst, cam)).not.toThrow();
         expect(v.install()).toBe(false);
         v.dispose();
     });
@@ -578,23 +772,26 @@ describe('the wrapper on the engine\'s choice of detail', () => {
     });
 
     it('dispose puts the engine\'s own method back, and a second ViewLod can take the wrapper over', () => {
-        const orig = FakeInstance.prototype.evaluateNodeDistances;
+        const orig = FakeInstance.prototype.measureTreeNode;
+        const origPrepare = FakeInstance.prototype.prepareDistances;
         const inst = new FakeInstance(NODES);
         const { app } = fakeApp(inst);
         const cam = fakeCamera();
         const a = new ViewLod(app, cam, params);
         a.install();
-        expect(FakeInstance.prototype.evaluateNodeDistances).not.toBe(orig);
+        expect(FakeInstance.prototype.measureTreeNode).not.toBe(orig);
+        expect(FakeInstance.prototype.prepareDistances).not.toBe(origPrepare);
         // (far out by a factor of 4 at the engine's multiplier 3)
         const b = new ViewLod(app, cam, { ...params, farLevels: Math.log(4) / Math.log(3) });
         b.install();
         expect(a.active).toBe(false);
         expect(b.active).toBe(true);
-        inst.evaluateNodeDistances(cam, {});
+        choose(inst, cam);
         expect((inst.nodeInfos[4] as { worldDistanceSq: number }).worldDistanceSq).toBeCloseTo(10000 * 16, 3);
         a.dispose();
         expect(b.active).toBe(true);
         b.dispose();
-        expect(FakeInstance.prototype.evaluateNodeDistances).toBe(orig);
+        expect(FakeInstance.prototype.measureTreeNode).toBe(orig);
+        expect(FakeInstance.prototype.prepareDistances).toBe(origPrepare);
     });
 });
