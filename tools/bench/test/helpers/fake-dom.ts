@@ -27,11 +27,13 @@ class FakeClassList {
 }
 
 /** The part of CSSStyleDeclaration the UI classes use: plain properties and (get|set)Property. */
-function fakeStyle(): Record<string, string> & { setProperty(k: string, v: string): void; getPropertyValue(k: string): string } {
+function fakeStyle(): Record<string, string> & { setProperty(k: string, v: string): void; getPropertyValue(k: string): string; removeProperty(k: string): string } {
     const props = new Map<string, string>();
     const o: Record<string, unknown> = {};
     o.setProperty = (k: string, v: string): void => { props.set(k, v); };
     o.getPropertyValue = (k: string): string => props.get(k) ?? '';
+    // fix-editor-bar run 2: the editor bar clears its own vars (top-bar.ts setVar)
+    o.removeProperty = (k: string): string => { const v = props.get(k) ?? ''; props.delete(k); return v; };
     return o as never;
 }
 

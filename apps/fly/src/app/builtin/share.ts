@@ -17,7 +17,7 @@
 import { DT } from '@gsfpv/sim-core';
 import { h } from '../../ui/dom';
 import { t } from '../../i18n';
-import { dialogOpen } from '../../devices/keyboard';
+import { dialogOpen, windowOpen } from '../../devices/keyboard';
 import { PauseMenu } from '../menu';
 import { openSharePanel, shareState } from '../../share/panel';
 import type { ShareRequest, ShareState } from '../../share/panel';
@@ -71,8 +71,9 @@ export function flightShareRequest(ctx: FlightContext, entry: ShareEntry, extra:
  * picture link of a lesson's world would open no lesson, and a phone has no L.
  */
 export function openFlightShare(ctx: FlightContext, entry: ShareEntry, extra: Pick<ShareRequest, 'speed' | 'video'> = {}): void {
-    // over another dialog (settings, the picker) a second one would stack; the pause menu gives way
-    if (dialogOpen() && !ctx.menu.isOpen) return;
+    // over another dialog (settings, the picker) a second one would stack; the pause menu gives way. fix-editor-bar: the
+    // course editor's edit mode is no such window, the top row's Share answers over it (before, it did nothing there)
+    if (windowOpen() && !ctx.menu.isOpen) return;
     if (ctx.menu.isOpen) ctx.menu.close();
     if (ctx.sonicShare && entry !== 'video') {
         ctx.sonicShare(entry === 'key' || entry === 'crash' ? 'key' : 'button');

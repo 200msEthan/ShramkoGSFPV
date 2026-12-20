@@ -35,7 +35,8 @@ describe('int4: edit4b top bar x the editor window on a small view (edit4a step 
     const css = readFileSync(join(SRC, 'course/editor/editor.css'), 'utf8');
     const bar = readFileSync(join(SRC, 'course/editor/top-bar.ts'), 'utf8');
     it('top-bar.ts writes its bottom edge on the shared parent and takes it away when it goes', () => {
-        expect(bar).toMatch(/this\.ui\.style\.setProperty\('--ce-topbar-bottom', `\$\{Math\.round\(bar\.bottom\)\}px`\)/);
+        // fix-editor-bar run 2: the bar's edges measured again after the top row moved (now)
+        expect(bar).toMatch(/this\.ui\.style\.setProperty\('--ce-topbar-bottom', `\$\{Math\.round\(now\.bottom\)\}px`\)/);
         expect(bar.match(/this\.ui\.style\.removeProperty\('--ce-topbar-bottom'\)/g) ?? []).toHaveLength(2);
         expect(bar.match(/this\.ui\.style\.removeProperty\('--ce-beside'\)/g) ?? []).toHaveLength(3);
     });
@@ -43,16 +44,17 @@ describe('int4: edit4b top bar x the editor window on a small view (edit4a step 
         const place = bar.slice(bar.indexOf('private readonly place = '), bar.indexOf('/** D6:'));
         // measured from the window's own right edge: on a low view editor.css keeps it 64 px in (the sound button)
         expect(place).toMatch(/const win = this\.ui\.querySelector\('\.course-editor'\)\?\.getBoundingClientRect\(\);/);
-        expect(place).toMatch(/const room = Math\.floor\(\(win && win\.width > 0 \? win\.right : window\.innerWidth - 8\) - bar\.right - 8\);/);
-        expect(place).toMatch(/if \(bar\.height > 0 && room < BESIDE_MIN\) \{\s*this\.ui\.style\.setProperty\('--ce-topbar-bottom'/);
-        expect(place).toMatch(/else \{\s*this\.ui\.style\.removeProperty\('--ce-topbar-bottom'\);\s*if \(bar\.height > 0\) this\.ui\.style\.setProperty\('--ce-beside', `\$\{room\}px`\);/);
+        expect(place).toMatch(/const now = this\.root\.getBoundingClientRect\(\);/);
+        expect(place).toMatch(/const room = Math\.floor\(\(win && win\.width > 0 \? win\.right : window\.innerWidth - 8\) - now\.right - 8\);/);
+        expect(place).toMatch(/if \(now\.height > 0 && room < BESIDE_MIN\) \{\s*this\.ui\.style\.setProperty\('--ce-topbar-bottom'/);
+        expect(place).toMatch(/else \{\s*this\.ui\.style\.removeProperty\('--ce-topbar-bottom'\);\s*if \(now\.height > 0\) this\.ui\.style\.setProperty\('--ce-beside', `\$\{room\}px`\);/);
         expect(bar).toMatch(/export const BESIDE_MIN = 260;/);
     });
     it('the bar is watched, but its own bottom never counts for --ce-below (it pushed itself down to mid-view)', () => {
         const place = bar.slice(bar.indexOf('private readonly place = '), bar.indexOf("'--ce-below'"));
-        expect(place).toMatch(/this\.root\]/);
+        expect(place).toMatch(/this\.root, \.\.\./);
         const loop = place.slice(place.indexOf('for (const p of parts) {'));
-        expect(loop).toMatch(/^for \(const p of parts\) \{\s*(\/\/[^\n]*\n\s*)*if \(p === this\.root\) continue;/);
+        expect(loop).toMatch(/^for \(const p of parts\) \{\s*(\/\/[^\n]*\n\s*)*if \(p === this\.root( \|\| [^)]*)?\) continue;/);
     });
     it('in the small-view block the window narrows to the room beside the bar, and starts under it only when told', () => {
         const start = css.indexOf('@media (max-width: 900px), (max-height: 500px) {');

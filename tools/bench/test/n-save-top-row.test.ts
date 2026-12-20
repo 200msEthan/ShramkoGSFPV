@@ -76,7 +76,8 @@ describe('fix-n-save: a line cut to two rows is said whole in the Messages list'
         vi.stubGlobal('navigator', { languages: ['en'], language: 'en' });
         vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
         vi.stubGlobal('requestAnimationFrame', () => 0);
-        vi.stubGlobal('window', { innerWidth: 1536, innerHeight: 730, addEventListener: () => undefined, removeEventListener: () => undefined });
+        // fix-editor-bar run 2: place() asks matchMedia whether this is a phone view (top-bar.ts clearSides)
+        vi.stubGlobal('window', { innerWidth: 1536, innerHeight: 730, addEventListener: () => undefined, removeEventListener: () => undefined, matchMedia: () => ({ matches: false }) });
         B = await import('../../../apps/fly/src/course/editor/top-bar');
     });
 

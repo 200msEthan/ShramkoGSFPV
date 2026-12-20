@@ -28,8 +28,13 @@ import { pickBrowser } from '../src/chrome.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [where, outPath, tag = 'head'] = process.argv.slice(2);
-if (!where || !outPath || /^https?:/.test(where)) {
-    console.error('usage: m87-share-accept.mjs <dist folder> <out.json> [tag] (a local build only: Share stores a record)');
+// SITE mode (train 6 v1516-verify, car 15 b on the live site): <where> an https address and MODE=built only: profile A generates
+// a course and does NOT save it (no track is created), Share stores the one share record any pilot's Share stores; every other
+// request but GET/HEAD/OPTIONS is stopped in both profiles (no analytics, no save). B also reads the course chip and checks
+// that the course clock runs after gate 1. Nothing is served or started.
+const SITE = /^https?:/.test(where ?? '') ? where.replace(/\/$/, '') : null;
+if (!where || !outPath || (SITE && process.env.MODE !== 'built')) {
+    console.error('usage: m87-share-accept.mjs <dist folder | https site with MODE=built> <out.json> [tag] (Share stores a record)');
     process.exit(2);
 }
 const env = process.env;
@@ -50,14 +55,14 @@ const A_PARAMS = env.A_PARAMS ?? 'sz=2.297';
 // MODE=saved (default): A loads the owner's saved course (pause.course.load); MODE=generate: A generates a course and saves it
 // for everyone, then shares (the same saved-id path, for a branch where the owner's courses do not pass the load check)
 const MODE = env.MODE || 'saved';
-const ORIGIN = `http://localhost:${PORT}`;
-const API = `http://127.0.0.1:${API_PORT}`;
+const ORIGIN = SITE ?? `http://localhost:${PORT}`;
+const API = SITE ?? `http://127.0.0.1:${API_PORT}`;
 const W = 1536, H = 730, VIEW = { viewport: { width: W, height: H }, deviceScaleFactor: 1.25 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...a) => console.error(`[${((Date.now() - T0) / 1000).toFixed(0).padStart(4)}s]`, ...a);
 
-const res = { tag, site: ORIGIN, api: API, apiDir: API_DIR, dist: resolve(where), scene: SCENE, size: [W, H], dsf: 1.25, date: new Date().toISOString(), steps: {}, facts: {}, errors: [] };
+const res = { tag, site: ORIGIN, api: API, apiDir: API_DIR, dist: SITE ? null : resolve(where), scene: SCENE, size: [W, H], dsf: 1.25, date: new Date().toISOString(), steps: {}, facts: {}, errors: [] };
 const fails = [];
 const step = (name, ok, fact) => { res.steps[name] = ok ? 'PASS' : 'FAIL'; res.facts[name] = fact; if (!ok) fails.push(name); log(res.steps[name], name, JSON.stringify(fact ?? null).slice(0, 400)); };
 async function until(fn, ok, ms, every = 400) {
@@ -119,11 +124,15 @@ const B_ONLY = env.B_FLY ? { fly: env.B_FLY, picture: env.B_PICTURE || null, cou
 const pick = pickBrowser({ expected: chromium.executablePath() });
 let browser = null;
 try {
+    if (!SITE) {
     if (!env.DATA_REUSE) cpSync(LIVE_COPY, DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(where), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
     kids.push(spawn('python', [join(API_DIR, 'server.py')], { env: { ...env, DATA_DIR: DATA, PORT: String(API_PORT), PUBLIC_ORIGIN: ORIGIN, TG_BOT_TOKEN: '', TG_CHAT_ID: '', MIN_FREE_GB: '0' }, stdio: 'ignore' }));
     if (!(await until(() => fetch(`${API}/api/health`).then((r) => r.ok), (v) => v, 30000, 300)).ok) throw new Error('the local API did not answer /api/health');
     if (!(await until(() => fetch(`${ORIGIN}/en/fly/`).then((r) => r.ok), (v) => v, 30000, 300)).ok) throw new Error('the local site did not answer');
+    }
+    // SITE: read-only but for the one POST /api/share of profile A
+    const guard = async (ctx, allowShare) => { if (!SITE) return; res.blocked = res.blocked ?? []; await ctx.route('**/*', (route) => { const r = route.request(); const u = new URL(r.url()); if (['GET', 'HEAD', 'OPTIONS'].includes(r.method()) && !/google-analytics|googletagmanager|doubleclick/.test(u.host)) return route.continue(); if (allowShare && r.method() === 'POST' && u.origin === SITE && u.pathname === '/api/share') { res.facts.sharePosts = (res.facts.sharePosts ?? 0) + 1; return route.continue(); } res.blocked.push(`${r.method()} ${r.url().slice(0, 100)}`); return route.abort(); }); };
     browser = await chromium.launch({ ...pick.launch, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 
     const tools = (page) => {
@@ -179,6 +188,7 @@ try {
     let ownTrack = B_ONLY?.course ? { id: B_ONLY.course, version: 1 } : null, ownGates = B_ONLY?.gates ?? 0, L = B_ONLY ?? {}, wantCourse = B_ONLY?.course ?? null;
     if (!B_ONLY) {
     const ctxA = await browser.newContext({ ...VIEW, permissions: ['clipboard-read', 'clipboard-write'] });
+    await guard(ctxA, true);
     const pageA = await ctxA.newPage();
     pageA.on('pageerror', (e) => res.errors.push(`A: ${String(e.message).slice(0, 200)}`));
     pageA.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') res.errors.push(`A console ${m.type()}: ${m.text().slice(0, 200)}`); });
@@ -209,7 +219,7 @@ try {
         const ok = !!loaded.v && loaded.v.on && loaded.v.source === 'server' && loaded.v.gates > 0;
         step('A.loadSaved', ok, { pause: pA, clicked: !!loadBtn, ms: loaded.ms, track: loaded.v?.track, gates: loaded.v?.gates, problem: loaded.v?.problem, said: [...seen].slice(0, 6) });
         if (ok) { ownTrack = loaded.v.track; ownGates = loaded.v.gates; }
-    } else {
+    } else if (MODE === 'generate') {
         // MODE=generate: the pause menu's 'Generate a course', the dialog's Build, then 'Save for everyone' (pause.course.save)
         const genBtn = await A.menuItem('[data-action="pause.course"]');
         const dlg = await until(() => A.boxOf('[data-testid=gen-dialog] [data-action="gen-build"]'), (b) => !!b, 15000, 300);
@@ -222,6 +232,16 @@ try {
         const ok = !!made.v && made.v.on && made.v.gates > 0 && saved.ok;
         step('A.makeAndSave', ok, { pause: pA, generate: !!genBtn, build: dlg.ok, ms: made.ms, gates: made.v?.gates, problem: made.v?.problem, save: !!saveBtn, saved: saved.v, said: [...seen].slice(0, 6) });
         if (ok) { ownTrack = { id: saved.v, version: 1 }; ownGates = made.v.gates; }
+    } else if (MODE === 'built') {
+        // MODE=built (SITE): the pause menu's 'Generate a course', the dialog's Build; never saved
+        const genBtn = await A.menuItem('[data-action="pause.course"]');
+        const dlg = await until(() => A.boxOf('[data-testid=gen-dialog] [data-action="gen-build"]'), (b) => !!b, 15000, 300);
+        if (dlg.ok) await A.click(dlg.v.x, dlg.v.y, 1000);
+        const made = await until(watch, (v) => (v.on && v.source === 'generated' && v.gates > 0) || !!v.problem, WAIT_MS, 1000);
+        const ok = !!made.v && made.v.on && made.v.source === 'generated' && made.v.gates > 0;
+        step('A.build', ok, { pause: pA, generate: !!genBtn, build: dlg.ok, ms: made.ms, gates: made.v?.gates, seed: await pageA.evaluate(() => window.__gsfpv.course.seed ?? null), problem: made.v?.problem, said: [...seen].slice(0, 6) });
+        if (ok) ownGates = made.v.gates;
+        await sleep(1500);
     }
 
     await sleep(1500);
@@ -261,18 +281,19 @@ try {
     const goHref = (/id="go" href="([^"]+)"/.exec(pageHtml)?.[1] ?? '').replace(/&amp;/g, '&');
     const qGo = new URLSearchParams(goHref.split('?')[1] ?? '');
     wantCourse = ownTrack ? ownTrack.id : null;
-    const carries = (q) => q.get('scene') === SCENE && !!wantCourse && (q.get('course') ?? '').startsWith(wantCourse) && /^[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+$/.test(q.get('tf') ?? '');
+    const carries = (q) => q.get('scene') === SCENE && (MODE === 'built' ? /^(g\d+\.|s\.)/.test(q.get('course') ?? '') : !!wantCourse && (q.get('course') ?? '').startsWith(wantCourse)) && ((MODE === 'built' && !q.get('tf')) || /^[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+$/.test(q.get('tf') ?? ''));
     step('A.share', !!shareBtn && carries(qFly) && !!sid && carries(qGo), { clicked: !!shareBtn, ...L, pageGo: goHref, course: wantCourse, tf: qFly.get('tf') });
     await ctxA.close();
     }
 
     // ---- profile B: the friend, once per link
-    const rows = [['fly', L.fly ? L.fly + (L.fly.includes('?') ? '&' : '?') + 'render=off' : null], ['picture', L.picture ?? null]];
+    const rows = [['fly', L.fly ? (env.B_DRAWN === '1' ? L.fly : L.fly + (L.fly.includes('?') ? '&' : '?') + 'render=off') : null], ['picture', L.picture ?? null]].filter(([n]) => !env.B_ROWS || env.B_ROWS.split(',').includes(n));
     for (const [name, url] of rows) {
         const dir = join(TEMP, `profile-${tag}-${name}-${Date.now()}`);
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
         const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
+        await guard(ctx, false);
         try {
             const page = ctx.pages()[0] ?? (await ctx.newPage());
             page.on('pageerror', (e) => res.errors.push(`B.${name}: ${String(e.message).slice(0, 200)}`));
@@ -284,7 +305,9 @@ try {
             let pauseSeen = false;
             const on = await until(async () => { const v = await B.read(); if (v.progress) said.add(v.progress); if (v.box) said.add(v.box); if (v.pause) pauseSeen = true; return v; }, (v) => v.on && v.gates > 0 && v.gates === ownGates, WAIT_MS, 1000);
             const v = on.v ?? {};
-            step(`B.${name}.courseOn`, on.ok && !pauseSeen && (!wantCourse || v.track?.id === wantCourse || v.source === 'server'), { first: fsB, href: v.href, ms: on.ms, on: v.on, source: v.source, track: v.track, gates: v.gates, problem: v.problem, menuOpened: pauseSeen, said: [...said].slice(0, 8) });
+            // the chip can come a moment after the course (its fade-in): up to 8 s
+            const chip = (await until(() => page.evaluate(() => { const c = document.querySelector('.course-chip'); return c && !c.hidden && c.getClientRects().length ? (c.textContent || '').trim().slice(0, 120) : null; }), (x) => !!x, 8000, 400)).v;
+            step(`B.${name}.courseOn`, on.ok && !pauseSeen && (!wantCourse || v.track?.id === wantCourse || v.source === 'server'), { chip, first: fsB, href: v.href, ms: on.ms, on: v.on, source: v.source, track: v.track, gates: v.gates, problem: v.problem, menuOpened: pauseSeen, said: [...said].slice(0, 8) });
             if (!on.ok) continue;
             // the Controls screen of a new profile can come after the first screen (S3 run 2: it stood over B's flight, the sim held at tick 0): Keyboard, by the mouse
             const cLate = await B.boxOf('[data-action="consent-decline"]');
@@ -298,6 +321,9 @@ try {
             const htf = await until(() => B.boxOf('[data-action="htf-start"]'), (x) => !!x, 8000, 400);
             if (htf.ok) await B.menuItem('[data-action="htf-start"]');
             res.facts[`B.${name}.howToFly`] = htf.ok;
+            // the chip after the first visit's cards (they may stand over it while the course comes on)
+            const chip2 = await page.evaluate(() => { const c = document.querySelector('.course-chip'); return c && !c.hidden && c.getClientRects().length ? (c.textContent || '').trim().slice(0, 120) : null; });
+            res.facts[`B.${name}.chipAfterCards`] = chip2;
             res.facts[`B.${name}.kbClicks`] = await page.evaluate(() => ({ clicks: window.__m87clicks ?? [], radio: !!document.querySelector('.screen.radio'), pressed: [...document.querySelectorAll('.screen.radio [aria-pressed=true], .screen.radio .selected')].map((e) => e.getAttribute('data-action')) }));
             await sleep(2500);
             if (name === 'picture') { await page.screenshot({ path: SHOT }).catch(() => undefined); res.facts.picture = SHOT; }
@@ -309,14 +335,18 @@ try {
             const u = r0.unit || 1;
             const rel = sub(r0.pos, g.pos);
             const side = dot(rel, z), dist = Math.hypot(...rel);
-            step(`B.${name}.beforeGate1`, side > 0 && dist < 80 * Math.max(1, u), { pos: r0.pos, gate: g.pos, side, dist, unit: u, next: r0.next, locked: r0.locked, sess: await page.evaluate(() => { const s = window.__gsfpv.session; return { radio: (document.querySelector(".screen.radio")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 500), radioActions: [...document.querySelectorAll(".screen.radio [data-action]")].map((e) => e.getAttribute("data-action")).join(","), holds: [...(s.holds ?? [])], keys: Object.keys(window.__gsfpv).join(","), ui: [...document.querySelectorAll("#ui > *")].filter((e) => e.getClientRects().length && !e.closest("[hidden]")).map((e) => e.className).join("|").slice(0, 300), spawn: s.spawn, paused: s.paused, flying: s.flying, wallsOn: s.wallsOn, pendingWalls: !!s.pendingWalls, tick: s.sim?.tick, col: !!s.collision }; }).catch((e) => String(e)) });
+            step(`B.${name}.beforeGate1`, side > 0 && dist < 80 * Math.max(1, u) && (MODE !== 'built' || !!chip2), { chip: chip2, pos: r0.pos, gate: g.pos, side, dist, unit: u, next: r0.next, locked: r0.locked, sess: await page.evaluate(() => { const s = window.__gsfpv.session; return { radio: (document.querySelector(".screen.radio")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 500), radioActions: [...document.querySelectorAll(".screen.radio [data-action]")].map((e) => e.getAttribute("data-action")).join(","), holds: [...(s.holds ?? [])], keys: Object.keys(window.__gsfpv).join(","), ui: [...document.querySelectorAll("#ui > *")].filter((e) => e.getClientRects().length && !e.closest("[hidden]")).map((e) => e.className).join("|").slice(0, 300), spawn: s.spawn, paused: s.paused, flying: s.flying, wallsOn: s.wallsOn, pendingWalls: !!s.pendingWalls, tick: s.sim?.tick, col: !!s.collision }; }).catch((e) => String(e)) });
             const front = along(g.pos, z, 3 * u), back = along(g.pos, z, -6 * u);
             const go = async (a, b) => { await page.evaluate(([p0, p1]) => { const cp = window.__cp, s = window.__gsfpv.session; cp.a = p0; cp.b = p1; cp.t0 = s.sim.tick; cp.mode = 'line'; }, [a, b]); return until(() => page.evaluate(() => window.__cp.mode), (m) => m === 'hold', Number(env.GO_MS || 60000), 100); };
             const n0 = (await B.read()).next;
             await go(r0.pos, front);
             await go(front, back);
             const passed = await until(B.read, (x) => x.next !== n0 && x.next !== null, 5000, 200);
-            step(`B.${name}.throughGate1`, n0 === 0 && passed.ok && passed.v.next === 1 % Math.max(1, ownGates), { nextBefore: n0, nextAfter: passed.v?.next, clock: await page.evaluate(() => window.__gsfpv.course.clockText?.() ?? null).catch(() => null) });
+            const clockOf = () => page.evaluate(() => window.__gsfpv.course.clockText?.() ?? null).catch(() => null);
+            const clock1 = await clockOf();
+            await sleep(1500);
+            const clock2 = await clockOf();
+            step(`B.${name}.throughGate1`, n0 === 0 && passed.ok && passed.v.next === 1 % Math.max(1, ownGates) && (MODE !== 'built' || (!!clock1 && clock1 !== clock2)), { nextBefore: n0, nextAfter: passed.v?.next, clock: clock1, clockLater: clock2 });
         } finally {
             await ctx.close();
         }

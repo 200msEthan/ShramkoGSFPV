@@ -91,7 +91,7 @@
 .ce-marks { display: flex; flex-wrap: wrap; gap: 0 8px; color: #b8c2cf; font-size: 0.8rem; }
 .ce-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
 .ce-mine { color: #a6ff1a; font-size: 0.8rem; }
-/* a phone or a low window: the sound button sits alone under the top row at the right edge (fly.css .btn.speaker, 40 px at
+/* a phone or a low window: the sound button sits alone under the top row at the right edge (fly.css .btn.speaker, 44 px at
    right 16 px): the window keeps left of it */
 @media (max-width: 640px), (max-height: 500px) {
     .course-editor { right: calc(max(8px, env(safe-area-inset-right)) + 56px); }
@@ -131,7 +131,9 @@
     position: absolute;
     top: 8px;
     left: 50%;
-    transform: translateX(-50%);
+    /* fix-editor-bar run 2: --ce-shift moves it right of the OSD mode line on a view too narrow to centre it clear (top-bar.ts
+       clearSides, bar-place.ts barBeside: 1280x720 lay over the line by 8 px) */
+    transform: translateX(calc(-50% + var(--ce-shift, 0px)));
     display: flex;
     align-items: center;
     gap: 6px;
@@ -164,10 +166,11 @@
     font-size: 16px;
     line-height: 1.25;
     padding: 0 4px;
-    flex: 0 1 420px;
-    width: 420px;
+    /* fix-editor-bar run 2: --ce-line-w (top-bar.ts clearSides) cuts it when the bar has no room beside the OSD line */
+    flex: 0 1 var(--ce-line-w, 420px);
+    width: var(--ce-line-w, 420px);
     min-width: 0;
-    max-width: 420px;
+    max-width: var(--ce-line-w, 420px);
     white-space: normal;
     overflow-wrap: anywhere;
     /* fix-n-save (the check's finding 1): three rows reached y 78 at 1536x730 and covered the page's top-row buttons
@@ -181,6 +184,10 @@
     max-height: 2.5em;
 }
 .ce-topbar .ce-tb-line.refused { color: #ffb347; }
+/* fix-editor-bar (the acceptance of cars 15 and 16: at 1536x730 the hint lay over Motor sound, Full screen, Messages and
+   Share): the page's top-row buttons go under this bar when it reaches into their columns (top-bar.ts moveRow,
+   bar-place.ts rowUnderBar); at once, not eased, so they never pass under it */
+#ui.ce-row-under > .top-actions { top: var(--ce-row-top); margin-top: 0; transition: none; }
 /* lane editfix E2: while the course is flown in the mode, Exit stays on the bar and takes a click (no dead end) */
 .ce-topbar.flying .ce-tb:not([data-top='exit']):not([data-top='fly']) { display: none; }
 .ce-topbar.flying .ce-tb[data-top='fly'] { pointer-events: auto; }
@@ -231,6 +238,12 @@
 @media (max-height: 500px) {
     .ce-topbar { top: max(calc(var(--top-row-bottom, 78px) + 4px), var(--ce-below, 0px)); }
 }
+/* fix-editor-bar run 2 (390x844: the bar under the row lay over the lone sound button, fly.css .btn.speaker: 8 px under the
+   row, 44 px): when the bar reaches into the button's column (top-bar.ts clearSides, bar-place.ts barUnder) it starts 8 px
+   under the button. From --top-row-bottom, so a row that wraps or grows takes the bar along at once */
+@media (max-width: 640px), (max-height: 500px) {
+    .ce-topbar.ce-under-speaker { top: max(calc(var(--top-row-bottom, 78px) + 60px), var(--ce-below, 0px)); }
+}
 /* lane editor3 H2-look: the opening in metres beside the Size handle while it is dragged (view-mouse.ts showTag) */
 .ce-size-tag {
     position: fixed;
@@ -271,7 +284,10 @@ body:has(.course-editor:not(.ce-flying)) :is(.mode-chip, .hud .osd.bl, .hud .osd
    its padding and border) instead of over Undo, Redo and Exit */
 @media (max-width: 520px) {
     .ce-gatebar { max-width: calc(100vw - 16px); flex-wrap: wrap; box-sizing: border-box; }
-    .course-editor { top: calc(var(--top-row-bottom, 78px) + 60px); }
+    /* fix-editor-bar run 3 (390x844): when the bar went under the lone sound button (.ce-under-speaker, row bottom + 60 px)
+       the window began at the bar's top and lay over Fly, Save and Course; it starts under the bar's bottom edge
+       (top-bar.ts place() writes --ce-topbar-bottom) when that is lower */
+    .course-editor { top: max(calc(var(--top-row-bottom, 78px) + 60px), calc(var(--ce-topbar-bottom, 0px) + 6px)); }
 }
 @media (max-height: 480px) {
     .course-editor { font-size: 0.75rem; padding: 6px 8px; }
