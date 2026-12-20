@@ -167,8 +167,10 @@ export const START_PILOT_OPEN_M = 2;
 
 /**
  * Why a place cannot be a pilot's own start ("Start here"): 'wall', the craft's sphere of radius `r` touches a wall;
- * 'ground', no wall under it at all (outside the scan, over a hole of it); 'air', no side open START_PILOT_OPEN_M
- * (a closed pocket the craft would crash out of at once).
+ * 'ground', no scan under it: no wall under it and the place is outside the walls' data (the voxel grid's box);
+ * 'air', no side open START_PILOT_OPEN_M (a closed pocket the craft would crash out of at once).
+ * No wall under the place is not enough to refuse it: a sparse scan's walls hold the buildings but not the street
+ * (2f1ddf5f: 82 % of its well scanned columns round the start have no wall under them, lane p-start S4).
  */
 export type PilotStartWhy = 'wall' | 'ground' | 'air';
 
@@ -176,6 +178,7 @@ export type PilotStartWhy = 'wall' | 'ground' | 'air';
 export function pilotStartCheck(col: Collision, p: readonly number[], r: number): PilotStartWhy | null {
     const push = { x: 0, y: 0, z: 0 };
     if (col.querySphere(p[0]!, p[1]!, p[2]!, r, push)) return 'wall';
-    if (!col.queryRay(p[0]!, p[1]!, p[2]!, 0, -1, 0, RAY_M)) return 'ground';
+    // isFreeAt: inside the voxel grid and not solid (the sphere test above already found it free), false outside the grid
+    if (!col.queryRay(p[0]!, p[1]!, p[2]!, 0, -1, 0, RAY_M) && !col.isFreeAt(p[0]!, p[1]!, p[2]!)) return 'ground';
     return openSide(col, p).m < START_PILOT_OPEN_M ? 'air' : null;
 }

@@ -11,7 +11,7 @@
 //   resetToStart  key R: the craft is back at the scan's start (0.5 m across, heading within 3 degrees)
 //   startHere     after a second 20 m: key Esc, a click on the menu item pause.startHere (its label "Start here"): the
 //                 pose is kept for this scan (scene.start), the start is that pose, the line "Key R and your next visit
-//                 start here" is shown, the row now reads "Use the scan's own start"
+//                 start here" is shown when the menu is gone (the row's second label is judged in useScanStart)
 //   resetToMine   Continue, the pointer again, a flight of 5 m away, key R: the craft is at his place, turned as he was
 //   reload        the page loaded again: the start is his place, the craft stands there turned as he was
 //   useScanStart  key Esc, a click on pause.startHere ("Use the scan's own start"): nothing kept, the start and the craft
@@ -111,7 +111,8 @@ async function fly(m, up = 900) {
     s = await snap();
     return { from: a.here?.map(r2), to: s.here?.map(r2), metres: r2(across(s.here, a.here)), crashed: s.crashed, ms: Date.now() - t0 };
 }
-const lineShown = (text) => page.evaluate((t) => document.body.innerText.includes(t), text);
+/** the lines on the flight view now (ui/messages.ts: a window over the flight holds them back until it closes) */
+const lines = () => page.evaluate(() => [...document.querySelectorAll('.msg-text')].map((e) => e.textContent.trim()));
 
 try {
     await page.goto(`${base}/fly/?scene=${SCAN}&nowarn=1&render=off`, { waitUntil: 'load', timeout: 120000 });
@@ -146,16 +147,21 @@ try {
     await page.keyboard.press('Escape');
     await sleep(900);
     const label0 = (await snap()).row;
+    // what the session would answer now (read only: pilotStartHere keeps nothing)
+    const would = await page.evaluate(() => { try { const r = window.__gsfpv.session.pilotStartHere?.(); return r ? (r.ok ? 'ok' : r.why) : 'none'; } catch (e) { return String(e.message).slice(0, 80); } });
     const clicked = await press('[data-action="pause.startHere"]', 900);
     s = await snap();
-    const line = await lineShown('Key R and your next visit start here');
-    const keptOk = !!s.kept && typeof s.kept === 'object' && Array.isArray(s.kept.p);
-    judge('startHere', clicked && label0 === 'Start here' && keptOk && across(s.spawn, pose) < 0.3 && turn(s.spawn[3], pose[3]) < 1 && line && s.row === "Use the scan's own start",
-        { flight: f2, clicked, label: label0, labelAfter: s.row, kept: s.kept, start: s.spawn?.map(r2), pose: pose?.map(r2), line });
-    const mine = s.spawn;
-
-    // 6 Continue, the pointer, 5 m away, key R: at his place, turned as he was
+    // Continue: the line the row said shows once the menu is gone
     await press('[data-action="pause.continue"]', 800);
+    const said = await lines();
+    const line = said.some((x) => x.includes('Key R and your next visit start here'));
+    const keptOk = !!s.kept && typeof s.kept === 'object' && Array.isArray(s.kept.p);
+    judge('startHere', clicked && label0 === 'Start here' && keptOk && across(s.spawn, pose) < 0.3 && turn(s.spawn[3], pose[3]) < 1 && line,
+        { flight: f2, would, said, clicked, label: label0, labelAfter: s.row, kept: s.kept, start: s.spawn?.map(r2), pose: pose?.map(r2), line });
+    // his place is the pose he flew to (not whatever the start says)
+    const mine = keptOk ? pose : null;
+
+    // 6 the pointer, 5 m away, key R: at his place, turned as he was
     if (!(await snap()).lock) await capture();
     const f3 = await fly(5, 300);
     await page.keyboard.press('KeyR');
@@ -169,9 +175,9 @@ try {
     await ready();
     await sleep(1500);
     s = await snap();
-    const usedLine = await lineShown('You start at your own place on this scan');
+    const usedLine = (await lines()).some((x) => x.includes('You start at your own place on this scan'));
     judge('reload', !!mine && across(s.spawn, mine) < 0.3 && across(s.here, mine) < 0.5 && turn(s.here[3], mine[3]) < 3,
-        { start: s.spawn?.map(r2), craft: s.here?.map(r2), mine: mine?.map(r2), usedLine, spawnFrom: s.spawnFrom });
+        { start: s.spawn?.map(r2), craft: s.here?.map(r2), mine: mine?.map(r2), usedLine, kept: s.kept, spawnFrom: s.spawnFrom });
 
     // 8 key Esc (the pointer first), "Use the scan's own start"
     await capture();

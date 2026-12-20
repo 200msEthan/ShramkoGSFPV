@@ -93,6 +93,16 @@ describe('pilotStartCheck (@gsfpv/collision): which place may be a pilot\'s own 
         expect(pilotStartCheck(col, [5.5, 1.5, 5.5], R)).toBe('air');
         expect(START_PILOT_OPEN_M).toBeGreaterThan(R);
     });
+
+    it('a place inside the scan over a hole of its walls (a street the walls hold no floor of) is a start (S4, 2f1ddf5f)', () => {
+        // the synthetic scan with a 6 x 6 m hole in its floor round (30, 30): no wall under the place, inside the grid
+        const holed = encodeCollision(dims, blocksFromFn(dims, (ix, iy, iz) => (iy === 0 && !(ix >= 108 && ix < 132 && iz >= 108 && iz < 132)) || (ix >= 80 && ix < 88 && iz >= 72 && iz < 88)), { res: RES });
+        expect(holed.queryRay(30, 1.5, 30, 0, -1, 0, 1000)).toBeNull();
+        expect(pilotStartCheck(holed, [30, 1.5, 30], R)).toBeNull();
+        // outside the walls' grid there is no scan under it, whatever stands round it
+        expect(pilotStartCheck(holed, [60, 1.5, 60], R)).toBe('ground');
+        expect(pilotStartCheck(holed, [30, 1.5, -5], R)).toBe('ground');
+    });
 });
 
 describe('the kept pose: shape, units and the scan\'s own coordinates', () => {
