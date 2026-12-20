@@ -4,7 +4,7 @@
 import { boundsOf, canonicalJson, checkValue } from './schema';
 import type { PresetResolver, Schema, Scope } from './schema';
 import { COLLECTION_IDS, clone, isReservedKey, normalizeDoc, own, parseDocInput, sortHistory, validateCollection } from './doc';
-import type { CollectionId, Collections, LibraryEntry, PrefsDoc, PrefsSettings } from './doc';
+import type { CollectionId, Collections, LibraryEntry, PrefsDoc, PrefsFile, PrefsSettings } from './doc';
 import { runMigrations } from './migrate';
 
 export interface ImportChange { id: string; key: string | null; from: unknown; to: unknown }
@@ -204,10 +204,74 @@ function countCollection(k: CollectionId, before: unknown, after: unknown): { ad
     return { added: 0, changed: 0 };
 }
 
+// ---------------------------------------------------------------- the file of one drone (lane p-drone)
+
+/** The marker of a file of one drone: a settings file (same format, same version) with only that drone inside. */
+export const DRONE_FILE_KIND = 'drone';
+
+/**
+ * A file of one drone: the shape of the settings file (an old page reads it as one), with every entry of scope
+ * 'drone' for `drone` and nothing else; `kind`, `drone` and `droneName` say what it is. A drone brought in from
+ * Betaflight's `diff all` is that drone's tune.rates / tune.pid / tune.throttle entries, so it travels whole.
+ */
+export interface DroneFile extends Omit<PrefsFile, 'collections'> {
+    kind: typeof DRONE_FILE_KIND;
+    drone: string;
+    droneName: string;
+    collections: Record<string, never>;
+}
+
+/** The file of one drone, cut from a whole export (`store.exportFile()`): the drone's own entries only. */
+export function droneFileOf(all: PrefsFile, drone: string, droneName: string): DroneFile {
+    const own_ = own(all.settings.drone, drone);
+    return {
+        format: all.format, version: all.version, app: all.app, savedAt: all.savedAt,
+        kind: DRONE_FILE_KIND, drone, droneName,
+        settings: { global: {}, drone: own_ ? { [drone]: clone(own_) } : {}, scene: {} },
+        collections: {},
+        exportedAt: all.exportedAt, origin: all.origin
+    };
+}
+
+/** `gsfpv-drone-<drone name>-YYYY-MM-DD.json` (UTC, like exportFileName): letters and digits of the name, the rest a dash. */
+export function droneFileName(droneName: string, nowMs: number): string {
+    const slug = droneName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'drone';
+    return `gsfpv-drone-${slug}-${new Date(nowMs).toISOString().slice(0, 10)}.json`;
+}
+
+/** The drone a parsed file is about, when it is a file of one drone (a reserved or empty id is not). */
+function droneOfRaw(raw: Record<string, unknown>): string | null {
+    return raw.kind === DRONE_FILE_KIND && typeof raw.drone === 'string' && raw.drone !== '' && !isReservedKey(raw.drone) ? raw.drone : null;
+}
+
+/** What a chosen file is, for the Drones page's message: a drone file, a file of all settings, or neither. */
+export type FileKind =
+    | { kind: 'drone'; drone: string; droneName: string }
+    | { kind: 'settings' }
+    | { kind: 'other'; error: 'not-a-settings-file' | 'newer-version' | 'corrupt' };
+
+export function fileKindOf(file: unknown): FileKind {
+    const p = parseDocInput(file);
+    if (!p.ok) return { kind: 'other', error: p.error };
+    const drone = droneOfRaw(p.raw);
+    if (drone === null) return { kind: 'settings' };
+    return { kind: 'drone', drone, droneName: typeof p.raw.droneName === 'string' ? p.raw.droneName : drone };
+}
+
+/**
+ * The pilot's own values a drone file would change or remove (the owner's rule: anything that deletes the
+ * pilot's work asks first). Empty when the pilot had no own value for the drone, or the file brings the same.
+ */
+export function droneConflicts(report: ImportReport, drone: string): ImportChange[] {
+    return report.changes.filter((c) => c.key === drone && c.from !== undefined);
+}
+
 /**
  * Plans an import. replace (the default, for moving computers): the file's settings replace all
  * settings, and each collection the file carries replaces ours. merge: the file's values win
- * setting by setting, and collections merge by the rules above.
+ * setting by setting, and collections merge by the rules above. A file of one drone (DRONE_FILE_KIND)
+ * touches that drone only: replace swaps that drone's entries for the file's, merge puts the file's
+ * over them; every other setting and every collection stays as it is.
  */
 export function planImport(current: PrefsDoc, file: unknown, mode: ImportMode, schema: Schema, presets: PresetResolver, currentDrone: string | undefined, app?: string): ImportPlan {
     const p = parseDocInput(file);
@@ -219,8 +283,18 @@ export function planImport(current: PrefsDoc, file: unknown, mode: ImportMode, s
     const report: ImportReport = { ok: true, fromVersion: p.version, changes: [], clamped: [], dropped: [], unknown: [], collections: emptyCounts() };
     const settings = sanitize(incoming.settings, schema, presets, currentDrone, report);
 
-    const rawCols = (p.raw.collections ?? {}) as Record<string, unknown>;
     const next = clone(current);
+    const drone = droneOfRaw(p.raw);
+    if (drone !== null) {
+        // a drone file: its drone's entries only; anything else inside is reported and left out
+        for (const e of entriesOf(settings)) if (e.scope !== 'drone' || e.key !== drone) report.dropped.push({ id: e.key === null ? e.id : `${e.id}@${e.key}`, why: 'not this drone' });
+        if (mode === 'replace') delete next.settings.drone[drone];
+        for (const [id, v] of Object.entries(own(settings.drone, drone) ?? {})) putEntry(next.settings, 'drone', drone, id, v);
+        for (const path of new Set(reserved)) report.dropped.push({ id: path, why: 'reserved key' });
+        return { doc: next, report: withChanges(report, current, next, schema) };
+    }
+
+    const rawCols = (p.raw.collections ?? {}) as Record<string, unknown>;
     if (mode === 'replace') next.settings = settings;
     else for (const e of entriesOf(settings)) putEntry(next.settings, e.scope, e.key, e.id, e.value);
 
@@ -237,8 +311,11 @@ export function planImport(current: PrefsDoc, file: unknown, mode: ImportMode, s
     }
     // a collection's reserved keys are seen twice (the document, then the collection itself)
     for (const path of new Set(reserved)) report.dropped.push({ id: path, why: 'reserved key' });
+    return { doc: next, report: withChanges(report, current, next, schema) };
+}
 
-    // the preview lists known settings only; unknown ids are reported on their own
+/** The preview's list of changed settings: known settings only; unknown ids are reported on their own. */
+function withChanges(report: ImportReport, current: PrefsDoc, next: PrefsDoc, schema: Schema): ImportReport {
     const seen = new Set<string>();
     for (const e of [...entriesOf(current.settings), ...entriesOf(next.settings)]) {
         const k = JSON.stringify([e.scope, e.key, e.id]);
@@ -248,5 +325,5 @@ export function planImport(current: PrefsDoc, file: unknown, mode: ImportMode, s
         const to = entryAt(next.settings, e.scope, e.key, e.id);
         if (canonicalJson(from) !== canonicalJson(to)) report.changes.push({ id: e.id, key: e.key, from: clone(from), to: clone(to) });
     }
-    return { doc: next, report };
+    return report;
 }
