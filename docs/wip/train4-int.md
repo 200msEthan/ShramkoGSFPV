@@ -575,6 +575,11 @@ a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-ex
       m87-share e4b79509 (one course.ts conflict, b9af0fad), gate-hitch 62edbd06 (see Progress); held none; every lane
       head an ancestor of HEAD; sonic-fpv pin 9ac7876; pnpm -r typecheck rc 0.
 - [ ] S2 the seams (a) to (e), gates once, a6, package tests, release build, every lane's probe, accept-fly B6-B16.
+      Run 1 (2026-12-20 ~06:20-): origin/main had nothing new. Seam (b) repaired b25ff969 (walls line of a loaded course),
+      m87-exit-path LINKED=1 eb5894fe (seams c, d), b18 repairs 402a713e (scanner letters escaped, sound2-plan); release
+      build of 402a713e's product (b25ff969, only tools/docs after) in dist with the nine walls (build-c15.log rc 0);
+      U:/Temp/gsfpv-train4/int4/probes-c15.sh started in the background (one GPU lock hold; summary in
+      U:/Temp/gsfpv-train4/int4/logs-c15/summary.txt, evidence/2026-12-20/int4-car15/).
 - [ ] S3 the hand-over (int4-car15.json; nginx line of m87-share named).
 
 ## Progress
