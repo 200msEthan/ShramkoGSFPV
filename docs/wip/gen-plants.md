@@ -133,7 +133,37 @@ Every step is the path of gap-gen-accept step 3 (Claims 1 and 2); no person flew
 - Cost: a plants Build at x15 that used to stop at an over-the-leaves lap now searches on; on the sweep plan time is
   0.6-4.8 s mean (wide up to 6.2 s with 6 sweeps in parallel); on the page step 3 took 6-23 s.
 
+## Review
+
+Independent check (did not write this lane), code at 40e782b7, origin/main f8982917 (tracks identical to 8c3d58c8).
+Verdict: SHIP, with three minor findings. Every result below is from the reviewer's own runs.
+
+1. Seed sweep 201-400 (gen-plants-sweep.ts, the page's map), head against 8c3d58c8. Below 0.8 at x15: beginner
+   compact 0 (main 16), beginner wide 0 (main 16), medium compact 0 (main 9), medium wide 0 (main 9), pro compact 0 (0),
+   pro wide 0 (0). At x8 beginner compact: 0 (main 200 of 200). 0 refusals and 0 new refusals in every pair. Gate counts
+   stay inside the route rule (route.ts: beginner 11-13, medium 8-12 or open 6-8, pro 12-20). Seeds where main was
+   already good got the same course on head.
+2. neg_control.py --ref origin/main --files packages/tracks/src/plan.ts -- vitest gen-plants-sweep.test.ts: NEG OK.
+   On head: PASS.
+3. a6-reference, gen5-lublin-city and gen-plants-sweep: 14 of 14 PASS. gen-quality --set quick --no-ledger: PASS,
+   0 breaks.
+4. build-release 40e782b7, served on 8620: gap-gen-accept 3 of 3 PASS (step 3: 13, 12 and 12 gates, share 1). One
+   drawn ONLY=3 SHOT run: PASS, 13 gates. The picture shows the start gate, the teal gates, the flight line and
+   "Gates: 13".
+5. gates.py typecheck, vitest, architecture, i18n, b18: all PASS, exit 0. The packages/sonic-fpv gitlink is 9ac7876d
+   on both head and origin/main.
+
+Minor findings:
+- plan.ts:1388 turns the rule on at every size other than 1, including sizes where no gate fits under the leaves.
+  At x4 the share is 0 for 200 of 200 seeds on both refs and the course is the same, but each plan takes 4.7 s
+  instead of 2.1 s while it searches for a leafy lap.
+- PLANTS_UNDER_TOP is defined three times: plan.ts:930, gen4-place-audit.ts:36 and gen-plants-sweep.ts:29. The
+  audit and the sweep could import the tracks export.
+- gen-plants-sweep.test.ts:19-21 skips when the local voxels or maps are missing, so CI does not guard this
+  regression. Only local runs do.
+
 ## Cost notes
+- Review: about 25 tool calls. Most of the wall time was the 16 sweeps running in parallel (wide about 25 min) and the full vitest in the gates (15 min). Running both in the background while the build and probes ran kept the reply count low.
 - S1: most replies went to finding why the Node sweep did not fail (the page builds the mass map over the flown walls, not the x1 cache); reading apps/fly course.ts generate() first would have saved about 10.
 - S2: about 30 tool calls; the 6 sweeps in parallel (wide about 1 h) were the wall time; neg_control.py is missing, done by hand.
 - S3: about 20 tool calls; the wall time was the 5 probe runs (7 min) and the full vitest in the gates (15 min, over the 10 min tool limit); a SHOT env on the existing probe saved writing a new one.
