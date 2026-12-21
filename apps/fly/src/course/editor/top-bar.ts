@@ -202,6 +202,10 @@ export class TopBar {
     private setLine(text: string, refused = false): void {
         this.line.textContent = text;
         this.line.title = text;
+        // int4 car 18 (editor-bar-overlap at 1280x720, en: measured in the frame the held 'Editor open' gave way to the
+        // two-row hint): a line of another row count changes the bar's height; the bar and the top row under it are placed
+        // in this task, not one frame later by the ResizeObserver, so the bar never lies over the row's buttons
+        this.place();
         if (refused || this.cutSaid.has(text) || !(this.line.scrollHeight > this.line.clientHeight + 1)) return;
         this.cutSaid.add(text);
         this.host.cut?.(text);

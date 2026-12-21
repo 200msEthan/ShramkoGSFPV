@@ -61,6 +61,25 @@ describe('car 18 seams: Shift+B x the Generate window (m90-gen)', () => {
     });
 });
 
+describe('car 18 seams: the editor bar\'s line x fix-editor-bar\'s top row', () => {
+    // editor-bar-overlap run 1 on car 18's build, en 1280x720: 'bar over sound-toggle ...': measured in the frame the held
+    // 'Editor open.' gave way to the two-row hint (bar bottom 58, the row still at 54); the ResizeObserver moved the row to
+    // 64 one frame later (U:/Temp/gsfpv-train4/int4/c18/zz-line.mjs). setLine now places bar and row in its own task.
+    // Negative control: top-bar.ts of 82c28963 fails this test.
+    const bar = readFileSync(join(ROOT, 'apps/fly/src/course/editor/top-bar.ts'), 'utf8');
+    it('a new line text places the bar and moves the top row at once, before any frame is drawn', () => {
+        const at = bar.indexOf('private setLine(');
+        const end = bar.indexOf('\n    }\n', at);
+        const fn = bar.slice(at, end);
+        const text = fn.indexOf('this.line.textContent = text;');
+        expect(text).toBeGreaterThan(0);
+        expect(fn.indexOf('this.place();', text)).toBeGreaterThan(text);
+    });
+    it('every line the bar shows goes through setLine (the held line, Add gate, Fly)', () => {
+        expect(bar.match(/this\.line\.textContent = /g)?.length).toBe(1);
+    });
+});
+
 describe('car 18 seams: Shift+B on a loaded, generated and link course, and after Exit (car 16)', () => {
     it('a loaded or generated course with its walls: the editor opens at once (also after Exit shut it)', () => {
         expect(editPress({ ...press, laid: true }, false)).toEqual({ kind: 'open' });
