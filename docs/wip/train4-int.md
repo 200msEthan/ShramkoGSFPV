@@ -797,7 +797,7 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       evidence/2026-12-20/b-repo-b18.json (ours). Both lane heads ancestors of HEAD; pnpm -r typecheck rc 0; vitest
       a6-reference, gen-plants-sweep (ran, not skipped), gen5-lublin-city, fix-m90-gen*, m90-press, m90-gaps (72 skipped
       without M90_SCANS=1: S2's seam run), p-start-server-page, -admin: 9 files 61 PASS. Nothing held.
-- [ ] S2 the seams (gen-plants x m90-gen distances with M90_SCANS=1, x gap-gen-asked-course step 5, x gen5-lublin;
+- [x] S2 run 1: the seams (gen-plants x m90-gen distances with M90_SCANS=1, x gap-gen-asked-course step 5, x gen5-lublin;
       p-start-server x the order of starts, page/API orders against the catalogue, admin tabs on a data copy), the
       full check, release build, lane probes, gap-gen-accept 5/5, accept-fly B6-B16, paths (a)-(c) at 1536x730.
       Run 1: SEAM BROKEN AND REPAIRED (b5abe7da): gen-plants x m90-gen. With the pilot's own distances on the
@@ -815,9 +815,44 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       "failed", no offer noted). NEG (the old line `if (!leafy && spare) continue;`): the three plants cases FAIL
       (seams-neg.log). gen-quality quick PASS on b5abe7da (ledger +2, 9466017a). New probes (fc83b5df):
       tools/bench/scripts/int4-c17-plants-path.mjs (paths (a) MODE=leaves and (b) MODE=gaps), p-start-server-accept
-      LIVE_COPY=<live data copy>. Running: U:/Temp/gsfpv-train4/int4/c17/gen-tests.sh (a6, gen-plants-sweep,
-      gen5-lublin-city, m90-press, fix-m90-gen*, int4-c14-seams, p-start-server-page, m90-gaps with M90_SCANS=1,
-      gen4-place-audit) and U:/Temp/gsfpv-train4/int4/probes-c17.sh SKIP_GATES=1 (build, probes; logs-c17/summary.txt).
+      LIVE_COPY=<live data copy>.
+      The generator's checks on the repair (U:/Temp/gsfpv-train4/int4/c17/gen-tests.txt, M90_SCANS=1): a6-reference 1/1
+      (the hash car 14 left), gen-plants-sweep 1/1 (seeds 1-40), gen5-lublin-city 12/12, m90-press 6/6, fix-m90-gen 12/12,
+      fix-m90-gen-overscan 2/2, int4-c14-seams 3/3, p-start-server-page 11/11, m90-gaps 75/75 (not skipped).
+      gen4-place-audit: 216 plans, 207 PASS, 9 FAIL, all nearCore of 39e63ce9 x1 (compact, every level: the course
+      grows at the drone since w1-anchor, 3.5-7.4 m from the core against 3.2-3.8 m); the same 9 of 18 FAIL with plan.ts
+      of 7f6b7a69 (before the repair; place-audit-7f6b7a69.log), and the repair cannot touch them (no plants, no
+      distances): not this car's, named under Not verified. Every other rule (course, inside, ground, detail, loop,
+      opening, gates) 216/216.
+      One release build of 04963f14 (= fc83b5df's code; release.json sha 04963f14, sonic 9ac7876; the nine walls of
+      U:/Temp/gsfpv-train3/walls/release in dist/walls), served on :6180 with the API on a copy of the live data (c17-data
+      from U:/Temp/gsfpv-train6/live-copy, catalogue of 2026-12-19; STARTS_WALLS_DIR=dist/walls) on :6181; logs
+      U:/Temp/gsfpv-train4/int4/logs-c17, evidence/2026-12-20/int4-car17/: gap-gen-accept 5/5 PASS (step 3: 13 gates under
+      the leaves; step 5 the room guest adopts the host's pro wide course, 24 gates); path (a) int4-c17-plants-path
+      MODE=leaves: key P, x15, five Builds, 5/5 PASS (12/13/12/12/12 gates, shares 1.000 1.000 1.000 1.000 0.846;
+      run 1 had the five Builds PASS too and failed only the probe's own read-only step on the page's visit counter
+      POST /api/e, the filter repaired, run 2 all PASS); path (b) MODE=gaps 3-8 m: five Builds, each a course with every
+      leg within 3-8 m and share 1.000, 5/5 PASS (run 1 the same, the same filter step); live-checks.sh on :6180
+      (LIVE_ONLY gap-gen-asked-course, p-start-accept, p-start-scan-starts, p-drone-accept, int4-c13-path,
+      gen4-generate-dialog, w1-dialog-where, fix-gen4-here, m90-gen-accept, m87-default-ui, m87-exit-path,
+      m87-exit-linked, editor-bar-mouse, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis) 16/16 PASS;
+      accept-fly B6 B7 B9-B16 10/10 PASS; p-start-server-accept with LIVE_COPY (the live catalogue, its scan 2f1ddf5f
+      v1; ports 6182/6183, test password of the run) 12/12 PASS: offer, second offer the same day refused, the admin's
+      Starts (1) with the offer, Edit + Accept, Publish, a fresh context (the private window) at the accepted place,
+      "Back to the scan's own start" + Publish, a fresh context at the scan's own start, 422 wall / 404 unknown, no page
+      error; v1516-admin-copy on a second live-data copy (the admin's other tabs: Scenes, size row, default course,
+      publish, the pilot's view; ports 6184/6185) PASS. /api/admin/starts without a password configured answers 503
+      locally (the live API has one: 401 expected there). dist/admin sha256 in dist-admin.sha256.
+      Gates on the final tree (U:\Temp\gsfpv-gates-20261221-004940): typecheck, vitest (891 s, a6-reference and
+      int4-c17-seams within), api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0. packages/sonic-fpv
+      82 files, 1474 tests PASS. apps/api, deploy/nginx, packages/sim-core, the package pin and a6-reference.test.ts
+      unchanged since 7f6b7a69 (S1). Pictures: int4-car17-admin-offer-live-copy.png (looked at: tabs Scenes, Drawing,
+      Ideas, Outreach, Recordings, Courses, Starts (1); the help says nothing changes for others until Accept and
+      Publish; one Lublin offer with place, "No ground under it", heading, distance, release 04963f14, "Clear of the
+      walls", Accept / Edit / Reject), int4-car17-offer-line.png. No large-text moment in this car's lanes. S2 DONE.
+      Left for S3: deploy/live-checks.sh gets int4-c17-plants-a and -b (the probe, read only) and the start-offer
+      route check; their negative control on the live site (b135f6ba: path (b) is expected to FAIL there).
+- [x] S2 the seams and the one full check (see the lines above).
 - [ ] S3 the hand-over int4-car17.json.
 
 ## Progress
@@ -1034,6 +1069,8 @@ Car 17 (one line a lane, in the merge order; car 14's head b135f6ba)
 - p-start-server (440f7304, review SHIP): 99e1ba9a, no conflict.
 - gen-plants (878b337e, review SHIP): bd4d89b2. Conflicts: plan.ts atSize (gapsHold kept beside the leafy/spare lap),
   b-repo-b18.json (ours). Typecheck rc 0.
+- S2: seam gen-plants x m90-gen broken (a plants course with the pilot's distances over the leaves) and repaired
+  (b5abe7da), seam test int4-c17-seams 9/9 (NEG OK); the full check on the final tree all PASS; see Status.
 
 ## Seams
 
@@ -1593,6 +1630,23 @@ Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
 - Car 14, fix-editor-bar x m90-gen: both change apps/fly/src/fly.css in other rules (the editor's top row and phone
   buttons; .gen-gaps and the 844x390 compact .gen-dialog); proven on the build by editor-bar-overlap and m90-gen-accept.
 - Car 14, p-start-server: held (no review when S1 began), so none of the header's start-offer seams apply to this head.
+
+Car 17
+
+- gen-plants x m90-gen (the pilot's min and max gate distance on a plant tray at x15): BROKEN, REPAIRED in plan.ts
+  layByRoute atSize (b5abe7da): with distances the over-the-leaves spare is never kept, so the answer keeps his
+  distances AND the leaves, or the not-fit box. Proven: int4-c17-seams (3 plants cases, NEG OK), m90-gaps 75/75,
+  gen-plants-sweep, the page's path (b) 5/5 Builds. The place at the press holds too (the seam test's pressed anchor 6 m
+  away; m90-press 6/6; m90-gen-accept live check PASS on the build).
+- gen-plants x the room guest's adopted course: gap-gen-accept step 5 PASS on the build (the host's pro wide course laid).
+- gen-plants x Lublin: gen5-lublin-city 12/12 on the repair.
+- p-start-server x the order of starts (course > the pilot's own > the accepted > the scan's own), x walls taken in
+  flight (m90-gen): int4-c17-seams 3 cases PASS; no source change needed.
+- p-start-server, the orders of page and API against the catalogue: API first then page (the deploy order) and the
+  other window both hold: b135f6ba's catalogue reader ignores defaultStart (the entry read whole), the new page without
+  the new API keeps the scan's own start and says "failed" for an offer (404, 405, an HTML 200), noting nothing.
+- p-start-server x the admin's other tabs on a copy of the live data: v1516-admin-copy PASS, p-start-server-accept on
+  the live catalogue copy 12/12.
 
 ## Deploy order
 
@@ -3313,3 +3367,4 @@ Car 11 (n-level2)
 - Car 14 S2: about 30 calls; the most went to finding each probe's arguments and data (share link, admin secret, ports); cheaper: each lane's 'For the lead' could give the exact local command line of its acceptance probe.
 - Car 14 S3: about 30 calls; the most went to finding where each part of the status file ends and to re-reading car 13's parts for the format; cheaper: a car template per S3 part (Deploy order, Live checks, Proved...) the car fills in.
 - Car 17 S1: 19 calls; the most went to finding which file skipped 72 tests (m90-gaps needs M90_SCANS=1); cheaper: vitest could print the skip reason per file in its summary.
+- Car 17 S2: about 60 calls; the most went to waiting for long runs (m90-gaps 30 min, gates 17 min, the live checks 21 min) and one probe rerun for its own read-only filter (/api/e); cheaper: a shared list of the page's analytics paths for probes, and m90-gaps' scan part split so a seam run picks one scan.
