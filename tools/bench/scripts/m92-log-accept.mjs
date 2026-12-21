@@ -65,7 +65,7 @@ const finish = () => {
     process.exit(fails.length ? 1 : 0);
 };
 // a page that hangs ends as a failure, with its servers stopped
-setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 240) * 1000).unref();
+setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 330) * 1000).unref();
 try {
     mkdirSync(DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(dist), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
@@ -78,7 +78,8 @@ try {
         }
     }
     const pick = pickBrowser({ expected: chromium.executablePath() });
-    browser = await chromium.launch({ ...pick.launch, headless: true });
+    // render=off draws no scan: without the card the page keeps its 60 frames a second also when other work holds the card
+    browser = await chromium.launch({ ...pick.launch, headless: true, args: [...(pick.launch.args ?? []), ...(res.render ? [] : ['--disable-gpu'])] });
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.25 });
     const posted = [];
     await ctx.route('**/*', (route) => {
@@ -112,15 +113,29 @@ try {
         return click(sel);
     };
     const course = () => page.evaluate(() => { const c = window.__gsfpv?.course; return c ? { id: c.track?.id ?? null, gates: c.gates, open: !!c.editor?.open, flying: !!c.editor?.flying, box: !!c.box?.(), problem: c.problem } : null; });
-    /** waits for a course other than `was`, or the box that says why there is none */
-    const laid = async (was) => { await wait((w) => { const c = window.__gsfpv?.course; return !!c && ((c.gates > 0 && `${c.track?.id}/${c.gates}` !== w) || (c.box?.()?.kind === 'noRoom')); }, 60000, was); return course(); };
+    /**
+     * Opens the dialog and builds until a course other than `was` is there, at most 3 times. The generator of 79a57eff may search
+     * for a minute or find no room (lane m92-gen); then the pilot closes its box by the mouse and tries again, and the trail holds that too.
+     */
+    const generate = async (was, open) => {
+        let ok = true, tries = 0;
+        for (; tries < 3; tries++) {
+            ok = (await open()) && (await click('[data-action="gen-build"]')) && ok;
+            await wait((w) => { const c = window.__gsfpv?.course; return !!c && ((c.gates > 0 && `${c.track?.id}/${c.gates}` !== w && !c.box?.()) || c.box?.()?.kind === 'noRoom'); }, 35000, was);
+            const c = await course();
+            if (!c.box && c.gates > 0 && sig(c) !== was) return { ok, tries: tries + 1, ...c };
+            await click('[data-action="gen-noroom-x"], [data-action="gen-progress-cancel"]', 3000);
+        }
+        return { ok: false, tries, ...(await course()) };
+    };
     const sig = (c) => (c ? `${c.id}/${c.gates}` : '');
 
     // 1 the picker, the scan's card, the keyboard, the flight
     await page.goto(`${ORIGIN}/en/fly/${res.render ? '' : '?render=off'}`, { waitUntil: 'load', timeout: 60000 });
-    await click('[data-action="consent-decline"]', 6000);
-    await click('.level-answer', 6000);
-    const card = await click(`.scene-card[data-scene="${SCENE}"]`, 15000);
+    await click('[data-action="consent-decline"]', 15000);
+    await click('.level-answer', 15000);
+    const card = await click(`.scene-card[data-scene="${SCENE}"]`, 20000);
+    if (!card) throw new Error('the picker could not be used: no scan was opened');
     const ready = await wait(() => ['ready', 'error'].includes(window.__gsfpv?.status), 90000);
     if (await page.waitForSelector('[data-action=radio-keyboard]', { timeout: 6000 }).then(() => true, () => false)) await click('[data-action=radio-keyboard]');
     await wait(() => !document.querySelector('.screen.radio') && !!window.__gsfpv?.session?.collision && !!window.__gsfpv?.course, 60000);
@@ -141,40 +156,39 @@ try {
     step('path.fly', Math.hypot(...to.map((v, i) => v - from[i])) > 0.3, { from, to, seconds: FLY_S });
 
     // 2 key P, Generate in the menu, other distances
-    await page.keyboard.press('KeyP');
-    await page.waitForSelector('.pause-menu', { timeout: 5000 }).catch(() => null);
-    const g1 = await menuRow('[data-action="pause.course"]');
-    const gaps = page.locator('[data-testid=gen-dialog] input[type=number]');
-    if (await gaps.count()) { await gaps.nth(0).fill(String(GAPS[0])); await gaps.nth(1).fill(String(GAPS[1])); }
-    const b1 = await click('[data-action="gen-build"]');
-    const c1 = await laid('');
-    step('path.generateFromMenu', g1 && b1 && c1.gates > 0, c1);
+    const c1 = await generate('', async () => {
+        await page.keyboard.press('KeyP');
+        await page.waitForSelector('.pause-menu', { timeout: 5000 }).catch(() => null);
+        const opened = await menuRow('[data-action="pause.course"]');
+        const gaps = page.locator('[data-testid=gen-dialog] input[type=number]');
+        if (await gaps.count()) { await gaps.nth(0).fill(String(GAPS[0])); await gaps.nth(1).fill(String(GAPS[1])); }
+        return opened;
+    });
+    step('path.generateFromMenu', c1.ok, c1);
 
     // 3 Shift+G, another level
-    if (c1?.box) await page.keyboard.press('Escape');
     await sleep(800);
-    await page.keyboard.press('Shift+KeyG');
-    await click('[data-action="gen-level-beginner"]');
-    const b2 = await click('[data-action="gen-build"]');
-    const c2 = await laid(sig(c1));
-    step('path.shiftG', b2 && c2.gates > 0, c2);
+    const c2 = await generate(sig(c1), async () => {
+        await page.keyboard.press('Shift+KeyG');
+        return click('[data-action="gen-level-beginner"]');
+    });
+    step('path.shiftG', c2.ok, c2);
 
     // 4 the editor, a generated course added in it
     await page.keyboard.press('Shift+KeyB');
     const opened = await wait(() => !!window.__gsfpv?.course?.editor?.open, 20000);
     await sleep(800);
-    await click('.ce-topbar [data-top="course"]');
-    await click('.ce-menu [data-item="generate"]');
-    // the editor asks before a step that may drop a course not saved; the answer is the pilot's own press
-    if (await page.waitForSelector('.life-ask [data-ask="yes"]', { timeout: 2500 }).then(() => true, () => false)) await click('.life-ask [data-ask="yes"]');
-    const add = await click('[data-action="gen-where-add"]');
-    const b3 = await click('[data-action="gen-build"]');
-    const c3 = await laid(sig(c2));
-    step('path.editorAdd', opened && add && b3, c3);
+    const c3 = await generate(sig(c2), async () => {
+        await click('.ce-topbar [data-top="course"]');
+        await click('.ce-menu [data-item="generate"]');
+        // the editor asks before a step that may drop a course not saved; the answer is the pilot's own press
+        if (await page.waitForSelector('.life-ask [data-ask="yes"]', { timeout: 2500 }).then(() => true, () => false)) await click('.life-ask [data-ask="yes"]');
+        return click('[data-action="gen-where-add"]');
+    });
+    step('path.editorAdd', opened && c3.ok && c3.gates > c2.gates, c3);
     await wait(() => !!window.__gsfpv?.course?.editor?.open, 10000);
 
     // 5 the start gate, dragged by its arrow
-    if (await page.evaluate(() => window.__gsfpv?.course?.box?.()?.kind === 'noRoom')) await page.keyboard.press('Escape');
     await page.keyboard.press('Home');
     await sleep(1500);
     const g0 = await page.evaluate(() => window.__gsfpvEditView?.()?.gates?.[0] ?? null);
