@@ -937,7 +937,6 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       their negative control on the live site: editor-press-early must FAIL there, the two path checks are guards),
       'How a pilot uses it', 'Proved on the pilot's path' (a) with the local runs above, 'For the answer to the pilots',
       'Not verified', one Cost note; U:/Temp/gsfpv-train4/int4-car18.json with held [].
-- [x] S2 the seams and the one full check (see the lines above).
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
