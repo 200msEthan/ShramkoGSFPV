@@ -905,6 +905,15 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       a6-reference and int4-c18-seams within), api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0; after
       a3020405 (live-checks.sh, the probe) loadq-hold (reads live-checks.sh) and a6-reference again PASS.
       The build and the probes: U:/Temp/gsfpv-train4/int4/probes-c18.sh, logs-c18/summary.txt (started 04:36).
+      Build of a717094c (1st): sonic-fpv 82 files, 1474 tests PASS (package unchanged); editor-press-early 2/2 PASS (list
+      held 8 s: the line, then the editor on d752c7bd-ca576231 after 26-33 s with the API copy's list); editor-bar-overlap
+      run 1 19/20, run 2 17/20: FAIL 'bar over' the top-row buttons at 1280x720 in en (both), pl and ru (run 2): measured
+      about 3.0 s after the editor opened, when the held 'Editor open.' gives way to the two-row hint (bar bottom 58, the row
+      still at 54 for the one-row bar; es measured just before the change). zz-line.mjs (c18/) showed the row follows one
+      frame later (ResizeObserver: 58 / 64). Seam editor line x fix-editor-bar top row repaired (30e33fc0): top-bar.ts
+      setLine places bar and row in its own task; int4-c18-seams 12/12 (NEG OK on 82c28963's top-bar.ts), the bar's seven
+      test files 64/64, apps/fly typecheck rc 0. The run was stopped there (old evidence in logs-c18/ev-a); a new build and
+      every probe follow (logs-c18b).
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
