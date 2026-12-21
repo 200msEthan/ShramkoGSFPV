@@ -65,6 +65,8 @@ export interface CourseHook {
     saveCheck?: (move?: { gate: number; pos: readonly number[] }) => Record<string, unknown> | null;
     /** T3: the courses the server keeps for this scene (fetched on scene load; -1 until the answer came) */
     serverTracks: number;
+    /** lane fix-overlap-open: what the last edit press (Shift+B) did: opened the editor, waits for a course on its way, or made one */
+    editPress?: 'opened' | 'waits' | 'generates';
     /** T3: the server's id of the course this tab saved for everyone; null before a save */
     saved: string | null;
     /** lane m87-share: the course as a share record carries it (the editor's course while it holds changes, else the one in use); null without one */

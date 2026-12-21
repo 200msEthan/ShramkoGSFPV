@@ -147,7 +147,8 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
         expect(course).toMatch(/wallsFirst\(\(\) => generate\(seed, how, from, keep\)\)/); // a generated course keeps 'thenCourse'
         // one walls wait at a time, so two progress lines never stand; fix-m90-gen: a second ask while the walls come takes
         // the place of the first (the first may be a press Esc cancelled), never dropped (tools/bench/test/fix-m90-gen.test.ts)
-        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*hook\.problem = null;\n\s*if \(!wallsWait\.want\(go\)\) return;/);
+        // lane fix-overlap-open: the wait first notes what waits (wallsFor: a load is not replaced by an edit press's course)
+        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*hook\.problem = null;\n\s*wallsFor = then;\n\s*if \(!wallsWait\.want\(go\)\) return;/);
         for (const l of LANGS) {
             const crs = JSON.parse(text(`packages/i18n/locales/fly/course/${l}.json`)) as Record<string, string>;
             expect(crs['progress.walls.thenLoad']).toBeTruthy();

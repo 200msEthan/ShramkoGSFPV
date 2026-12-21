@@ -29,7 +29,9 @@ describe('the course page wiring after review', () => {
 
     it('T2-4: Shift+B while busy asks for the editor when the course arrives', () => {
         const body = openEditBody(COURSE_TS);
-        expect(body).toMatch(/if \(busy\) \{[^}]*reopenAfter = true;[^}]*return;\s*\}/);
+        // lane fix-overlap-open: the decision moved to course/edit-press.ts (busy -> 'wait', tools/bench/test/edit-press.test.ts);
+        // a 'wait' still asks for the editor when the course arrives
+        expect(body).toMatch(/if \(plan\.kind === 'wait'\) \{[^}]*reopenAfter = true;[^}]*return;\s*\}/);
         expect(body).not.toMatch(/if \(busy\) return;/);
     });
 });

@@ -11,6 +11,7 @@
   "course.hud.last": "Última {time}",
   "course.hud.best": "Mejor {time}",
   "course.generating": "Creando un circuito en el espacio libre de este escaneo...",
+  "course.edit.coming": "El circuito está en camino: el editor se abre en cuanto llegue.",
   "course.ready": "Puertas: {n}. Cruza SALIDA para iniciar el reloj. Shift+T oculta el circuito",
   "course.readySpoken": "Puertas: {n}. Cruza SALIDA para iniciar el reloj. Shift y la tecla T ocultan el circuito",
   "course.none": "Esta vez ningún circuito cupo en el espacio libre. Shift+G prueba otra disposición",
