@@ -59,7 +59,8 @@ export function readReport(file, o = {}) {
         out.push(`  focus ${s?.focus ?? '-'}  pointer lock ${s?.pointerLock ?? '-'}  window ${short(s?.window)}`);
         out.push(`  course ${short(d.course?.now)}`);
         if (d.course?.asked) out.push(`  last asked ${short(d.course.asked)}`);
-        const lines = t.events.filter((e) => e.k === 'line').slice(-LINES_SHOWN);
+        // a line that only counts on (the generator's progress) shows its last state here; the timeline keeps every one
+        const lines = t.events.filter((e) => e.k === 'line').filter((e, i, all) => all[i + 1]?.n !== e.n || !/progress/i.test(e.n)).slice(-LINES_SHOWN);
         out.push('', `THE LAST ${lines.length} LINES SHOWN`, ...lines.map((e) => `  ${eventLine({ ...e, at: undefined })}`));
     }
     const errors = t ? t.events.filter((e) => e.k === 'error').map((e) => eventLine({ ...e, at: undefined })) : d.errors ?? [];

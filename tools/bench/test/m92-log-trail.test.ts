@@ -154,6 +154,11 @@ describe('the reader', () => {
         const text = readReport({ id: 'R-1', diagnostics: { trail: r.report(), generator: { tries: 3 } } });
         expect(text).toContain('SECTION generator');
         expect(text).toContain('TIMELINE (1 steps');
+        for (const p of [10, 20, 30]) r.add('line', 'course.gen.progressTitle', { text: `Building ${p} %` });
+        const folded = readReport({ id: 'R-3', diagnostics: { trail: r.report() } });
+        expect(folded).toContain('THE LAST 2 LINES SHOWN');
+        expect(folded.split('Building 30 %').length).toBe(3);
+        expect(folded.split('Building 10 %').length).toBe(2);
         expect(readReport({ id: 'R-2', diagnostics: { release: { sha: '79a57eff' }, errors: ['16:52:44 console: x'] } })).toContain('NO TRAIL in this report');
     });
 });
