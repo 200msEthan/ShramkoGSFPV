@@ -10,7 +10,8 @@
 //   MOCK=<fixture dir>: /api/tracks?scene=... answers <dir>/list.json and /api/tracks/<id>/v1 <dir>/course-v1.json (a local
 //   build has no API); LIST_DELAY_MS=0 holds the list's answer that long (the slow API the live runs met),
 //   PRESS_DELAY_MS=0: extra wait after the click before the press, RENDER=1: draw the scene (default render=off),
-//   SHOT=<png>: a picture of the last run when it ends. Read-only: every request but GET, HEAD and OPTIONS is aborted.
+//   SHOT=<png>: a picture of the last run when it ends, REQUIRE_LOCK=1: the mouse click must have locked the pointer before
+//   the press (int4 car 18: the pilot's path with the mouse). Read-only: every request but GET, HEAD and OPTIONS is aborted.
 // usage: node fix-overlap-open-probe.mjs <site> <out.json>. One JSON verdict on stdout; exit 1 on a FAIL.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -36,6 +37,7 @@ const LIST_DELAY_MS = Number(env.LIST_DELAY_MS || 0);
 const PRESS_DELAY_MS = Number(env.PRESS_DELAY_MS || 0);
 const RENDER = env.RENDER === '1';
 const SHOT = env.SHOT || '';
+const REQUIRE_LOCK = env.REQUIRE_LOCK === '1';
 const CTX = {
     desktop: { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25, hasTouch: false, isMobile: false },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
@@ -52,7 +54,7 @@ const STATE = `(() => {
     return { status: g.status, source: c.source ?? null, track: c.track ? c.track.id : null, serverTracks: c.serverTracks ?? null,
         problem: c.problem ?? null, progress: c.progress ? String(c.progress).slice(0, 80) : null, open: !!(c.editor && c.editor.open),
         bar: vis(document.querySelector('.ce-topbar')), walls: w.state ?? null, wallsSource: w.source ?? null,
-        collision: !!(g.session && g.session.collision), editPress: c.editPress ?? null, screens, flash };
+        collision: !!(g.session && g.session.collision), editPress: c.editPress ?? null, locked: !!document.pointerLockElement, screens, flash };
 })()`;
 
 const res = { site, course: COURSE, scene: SCENE, mock: !!MOCK, listDelayMs: LIST_DELAY_MS, date: new Date().toISOString(), runs: [], blocked: [], log: [] };
@@ -124,8 +126,8 @@ try {
             run.final = m;
             const early = run.atPress && !run.atPress.track;
             run.answered = run.timeline.some((x) => x.editPress === 'waits');
-            run.ok = !!(m && m.open && m.bar && m.track === COURSE) && (!early || run.answered);
-            if (!run.ok) run.why = !m || !m.open ? 'editor not open' : m.track !== COURSE ? `editor on ${m.track}, not the link course` : !m.bar ? 'bar not shown' : 'early press got no line (editPress waits)';
+            run.ok = !!(m && m.open && m.bar && m.track === COURSE) && (!early || run.answered) && (!REQUIRE_LOCK || !!run.atPress?.locked);
+            if (!run.ok) run.why = !m || !m.open ? 'editor not open' : m.track !== COURSE ? `editor on ${m.track}, not the link course` : !m.bar ? 'bar not shown' : REQUIRE_LOCK && !run.atPress?.locked ? 'pointer not locked at the press' : 'early press got no line (editPress waits)';
         } catch (e) {
             run.ok = false;
             run.why = String(e && e.message || e).slice(0, 200);
@@ -138,7 +140,7 @@ try {
     await browser.close();
 }
 res.ok = fails === 0;
-res.summary = res.runs.map((r) => `${r.lang}/${r.profile}#${r.n}: ${r.ok ? 'PASS' : 'FAIL ' + r.why} (press ${r.pressMs} ms, list ${r.listAnsweredMs ?? '-'} ms, open ${r.openMs ?? '-'} ms, at press serverTracks ${r.atPress?.serverTracks}, walls ${r.atPress?.walls}, answered ${r.answered ?? '-'})`);
+res.summary = res.runs.map((r) => `${r.lang}/${r.profile}#${r.n}: ${r.ok ? 'PASS' : 'FAIL ' + r.why} (press ${r.pressMs} ms, list ${r.listAnsweredMs ?? '-'} ms, open ${r.openMs ?? '-'} ms, at press serverTracks ${r.atPress?.serverTracks}, walls ${r.atPress?.walls}, locked ${r.atPress?.locked}, answered ${r.answered ?? '-'})`);
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(res, null, 1).replace(/[\u0080-￿]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 console.log(JSON.stringify({ ok: res.ok, site, blocked: res.blocked.length, summary: res.summary }));

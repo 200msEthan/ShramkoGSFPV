@@ -646,6 +646,13 @@ run editor-bar-overlap env QUERY="&course=d752c7bd-ca576231" node scripts/fix-ed
 # 1536x730 and phone 390x844: the page answers the press (course.editPress 'waits', a short line) and the editor opens on
 # THAT course. Before the lane: FAIL 'editor not open' (a random g4.* course was made, the press forgotten, no line).
 run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/editor-press-early.json"
+# Train 6 car 18 (the pilot's path of fix-overlap-open by the MOUSE at 1536x730 x1.25): the link course d752c7bd-ca576231
+# opened in a fresh profile in each of en, es, pl, ru, a mouse click in the scene locks the pointer (REQUIRE_LOCK: else
+# FAIL), key Shift+B once, at once (0.7 s after the click) and in a second fresh profile 20 s later: the editor opens on
+# THAT course each time (an early press: the short line, then the editor). Read-only, as editor-press-early. The list is
+# not held here (the real speed of the API): a guard of the path; the race itself is editor-press-early's negative control.
+run int4-c18-press-once env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-once.json"
+run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRESS_DELAY_MS=20000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-20s.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
