@@ -951,6 +951,18 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       for the commit that ticks this box: api []; rooms false; nginx false; package_sha ""; live_only car 17's 47 names
       + editor-press-early, int4-c18-press-once, int4-c18-press-20s (50, each a name of live-checks.sh); held [].
 
+Car 19 (train 6 header; job int4-car19, work copy C:/dev/gsfpv-v13-int, branch train4 on car 18's head 1dc97357, the sha of
+int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main that is not in that head).
+
+- [x] S1 the merges: car 18 held [] (no held lane to take); fix-early-keys (5dee6009, review 'Verdict: SHIP' at S1)
+      merged d3a81747, two conflicts: apps/fly/src/app/builtin/course.ts (the edit-press import: both names, courseComing
+      and keptPress), deploy/live-checks.sh (both blocks: car 18's int4-c18-press-once/-20s and the lane's
+      actions-press-early). pnpm install --frozen-lockfile rc 0, pnpm -r typecheck rc 0, gen-catalog up to date. Every
+      lane of the order (fix-early-keys; fix-overlap-open of car 18) is an ancestor of HEAD.
+- [ ] S2 the seams (waiting actions against car 18's editor key: one way of waiting; m90-gen-accept; gap-gen-asked-course
+      step 5; p-start-server; plants; loaded, generated, link course), the one full check, the probes on the build.
+- [ ] S3 the hand-over int4-car19.json; path (a)/(b) by the mouse at 1536x730 local and live.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -1175,6 +1187,12 @@ Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
   test int4-c18-seams 12/12 (NEG OK); every probe on the build 5cd7f90e PASS; see Status and Seams.
 - S3: origin/main d8b4b352 (notes) merged; int4-c17-admin-file re-pinned to this build's admin file after the admin ran
   on a live-data copy; hand-over int4-car18.json, held [].
+
+Car 19 (one line a lane, in the merge order; car 18's head 1dc97357)
+
+- (car 18 held no lane.)
+- fix-early-keys (5dee6009, review SHIP): d3a81747, conflicts in course.ts (import: both) and live-checks.sh (both blocks).
+  Typecheck rc 0.
 
 ## Seams
 
