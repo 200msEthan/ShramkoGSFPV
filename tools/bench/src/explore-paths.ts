@@ -1,0 +1,326 @@
+// Lane m93-paths: THE PATH WALKER. Random pilot paths through making, editing, saving, loading, sharing and flying courses, by the
+// mouse and the keys at 1536x730, with the invariants of docs/course-flows.md after every step; a fault is saved and shrunk to
+// its shortest steps. Run from tools/bench:
+//   npx tsx src/explore-paths.ts --build <dist> --prepare                     walls of every catalogue scene into browser profiles, once
+//   npx tsx src/explore-paths.ts --build <dist> --seeds 1-200 [--shrink]      the hunt, on servers of its own (ports from --port 8890)
+//   npx tsx src/explore-paths.ts --build <dist> --replay <fault.json> [--times 3]
+//   npx tsx src/explore-paths.ts --build <dist> --shrink-only <summary.json>  shrinks the faults a hunt found
+//   npx tsx src/explore-paths.ts --site https://... --read-only --seeds 1-8   any site; every POST is refused there
+// Options: --steps 15-30, --pages 2, --scenes a,b, --minutes <cap of the hunt>, --out <folder>, --budget <replays a shrink may use>.
+// The local mode needs a data copy (scripts/explore-data.mjs) in .cache/m93/live; each worker walks on a copy of its own, set
+// back before every walk, so a walk never meets the courses another one saved.
+// Exit 0: no fault; 1: faults (named on the last line); 2: could not run.
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import type { BrowserContext, Page } from 'playwright';
+import { pickBrowser } from './chrome.mjs';
+import { install } from './explore/page';
+import { errorName, faultName, LIMITS, rng, shrink } from './explore/rules';
+import type { Fault, Step } from './explore/rules';
+import { ACTS, draw, LOADS, probe, read, sleep, until } from './explore/steps';
+import type { Walk } from './explore/steps';
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const argv = process.argv.slice(2);
+const has = (n: string): boolean => argv.includes(`--${n}`);
+const opt = (n: string, d = ''): string => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] ?? d : d; };
+const range = (s: string): [number, number] => { const [a, b] = s.split('-').map(Number); return [a!, b ?? a!]; };
+
+const OUT = resolve(opt('out', 'U:/Temp/gsfpv-train7/m93-paths'));
+const DATA = resolve(opt('data', join(REPO, '.cache/m93/live')));
+const PROFILES = resolve(opt('profiles', join(OUT, 'profiles')));
+const BUILD = opt('build');
+const SITE = opt('site').replace(/\/$/, '');
+const READ_ONLY = has('read-only') || (!!SITE && !/localhost|127\.0\.0\.1/.test(SITE));
+const PORT = Number(opt('port', '8890'));
+const PAGES = Math.min(2, Number(opt('pages', '2')));
+const STEPS = range(opt('steps', '15-30'));
+const PARAMS = 'nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off';
+if (!BUILD && !SITE) { console.error('explore-paths: --build <dist> or --site <url>'); process.exit(2); }
+
+const log = (s: string): void => console.log(`${new Date().toISOString().slice(11, 19)} ${s}`);
+const scenesAll: string[] = existsSync(join(DATA, 'explore-data.json')) ? (JSON.parse(readFileSync(join(DATA, 'explore-data.json'), 'utf8')) as { scenes: string[] }).scenes : [];
+const SCENES = opt('scenes') ? opt('scenes').split(',') : scenesAll;
+
+interface Worker { n: number; site: string; data: string | null; kids: ChildProcess[] }
+interface Found extends Fault { step: number; name: string }
+interface Result { seed: number; scene: string; steps: Step[]; faults: Found[]; done: number; ms: number }
+interface FaultFile { name: string; seed: number; scene: string; steps: Step[]; fault: Found; build: string; shrunk?: { runs: number; done: boolean; replays: string } }
+
+const live = new Set<ChildProcess>();
+process.on('exit', () => { for (const k of live) k.kill(); });
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(2));
+
+async function startWorker(n: number): Promise<Worker> {
+    if (SITE) return { n, site: SITE, data: null, kids: [] };
+    const [web, api] = [PORT + n * 2, PORT + n * 2 + 1];
+    const data = join(OUT, `data-${n}`);
+    resetData(data);
+    const kids = [
+        spawn('python', ['-X', 'utf8', join(REPO, 'tools/bench/scripts/explore-api.py'), data, String(api)], { stdio: 'ignore' }),
+        spawn(process.execPath, [join(REPO, 'tools/bench/scripts/serve-csp.mjs'), resolve(BUILD), String(web)], { stdio: 'ignore', env: { ...process.env, API_PROXY: `http://127.0.0.1:${api}` } })
+    ];
+    for (const k of kids) live.add(k);
+    const site = `http://localhost:${web}`;
+    for (let i = 0; i < 240; i++) {
+        if (kids.some((k) => k.exitCode !== null)) throw new Error(`a server of worker ${n} ended (port ${web} or ${api} taken?)`);
+        if (await fetch(`${site}/api/tracks?scene=${scenesAll[0]}`).then((r) => r.ok, () => false)) return { n, site, data, kids };
+        await sleep(250);
+    }
+    throw new Error(`worker ${n}: no answer on ${site}`);
+}
+
+/** The worker's own copy of the live data, as it was: only a folder this walker made is ever removed. */
+function resetData(data: string): void {
+    if (!existsSync(join(DATA, 'explore-data.json'))) throw new Error(`no data copy in ${DATA}: node tools/bench/scripts/explore-data.mjs ${DATA}`);
+    if (!existsSync(data)) { cpSync(DATA, data, { recursive: true }); return; }
+    if (!existsSync(join(data, 'explore-data.json'))) throw new Error(`${data} is not the walker's`);
+    rmSync(join(data, 'tracks'), { recursive: true, force: true, maxRetries: 5 });
+    if (existsSync(join(DATA, 'tracks'))) cpSync(join(DATA, 'tracks'), join(data, 'tracks'), { recursive: true });
+}
+
+const pick = pickBrowser({ expected: chromium.executablePath() });
+const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
+let copies = 0;
+
+/** A browser as a returning pilot has it: the scene's built walls and nothing else (no profile yet: a first visit). */
+async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserContext; close: () => Promise<void> }> {
+    const dir = join(OUT, 'run', `w${w.n}-${process.pid}-${copies++}`);
+    const from = join(PROFILES, scene);
+    if (!SITE && existsSync(from)) cpSync(from, dir, { recursive: true }); else mkdirSync(dir, { recursive: true });
+    const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
+    await ctx.addInitScript('globalThis.__name = (f) => f;'); // tsx names the functions it sends into the page
+    await ctx.addInitScript(install);
+    await ctx.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) || READ_ONLY, (route) => {
+        const r = route.request();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(r.url())) return route.abort();
+        return route.continue();
+    });
+    return { ctx, close: async () => { await ctx.close().catch(() => undefined); try { rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 }); } catch { /* the next run's folder has another name */ } } };
+}
+
+async function settle(page: Page): Promise<void> {
+    await page.waitForFunction(() => ['ready', 'error'].includes((window as any).__gsfpv?.status), null, { timeout: 90_000 });
+    const radio = page.locator('.screen.radio [data-action=radio-keyboard]');
+    if (await radio.first().waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await radio.first().click();
+    await page.waitForFunction(() => { const g = (window as any).__gsfpv; return g.walls?.state !== 'checking' && (!!g.session?.baseCollision || g.walls?.state === 'offer' || g.walls?.state === 'none'); }, null, { timeout: 40_000 }).catch(() => undefined);
+    await sleep(500);
+}
+
+/** One walk: the steps given, or drawn from the seed as the page goes. */
+async function walk(w: Worker, seed: number, scene: string, given: Step[] | null, count: number, onFault?: (f: Found, r: Result, page: Page, consoleLines: string[]) => Promise<void>): Promise<Result> {
+    const t0 = Date.now();
+    if (w.data) resetData(w.data);
+    const r = rng(seed);
+    const res: Result = { seed, scene, steps: [], faults: [], done: 0, ms: 0 };
+    const { ctx, close } = await openBrowser(w, scene);
+    const lines: string[] = [];
+    let at = -1;
+    let op = 'open';
+    const queue: Found[] = [];
+    const add = (inv: string, code: string, detail: Record<string, unknown>): void => {
+        const f: Found = { inv, code, op, detail, step: at, name: '' };
+        f.name = faultName(f);
+        if (res.faults.some((x) => x.name === f.name)) return;
+        res.faults.push(f);
+        queue.push(f);
+    };
+    const flush = async (): Promise<void> => { for (const f of queue.splice(0)) await onFault?.(f, res, page, lines).catch((e) => log(`  could not save ${f.name}: ${String(e).slice(0, 120)}`)); };
+    const page = ctx.pages()[0] ?? await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    // the machine's, not the page's: no sound device in a headless browser; a missing file is named by its request below
+    const NOISE = /AudioContext|Failed to load resource|net::ERR_|WebGPU is experimental|Autofocus processing/;
+    page.on('pageerror', (e) => { lines.push(`pageerror ${e.stack ?? e.message}`); add('I1', errorName(e.message), { message: e.message.slice(0, 300), stack: (e.stack ?? '').slice(0, 700) }); });
+    page.on('console', (m) => {
+        lines.push(`${m.type()} ${m.text()}`.slice(0, 400));
+        if (m.type() === 'error' && !NOISE.test(m.text())) add('I1', errorName(m.text()), { message: m.text().slice(0, 500) });
+    });
+    page.on('response', (q) => { const u = new URL(q.url()); if (q.status() >= 500 && u.pathname.startsWith('/api/')) add('I1', `server ${q.status()} ${u.pathname.replace(/[0-9a-f-]{8,}/g, '#')}`, { url: q.url() }); });
+    page.on('dialog', (d) => void d.accept().catch(() => undefined));
+    const base = `${w.site}/en`;
+    const ground: Walk = {
+        page, base, readOnly: READ_ONLY, scenes: SCENES, scene, fault: add,
+        settle: () => settle(page),
+        openScene: async (id) => {
+            await page.goto(`${base}/fly/?scene=${id}&${PARAMS}`, { waitUntil: 'load', timeout: 60_000 });
+            await settle(page);
+            ground.scene = id;
+            return true;
+        },
+        openFresh: async (url) => {
+            const b = await openBrowser(w, ground.scene);
+            try {
+                const p = b.ctx.pages()[0] ?? await b.ctx.newPage();
+                await p.goto(url.replace(/^https?:\/\/[^/]+/, w.site) + (url.includes('?') ? '&' : '?') + PARAMS, { waitUntil: 'load', timeout: 60_000 });
+                await settle(p);
+                const s = await until(p, 20_000, (x) => x.gates > 0 && !x.progress, 200);
+                return { scan: s.gates ? s.scan : null, why: s.gates ? null : s.problem ?? s.messages.join(' / ') };
+            } finally { await b.close(); }
+        }
+    };
+    try {
+        await ground.openScene(scene);
+        const n = given ? given.length : count;
+        for (at = 0; at < n; at++) {
+            const s = await read(page);
+            const st: Step = given ? { ...given[at]! } : draw(r, s, ground);
+            // the browser's profile holds the walls of the first scene only; a way home closes every walk
+            if (!given && at === n - 1) Object.assign(st, { op: 'home' });
+            op = st.op;
+            res.steps.push(st);
+            await page.evaluate(() => window.__walk.begin());
+            const act = st.op === 'home' ? home : ACTS[st.op]!;
+            const ran = await Promise.race([act(ground, st, s), sleep(90_000).then(() => { add('I3', 'step-hangs', { step: st }); return true; })]);
+            if (ran !== false) res.done++;
+            const p = await probe(page).catch(() => null);
+            // `press` reads the whole page over and over: its frames would be the walker's own
+            if (p && p.frames.worst > LIMITS.frameMs && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) add('I9', 'long-frame', { ms: p.frames.worst });
+            await flush();
+            if (Date.now() - t0 > 330_000) break;
+        }
+    } catch (e) {
+        const m = String((e as Error).message ?? e);
+        add('I3', /crashed/i.test(m) ? 'page-crashed' : 'walker-stopped', { message: m.slice(0, 300) });
+        await flush();
+    } finally {
+        await Promise.race([close(), sleep(15_000)]);
+    }
+    res.ms = Date.now() - t0;
+    return res;
+}
+
+/** I7 at the end of every walk: from wherever the pilot is, Escape and the page's own leave buttons bring the flight back. */
+async function home(w: Walk): Promise<void> {
+    const trail: string[] = [];
+    for (let i = 0; i < 10; i++) {
+        const s = await read(w.page);
+        trail.push(`${s.kind}${s.windows.length ? `(${s.windows.join()})` : ''}`);
+        if (s.kind === 'flying' && !s.paused) return;
+        if (s.kind === 'question') {
+            const b = (await w.page.evaluate(() => window.__walk.buttons())).find((x) => /^(exit=leave|ask=no|ask=close|exit=close)$/.test(x));
+            const p = b ? await w.page.evaluate((n) => window.__walk.at(n), b) : null;
+            if (p) await w.page.mouse.click(p.x, p.y); else await w.page.keyboard.press('Escape');
+        } else if (s.kind === 'crash') await w.page.keyboard.press('KeyR');
+        else await w.page.keyboard.press('Escape');
+        await sleep(700);
+    }
+    w.fault('I7', 'no-way-back', { trail });
+}
+
+const slug = (s: string): string => s.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 70);
+
+async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<string, string> }> {
+    const [a, b] = range(opt('seeds', '1-10'));
+    const seeds = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const until_ = Date.now() + Number(opt('minutes', '100000')) * 60_000;
+    const results: Result[] = [];
+    const files = new Map<string, string>();
+    const counts = new Map<string, number>();
+    await Promise.all(workers.map(async (w) => {
+        for (let seed = seeds.shift(); seed !== undefined && Date.now() < until_; seed = seeds.shift()) {
+            const r0 = rng(seed ^ 0x5eed);
+            const scene = SCENES[Math.floor(r0() * SCENES.length)]!;
+            const count = STEPS[0] + Math.floor(r0() * (STEPS[1] - STEPS[0] + 1));
+            const res = await walk(w, seed, scene, null, count, async (f, so, page, lines) => {
+                counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
+                if (counts.get(f.name)! > 3) return; // three sightings of a fault are kept, more only counted
+                const dir = join(OUT, 'faults', `${seed}-${f.step}-${slug(f.name)}`);
+                mkdirSync(dir, { recursive: true });
+                const file: FaultFile = { name: f.name, seed, scene, steps: so.steps.map((x) => ({ ...x })), fault: f, build: BUILD || SITE };
+                writeFileSync(join(dir, 'fault.json'), JSON.stringify(file, null, 1));
+                if (!files.has(f.name)) files.set(f.name, join(dir, 'fault.json'));
+                writeFileSync(join(dir, 'console.txt'), lines.slice(-200).join('\n'));
+                writeFileSync(join(dir, 'state.json'), JSON.stringify(await read(page), null, 1));
+                await page.screenshot({ path: join(dir, 'page.png'), timeout: 5000 }).catch(() => undefined);
+            });
+            results.push(res);
+            log(`seed ${seed} ${scene} ${res.done}/${res.steps.length} steps ${Math.round(res.ms / 1000)} s ${res.faults.map((f) => f.name).join(' ') || 'clean'}`);
+            writeFileSync(join(OUT, `${opt('name', 'hunt')}.json`), JSON.stringify({ build: BUILD || SITE, walks: results.length, steps: results.reduce((n, x) => n + x.done, 0), counts: Object.fromEntries([...counts].sort((x, y) => y[1] - x[1])), files: Object.fromEntries(files), results }, null, 1));
+        }
+    }));
+    return { results, files };
+}
+
+async function shrinkAll(workers: Worker[], files: string[]): Promise<void> {
+    const queue = [...files];
+    await Promise.all(workers.map(async (w) => {
+        for (let f = queue.shift(); f; f = queue.shift()) {
+            const file = JSON.parse(readFileSync(f, 'utf8')) as FaultFile;
+            const fails = async (steps: Step[]): Promise<boolean> => (await walk(w, file.seed, file.scene, steps, 0)).faults.some((x) => x.name === file.name);
+            const s = await shrink(file.steps, fails, Number(opt('budget', '16')));
+            let again = 0;
+            for (let i = 0; i < 3; i++) if (await fails(s.steps)) again++;
+            const small: FaultFile = { ...file, steps: s.steps, shrunk: { runs: s.runs, done: s.done, replays: `${again}/3` } };
+            writeFileSync(f.replace(/fault\.json$/, 'shrunk.json'), JSON.stringify(small, null, 1));
+            log(`shrunk ${file.name}: ${file.steps.length} -> ${s.steps.length} steps, replays ${again}/3: ${s.steps.map((x) => x.op).join(' ')}`);
+        }
+    }));
+}
+
+/** The walls of every scene, built once in the page as a pilot builds them, kept as a browser profile the walks copy. */
+async function prepare(workers: Worker[]): Promise<void> {
+    const queue = SCENES.filter((s) => !existsSync(join(PROFILES, s)));
+    await Promise.all(workers.map(async (w) => {
+        for (let scene = queue.shift(); scene; scene = queue.shift()) {
+            const t0 = Date.now();
+            const dir = join(OUT, 'run', `prepare-${scene}`);
+            const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
+            const page = ctx.pages()[0] ?? await ctx.newPage();
+            let note = '';
+            try {
+                await page.goto(`${w.site}/en/fly/?scene=${scene}&${PARAMS}`, { waitUntil: 'load', timeout: 60_000 });
+                await settle(page);
+                const walls = (): Promise<{ state: string; has: boolean; storing: boolean }> => page.evaluate(() => { const g = (window as any).__gsfpv; return { state: g.walls?.state, has: !!g.session?.baseCollision, storing: !!g.walls?.storing }; });
+                let s = await walls();
+                note = `walls ${s.state}`;
+                if (!s.has) {
+                    await page.locator('[data-action=bake]').first().click({ timeout: 4000 });
+                    for (const t1 = Date.now(); Date.now() - t1 < 240_000 && (!s.has || s.storing); s = await walls()) await sleep(500);
+                    note += `, built: ${s.has}`;
+                }
+                await sleep(1500);
+                // the pilot's settings start clean: only the walls are kept
+                await page.evaluate(() => localStorage.clear());
+                await ctx.close();
+                if (s.has) { mkdirSync(PROFILES, { recursive: true }); cpSync(dir, join(PROFILES, scene), { recursive: true }); }
+            } catch (e) { note += ` ${String((e as Error).message).slice(0, 150)}`; await ctx.close().catch(() => undefined); }
+            log(`prepare ${scene}: ${note}, ${Math.round((Date.now() - t0) / 1000)} s`);
+        }
+    }));
+}
+
+let code = 0;
+try {
+    mkdirSync(join(OUT, 'faults'), { recursive: true });
+    const workers = await Promise.all(Array.from({ length: PAGES }, (_, i) => startWorker(i)));
+    if (has('prepare')) await prepare(workers);
+    else if (has('replay')) {
+        const f = JSON.parse(readFileSync(opt('replay'), 'utf8')) as FaultFile;
+        const times = Number(opt('times', '1'));
+        const runs: Result[] = [];
+        let left = times;
+        await Promise.all(workers.map(async (w) => { while (left-- > 0) runs.push(await walk(w, f.seed, f.scene, f.steps, 0)); }));
+        const again = runs.filter((r) => r.faults.some((x) => x.name === f.name)).length;
+        for (const x of runs[0]!.faults) console.log(`step ${x.step} ${x.name} ${JSON.stringify(x.detail).slice(0, 700)}`);
+        console.log(`replay ${f.name}: ${again}/${times}`);
+        code = again ? 1 : 0;
+    } else if (opt('shrink-only')) {
+        const only = opt('only');
+        await shrinkAll(workers, Object.entries((JSON.parse(readFileSync(opt('shrink-only'), 'utf8')) as { files: Record<string, string> }).files).filter(([n]) => !only || n.includes(only)).map(([, f]) => f));
+    } else {
+        const t0 = Date.now();
+        const { results, files } = await hunt(workers);
+        if (has('shrink')) await shrinkAll(workers, [...files.values()]);
+        const names = [...new Set(results.flatMap((r) => r.faults.map((f) => f.name)))];
+        console.log(JSON.stringify({ pass: names.length === 0, walks: results.length, steps: results.reduce((n, r) => n + r.done, 0), minutes: Math.round((Date.now() - t0) / 6000) / 10, faults: names }));
+        code = names.length ? 1 : 0;
+    }
+} catch (e) {
+    console.error(`explore-paths: ${String((e as Error).stack ?? e).slice(0, 600)}`);
+    code = 2;
+}
+process.exit(code);
