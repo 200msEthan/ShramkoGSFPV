@@ -162,7 +162,7 @@ async function runCase(name) {
         if (when === 'load') {
             // the press comes while the link course's file is on its way (the page is busy with it)
             const t1 = Date.now();
-            while (!courseAsked && Date.now() - t1 < 90000) await sleep(100);
+            while (!courseAsked && Date.now() - t1 < 240000) await sleep(100); // the scan is still loading: waited for, not judged
             if (!courseAsked) throw new Error('the link course was never asked');
             await sleep(300);
         }

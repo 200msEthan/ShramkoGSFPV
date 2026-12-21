@@ -12,7 +12,7 @@
 //               (data-testid sonic-instruction) with no counter, equal to the hook's panel text
 //   once        over the whole lesson part the line of keys is said at most once, and no Start button's name is said
 //   askK        key Z (the task again), then key K (action help.keys) 0.3 s into the task's line: the voice says the WHOLE list of the
-//               mode's keys, each line once, no other line between them, the flight held (session.paused) until the last one ends,
+//               mode's keys, each line once, no other line between them, the lesson held (its own 'resume' event) until the last one ends,
 //               then the lesson's line that K cut is said again. Lane fix-c19-checks (train 7): the step looked for one 'key X' line
 //               within 30 s and K came at any moment, so a list the lesson's line cut after 7 lines failed only by chance (twice in
 //               four live runs) and a flight that went on under the list never did. The list is over a minute long at the voice's
@@ -42,6 +42,8 @@ if (!['', 'lesson'].includes(ONLY)) {
     console.error(`tutor-say-accept: ONLY=${ONLY} is not known (lesson)`);
     process.exit(2);
 }
+/** a page may take this long to come up (a slow line, a loaded machine): it is waited for, never judged */
+const LOAD_MS = 120000;
 const T0 = Date.now();
 const log = (...a) => console.error(`[${((Date.now() - T0) / 1000).toFixed(0).padStart(4)}s]`, ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -193,7 +195,7 @@ const step = (id, pass, facts) => {
 };
 
 async function waitStart(page) {
-    for (let i = 0; i < 300 && !(await page.evaluate(() => !!document.querySelector('[data-testid="sonic-start"] button')).catch(() => false)); i++) await sleep(100);
+    for (let i = 0; i < LOAD_MS / 100 && !(await page.evaluate(() => !!document.querySelector('[data-testid="sonic-start"] button')).catch(() => false)); i++) await sleep(100);
     await sleep(800);
 }
 
@@ -226,7 +228,7 @@ async function lesson(page, cdp) {
     await sleep(1500);
     await page.mouse.click(VIEW.viewport.width / 2, Math.round(VIEW.viewport.height * 0.6)).catch(() => undefined);
     let s = null;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < LOAD_MS / 100; i++) {
         s = await hook(page);
         if (s?.lesson && s.speechQueue === 0 && s.panel) break;
         await sleep(100);
@@ -286,18 +288,25 @@ async function lesson(page, cdp) {
 
 /** key K while the lesson speaks: the whole list, nothing between its lines, the flight held to its end, then the lesson's line again */
 async function askK(page) {
-    const now = () => page.evaluate(() => ({ saying: window.__ax.saying(), count: window.__ax.said.length, paused: window.__gsfpv?.session?.paused ?? null }));
+    // resumes: how many times the mode went on after a pause (session.paused tells nothing here: a lesson that stops the flight to teach
+    // a sound holds it before key K and after the list)
+    const now = () => page.evaluate(() => ({
+        saying: window.__ax.saying(),
+        count: window.__ax.said.length,
+        resumes: (window.__gsfpv?.sonic?.(true)?.events ?? []).filter((e) => e.kind === 'session' && e.what === 'resume').length
+    }));
     await quiet(page, 300, 20000);
     const mz = await mark(page);
     await page.keyboard.press('KeyZ');
     let cut = null;
-    for (let i = 0; i < 100 && cut === null; i++) {
+    for (let i = 0; i < 400 && cut === null; i++) { // a moment plays its sound before its line
         const s = await now();
         if (s.count > mz.said && s.saying) cut = s.saying;
         else await sleep(50);
     }
     await sleep(300);
     const mk = await mark(page);
+    const resumes0 = (await now()).resumes;
     const t0 = Date.now();
     await page.keyboard.press('KeyK');
     let wrong = cut === null ? 'key Z said no line to cut' : null;
@@ -312,7 +321,7 @@ async function askK(page) {
         // the last line over: nothing said, or the lesson's line said again
         if (said.some((x) => helpKeyOf(x) === 'help.digits') && (last !== 'help.digits' || s.saying === null)) listMs = Date.now() - t0;
         else if (outside !== undefined) wrong = `another line cut the list after ${said.indexOf(outside)} lines: ${outside}`;
-        else if (said.length > 0 && s.paused !== true) wrong = `the flight went on under the list (paused ${s.paused}) after ${said.length} lines`;
+        else if (s.resumes > resumes0) wrong = `the lesson went on under the list after ${said.length} lines`;
         else if (Date.now() - t0 > 180000) wrong = 'the list did not end in 180 s';
     }
     const list = said.slice(0, said.findIndex((x) => helpKeyOf(x) === 'help.digits') + 1 || undefined);
@@ -325,11 +334,11 @@ async function askK(page) {
             again = (await since(page, mk)).said[list.length] ?? null;
             if (again === null) await sleep(50);
         }
-        goesOn = (await now()).paused === false;
+        goesOn = (await now()).resumes > resumes0;
         if (keys[0] !== 'help.intro') wrong = 'the list does not begin with its own first line';
         else if (missing.length > 0) wrong = `not said: ${missing.join(', ')}`;
         else if (new Set(keys).size !== keys.length) wrong = 'a line said twice';
-        else if (!goesOn) wrong = 'the flight still waits after the list';
+        else if (!goesOn) wrong = 'the lesson still waits after the list';
         else if (again !== cut) wrong = 'the line K cut is not said again';
     }
     step('askK', wrong === null, { wrong, lines: `${list.length} of ${HELP_LINES.length}`, listMs, cut, again, goesOn, ms: Date.now() - t0, spoken: said });
@@ -367,6 +376,8 @@ try {
     ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, args: [...(pick.launch.args ?? []), '--autoplay-policy=no-user-gesture-required'], ...VIEW });
     await ctx.addInitScript(spy);
     const page = ctx.pages()[0] ?? (await ctx.newPage());
+    page.setDefaultNavigationTimeout(LOAD_MS);
+    page.on('dialog', (d) => { errors.push(`dialog ${d.type()}: ${d.message().slice(0, 120)}`); void d.accept().catch(() => undefined); });
     page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
     if (ONLY === 'lesson') {
         await page.goto(URL_START, { waitUntil: 'load' });
