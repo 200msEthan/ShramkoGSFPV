@@ -3,7 +3,7 @@
 Read this first after a context compaction. The plan, lanes, file ownership and the defaultCourse contract: docs/wip/t6-plan.md.
 
 ## On the live site
-Release 21fd3b0a (car 13: p-start, p-drone, view-lod7, gen5-lublin; 2026-12-20 19:07 UTC). Before it: car 16 83e5fe76, car 15 289a80fe.
+Release b135f6ba (car 14: m90-gen with fix-m90-gen, fix-editor-bar with the v1516 probes; 2026-12-20 22:38 UTC). Before it: car 13 21fd3b0a, car 16 83e5fe76, car 15 289a80fe.
 
 ## Owner's decisions (verbatim in the vault brief, messages 87 and 88)
 - Plan approved 2026-12-20 ~01:25 local. "Do cars 13 and 14 at once."
@@ -47,3 +47,5 @@ Release 21fd3b0a (car 13: p-start, p-drone, view-lod7, gen5-lublin; 2026-12-20 1
 - 2026-12-20 19:15 UTC: gap-gen-asked-course re-run x3 on live: 3 PASS (13, 13, 12 gates, underTopShare 1): a seed spread, not a constant break; still a generator gap (some seeds put 3 of 11 plant gates above the leaves). Lane gen-plants (copy C:/dev/gsfpv-t6-plants, seed sweep on origin/main vs 83e5fe76, then a guarantee in planCourse) + r-gen-plants -> CAR 17 (prompt t13-car17.md: gen-plants and every lane car 14 holds, p-start-server if not SHIP in time), ship-car17. car14 not delayed by it.
 - 2026-12-20 19:17 UTC: gen-plants run 1 had started with the lead copy as cwd (added with --worktree gsfpv-v03 before the copy existed): killed after 2 min, lead copy clean, worktree set, restarted. Rule: create the copy first, then T add with its path.
 - car14 header item 5 still said 'the owner tries the admin himself': replaced by the live-data copy proof (message 91).
+- 2026-12-20 22:38 UTC: CAR 14 LIVE b135f6ba (p-start-server held: review HOLD at S1 and S3; it is SHIP since and rides car 17 with gen-plants SHIP; car17 running). Live checks 42 PASS, 1 FAIL: editor-bar-overlap 'editor bar not shown' only for es at 390x844 and 844x390 (18 of 20 PASS; the car's own run 20/20 on 23119d0e). Re-run es x2 on live to tell a slow phone open from a real miss. The live checks took 1 h 22 min (21:16 -> 22:38): m90-gen-accept and editor-bar-overlap (~10 min) are new.
+- 2026-12-20 23:05 UTC: editor-bar-overlap LANGS=es re-run x2 on live: run 1 desktop never opened (240 s), phone 2.2 s; run 2 none opened. No page errors. One Shift+B press sometimes never opens the editor on the link course d752c7bd-ca576231: not a language thing, the page state or the check. Lane fix-overlap-open (copy C:/dev/gsfpv-t6-overlap from 570ec08d; S1 names the state, S2 repairs the page and/or makes the check wait for the page's ready state, never a blind repeat) + r-fix-overlap-open -> CAR 18 (t13-car18.md: it and every lane car 17 holds), ship-car18. Car 17 (S1 done) will meet the same chance failure in its live checks: expected, not a reason to stop it.
