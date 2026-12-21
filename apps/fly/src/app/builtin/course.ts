@@ -107,6 +107,7 @@ import { EDIT_ARROW_SHARE } from '../../course/editor/handle-look';
 import { readBests } from '../../course/link';
 import { AdminClient, ApiError, adminHinted } from '../../admin/api';
 import { startWithoutCourse } from './start-here';
+import { trailEditor } from '../trail/editor';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
 /** Lane quiet (Q3): the course is ready, said with the narrator off by the short chime (sonic/quiet-cues.ts, the walls ready alike). */
@@ -1878,6 +1879,7 @@ export const course: Feature = {
             bus.provide('frameAll', () => frameAllGates());
             bus.provide('testFlight', (on) => testFlight(on));
             bus.provide('saveFlow', async () => command('save-mine'));
+            trailEditor(makeSeam(bus));
             partsOff = installParts(makeSeam(bus));
             chooser = new AddChooser(ctx.ui, {
                 choose: (what) => chooseAdd(what),
