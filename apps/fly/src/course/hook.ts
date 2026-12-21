@@ -67,6 +67,8 @@ export interface CourseHook {
     serverTracks: number;
     /** lane fix-overlap-open: what the last edit press (Shift+B) did: opened the editor, waits for a course on its way, or made one */
     editPress?: 'opened' | 'waits' | 'generates';
+    /** lane fix-early-keys: a list press (course/kept-press.ts ListAction) answered with a line and waiting; null once done */
+    pressWait?: 'toggle' | 'load' | 'list' | null;
     /** T3: the server's id of the course this tab saved for everyone; null before a save */
     saved: string | null;
     /** lane m87-share: the course as a share record carries it (the editor's course while it holds changes, else the one in use); null without one */

@@ -60,7 +60,7 @@ describe('car 16 seam (e): the open pause menu follows the Course button', () =>
 
     it('course.ts calls relabel from its toggle and, with the menu up, every frame', () => {
         const src = readFileSync(`${ROOT}apps/fly/src/app/builtin/course.ts`, 'utf8');
-        const toggle = src.slice(src.indexOf('const toggle = (): void => {'), src.indexOf('// the top row\'s Course on/off'));
+        const toggle = src.slice(src.indexOf('const toggleNow = (): void => {') /* lane fix-early-keys: toggle() is listAct('toggle'), the old body toggleNow */, src.indexOf('// the top row\'s Course on/off'));
         expect(toggle).toContain('ctx.menu.relabel?.()');
         expect(src).toMatch(/ctx\.events\.on\('frame', \(\) => \{\s*paintSwitch\(\);[^]*?if \(ctx\.menu\.isOpen\) ctx\.menu\.relabel\?\.\(\);/);
     });

@@ -22,6 +22,13 @@ origin/main (14a5120f).
 - [ ] S2 repair: (a) list asked early (or the API repaired); (b) every action of the table waits like editPress, texts in
   en/es/pl/ru; (c) gap-gen-accept.mjs and p-save-msg-accept wait for ready before a press; new check actions-press-early
   (LIST_DELAY_MS) FAILs on 73e3b096's page and on live; a vitest that fails on 73e3b096
+  - [x] (a)+(b) page: course/kept-press.ts (listPress, KeptListPress, overLoad, busyForDialog), store.ts askListEarly,
+    course-lazy.ts preloadCourse (called by flight.ts before FlightSession.start), course.ts wiring (busyWith, endJob,
+    chosen, listAct, pilotChose), keys course.coming, course.list.coming, course.list.none; vitest kept-press.test.ts 12
+    pass; neg_control on 73e3b096 NEG OK (all files: import fails; course.ts+course-lazy+flight only: 3 failed);
+    69 test files that read the changed files PASS (int4-c16-menu-relabel follows toggleNow)
+  - [ ] (c) gap-gen-accept.mjs, p-save-msg-accept.mjs, deploy/live-checks.sh; release build, actions-press-early local
+    PASS; on live FAIL (at most 3 page loads)
 - [ ] S3 local release build: gap-gen-accept 5 runs, p-save-msg-accept 3, actions-press-early 3, all PASS; MOUSE
   1536x730 click + key P at once (line, then dialog), picture U:/Temp/gsfpv-train6/shots/fix-early-keys.png; gates
 
