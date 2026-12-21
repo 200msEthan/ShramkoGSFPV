@@ -885,6 +885,16 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       true; package_sha ""; live_only car 14's 43 names + int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes,
       int4-c17-admin-file (47, each a name of live-checks.sh); held [].
 
+Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch train4 on car 17's head 9dd6a562, the
+`sha` of int4-car17.json; `git fetch origin` found nothing on origin/main that is not in HEAD: no merge).
+
+- [x] S1 the merges: 82c28963 fix-overlap-open (73e3b096, review 'Verdict: SHIP'). Car 17 held no lane (held []), so
+      no held lane is merged. No conflict; the lane head is an ancestor of HEAD; pnpm -r typecheck rc 0; vitest
+      edit-press, tracks2-fixes, walls-first, a6-reference: 4 files 36 PASS. Nothing held.
+- [ ] S2 the seams (editor key x m90-gen Shift+G / Ctrl+Shift+G, x car 16's Exit, x fix-editor-bar top row; loaded,
+      generated and link course), the one full check, editor-bar-overlap 2 runs of 20/20 on the release build
+- [ ] S3 the hand-over, int4-car18.json
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -1101,6 +1111,10 @@ Car 17 (one line a lane, in the merge order; car 14's head b135f6ba)
   b-repo-b18.json (ours). Typecheck rc 0.
 - S2: seam gen-plants x m90-gen broken (a plants course with the pilot's distances over the leaves) and repaired
   (b5abe7da), seam test int4-c17-seams 9/9 (NEG OK); the full check on the final tree all PASS; see Status.
+
+Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
+
+- fix-overlap-open (73e3b096, review SHIP): 82c28963, no conflict. Typecheck rc 0.
 
 ## Seams
 
@@ -3556,3 +3570,4 @@ Car 11 (n-level2)
 - Car 17 S2: about 60 calls; the most went to waiting for long runs (m90-gaps 30 min, gates 17 min, the live checks 21 min) and one probe rerun for its own read-only filter (/api/e); cheaper: a shared list of the page's analytics paths for probes, and m90-gaps' scan part split so a seam run picks one scan.
 - Car 17 S3 run 1: about 45 calls; the most went to finding how ship_handover.py reads 'nginx' (a bool for release-nginx.sh, found only through train4.json) and a page NEG build that needed Node 22 and the walls in dist; cheaper: the hand-over keys' meaning in train4-common.md, and build-release.mjs checking the Node version and copying the walls itself.
 - Car 17 S3 run 2: about 40 calls; the most went to reading old cars' parts for the format and to a local static server for the admin-file check (python is not on Git Bash's PATH: exit 127, and gates.py needs it on PATH for api-unittest and leaks); cheaper: Python311 on the shell's PATH, and a template of the S3 parts in train4-common.md.
+- Car 18 S1: 9 calls; the most went to reading car 17's parts for the format; cheaper: a one-lane merge with held [] needs nothing more.
