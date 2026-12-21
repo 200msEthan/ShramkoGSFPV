@@ -914,6 +914,20 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       setLine places bar and row in its own task; int4-c18-seams 12/12 (NEG OK on 82c28963's top-bar.ts), the bar's seven
       test files 64/64, apps/fly typecheck rc 0. The run was stopped there (old evidence in logs-c18/ev-a); a new build and
       every probe follow (logs-c18b).
+      Build of 5cd7f90e (release.json sha 5cd7f90e, the nine walls, API on a fresh copy of the live data :6181, served on
+      :6180; logs U:/Temp/gsfpv-train4/int4/logs-c18b, evidence/2026-12-21/int4-car18/): editor-press-early 2/2 PASS (es
+      desktop + phone, list held 8 s: at the press serverTracks -1, the line, the editor on d752c7bd-ca576231 27 s later);
+      editor-bar-overlap run 1 20/20 and run 2 20/20 PASS (each 1280x720 desktop run measured the two-row hint: bar bottom
+      58, the row moved to 64); m90-gen-accept PASS; fix-m90-gen-accept PASS; fix-editor-bar-mouse PASS (picture
+      int4-car18-editor-mouse.png, looked at: the editor bar Add gate .. Exit and 'Editor open.' above the top row, Motor
+      sound, Full screen, Messages, Share clear, the Course editor window under the row); live-checks.sh on :6180 with
+      LIVE_ONLY int4-c18-press-once, int4-c18-press-20s, m87-exit-path, m87-exit-linked, m87-default-ui, int4-c13-path,
+      gen4-generate-dialog, edit4b-course-life, int4-c17-plants-a, int4-c17-plants-b: all 10 PASS; accept-fly on
+      http://localhost:6180: B6 B7 B9 B10 B11 B12 B13 B14 B15 B16 all PASS. Path (a) (int4-c18-press-once/-20s): en es pl ru,
+      fresh profile each, pointer locked by the mouse click at every press; at once (3.9-4.5 s after load, walls baking):
+      the line, then the editor on the link course 18-19 s later; 20 s later: open in 2 ms (ru 3.8 s, walls still coming,
+      the line first). No large-text moment in this car's lanes. Left: the gates once more on the final tree (top-bar.ts
+      changed after the first run).
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
