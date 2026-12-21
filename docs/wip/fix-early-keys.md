@@ -56,7 +56,8 @@ origin/main (14a5120f).
     asked at 3954 ms and held 8 s, the click into the scene and Shift+G at 4123 ms (while the course loads): the 'Generate
     a course' dialog up 2 ms after the press, still up 3 s later, no line (the dialog itself is the answer), no page error.
     The gap-gen, p-save and press runs went at the same time (the checks' load) and passed.
-  - gates typecheck,vitest,api-unittest,architecture,i18n,b18: GATES_RESULT_PENDING
+  - gates typecheck,vitest,api-unittest,architecture,i18n,b18: exit 0, all PASS (logs U:/Temp/gsfpv-gates-20261221-051355)
+  - servers stopped by PID; the dist folder deleted. Left: nothing (lane done).
   - deploy/live-checks.sh: only actions-press-early's comment corrected (8 of 10 was the local old build; live was 3 of 3)
 
 Live page loads used: 11 of 15 (S1 timing 8, S2 actions-press-early 3). S3 none.
@@ -176,4 +177,8 @@ A pilot opens a scene, or a course link, and acts at once without waiting for th
 - S1 (about 35 calls): reading course.ts around the list, the lazy chunk and the menu items took the most. Writing the S2
   check (actions-press-early) in S1 and running it on fix-overlap-open's kept old build (dist-new, fx) made the table
   in one run, with no build.
+
+- S3 (about 35 calls): `python` is not on Git Bash's PATH (prepend Python311; p-save-msg-accept spawns `python` itself),
+  which cost 4 calls. Running gap-gen, p-save and press in parallel, plus gates in the background, kept the stage to about 40 min
+  of wall time; vitest alone took 16 min on the shared machine.
 
