@@ -25,7 +25,8 @@ d752c7bd-ca576231, sometimes never opens the course editor.
   Local build 8641 (dist-new, no page change since aaa63fa7), es, fresh profile each, mouse click in the scene then Shift+B:
   at once (list held 6 s): PASS, line, open 5.9 s later on d752c7bd-ca576231; 20 s later: PASS, open in 3 ms.
   Picture U:/Temp/gsfpv-train6/shots/fix-overlap-open.png (looked at once): editor bar 'Editor abierto', the link course's
-  gates 1-5, bar clear of the top-row buttons. Gates: see the last line of this item.
+  gates 1-5, bar clear of the top-row buttons. Gates after S3 (exit 0): typecheck 44 s, vitest 879 s, architecture, i18n, b18 PASS.
+  Left: nothing; lane done.
 
 ## Finding
 
