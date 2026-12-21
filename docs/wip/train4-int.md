@@ -3109,6 +3109,9 @@ For the answer to the pilots: nothing in this car.
 Car 17: nothing (owner, 2026-12-20: the agents check everything themselves). The admin's Starts tab was run on a copy
 of the live data (Proved on the pilot's path, Car 17 (c)); offers reach the tab when pilots send them.
 
+Car 18: nothing (owner, 2026-12-20). Path (a) runs in the car's own headless browser and again after the release as
+the read-only live checks int4-c18-press-once and int4-c18-press-20s; no admin step in this car.
+
 ## How a pilot uses it
 
 Car 13 (a guide for the release note; every step below ran in the car's own headless browser, see Proved on the pilot's
@@ -3169,6 +3172,19 @@ Car 17 (a guide for the release note; every step below ran in the car's own head
   a second one the same day says you can offer another one tomorrow, and nothing is sent.
 - When the author accepts an offer, every pilot who opens that scan starts at that place, in any browser. Your own
   'Start here' still wins for you; 'Use the scan's own start' in the pause menu brings you to the accepted start.
+
+Car 18 (a guide for the release note; every step below ran in the car's own headless browser with the mouse at
+1536x730, see Proved on the pilot's path, Car 18; nothing here is a step for the owner)
+
+- The course editor opens on key Shift+B every time. Open a course link (a scan with &course=...), click into the scene
+  and press Shift+B, even at once while the scan is still loading: when the course is not on the screen yet, a short
+  line says 'The course is on its way: the editor opens as soon as it is here.' and the editor opens on THAT course by
+  itself a few seconds later. Pressed when the course is already there, the editor opens at once. Before, a press while
+  the link's course was still on its way could make a random course and leave the editor shut, with no word.
+- With the Generate window open (Shift+G, Ctrl+Shift+G or the menu), an earlier Shift+B no longer makes a random course
+  behind the window: the course you build there is the one the editor opens on.
+- The editor's bar stays above the top-row buttons (Motor sound, Full screen, Messages, Share) also at 1280x720 when its
+  hint grows to two rows a few seconds after the editor opens.
 
 ## Proved on the pilot's path
 
@@ -3277,6 +3293,34 @@ For the answer to the pilots (Car 17; in plain words)
 - N-20261023-0001, offering your start to everyone: now in the release. Fly to the place, press Esc, 'Start here', then
   Esc and 'Offer this start to everyone'. The author of the site sees your offer and can accept it; then every pilot
   who opens that scan starts there. You can offer one start per scan a day; your own start works for you right away.
+
+Car 18 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene
+(REQUIRE_LOCK=1: a run without the lock FAILs); first on the local release build of 5cd7f90e (product code = this
+head's: `git diff 5cd7f90e HEAD -- apps packages scripts` is empty), served as http://localhost:6180 with the API on a
+fresh copy of the live data; again after the release as read-only live checks in live_only)
+
+- (a) the owner's link course d752c7bd-ca576231 opened in a fresh profile in each of en, es, pl, ru, key Shift+B:
+  at once (int4-c18-press-once, pressed 3.9-4.5 s after the load, 0.7 s after the click, walls still baking): PASS
+  4/4, the page answered 'waits' (the short line 'The course is on its way: the editor opens as soon as it is here.'),
+  then the editor opened on THAT course 18-19 s later; 20 s later in a second fresh profile (int4-c18-press-20s): PASS
+  4/4, the editor open 2 ms after the press (ru 3.8 s: its walls still coming, the line first). Evidence
+  evidence/2026-12-21/int4-car18/int4-c18-press-once.json, int4-c18-press-20s.json. The race itself, with the list's
+  answer held 8 s (es, desktop and phone): editor-press-early 2/2 PASS (editor-press-early.json), FAIL on the live
+  site before the release (Live checks, Car 18: the negative control). Live after the release: int4-c18-press-once,
+  int4-c18-press-20s, editor-press-early.
+- (b) car 17 held no lane: no further path.
+- With it on the same build: editor-bar-overlap 2 runs of 20/20 (en es pl ru x 1536x730, 1920x1080, 1280x720, phone
+  844x390 and 390x844); editor-bar-mouse (fix-editor-bar-mouse) PASS with its picture int4-car18-editor-mouse.png;
+  m87-exit-path, m87-exit-linked, gen4-generate-dialog, m90-gen-accept, fix-m90-gen-accept PASS; accept-fly B6 B7
+  B9-B16 10/10 PASS (S2).
+
+For the answer to the pilots (Car 18; in plain words)
+
+- The course editor key Shift+B now works every time on a course link. If you press it while the course is still
+  loading, you see a short line that the course is on its way, and the editor opens on that course by itself as soon
+  as it is there. Before, an early press could quietly make a random course instead and the editor stayed shut.
+- If you open the course generator (Shift+G) right after pressing Shift+B, the generator's course is the one you get;
+  no random course appears behind its window.
 
 ## Not verified
 
@@ -3521,6 +3565,13 @@ Car 11 (n-level2)
   FAILs of 39e63ce9 x1 compact, the same on 7f6b7a69 before the repair, no plants or distances involved: not this
   car's. es, pl, ru texts of fly/start and admin/starts were checked by the tests for keys and placeholders, not read
   by a native speaker.
+- Car 18: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the picture): the testers are the real check.
+  The race of the press with a slow course list is forced in editor-press-early by holding the list's answer 8 s; the
+  real API's speed on a pilot's line was not measured. int4-c18-press-once and -20s are guards of the path (the list is
+  not held there). The short line lasts about 6 s (review minor 3): a list slower than that shows nothing more until the
+  editor opens; not changed. The probe sees the page's answer through the editPress hook, not the line's text (minor 2).
+  es, pl, ru texts of course.edit.coming were checked by the tests for keys, not read by a native speaker.
 
 ## Cost notes
 
