@@ -54,6 +54,7 @@ const V02: Record<string, string> = {
     'gsfpv.library.merged.v1': '1',
     'gsfpv.superspl.failed.v1': JSON.stringify(['0badc0de']),
     'gsfpv.superspl.filters.v1': JSON.stringify({ sort: 'views', time: 'all', walkable: true, downloadable: false }),
+    'gsfpv.startOffers.v1': JSON.stringify({ '39e63ce9': { p: [1, 2, 3], yawDeg: 45, v: 1, at: 1 } }),
     'gsfpv.rooms.host.r7Kq2': 'hk_9f8e7d6c5b4a',
     'gsfpv.profiles.v1': JSON.stringify({ [POCKET.deviceKey]: POCKET, [PAD.deviceKey]: PAD, [ALIEN.deviceKey]: ALIEN }),
     'gsfpv.stickMode': '1',

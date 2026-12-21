@@ -651,6 +651,39 @@ run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node script
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
 # and OPTIONS aborted). Before the lane: FAIL at the first top-row button the editor's bar covers (the negative control).
 run editor-bar-mouse locked env SHOT="$OUT/editor-bar-mouse.png" node scripts/fix-editor-bar-mouse.mjs "$SITE" "$OUT/editor-bar-mouse.json"
+# Train 6 car 17 (lane gen-plants, the pilot's path by the MOUSE at 1536x730 x1.25, about 4 min each): the micro-greens tray
+# ab5efa0e at Scene size x15, five Builds by key P, Beginner, Here, Build; (a) every course keeps >= 80 % of its gates under
+# the leaves' top (the share per Build in the JSON); (b) the same with the pilot's own gate distances 3-8 m typed into the
+# dialog: every leg within them AND the leaves, or the not-fit box. Read-only: every request but GET, HEAD and OPTIONS (and
+# the page's visit counter) is aborted and listed; no save button is pressed. They are guards, not a negative control:
+# on the live site before the lane (b135f6ba) both passed 5/5 (the page's five Builds at the drone's own start do not
+# meet the seeds that broke); the negative control is the vitest one (int4-c17-seams, gen-plants-sweep).
+run int4-c17-plants-a locked env MODE=leaves node scripts/int4-c17-plants-path.mjs "$SITE/en" "$OUT/int4-c17-plants-a.json"
+run int4-c17-plants-b locked env MODE=gaps GAPS=3-8 node scripts/int4-c17-plants-path.mjs "$SITE/en" "$OUT/int4-c17-plants-b.json"
+# Train 6 car 17 (lane p-start-server): the routes of a start offer, read-only (GET only, nothing is offered): GET
+# /api/starts is refused by nginx's own POST-only block (403; before the block the static site answered 200 HTML), the
+# owner's /api/admin/starts wants a session (401 JSON), the catalogue still answers JSON. The offer itself, the admin and
+# the accepted start are proven on a copy of the live data (p-start-server-accept LIVE_COPY), never here.
+startroutes() {
+  local a b c
+  a=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$SITE/api/starts")
+  b=$(curl -s -m 30 -o /dev/null -w '%{http_code} %{content_type}' "$SITE/api/admin/starts")
+  c=$(curl -s -m 30 -o /dev/null -w '%{http_code} %{content_type}' "$SITE/api/catalog")
+  echo "GET /api/starts: $a (want 403); GET /api/admin/starts: $b (want 401 json); GET /api/catalog: $c (want 200 json)"
+  [ "$a" = 403 ] && [[ "$b" == 401*json* ]] && [[ "$c" == 200*json* ]]
+}
+run p-start-server-routes startroutes
+# Train 6 car 17: the released admin page is byte for byte the one car 17 checked on a copy of the live data (its sha256
+# in evidence/2026-12-20/int4-car17/dist-admin.sha256; the hashed bundle names sit in it). One GET of the public HTML,
+# no login. Before the release the live admin/index.html is another file (the negative control).
+adminfile() {
+  local want got
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-20/int4-car17/dist-admin.sha256")
+  got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
+  echo "admin/index.html sha256 live $got, checked $want"
+  [ -n "$want" ] && [ "$got" = "$want" ]
+}
+run int4-c17-admin-file adminfile
 
 if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
 echo "LIVE CHECKS: FAIL"

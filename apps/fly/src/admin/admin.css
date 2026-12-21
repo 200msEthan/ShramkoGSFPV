@@ -260,3 +260,9 @@ table.data tr.is-bad td.first { background: var(--bad-bg); box-shadow: inset 3px
 .default-course .toolbar { flex-wrap: nowrap; }
 .default-course select { min-width: 0; max-width: 46em; flex: 1 1 auto; }
 .default-course p { margin: 4px 0 0; }
+
+/* the Starts tab (starts/tab.ts): the picture from above beside an offer, the Edit fields in one wrapping line */
+.row-main canvas.s-pic { width: 160px; height: 160px; border-radius: 6px; background: #161a22; flex: none; image-rendering: pixelated; }
+.s-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 6px 8px; }
+.s-edit input { width: 110px; }
+.s-edit p { flex-basis: 100%; margin: 0; }

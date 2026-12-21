@@ -7,8 +7,8 @@
       "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
       "why": "installed"
     },
-    "date": "2026-12-20T20:27:10.802Z",
-    "gitHead": "23119d0e",
+    "date": "2026-12-20T23:36:10.658Z",
+    "gitHead": "04963f14",
     "gitDirty": true,
     "node": "v22.13.0",
     "platform": "win32 10.0.19045",
@@ -35,21 +35,21 @@
         "yaw": {
           "index": 3,
           "invert": false,
-          "center": 0.02983866245881696,
+          "center": 0.029502957441229567,
           "min": -1,
           "max": 1
         },
         "pitch": {
           "index": 2,
           "invert": true,
-          "center": 0.02987493504019706,
+          "center": 0.029909999841377453,
           "min": -1,
           "max": 1
         },
         "roll": {
           "index": 1,
           "invert": false,
-          "center": 0.030124133655341983,
+          "center": 0.02887735503393164,
           "min": -1,
           "max": 1
         }
@@ -64,7 +64,7 @@
       },
       "angleMode": null,
       "deadband": 0,
-      "created": "2026-12-20T20:26:17.718Z",
+      "created": "2026-12-20T23:35:18.419Z",
       "wizard": 2,
       "throttleRest": "bottom"
     },
@@ -72,13 +72,13 @@
   },
   "throttleUpClimbs": {
     "armed": true,
-    "y0": 1.5790002688242326,
-    "y1": 2.7591124637883855,
-    "climbed": 1.1801121949641529
+    "y0": 1.5790180677631196,
+    "y1": 2.762451849929114,
+    "climbed": 1.1834337821659946
   },
   "survivesReload": true,
-  "profileBefore": "{\"angleMode\":null,\"arm\":{\"index\":4,\"kind\":\"axis\",\"off\":-0.9990234375,\"on\":0.9990234375,\"onAbove\":true,\"threshold\":0.49951171875},\"axes\":{\"pitch\":{\"center\":0.02987493504019706,\"index\":2,\"invert\":true,\"max\":1,\"min\":-1},\"roll\":{\"center\":0.030124133655341983,\"index\":1,\"invert\":false,\"max\":1,\"min\":-1},\"throttle\":{\"center\":-0.9794921875,\"index\":0,\"invert\":false,\"max\":0.9990234375,\"min\":-0.9794921875},\"yaw\":{\"center\":0.02983866245881696,\"index\":3,\"invert\":false,\"max\":1,\"min\":-1}},\"created\":\"2026-12-20T20:26:17.718Z\",\"deadband\":0,\"deviceKey\":\"hid:1209:4f54:SimRadio EdgeTX Classic TAER:19\",\"deviceName\":\"SimRadio EdgeTX Classic\",\"mode\":2,\"throttleRest\":\"bottom\",\"version\":1,\"wizard\":2}",
-  "profileAfterReload": "{\"angleMode\":null,\"arm\":{\"index\":4,\"kind\":\"axis\",\"off\":-0.9990234375,\"on\":0.9990234375,\"onAbove\":true,\"threshold\":0.49951171875},\"axes\":{\"pitch\":{\"center\":0.02987493504019706,\"index\":2,\"invert\":true,\"max\":1,\"min\":-1},\"roll\":{\"center\":0.030124133655341983,\"index\":1,\"invert\":false,\"max\":1,\"min\":-1},\"throttle\":{\"center\":-0.9794921875,\"index\":0,\"invert\":false,\"max\":0.9990234375,\"min\":-0.9794921875},\"yaw\":{\"center\":0.02983866245881696,\"index\":3,\"invert\":false,\"max\":1,\"min\":-1}},\"created\":\"2026-12-20T20:26:17.718Z\",\"deadband\":0,\"deviceKey\":\"hid:1209:4f54:SimRadio EdgeTX Classic TAER:19\",\"deviceName\":\"SimRadio EdgeTX Classic\",\"mode\":2,\"throttleRest\":\"bottom\",\"version\":1,\"wizard\":2}",
+  "profileBefore": "{\"angleMode\":null,\"arm\":{\"index\":4,\"kind\":\"axis\",\"off\":-0.9990234375,\"on\":0.9990234375,\"onAbove\":true,\"threshold\":0.49951171875},\"axes\":{\"pitch\":{\"center\":0.029909999841377453,\"index\":2,\"invert\":true,\"max\":1,\"min\":-1},\"roll\":{\"center\":0.02887735503393164,\"index\":1,\"invert\":false,\"max\":1,\"min\":-1},\"throttle\":{\"center\":-0.9794921875,\"index\":0,\"invert\":false,\"max\":0.9990234375,\"min\":-0.9794921875},\"yaw\":{\"center\":0.029502957441229567,\"index\":3,\"invert\":false,\"max\":1,\"min\":-1}},\"created\":\"2026-12-20T23:35:18.419Z\",\"deadband\":0,\"deviceKey\":\"hid:1209:4f54:SimRadio EdgeTX Classic TAER:19\",\"deviceName\":\"SimRadio EdgeTX Classic\",\"mode\":2,\"throttleRest\":\"bottom\",\"version\":1,\"wizard\":2}",
+  "profileAfterReload": "{\"angleMode\":null,\"arm\":{\"index\":4,\"kind\":\"axis\",\"off\":-0.9990234375,\"on\":0.9990234375,\"onAbove\":true,\"threshold\":0.49951171875},\"axes\":{\"pitch\":{\"center\":0.029909999841377453,\"index\":2,\"invert\":true,\"max\":1,\"min\":-1},\"roll\":{\"center\":0.02887735503393164,\"index\":1,\"invert\":false,\"max\":1,\"min\":-1},\"throttle\":{\"center\":-0.9794921875,\"index\":0,\"invert\":false,\"max\":0.9990234375,\"min\":-0.9794921875},\"yaw\":{\"center\":0.029502957441229567,\"index\":3,\"invert\":false,\"max\":1,\"min\":-1}},\"created\":\"2026-12-20T23:35:18.419Z\",\"deadband\":0,\"deviceKey\":\"hid:1209:4f54:SimRadio EdgeTX Classic TAER:19\",\"deviceName\":\"SimRadio EdgeTX Classic\",\"mode\":2,\"throttleRest\":\"bottom\",\"version\":1,\"wizard\":2}",
   "controls": {
     "otherOrder": {
       "profile": {
@@ -96,21 +96,21 @@
           "yaw": {
             "index": 3,
             "invert": false,
-            "center": 0.030098315728921663,
+            "center": 0.029770023439136508,
             "min": -1,
             "max": 1
           },
           "pitch": {
             "index": 1,
             "invert": false,
-            "center": 0.03170643766542343,
+            "center": 0.03089924834813391,
             "min": -1,
             "max": 1
           },
           "roll": {
             "index": 0,
             "invert": false,
-            "center": 0.02822501704440174,
+            "center": 0.028737788024411112,
             "min": -1,
             "max": 1
           }
@@ -125,7 +125,7 @@
         },
         "angleMode": null,
         "deadband": 0,
-        "created": "2026-12-20T20:26:43.651Z",
+        "created": "2026-12-20T23:35:43.220Z",
         "wizard": 2,
         "throttleRest": "bottom"
       },
@@ -139,18 +139,18 @@
   },
   "opens": {
     "good": {
-      "commitMs": 22,
-      "readyMs": 2283,
+      "commitMs": 1123,
+      "readyMs": 3301,
       "status": "ready"
     },
     "other": {
-      "commitMs": 29,
-      "readyMs": 2162,
+      "commitMs": 21,
+      "readyMs": 1863,
       "status": "ready"
     },
     "broken": {
-      "commitMs": 17,
-      "readyMs": 1908,
+      "commitMs": 18,
+      "readyMs": 2129,
       "status": "ready"
     }
   }

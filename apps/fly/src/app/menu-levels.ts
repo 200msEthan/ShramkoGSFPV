@@ -13,6 +13,8 @@ export const PAUSE_LEVELS: Readonly<Record<string, MenuLevel>> = {
     'pause.restart': 'first',
     'pause.scene': 'first',
     'pause.startHere': 'first',
+    // lane p-start-server: the step after Start here, offering that start to everyone
+    'pause.offerStart': 'first',
     'pause.radio': 'first',
     'pause.howtofly': 'first',
     'pause.settings': 'first',

@@ -113,6 +113,45 @@ export interface CatalogScene {
      * by the admin through draft and publish (apps/api/admin.py clean_scene); absent: no default.
      */
     defaultCourse?: string;
+    /**
+     * The scan's start for every pilot (lane p-start-server, docs/wip/p-start-server.md "Contract"): a start a pilot
+     * offered (POST /api/starts) that the owner accepted in the admin's Starts tab, written through draft and publish
+     * (apps/api/admin.py clean_scene, starts.clean_start). Absent: the scan's own start (session findSpawn).
+     */
+    defaultStart?: CatalogStart;
+}
+
+/**
+ * An accepted start: the pose of lane p-start (packages/prefs validatePilotStart): p metres in the scan's own coordinates
+ * (the walls' frame, before Scene size), yawDeg -180..180, v the scan version it was set on; offer: the offer's id.
+ */
+export interface CatalogStart {
+    p: [number, number, number];
+    yawDeg: number;
+    v: number;
+    offer?: string;
+}
+
+/** the server's bounds of a start (apps/api/starts.py MAX_COORD, VERSION_MAX, OFFER_ID) */
+const START_MAX_M = 10000;
+const OFFER_ID = /^[0-9a-f]{12}$/;
+
+/**
+ * A catalogue entry's defaultStart, or undefined (dropped): three finite numbers within 10 km, a finite heading within
+ * -180..180, an integer version 1..999999 equal to the entry's version when it has one (a new version of the scan may
+ * have moved: then the scan's own start is used), the same checks as the server's starts.clean_start.
+ */
+export function readStart(v: unknown, version: number | undefined): CatalogStart | undefined {
+    if (!v || typeof v !== 'object') return undefined;
+    const o = v as Record<string, unknown>;
+    const p = Array.isArray(o.p) && o.p.length === 3 ? o.p.map((x) => num(x, -START_MAX_M, START_MAX_M)) : null;
+    const yawDeg = num(o.yawDeg, -180, 180);
+    const sv = num(o.v, 1, 999999);
+    if (!p || !p.every((x) => x !== undefined) || yawDeg === undefined || sv === undefined || !Number.isInteger(sv)) return undefined;
+    if (version !== undefined && sv !== version) return undefined;
+    const s: CatalogStart = { p: p as [number, number, number], yawDeg, v: sv };
+    if (typeof o.offer === 'string' && OFFER_ID.test(o.offer)) s.offer = o.offer;
+    return s;
 }
 
 /**
@@ -125,7 +164,7 @@ export interface CatalogScene {
 export const CATALOG_SCENE_FIELDS = Object.keys({
     id: 1, title: 1, author: 1, license: 1, kind: 1, collision: 1, version: 1, thumb: 1, voxelCm: 1, sizeMb: 1, format: 1, extentM: 1,
     defaultDrone: 1, walls: 1, dropFloaters: 1, scale: 1, pitch: 1, collections: 1, pinned: 1, hidden: 1, geo: 1, compassDeg: 1, wind: 1,
-    ceilingM: 1, render: 1, about: 1, origin: 1, defaultCourse: 1
+    ceilingM: 1, render: 1, about: 1, origin: 1, defaultCourse: 1, defaultStart: 1
 } satisfies Record<keyof CatalogScene, 1>) as readonly (keyof CatalogScene)[];
 
 export interface CatalogCollection {
@@ -277,6 +316,8 @@ export function readScene(v: unknown): CatalogScene | null {
     const origin = readOrigin(o.origin);
     if (origin) s.origin = origin;
     if (typeof o.defaultCourse === 'string' && COURSE_ID.exec(o.defaultCourse)?.[1] === o.id) s.defaultCourse = o.defaultCourse;
+    const start = readStart(o.defaultStart, s.version);
+    if (start) s.defaultStart = start;
     return s;
 }
 

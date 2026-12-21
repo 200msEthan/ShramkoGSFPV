@@ -988,6 +988,8 @@ export const WIDE_STEPS_MAX = 32;
 export const WIDE_SPAN = 1.6;
 /** 'whole scene': the widest gate span tried is this share of the scan's extent */
 export const WIDE_EXTENT_SHARE = 0.8;
+/** lane gen-plants: the share of a plant tray's gates under the leaves' top at the owner's size (gen4-place-audit PLANTS_UNDER_TOP) */
+export const PLANTS_UNDER_TOP = 0.8;
 /** centres tried for a loop, nearest the core first */
 export const PLACE_CENTRES = 48;
 /** the free space of the first start is kept when it holds this many gate cells a centre; else the other starts are tried */
@@ -1453,12 +1455,19 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
     // filter tier 1 is tier 0 and tier 3 is tier 2 (zoneAt), so those are not tried twice
     const anchored = filter.by !== 'rough';
     const tiers = routeTiers(a.kind, anchored);
+    // lane gen-plants: at the owner's size (Scene size != 1) a plant tray's lap keeps PLANTS_UNDER_TOP of its gates under
+    // the leaves' top. Tier 2 drops the kind rule, so on about 1 seed in 8 of ab5efa0e x15 (the page's coarse mass map) the
+    // largest size laid its first gates flat over the leaves (0.727, live after car 13). Such a lap is kept as the spare:
+    // the next candidate, size, opening and the far laps are tried, and the spare is the answer only where none holds (so
+    // never a refusal where a course came). At x1 the leaves stand lower than the smallest gate: no rule there (the audit's).
+    const plantsAbove = a.kind === 'plants' && Math.abs(transform[0] - 1) > 1e-6;
+    let spare: SizedCourse | null = null;
     /** the clearance a size is laid with (shrunkLimits: it shrinks only under TINY_SCALE) */
     const needAt = (z: RouteSize): number => Math.max(z.kind === 'scale' ? shrunkLimits(limits, z.s).clearanceM : limits.clearanceM, 0);
     /** an anchored ask's far laps, one entry an opening (each keeps its opening's free space), tried after every near pass */
     const farther: (() => SizedCourse | null)[] = [];
     for (const { opening, ladder } of routePasses(R.openings, sizes)) {
-        if (late()) return notSmaller(null);
+        if (late()) return notSmaller(spare);
         const k = opening / RING_DIAMETER_M;
         const p = scaledParams(k, COURSE_DEFAULTS);
         // the free space and the centres are found with the pass's least clearance; each size places with its own
@@ -1556,8 +1565,19 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
                     const track = placedTrack(f, input, a, p, k, free, limits, gateNeedS, anchored ? anchor : null);
                     // lane fix-gen3: a Here ask's lap with gate 1 away from the pilot is no answer (the far step laid one 41.5 m off)
                     if (!legsWithinServer(track) || !gapsHold(track, gaps) || !hereHolds(track, transform, ground.here)) continue;
+                    const st = placementStats(track, a, transform);
+                    // lane gen-plants: a plants lap over the leaves is only the spare (checked once, the first that holds)
+                    const leafy = !plantsAbove || st.underTopShare >= PLANTS_UNDER_TOP;
+                    // integration car 17 (gen-plants x m90-gen): with the pilot's distances no spare is kept: a lap over
+                    // the leaves is no answer, so the course keeps his distances and the leaves together, or the not-fit
+                    // box names his distances (seeds 1-12 of ab5efa0e x15 beginner 3-8 m: 9 laps at 0.42-0.73 before)
+                    if (!leafy && (spare || gaps)) continue;
                     const rep = checkTrack(track, walls, transform, p.marginM, false);
-                    if (rep.outside.length === 0 && rep.gates.every((g) => g.clear) && placementStats(track, a, transform).outside === 0 && routeHolds(track, walls, transform, level, craftScale)) return { track, opening, spanM: gateSpanM(f.L.gates), ready: f.ready, nearShare: f.nearShare };
+                    if (rep.outside.length === 0 && rep.gates.every((g) => g.clear) && st.outside === 0 && routeHolds(track, walls, transform, level, craftScale)) {
+                        const c = { track, opening, spanM: gateSpanM(f.L.gates), ready: f.ready, nearShare: f.nearShare };
+                        if (leafy) return c;
+                        spare = c;
+                    }
                 }
             }
             return null;
@@ -1571,7 +1591,7 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
         // No structure and no roughness pull: the voxels' roughness ranked the worst part of eb5f51dc best (w1-diag)
         if (anchored) {
             for (const z of ladder) {
-                if (late()) return notSmaller(null);
+                if (late()) return notSmaller(spare);
                 const c = atSize(z, 'near');
                 if (c) return notSmaller(c);
             }
@@ -1607,7 +1627,7 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
         const c = far();
         if (c) return notSmaller(c);
     }
-    return notSmaller(null);
+    return notSmaller(spare);
 }
 
 /** A placed path-first course holds its level when its route, pushed off the scan to the clearance (route() with the
