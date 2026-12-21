@@ -21,7 +21,7 @@ export interface Walk {
     settle(): Promise<void>;
 }
 
-declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean } | null; place(d: number[][]): number[] | null } } }
+declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean } | null; cross(): { x: number; y: number } | null; place(d: number[][]): number[] | null } } }
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const read = (p: Page): Promise<PageState> => p.evaluate(() => window.__walk.read());
@@ -88,6 +88,7 @@ async function making(w: Walk, before: PageState, asked: Record<string, unknown>
     }
     s = await until(w.page, 1200, (x) => x.kind === 'noroom' || (x.id !== before.id && x.gates > 0));
     if (s.kind === 'question') return;
+    if (!s.box && s.gates > 0) await spawnCheck(w);
     if (s.box) w.fault('I4', 'refused', { text: s.box, asked, ms: Date.now() - t0 });
     else if (s.gates === 0 || (s.id === before.id && s.gates === before.gates)) w.fault('I4', 'no-course', { problem: s.problem, said: s.editor?.said, messages: s.messages, asked, gates: s.gates });
 }
@@ -146,6 +147,16 @@ async function startCheck(w: Walk, go: () => Promise<unknown>): Promise<void> {
     if (!j.ok) w.fault('I5', j.code!, { ...j, drone: p.flown.pose.pos.map((v) => Math.round(v * 10) / 10), gate1: s.flown[0].pos.map((v) => Math.round(v * 10) / 10), spawn: s.spawn?.map((v) => Math.round(v * 10) / 10), size: s.size });
 }
 
+/** I5 while flying: a course laid under the drone sets the start (key R goes there) and leaves the drone where it is. */
+async function spawnCheck(w: Walk): Promise<void> {
+    const s = await read(w.page);
+    if (!s.on || !s.flown[0] || !s.spawn || s.editor?.open) return;
+    const half = ((s.spawn[3] ?? 0) * Math.PI) / 360;
+    // the page's yaw: 0 looks at -z and grows to +x (a turn about -y)
+    const j = judgeStart({ pos: s.spawn.slice(0, 3), quat: [Math.cos(half), 0, -Math.sin(half), 0] }, s.flown[0], s.bounds);
+    if (!j.ok) w.fault('I5', `spawn-${j.code}`, { ...j, spawn: s.spawn.map((v) => Math.round(v * 10) / 10), gate1: s.flown[0].pos.map((v) => Math.round(v * 10) / 10), size: s.size, source: s.source });
+}
+
 const TEXT = 'We was generating here, press P and G: 1 gate, SHIFT works? wasd WASD qe 90';
 
 /** Types as a pilot does (each key goes down and up); I6: the words land in the field and nothing else hears them. */
@@ -189,6 +200,16 @@ const menuItem = async (w: Walk, id: string): Promise<boolean> => {
     await sleep(150);
     return click(w, `action=${id}`);
 };
+
+/** The last window closed by its own cross; false when it has none. A cross that does nothing is a fault. */
+export async function byCross(w: Walk, s: PageState): Promise<boolean> {
+    const at = await w.page.evaluate(() => window.__walk.cross());
+    if (!at) return false;
+    await w.page.mouse.click(at.x, at.y);
+    const e = await until(w.page, LIMITS.closeMs, (x) => x.windows.join() !== s.windows.join() || x.kind !== s.kind);
+    if (e.windows.join() === s.windows.join() && e.kind === s.kind) w.fault('I7', `cross-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { windows: s.windows });
+    return true;
+}
 
 /** The gates of a saved course as the server holds them (scan frame). */
 const stored = (w: Walk, id: string, version: number): Promise<Pose[] | null> => w.page.evaluate(async ([i, v]) => {
@@ -368,13 +389,12 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         const rows = w.page.locator('[data-action="course-list-pick"]:visible');
         const n = await rows.count();
         if (!n) return void w.fault('I3', 'empty-course-list', { serverTracks: s.serverTracks });
-        await startCheck(w, async () => {
-            await rows.nth(Math.floor((st.n as number) * n)).click({ timeout: 3000 }).catch(() => null);
-            const e = await until(w.page, 12_000, (x) => x.source === 'server' && x.gates > 0 && x.kind === 'flying' && !x.progress);
-            if (e.source !== 'server' || !e.gates) return void w.fault('I3', 'course-not-loaded', { problem: e.problem, messages: e.messages, kind: e.kind, progress: e.progress });
-            const [id, v] = await w.page.evaluate(() => { const t = (window as unknown as { __gsfpv: { course: { track: { id: string; version: number } } } }).__gsfpv.course.track; return [t.id, t.version] as const; });
-            same(w, 'load', await stored(w, id, v), e.scan, { id });
-        });
+        await rows.nth(Math.floor((st.n as number) * n)).click({ timeout: 3000 }).catch(() => null);
+        const e = await until(w.page, 12_000, (x) => x.source === 'server' && x.gates > 0 && x.kind === 'flying' && !x.progress);
+        if (e.source !== 'server' || !e.gates) return void w.fault('I3', 'course-not-loaded', { problem: e.problem, messages: e.messages, kind: e.kind, progress: e.progress });
+        const [id, v] = await w.page.evaluate(() => { const t = (window as unknown as { __gsfpv: { course: { track: { id: string; version: number } } } }).__gsfpv.course.track; return [t.id, t.version] as const; });
+        same(w, 'load', await stored(w, id, v), e.scan, { id });
+        await spawnCheck(w);
     },
     toggle: async (w, _st, s) => {
         if (s.kind !== 'flying') return false;
@@ -405,7 +425,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         await typeText(w, (st.field as string | null) ?? null);
     },
     send: async (w, _st, s) => {
-        if (s.kind !== 'form') return false;
+        if (s.kind !== 'form' || !(await w.page.locator('[data-action=feedback-send]').count())) return false; // sent already: the thanks stand there
         const text = await w.page.evaluate(() => (document.querySelector('#fb-message') as HTMLTextAreaElement | null)?.value ?? '');
         const got = w.page.waitForRequest((r) => /\/api\/report/.test(r.url()) && r.method() === 'POST', { timeout: 6000 }).then((r) => r.postData() ?? '', () => null);
         await click(w, 'action=feedback-send');
@@ -440,7 +460,10 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         const depth = (x: PageState): string => `${x.kind}|${x.windows.join()}|${x.editor?.open}|${x.editor?.flying}|${!!x.progress}`;
         const e = await until(w.page, LIMITS.closeMs, (x) => depth(x) !== depth(s));
         // a chosen gate or an armed Add is given up first: the editor says so
-        if (depth(e) === depth(s) && !(s.kind === 'editor' && (e.editor?.said !== s.editor?.said || e.editor?.selected !== s.editor?.selected))) w.fault('I7', 'escape-does-nothing', { kind: s.kind, windows: s.windows, focusInField: s.text });
+        if (depth(e) !== depth(s) || (s.kind === 'editor' && (e.editor?.said !== s.editor?.said || e.editor?.selected !== s.editor?.selected))) return;
+        w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
+        // the walk goes on as the pilot would: by the cross
+        await byCross(w, s);
     },
     resize: async (w, st, s) => {
         if (s.kind !== 'flying') return false;
@@ -460,7 +483,8 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (s.link && s.on && s.gates) await until(w.page, 15_000, (x) => x.gates > 0 && !x.progress, 200);
         else await until(w.page, 4000, (x) => x.serverTracks >= 0, 200);
         const e = await read(w.page);
-        const prefs = (x: PageState): string => x.store['gsfpv.prefs.v1'] ?? '';
+        // the pilot's settings only: the store's own time and the list of scenes flown change by themselves
+        const prefs = (x: PageState): string => { try { return JSON.stringify((JSON.parse(x.store['gsfpv.prefs.v1'] ?? '{}') as { settings?: unknown }).settings ?? null); } catch { return 'unreadable'; } };
         if (prefs(s) !== prefs(e)) w.fault('I10', 'settings', { before: prefs(s).slice(0, 700), after: prefs(e).slice(0, 700) });
         if (e.serverTracks >= 0 && e.serverTracks < s.serverTracks) w.fault('I10', 'saved-courses', { before: s.serverTracks, after: e.serverTracks });
         if (s.link && s.on && s.gates) same(w, 'reload', s.scan, e.scan, { link: s.link, problem: e.problem, messages: e.messages });

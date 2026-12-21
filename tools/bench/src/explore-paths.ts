@@ -19,9 +19,9 @@ import { chromium } from 'playwright';
 import type { BrowserContext, Page } from 'playwright';
 import { pickBrowser } from './chrome.mjs';
 import { install } from './explore/page';
-import { errorName, faultName, LIMITS, rng, shrink } from './explore/rules';
+import { errorName, faultName, LIMITS, rng, shrink, weighted } from './explore/rules';
 import type { Fault, Step } from './explore/rules';
-import { ACTS, draw, LOADS, probe, read, sleep, until } from './explore/steps';
+import { ACTS, byCross, draw, LOADS, probe, read, sleep, until } from './explore/steps';
 import type { Walk } from './explore/steps';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -43,7 +43,10 @@ const PARAMS = 'nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off
 if (!BUILD && !SITE) { console.error('explore-paths: --build <dist> or --site <url>'); process.exit(2); }
 
 const log = (s: string): void => console.log(`${new Date().toISOString().slice(11, 19)} ${s}`);
-const scenesAll: string[] = existsSync(join(DATA, 'explore-data.json')) ? (JSON.parse(readFileSync(join(DATA, 'explore-data.json'), 'utf8')) as { scenes: string[] }).scenes : [];
+const copy = existsSync(join(DATA, 'explore-data.json')) ? JSON.parse(readFileSync(join(DATA, 'explore-data.json'), 'utf8')) as { scenes: string[]; courses: { scene: string }[] } : { scenes: [], courses: [] };
+const scenesAll = copy.scenes;
+/** a scene with saved courses has more paths through it (list, load, a second course): it is walked three times as often */
+const sceneWeight = (s: string): number => (copy.courses.some((c) => c.scene === s) ? 3 : 1);
 const SCENES = opt('scenes') ? opt('scenes').split(',') : scenesAll;
 
 interface Worker { n: number; site: string; data: string | null; kids: ChildProcess[] }
@@ -84,6 +87,13 @@ function resetData(data: string): void {
 }
 
 const pick = pickBrowser({ expected: chromium.executablePath() });
+// nothing is drawn here (render=off), so the walks leave the graphics card alone: its driver, shared with every other lane, stalled
+// for minutes on 2026-12-21 and pages on it never got ready or crashed; the same page on Chrome's own renderer was ready in 5 s
+const GPU = has('gpu');
+/** I9: on Chrome's own renderer a frame of 100 to 300 ms may be the renderer's; only a freeze counts there */
+const FRAME_MS = GPU ? LIMITS.frameMs : 500;
+const SOFT = ['--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'];
+const LAUNCH = { ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...(GPU ? [] : SOFT)] };
 const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
 let copies = 0;
 
@@ -92,7 +102,7 @@ async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserCont
     const dir = join(OUT, 'run', `w${w.n}-${process.pid}-${copies++}`);
     const from = join(PROFILES, scene);
     if (!SITE && existsSync(from)) cpSync(from, dir, { recursive: true }); else mkdirSync(dir, { recursive: true });
-    const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
+    const ctx = await chromium.launchPersistentContext(dir, { ...LAUNCH, ...VIEW });
     await ctx.addInitScript('globalThis.__name = (f) => f;'); // tsx names the functions it sends into the page
     await ctx.addInitScript(install);
     await ctx.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) || READ_ONLY, (route) => {
@@ -173,17 +183,25 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             op = st.op;
             res.steps.push(st);
             await page.evaluate(() => window.__walk.begin());
+            const t1 = Date.now();
             const act = st.op === 'home' ? home : ACTS[st.op]!;
             const ran = await Promise.race([act(ground, st, s), sleep(90_000).then(() => { add('I3', 'step-hangs', { step: st }); return true; })]);
             if (ran !== false) res.done++;
+            if (has('verbose')) log(`  ${seed}#${at} ${s.kind} ${JSON.stringify({ ...st, draws: undefined }).slice(0, 130)} ${ran === false ? 'not done' : ''} ${Date.now() - t1} ms`);
             const p = await probe(page).catch(() => null);
             // `press` reads the whole page over and over: its frames would be the walker's own
-            if (p && p.frames.worst > LIMITS.frameMs && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) add('I9', 'long-frame', { ms: p.frames.worst });
+            if (p && p.frames.worst > FRAME_MS && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
+                // a freeze is of a state, not of a step: one name for the editor, one for the flight, one for the windows
+                op = s.kind;
+                add('I9', p.frames.worst > 1000 ? 'freeze' : 'long-frame', { ms: p.frames.worst, step: st.op });
+                op = st.op;
+            }
             await flush();
             if (Date.now() - t0 > 330_000) break;
         }
     } catch (e) {
         const m = String((e as Error).message ?? e);
+        lines.push(`walker: ${m}`);
         add('I3', /crashed/i.test(m) ? 'page-crashed' : 'walker-stopped', { message: m.slice(0, 300) });
         await flush();
     } finally {
@@ -201,12 +219,20 @@ async function home(w: Walk): Promise<void> {
         trail.push(`${s.kind}${s.windows.length ? `(${s.windows.join()})` : ''}`);
         if (s.kind === 'flying' && !s.paused) return;
         if (s.kind === 'question') {
-            const b = (await w.page.evaluate(() => window.__walk.buttons())).find((x) => /^(exit=leave|ask=no|ask=close|exit=close)$/.test(x));
+            const all = await w.page.evaluate(() => window.__walk.buttons());
+            const b = ['exit=leave', 'ask=no', 'ask=close', 'exit=close'].find((x) => all.includes(x));
             const p = b ? await w.page.evaluate((n) => window.__walk.at(n), b) : null;
             if (p) await w.page.mouse.click(p.x, p.y); else await w.page.keyboard.press('Escape');
         } else if (s.kind === 'crash') await w.page.keyboard.press('KeyR');
-        else await w.page.keyboard.press('Escape');
-        await sleep(700);
+        else {
+            await w.page.keyboard.press('Escape');
+            const e = await until(w.page, 900, (x) => x.kind !== s.kind || x.windows.join() !== s.windows.join());
+            if (e.kind === s.kind && e.windows.join() === s.windows.join()) {
+                w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
+                await byCross(w, s);
+            }
+        }
+        await sleep(400);
     }
     w.fault('I7', 'no-way-back', { trail });
 }
@@ -223,7 +249,7 @@ async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<
     await Promise.all(workers.map(async (w) => {
         for (let seed = seeds.shift(); seed !== undefined && Date.now() < until_; seed = seeds.shift()) {
             const r0 = rng(seed ^ 0x5eed);
-            const scene = SCENES[Math.floor(r0() * SCENES.length)]!;
+            const scene = weighted(r0(), SCENES.map((x) => [x, sceneWeight(x)] as const));
             const count = STEPS[0] + Math.floor(r0() * (STEPS[1] - STEPS[0] + 1));
             const res = await walk(w, seed, scene, null, count, async (f, so, page, lines) => {
                 counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
@@ -268,7 +294,7 @@ async function prepare(workers: Worker[]): Promise<void> {
         for (let scene = queue.shift(); scene; scene = queue.shift()) {
             const t0 = Date.now();
             const dir = join(OUT, 'run', `prepare-${scene}`);
-            const ctx = await chromium.launchPersistentContext(dir, { ...pick.launch, headless: true, ...VIEW });
+            const ctx = await chromium.launchPersistentContext(dir, { ...LAUNCH, ...VIEW });
             const page = ctx.pages()[0] ?? await ctx.newPage();
             let note = '';
             try {

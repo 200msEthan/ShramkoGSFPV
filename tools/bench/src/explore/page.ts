@@ -24,7 +24,8 @@ export interface Probe { frames: { worst: number; at: number }; progress: { t: n
 export function install(): void {
     const w = window as unknown as Record<string, any>;
     if (w.__walk || window.top !== window) return;
-    const vis = (e: Element): boolean => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    // checkVisibility, not getClientRects alone: Chrome lays out what stands in a closed <details>, and a pilot does not see it
+    const vis = (e: Element): boolean => e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true });
     const all = (s: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(s)].filter(vis);
     const g = (): any => w.__gsfpv ?? {};
     const nameOf = (e: HTMLElement): string => {
@@ -149,6 +150,13 @@ export function install(): void {
             const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
             const top = document.elementFromPoint(x, y) as HTMLElement | null;
             return { x, y, hit: top ? nameOf((top.closest('button, summary, input, textarea, label') as HTMLElement) ?? top) : null, covered: !!top && !e.contains(top) && !top.contains(e) };
+        },
+        /** the window's own cross, as a pilot closes it when Escape does nothing: the last one opened */
+        cross(): { x: number; y: number } | null {
+            const e = all('.panel .panel-x, .screen .panel-x, .life-ask [data-ask=close], .life-ask [data-exit=close], [data-testid=gen-noroom] .panel-x').filter((x) => !x.closest('.walls-menu, .msg, .course-editor')).pop();
+            if (!e) return null;
+            const b = e.getBoundingClientRect();
+            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
         },
         /** the drone at a free place of the scan (each draw in 0..1); the place, or null when none of the draws is free */
         place(draws: number[][]): number[] | null {
