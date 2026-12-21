@@ -1,7 +1,8 @@
 // Integration car 19 (train 6), 'Proved on the pilot's path': the pilot acts while the page is still waiting for the
 // scene's course list, with the MOUSE at 1536x730 (device scale 1.25), a fresh profile per case, the pointer locked by a
-// click into the scene before the press. The list /api/tracks?scene=<SCENE> is held LIST_DELAY_MS from its request (a
-// probe-side hold in the browser: nothing on the server changes). The scene page has no course link.
+// click into the scene before the press. The list /api/tracks?scene=<SCENE> is held until LIST_DELAY_MS after the PRESS (a
+// probe-side hold in the browser: nothing on the server changes; counted from its request, a slow page, 5-78 s to 'ready'
+// on live, had the list in before the press, because the page asks it with the scan). The scene page has no course link.
 // Cases (CASES, comma list; default all), each in every language of LANGS (default en,es,pl,ru):
 //   pause-gen  key P (the pause menu), the mouse on 'Generate a course': the 'Generate a course' dialog is up (at once, or
 //              a short line and then the dialog) and still up 3 s later
@@ -75,6 +76,9 @@ async function runCase(lang, what) {
     const r = { lang, case: what, timeline: [] };
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.25, locale: lang });
     const t00 = Date.now();
+    let markPressed = () => undefined;
+    /** the time of the press; also resolved when the case ends without one, so that no answer is held for ever */
+    const pressed = new Promise((resolve) => { markPressed = () => resolve(Date.now()); });
     await ctx.route('**/*', async (route) => {
         const q = route.request(); const u = q.url();
         if (!['GET', 'HEAD', 'OPTIONS'].includes(q.method()) || /google-analytics|googletagmanager|doubleclick/.test(u)) {
@@ -87,8 +91,7 @@ async function runCase(lang, what) {
             if (!resp) return route.abort().catch(() => null);
             const body = await resp.text();
             r.listFirst ??= firstId(body);
-            const left = LIST_DELAY_MS - (Date.now() - t00 - r.listAskedMs);
-            if (left > 0) await sleep(left);
+            if (LIST_DELAY_MS > 0) await sleep(Math.max(0, (await pressed) + LIST_DELAY_MS - Date.now()));
             r.listAnsweredMs ??= Date.now() - t00;
             return route.fulfill({ response: resp, body }).catch(() => null);
         }
@@ -135,6 +138,7 @@ async function runCase(lang, what) {
         // early: the held list had not answered yet (the probe's own knowledge; an old page without the course hook reads
         // serverTracks null, the new one -1)
         r.early = r.listAnsweredMs === undefined;
+        markPressed();
         if (what === 'pause-gen' || what === 'load') {
             await page.keyboard.press('KeyP');
             await menuClick(what === 'load' ? 'pause.course.load' : 'pause.course');
@@ -203,6 +207,7 @@ async function runCase(lang, what) {
         r.ok = false;
         r.why = String(e && e.message || e).slice(0, 200);
     }
+    markPressed();
     await ctx.close();
     return r;
 }

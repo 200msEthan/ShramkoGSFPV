@@ -664,7 +664,7 @@ run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRE
 # the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
 run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
 # Train 6 car 19 (the pilot's path of fix-early-keys by the MOUSE at 1536x730 x1.25): scene d752c7bd without a course link,
-# a fresh profile per case in each of en, es, pl, ru, the scene's list held 8 s in the browser (a probe-side hold: the
+# a fresh profile per case in each of en, es, pl, ru, the scene's list held till 8 s after the press (a probe-side hold: the
 # server is not touched), the pointer locked by a click in the scene, then at once: (a) key P and the mouse on 'Generate a
 # course': the dialog; key Shift+G, the mouse on Here and Build: a course laid at the place of the press (<= 1.5 m) that the
 # list's arrival does not replace; key P and 'Fly the course saved for this scene': a line, then the list's first course,

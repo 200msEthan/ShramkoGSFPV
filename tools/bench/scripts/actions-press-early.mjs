@@ -3,7 +3,7 @@
 // place of the asked one? The release's live checks failed by chance when a press came before the list (gap-gen-accept
 // step 3 'dialog false', step 5 'adopt false', editor-bar-overlap, p-save-msg-accept 'Warnings: 3').
 // Each case is one fresh page of the link course (course=COURSE). Two moments to press at:
-//   list  the scene's list /api/tracks?scene= is held LIST_DELAY_MS from its request (the page knows no course yet)
+//   list  the scene's list /api/tracks?scene= is held until LIST_DELAY_MS after the press (the page knows no course yet)
 //   load  the list answers at once, the link course's file /api/tracks/<id>/v<n> is held COURSE_DELAY_MS (the page is busy
 //         loading it); the press is made as soon as that file is asked
 // Cases (CASES, comma list; default all):
@@ -85,6 +85,9 @@ async function runCase(name) {
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.25 });
     const t00 = Date.now();
     let courseAsked = false;
+    let markPressed = () => undefined;
+    /** the time of the press; also resolved when the case ends without one, so that no answer is held for ever */
+    const pressed = new Promise((resolve) => { markPressed = () => resolve(Date.now()); });
     await ctx.route('**/*', async (route) => {
         const q = route.request(); const u = q.url();
         if (!['GET', 'HEAD', 'OPTIONS'].includes(q.method()) || /google-analytics|googletagmanager|doubleclick/.test(u)) {
@@ -93,7 +96,7 @@ async function runCase(name) {
         }
         if (/\/api\/tracks\?scene=/.test(u)) {
             r.listAskedMs ??= Date.now() - t00;
-            if (when === 'list') await sleep(LIST_DELAY_MS);
+            if (when === 'list') await sleep(Math.max(0, (await pressed) + LIST_DELAY_MS - Date.now()));
             r.listAnsweredMs ??= Date.now() - t00;
             if (fx) return route.fulfill({ status: 200, contentType: 'application/json', body: fx.list }).catch(() => null);
             return route.continue().catch(() => null);
@@ -154,6 +157,7 @@ async function runCase(name) {
         const before = await page.evaluate(STATE);
         r.atPress = { ...before, lines: undefined };
         r.pressMs = Date.now() - t00;
+        markPressed();
         if (what === 'gen' && name.includes('menu')) {
             await page.keyboard.press('Escape');
             await page.waitForSelector('.pause-menu', { timeout: 8000 });
@@ -204,6 +208,7 @@ async function runCase(name) {
         r.ok = false;
         r.why = String(e && e.message || e).slice(0, 200);
     }
+    markPressed();
     await ctx.close();
     return r;
 }
