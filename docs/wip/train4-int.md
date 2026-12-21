@@ -853,7 +853,26 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       Left for S3: deploy/live-checks.sh gets int4-c17-plants-a and -b (the probe, read only) and the start-offer
       route check; their negative control on the live site (b135f6ba: path (b) is expected to FAIL there).
 - [x] S2 the seams and the one full check (see the lines above).
-- [ ] S3 the hand-over int4-car17.json.
+- [ ] S3 the hand-over int4-car17.json. Run 1 (2026-12-21): `git fetch origin` brought 570ec08d and ade93cd5 (t6-lead
+      notes, docs/wip/t6-lead.md only: no code), merged 7262928f. deploy/nginx.conf had NO /api/starts block (the lane
+      left it to the lead; ship_handover.py turns 'nginx' into release-nginx.sh, which pushes the candidate's own
+      nginx.conf): added `location = /api/starts` (a2b10be4: POST only, the real-IP lines of /api/tracks, 4k, X-Forwarded-For
+      $remote_addr, Cookie and Authorization cleared) with apps/api/tests/test_nginx_starts.py (4 tests; NEG: b135f6ba's
+      config gives 2 failures 1 error); gates api-unittest and leaks PASS (U:\Temp\gsfpv-gates-20261221-011425), architecture
+      PASS. Live checks added: int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes; `bash -n` ok, no duplicate name.
+      Negative control on the live site (b135f6ba, U:/Temp/gsfpv-train4/int4/c17/live-neg): p-start-server-routes FAILs
+      (GET /api/starts 200 HTML, want 403); int4-c17-plants-a 5/5 PASS and int4-c17-plants-b 5/5 PASS (shares 1.000 x3,
+      0.818 x2): they do NOT fire there (S2's guess that (b) fails on b135f6ba was wrong: the seam broke only in the merge,
+      b135f6ba has no spare path). A build of HEAD with 7f6b7a69's unrepaired plan.ts (walls in dist/walls, :6186) gave
+      (b) 5/5 PASS as well (shares 0.846-1.000): the page's five Builds at the drone's own start place do not meet the
+      seeds the seam test found; their negative control stays the vitest one (int4-c17-seams with the old line FAILs,
+      gen-plants-sweep on 8c3d58c8 FAILs). That NEG dist was deleted.
+      Left for S3 (exact): 'Deploy order', 'Live checks', 'How a pilot uses it', 'Proved on the pilot's path', 'For the
+      answer to the pilots', 'Not verified' parts for Car 17 (the page probes' missing page NEG named there); one line in
+      Cost notes; write U:/Temp/gsfpv-train4/int4-car17.json with sha = the head after that commit, api ["starts.py",
+      "starts_admin.py", "server.py", "admin.py"], rooms false, nginx true, package_sha "", live_only = car 14's names +
+      int4-c17-plants-a,int4-c17-plants-b,p-start-server-routes,p-start-accept,p-start-scan-starts (car 14's list has the
+      last two already), held [].
 
 ## Progress
 
@@ -3368,3 +3387,4 @@ Car 11 (n-level2)
 - Car 14 S3: about 30 calls; the most went to finding where each part of the status file ends and to re-reading car 13's parts for the format; cheaper: a car template per S3 part (Deploy order, Live checks, Proved...) the car fills in.
 - Car 17 S1: 19 calls; the most went to finding which file skipped 72 tests (m90-gaps needs M90_SCANS=1); cheaper: vitest could print the skip reason per file in its summary.
 - Car 17 S2: about 60 calls; the most went to waiting for long runs (m90-gaps 30 min, gates 17 min, the live checks 21 min) and one probe rerun for its own read-only filter (/api/e); cheaper: a shared list of the page's analytics paths for probes, and m90-gaps' scan part split so a seam run picks one scan.
+- Car 17 S3 run 1: about 45 calls; the most went to finding how ship_handover.py reads 'nginx' (a bool for release-nginx.sh, found only through train4.json) and a page NEG build that needed Node 22 and the walls in dist; cheaper: the hand-over keys' meaning in train4-common.md, and build-release.mjs checking the Node version and copying the walls itself.
