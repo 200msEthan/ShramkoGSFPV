@@ -7,23 +7,20 @@ d752c7bd-ca576231, sometimes never opens the course editor.
 
 - [x] S1 diagnosis: the state and the line where Shift+B does nothing; reproduced locally (old build) and on live; finding in this file
   (old build kept at U:/Temp/gsfpv-train6/fix-overlap-open/dist-old with d752c7bd walls, fixtures in .../fx; 4 of 12 live loads used)
-- [ ] S2 repair: page and/or check; negative control on 570ec08d; editor-bar-overlap local 3 x 20/20, live 2 runs
-  Done (1): page fix, course/edit-press.ts + course.ts (pressState, pressFallback, keepPress, wallsFor), key course.edit.coming
-  en/es/pl/ru, vitest tools/bench/test/edit-press.test.ts (9 pass; negative control by hand, course.ts + locales at 570ec08d:
-  3 fail; neg_control.py is not on this machine). Old plan of (1) kept below for reference.
-  Done (2): fix-editor-bar-overlap.mjs presses once, after the link course is shown (ARRIVE_MS, FAIL 'link course not
-  shown'), MOCK option; probe also needs editPress 'waits' for an early press; deploy/live-checks.sh: new check
-  editor-press-early (probe, LIST_DELAY_MS=8000).
-  Done (3): new build aaa63fa7 (U:/Temp/gsfpv-train6/fix-overlap-open/dist-new, walls copied, served 8641): probe MOCK list
-  held 6 s 2/2 PASS (line, open 5.7 s after the press on d752c7bd-ca576231); list at once 2/2 PASS (3 ms); no walls for
-  d752c7bd + list held 2/2 PASS (open 24-28 s on the link course). Old build: 2/2 FAIL (S1).
-  Left: (1) course.ts: a named "course on its way" state (link list pending, link/shared/default load waiting for walls or in
-  flight); openEdit then sets reopenAfter, shows a short line (new key in fly en/es/pl/ru) and does not make a random course;
-  refresh keeps a pending press (`reopenAfter ||= linkEdit`). Pure decision in a small module with a vitest.
-  (2) check (b): fix-editor-bar-overlap.mjs waits for the link course to be shown before its press when QUERY names one
-  (fails if it never shows); the early press is the new probe's job; add the probe to deploy/live-checks.sh.
-  (3) negative control: probe MOCK + LIST_DELAY_MS=6000 on dist-old FAILs (done in S1), on the new build PASSes; vitest via neg_control.py.
-  (4) build, overlap check local 3 x 20/20 (serve with API mocked? the check has no MOCK: local /api answers 204, so add MOCK too), live 2 runs.
+- [x] S2 repair (a) page and (b) check; negative control on 570ec08d; editor-bar-overlap local 3 x 20/20, live 2 runs
+  (1) page: course/edit-press.ts (pure decision) + course.ts (pressState, pressFallback, keepPress, wallsFor), key
+  course.edit.coming en/es/pl/ru; vitest tools/bench/test/edit-press.test.ts 9 pass, negative control by hand (course.ts +
+  locales at 570ec08d): 3 fail (neg_control.py is not on this machine). Contract tests tracks2-fixes T2-4 and walls-first
+  seam follow the new shape.
+  (2) check: fix-editor-bar-overlap.mjs presses once, after the link course is shown (ARRIVE_MS, FAIL 'link course not
+  shown'), MOCK option; probe needs editPress 'waits' for an early press; deploy/live-checks.sh: new check editor-press-early.
+  (3) build aaa63fa7 (U:/Temp/gsfpv-train6/fix-overlap-open/dist-new, served 8641): probe numbers in Claims.
+  (4) overlap local 3 x 20/20; live (es) 2 x 5/5; editor-press-early on live FAIL 2/2 as expected (page fix not there).
+  10 of 12 live page loads used: S3 must not load live.
+  Gates after S2: typecheck, architecture, i18n, b18 PASS; vitest PASS (943 s; needs Python311 on Git Bash PATH:
+  /c/Users/andri/AppData/Local/Programs/Python/Python311, and node 22 /c/Users/andri/node-v22).
+  Left after S2: S3 only (mouse 1536x730 on the local build 8641: press at once and 20 s later in a fresh profile, one picture
+  U:/Temp/gsfpv-train6/shots/fix-overlap-open.png, the five gates once more, Not verified, For the lead).
 - [ ] S3 mouse at 1536x730 (press at once and 20 s later), one picture, gates
 
 ## Finding
@@ -59,11 +56,25 @@ check does it, about 2 s after ready):
 
 ## How a pilot uses it
 
-(S2)
+A pilot opens a link course (`/fly/?scene=d752c7bd&course=d752c7bd-ca576231`) and presses Shift+B at once. If the course is
+up, the editor opens. If the course is still on its way (the scene's list not back, the course loading, the walls being
+built), a short line says "The course is on its way: the editor opens as soon as it is here" (es: "El circuito está en
+camino...") and the editor opens on THAT course when it arrives. No random course takes its place any more. On a scene with
+nothing coming, Shift+B makes a course and opens the editor on it, as before.
 
 ## Claims
 
-(S2)
+- Page (build aaa63fa7, local, MOCK list and course of live, es, desktop 1536x730 + phone 390x844, probe
+  fix-overlap-open-probe.mjs, one press):
+  list held 6 s: 2/2 PASS, at the press serverTracks -1, line shown (editPress 'waits'), editor open 5.7 s after the press on
+  d752c7bd-ca576231. List at once: 2/2 PASS, open in 2-3 ms. No walls for d752c7bd + list held 6 s: 2/2 PASS, open 24-28 s
+  later (walls build) on the link course. The old build 570ec08d: 2/2 FAIL each way (S1: random g4.* course, no line).
+- vitest edit-press.test.ts: 9 pass; with course.ts and the locales of 570ec08d: 3 fail.
+- Check (b): editor-bar-overlap local 3 runs, 20/20 each (course shown 1-4 s after the click, editor open 3-7 ms after the
+  press). Live (read-only, LANGS=es, my check version) 2 runs, 5/5 each: course shown 0.8-4.8 s after the click, open 4-10 ms.
+  What (b) changes on live: the press waits for the link course to be shown, so a slow list can no longer drop it there; the
+  check measures the bar only. It does not hide the bug: editor-press-early (new, LIST_DELAY_MS=8000) presses early on purpose
+  and on live now FAILs 2/2 ('editor not open', at the press serverTracks -1, no line); it must PASS after the release.
 
 ## Not verified
 
@@ -74,6 +85,9 @@ check does it, about 2 s after ready):
 (S3)
 
 ## Cost notes
+
+- S2 (about 45 calls): the vitest gate runs 16 min and needs python on PATH (first run lost to that); neg_control.py named in
+  the prompt is not on this machine (done by hand with cp + git checkout).
 
 - S1 (about 30 calls): finding the walls (live has them, the prompt said not) and an API for a local build took the most;
   a ready fixture folder of list, course and walls for the check's link course would save about 8 calls.
