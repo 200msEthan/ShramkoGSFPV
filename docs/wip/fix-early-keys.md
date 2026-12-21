@@ -168,6 +168,24 @@ A pilot opens a scene, or a course link, and acts at once without waiting for th
 - No apps/api file changed: the release does not need an API restart for this lane.
 - Expect actions-press-early to FAIL on the live site until the release (live 2026-12-21: 3 of 3 FAIL).
 
+## Review
+
+Independent check of head 34a238cd (2026-12-21): SHIP with three minors. Own release builds of the head and of 14a5120f's
+page, no live page load (logs U:/Temp/gsfpv-train6/r-fix-early-keys, full text U:/Temp/gsfpv-train4/reviews/fix-early-keys.md).
+- (1) Diagnosis agrees: old page asks the list 14-40 ms after ready, head at 0.4-0.5 s, before ready; with LIST_DELAY_MS
+  8000 the old list is in at ready+8.1 s, the head's at ask+8 s.
+- (2) actions-press-early: 14a5120f's page 9 of 10 FAIL; head 9 of 10 PASS, adopt-list failed only on the probe's answer rule
+  (minor 1); the asked course is laid in every case, never a random one.
+- (3) gap-gen-accept 3 of 3 PASS, p-save-msg-accept 2 of 2 PASS on the head. (4) no apps/api change.
+- (5) gates typecheck,vitest,api-unittest,architecture,i18n,b18 exit 0; sonic gitlink 9ac7876d = origin/main; a6-reference
+  PASS; m90-gen-accept PASS 6 of 6.
+- minor 1: tools/bench/scripts/actions-press-early.mjs:58 does not take the walls box (bake-status) as an answer, so adopt-list
+  FAILS where the walls are built in the page (live serves d752c7bd's walls, so not hit there today).
+- minor 2: apps/fly/src/app/builtin/course.ts:1242 shows the 'course saved by pilots: Shift+T flies it' offer while a room's
+  course is coming.
+- minor 3: this file's 'How a pilot uses it' gives Shift+T before the list the list line; on a link page it says
+  'The course is on its way: it shows in a moment.'
+
 ## Cost notes
 
 - S2 (about 50 calls): the submodule was not checked out in this copy (typecheck failed until `git submodule update
@@ -182,3 +200,5 @@ A pilot opens a scene, or a course link, and acts at once without waiting for th
   which cost 4 calls. Running gap-gen, p-save and press in parallel, plus gates in the background, kept the stage to about 40 min
   of wall time; vitest alone took 16 min on the shared machine.
 
+
+- Review (about 30 calls): two release builds (about 10 min each) and the 16 min vitest set the wall time; building the old page by checking out only the 10 diffed page files avoided a second work copy.
