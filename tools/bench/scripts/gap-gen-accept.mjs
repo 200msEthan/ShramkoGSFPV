@@ -81,6 +81,19 @@ async function openPage(id) {
     page.on('pageerror', (e) => out.errors.push(`${id}: ${String(e.message).slice(0, 160)}`));
     await page.goto(`${base}/fly/?scene=${id}&nowarn=1&set.input.howToFly=false&set.input.play=easy${SHOT ? '' : '&render=off'}`, { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => ['ready', 'error'].includes(window.__gsfpv && window.__gsfpv.status), null, { timeout: 300000 });
+    // lane fix-early-keys: a page that failed to load is a FAIL here, not a page to press on
+    const status = await page.evaluate(() => window.__gsfpv.status);
+    if (status !== 'ready') throw new Error(`${id}: page status ${status}: ${await page.evaluate(() => window.__gsfpv.error ?? '')}`);
+    // lane fix-early-keys: the page's course state is settled before any press (the release's runs pressed into the gap
+    // before it: step 3 'dialog false' while the default course loaded, step 5 'adopt false' before the course feature was
+    // there): the course feature is installed, the scene's list is in, and the scene's default course, if it lays one, is
+    // laid or answered. The early press itself is actions-press-early.mjs's case, on purpose.
+    const settled = await page.waitForFunction(() => {
+        const c = window.__gsfpv && window.__gsfpv.course;
+        if (!c || typeof c.adopt !== 'function' || c.serverTracks < 0) return false;
+        return !(c.defaultCourse && c.defaultCourse.kind === 'load') || c.track !== null || c.problem !== null;
+    }, null, { timeout: 90000 }).then(() => true, () => false);
+    if (!settled) throw new Error(`${id}: the course state did not settle in 90 s: ${JSON.stringify(await page.evaluate(() => { const c = window.__gsfpv.course; return c ? { serverTracks: c.serverTracks, defaultCourse: c.defaultCourse ?? null, track: !!c.track, problem: c.problem } : null; }))}`);
     const kb = await page.waitForSelector('.screen.radio [data-action=radio-keyboard]', { timeout: 6000 }).then(() => true, () => false);
     if (kb) await page.locator('[data-action=radio-keyboard]').click();
     else { const x = page.locator('.screen.radio [data-action=radio-close]'); if (await x.count()) await x.first().click(); }

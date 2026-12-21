@@ -125,6 +125,15 @@ try {
         if (url) await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
         else await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
         const ready = await until(snap, (s) => s.status === 'ready' || s.status === 'error', 300000, 1000);
+        // lane fix-early-keys: Shift+B comes once the scene's course list is in and the scene's default course, if one is laid,
+        // is laid or answered (a press before it laid a random course on the old live page: 'Warnings: 3'); the early press
+        // itself is actions-press-early.mjs's case (edit-list)
+        const list = await until(() => page.evaluate(() => {
+            const c = window.__gsfpv?.course;
+            if (!c || c.serverTracks < 0) return null;
+            return !(c.defaultCourse && c.defaultCourse.kind === 'load') || c.track !== null || c.problem !== null ? c.serverTracks : null;
+        }), (v) => v !== null, 90000, 400);
+        if (ready.v.status === 'ready' && !list.ok) throw new Error('the course list did not come in 90 s');
         const KB = '.screen.radio [data-action="radio-keyboard"]';
         if (await page.waitForSelector(KB, { timeout: 15000 }).then(() => true).catch(() => false)) await clickSel(KB, 1500);
         await click(W / 2, H / 2, 900);
@@ -132,7 +141,7 @@ try {
         await page.keyboard.press('Shift+KeyB');
         const op = await until(snap, (s) => (s.open && Array.isArray(s.egates)) || s.status === 'error', 300000, 1000);
         await sleep(1500);
-        return { status: ready.v.status, lock, open: op.v.open, gates: op.v.egates?.length ?? null };
+        return { status: ready.v.status, serverTracks: list.v, lock, open: op.v.open, gates: op.v.egates?.length ?? null };
     }
     async function addAt(x, y) {
         const pressed = await page.evaluate(() => document.querySelector('.ce-topbar [data-top="add"]')?.getAttribute('aria-pressed') === 'true');
@@ -248,6 +257,9 @@ try {
     // ---- calmNote: the course opened from the list (on the server, unchanged), Save
     const o2 = await openPage(null);
     const row = await openRow(title);
+    // lane fix-early-keys: the row's Open must have been clicked, or the Save below judges whatever course the editor held
+    // (the release's 'Warnings: 3' was such a course, reported as row true, pressed false)
+    if (!row.row || !row.pressed) throw new Error(`the list row was not opened: ${JSON.stringify(row)}`);
     // the pilot's name (the Save button asks for it first; a name is no change of the course, the owner had typed his)
     const nf = await field('.course-editor .ce-name');
     if (nf) { await page.keyboard.press('Control+A'); await page.keyboard.type(NAME); }
