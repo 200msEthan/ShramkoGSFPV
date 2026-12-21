@@ -59,6 +59,32 @@ export function editPress(s: EditPressState, checking: boolean): EditPressPlan {
     return { kind: 'generate' };
 }
 
+/** The page's state when a kept press's course may not come (the list came in without it, a quiet load failed). */
+export interface KeptPressState {
+    /** a press is kept for a course on its way */
+    kept: boolean;
+    /** the editor is still wanted when a course is laid (course.ts reopenAfter) */
+    reopen: boolean;
+    /** a course is laid, being made, the editor is open, or an action waits for the walls: the press is still served */
+    served: boolean;
+    /** a link's served course, recipe or share record is still on its way */
+    linkOnWay: boolean;
+    /** the 'Generate a course' window (Shift+G, Ctrl+Shift+G, the menu) is open: the pilot is choosing a course there */
+    dialogOpen: boolean;
+}
+
+/**
+ * Integration car 18 (the seam of this lane with m90-gen's Generate window): what a kept press does when its course did
+ * not come. `none`: nothing yet; `drop`: forget the press; `generate`: make a course and open the editor on it.
+ * With the Generate window open the press is dropped: a random course made behind it took the page (busy) and the
+ * window's own Build was then only answered by the progress, the pilot's choice lost.
+ */
+export function keptPress(s: KeptPressState): 'none' | 'drop' | 'generate' {
+    if (!s.kept || s.served || s.linkOnWay) return 'none';
+    if (s.dialogOpen || !s.reopen) return 'drop';
+    return 'generate';
+}
+
 /** When the list came in: a press kept for the list survives it (it was `reopenAfter = linkEdit`, which forgot it). */
 export function keepPress(pressed: boolean, linkEdit: boolean): boolean {
     return pressed || linkEdit;

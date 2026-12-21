@@ -34,7 +34,7 @@ import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
-import { editPress, keepPress, type EditPressState } from '../../course/edit-press';
+import { editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
@@ -1314,6 +1314,9 @@ export const course: Feature = {
             if (dialogOpen() && !ctx.menu.isOpen && !ed) return;
             if (ctx.menu.isOpen) ctx.menu.close();
             dialogFor = { from, seed, at };
+            // int4 car 18: a Shift+B kept for a course on its way makes no random course after this window (course/edit-press.ts
+            // keptPress); the editor still opens on the course that is laid next (reopenAfter)
+            pressKept = false;
             ctx.pause('panel');
             const r = remembered();
             // int4 car 3: from 'editor' the Course menu's own question (edit4b life.ts) has named the unsaved changes and the
@@ -1680,10 +1683,13 @@ export const course: Feature = {
         /** lane fix-overlap-open: a kept press whose course did not come (the default course not listed or not loaded): the
          *  press makes a course as it did before, and the editor opens on it */
         const pressFallback = (): void => {
-            if (!pressKept) return;
-            if (run || busy || ed || wallsWait.waiting || linkServer !== null || linkCourse !== null || linkShared !== null) return;
+            const plan = keptPress({
+                kept: pressKept, reopen: reopenAfter, served: !!run || busy || !!ed || wallsWait.waiting,
+                linkOnWay: linkServer !== null || linkCourse !== null || linkShared !== null, dialogOpen: genDialog.isOpen
+            });
+            if (plan === 'none') return;
             pressKept = false;
-            if (!reopenAfter) return;
+            if (plan === 'drop') return;
             hook.editPress = 'generates';
             generate(randomSeed());
         };
