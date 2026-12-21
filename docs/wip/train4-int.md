@@ -3057,6 +3057,23 @@ Car 14 (a guide for the release note; every step below ran in the car's own head
 - Not in this release: offering your start to everyone (it is still being reviewed). Your own 'Start here' works as
   before, in your browser.
 
+Car 17 (a guide for the release note; every step below ran in the car's own headless browser with the mouse at
+1536x730, see Proved on the pilot's path; nothing here is a step for the owner)
+
+- Courses between the leaves of a plant tray. Open the micro-greens scan (ab5efa0e), click into the scene, press Esc and
+  drag Scene size to x15. Press key P (or 'Generate a course' in the pause menu), pick Beginner and Here, and press Build:
+  the course comes in a few seconds with its gates under the top of the leaves, on every press of Build (each press is
+  a new course). Before, about one press in eight laid the first gates flat above the leaves.
+- With your own gate distances (the row 'Distance between gates', for example 3 and 8 m): every two neighbouring gates
+  keep your distances and the gates stay between the leaves; when the tray has no room for both, the window says so
+  instead of laying a course over the leaves. A wider range or another place gives room.
+- Offer your start to everyone. Fly to a good place, press Esc, click 'Start here' (your own start, as before). Press
+  Esc again and click 'Offer this start to everyone': 'Sending your start...', then 'Sent. The author of the site will
+  look at it; once accepted, every pilot starts here. Your own start already works for you.' One offer a scan a day:
+  a second one the same day says you can offer another one tomorrow, and nothing is sent.
+- When the author accepts an offer, every pilot who opens that scan starts at that place, in any browser. Your own
+  'Start here' still wins for you; 'Use the scan's own start' in the pause menu brings you to the accepted start.
+
 ## Proved on the pilot's path
 
 Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
@@ -3126,6 +3143,44 @@ For the answer to the pilots (Car 14; in plain words)
 - The owner's message 90, courses: press Ctrl+Shift+G (or Shift+G) where you want the course; Here and Build lay it at
   that place and the drone waits there. The row 'Distance between gates' lets you set the shortest and longest distance
   between neighbouring gates.
+
+Car 17 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene;
+first on the local release build of 04963f14 (product code = this head's), served as http://localhost:6180, API on a
+copy of the live data; again after the release as read-only live checks in live_only)
+
+- (a) micro-greens ab5efa0e at Scene size x15 (the pause menu's slider), key P, 'Generate a course', Beginner, Here
+  (compact), Build, five times: int4-c17-plants-path MODE=leaves 5/5 PASS, gates 12/13/12/12/12, share under the
+  leaves' top 1.000, 1.000, 1.000, 1.000, 0.846 (evidence/2026-12-20/int4-car17/plants-path-a.json). Live:
+  int4-c17-plants-a.
+- (b) the same with the pilot's own distances 3 and 8 m typed into 'Distance between gates': MODE=gaps 5/5 PASS, five
+  courses, every leg within 3-8 m, share 1.000 each (plants-path-b.json). Live: int4-c17-plants-b. The seam behind it
+  (distances AND leaves or the not-fit box, b5abe7da) is pinned by tools/bench/test/int4-c17-seams.test.ts.
+- (c) p-start-server on a copy of the live data (U:/Temp/gsfpv-train6/live-copy, the live catalogue; Lublin 2f1ddf5f
+  v1; a test password of the run; ports 6182/6183): p-start-server-accept LIVE_COPY 12/12 PASS
+  (p-start-server-accept-live-copy.json): (1) a pilot flies 26 m, 'Start here', 'Offer this start to everyone': 201,
+  'Sending your start...', 'Sent. ...'; a second offer the same day refused by the page (nothing sent) and by the API;
+  (2) the owner's admin: tab 'Starts (1)' with the offer (picture, place, heading, distance, release, 'Clear of the
+  walls'), Edit + 'Accept with these numbers', Publish; (3) a fresh browser context (the private window) opens the scan
+  at the accepted place; (4) the way back: 'Back to the scan's own start' + Publish, a fresh context at the scan's own
+  start; plus 422 for a start in a wall, 404 for an unknown scan, no page error. The admin's other tabs with it:
+  v1516-admin-copy on a second live-data copy PASS (Scenes, size row, default course, Publish, the pilot's view). The
+  released admin file: int4-c17-admin-file compares the live admin/index.html's sha256 with the checked one
+  (8644af89..., dist-admin.sha256); PASS on the local dist, FAIL on the live site before the release (NEG). Live after
+  the release, read only: p-start-server-routes, int4-c17-admin-file, p-start-accept, p-start-scan-starts,
+  int4-c13-path (the offer, the admin and the accepted start are not run on the live site: they would store an offer
+  or enter the live admin).
+- gap-gen-accept on the build 5/5 PASS (step 3: 13 gates under the leaves; step 5 the room guest adopts the host's pro
+  wide course, 24 gates); accept-fly B6 B7 B9-B16 10/10 PASS (S2).
+
+For the answer to the pilots (Car 17; in plain words)
+
+- Plant tray courses (micro-greens): at a big scene size (x15) the course generator now keeps the gates between the
+  leaves every time you press Build; before, about one press in eight put the first gates on top of the leaves. If you
+  set your own gate distances and the tray has no room for them between the leaves, the window tells you so instead of
+  laying a course over the plants: widen the distances or fly to another spot and press Build again.
+- N-20261023-0001, offering your start to everyone: now in the release. Fly to the place, press Esc, 'Start here', then
+  Esc and 'Offer this start to everyone'. The author of the site sees your offer and can accept it; then every pilot
+  who opens that scan starts there. You can offer one start per scan a day; your own start works for you right away.
 
 ## Not verified
 
@@ -3355,6 +3410,21 @@ Car 11 (n-level2)
   editor-bar-overlap run of S2 lost the GPU in one case (pl desktop) while another drawn check ran beside it; the second
   run passed 20/20; a lost GPU on a pilot's machine is not covered by the probe. es, pl, ru texts of fly/course were
   checked by the tests for keys and placeholders, not read by a native speaker.
+- Car 17: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the pilot of
+  N-20261023-0001 are the real check. The leaves are not drawn in headless Chrome: "between the leaves" is read from
+  the plan's numbers (underTopShare), not seen. int4-c17-plants-a and -b have no live negative control (they pass on
+  b135f6ba and on a build with the unrepaired plan.ts: the page's Builds from the drone's own start miss the seeds that
+  broke); the vitest seam and sweep tests are their control. Plants trays at other owner's sizes than x15 were not
+  swept on the page. The offer, the admin's Starts tab and the accepted start ran on a COPY of the live data, never on
+  the live site (a live run would store an offer); the deployed nginx block's real-IP behaviour (finding 2 of the
+  review) is pinned by test_nginx_starts.py against the file, not measured behind the hub's front proxy;
+  p-start-server-routes only proves the block answers 403 to a GET. STARTS_WALLS_DIR is not set by this release: live
+  offers are stored "unchecked" and the admin's tab checks the walls (proven on the copy with the variable set and by
+  the lane without it). No Telegram card tells the owner of a new offer (not built). gen4-place-audit: 9 nearCore
+  FAILs of 39e63ce9 x1 compact, the same on 7f6b7a69 before the repair, no plants or distances involved: not this
+  car's. es, pl, ru texts of fly/start and admin/starts were checked by the tests for keys and placeholders, not read
+  by a native speaker.
 
 ## Cost notes
 
