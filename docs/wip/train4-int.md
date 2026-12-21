@@ -853,7 +853,7 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       Left for S3: deploy/live-checks.sh gets int4-c17-plants-a and -b (the probe, read only) and the start-offer
       route check; their negative control on the live site (b135f6ba: path (b) is expected to FAIL there).
 - [x] S2 the seams and the one full check (see the lines above).
-- [ ] S3 the hand-over int4-car17.json. Run 1 (2026-12-21): `git fetch origin` brought 570ec08d and ade93cd5 (t6-lead
+- [x] S3 the hand-over int4-car17.json. Run 1 (2026-12-21): `git fetch origin` brought 570ec08d and ade93cd5 (t6-lead
       notes, docs/wip/t6-lead.md only: no code), merged 7262928f. deploy/nginx.conf had NO /api/starts block (the lane
       left it to the lead; ship_handover.py turns 'nginx' into release-nginx.sh, which pushes the candidate's own
       nginx.conf): added `location = /api/starts` (a2b10be4: POST only, the real-IP lines of /api/tracks, 4k, X-Forwarded-For
@@ -873,6 +873,17 @@ Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch t
       "starts_admin.py", "server.py", "admin.py"], rooms false, nginx true, package_sha "", live_only = car 14's names +
       int4-c17-plants-a,int4-c17-plants-b,p-start-server-routes,p-start-accept,p-start-scan-starts (car 14's list has the
       last two already), held [].
+      Run 2 (2026-12-21): `git fetch origin` found nothing new on origin/main. New read-only live check
+      int4-c17-admin-file (8759fa88: GET of the public admin/index.html, sha256 = dist-admin.sha256 of the checked build;
+      NEG on the live site b135f6ba FAILs, PASS on the local release dist at :6190); the plants checks' comment in
+      live-checks.sh corrected (guards, not a negative control). 'Deploy order', 'Live checks', the owner's part (nothing),
+      'How a pilot uses it', 'Proved on the pilot's path' (a)-(c), 'For the answer to the pilots', 'Not verified' and the
+      Cost note written for Car 17. Gates on the final tree: architecture, catalog, leaks, api-unittest PASS
+      (U:\Temp\gsfpv-gates-20261221-013210 and -013215; since S2's full gates only deploy/, apps/api/tests, docs and
+      evidence changed: `git diff 04963f14 HEAD -- apps packages` = test_nginx_starts.py). U:/Temp/gsfpv-train4/int4-car17.json
+      written for the commit that ticks this box: api starts.py, starts_admin.py, server.py, admin.py; rooms false; nginx
+      true; package_sha ""; live_only car 14's 43 names + int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes,
+      int4-c17-admin-file (47, each a name of live-checks.sh); held [].
 
 ## Progress
 
@@ -3544,3 +3555,4 @@ Car 11 (n-level2)
 - Car 17 S1: 19 calls; the most went to finding which file skipped 72 tests (m90-gaps needs M90_SCANS=1); cheaper: vitest could print the skip reason per file in its summary.
 - Car 17 S2: about 60 calls; the most went to waiting for long runs (m90-gaps 30 min, gates 17 min, the live checks 21 min) and one probe rerun for its own read-only filter (/api/e); cheaper: a shared list of the page's analytics paths for probes, and m90-gaps' scan part split so a seam run picks one scan.
 - Car 17 S3 run 1: about 45 calls; the most went to finding how ship_handover.py reads 'nginx' (a bool for release-nginx.sh, found only through train4.json) and a page NEG build that needed Node 22 and the walls in dist; cheaper: the hand-over keys' meaning in train4-common.md, and build-release.mjs checking the Node version and copying the walls itself.
+- Car 17 S3 run 2: about 40 calls; the most went to reading old cars' parts for the format and to a local static server for the admin-file check (python is not on Git Bash's PATH: exit 127, and gates.py needs it on PATH for api-unittest and leaks); cheaper: Python311 on the shell's PATH, and a template of the S3 parts in train4-common.md.
