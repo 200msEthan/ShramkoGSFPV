@@ -90,6 +90,25 @@ export function overLoad(busy: BusyWith, who: CourseAsker): 'go' | 'replace' | '
     return 'wait';
 }
 
+/** The page's state when the scene's list first comes in with rows. */
+export interface SavedOfferState {
+    /** a course is laid */
+    laid: boolean;
+    /** the page is loading or making a course, or the link's course is loaded next */
+    busy: boolean;
+    /** the pilot or the pilot's room asked for a course (a room's adopt, a kept list press) */
+    chose: boolean;
+}
+
+/**
+ * Integration car 19 (review minor 2 of fix-early-keys): 'This scene has a course saved by pilots: Shift+T flies it' only
+ * when no course is laid, none is coming, and nobody asked for one: it showed while a room's course was on its way.
+ * course.ts asks link.ts firstOffer (which marks the scene offered) only after this says yes.
+ */
+export function savedOffer(s: SavedOfferState): boolean {
+    return !s.laid && !s.busy && !s.chose;
+}
+
 /** The Generate press (Shift+G, Ctrl+Shift+G, the menu) while busy: a load does not stop the dialog (its build replaces
  *  the load); a making answers with its progress (`generate-dialog.ts pressAction` sees busy only then). */
 export function busyForDialog(busy: BusyWith): boolean {

@@ -17,7 +17,7 @@
 import type { SonicObject, TrackFile } from '@shramko/sonic-fpv';
 import { t } from '../../i18n';
 import { tell } from '../../ui/messages';
-import { busyForDialog, KeptListPress, listPress, overLoad, type BusyWith, type CourseAsker, type ListAction } from '../../course/kept-press';
+import { busyForDialog, KeptListPress, listPress, overLoad, savedOffer, type BusyWith, type CourseAsker, type ListAction } from '../../course/kept-press';
 import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
@@ -1239,7 +1239,7 @@ export const course: Feature = {
             if (openDefault()) return;
             // lane fix-overlap-open: an edit press kept for the list (no link course, no default course came): it makes one now
             if (linkServer === null) window.setTimeout(pressFallback, 0);
-            if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
+            if (had <= 0 && got.length > 0 && savedOffer({ laid: !!run, busy: busy || linkServer !== null, chose: pilotChose }) && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
             // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
             // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
             // walls build never sends

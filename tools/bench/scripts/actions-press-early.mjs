@@ -57,7 +57,11 @@ const STATE = `(() => {
         source: c ? c.source : null, request: c && c.request ? { seed: c.request.seed, level: c.request.level, spread: c.request.spread, anyQuality: c.request.anyQuality } : null,
         dialog: vis(document.querySelector('[data-testid=gen-dialog]')), open: !!(c && c.editor && c.editor.open),
         listPanel: vis(document.querySelector('.course-list')) || vis(document.querySelector('[data-testid=course-list]')),
-        pressWait: c ? c.pressWait ?? null : null, box: vis(document.querySelector('[data-testid=gen-progress]')),
+        pressWait: c ? c.pressWait ?? null : null, box: vis(document.querySelector('[data-testid=gen-progress]'))
+            // integration car 19 (review minor 1): the walls box answers too where the scene's walls are made in the page;
+            // an empty bake-status has a rect, so it counts only with text
+            || (vis(document.querySelector('[data-testid=bake-status]')) && !!(document.querySelector('[data-testid=bake-status]').textContent || '').trim())
+            || vis(document.querySelector('[data-testid=walls-busy]')),
         lines: [...document.querySelectorAll('.msg-stack .msg-text')].map((e) => (e.textContent || '').trim().slice(0, 120)) };
 })()`;
 
