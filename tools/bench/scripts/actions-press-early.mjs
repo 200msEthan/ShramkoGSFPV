@@ -68,6 +68,8 @@ const STATE = `(() => {
             // an empty bake-status has a rect, so it counts only with text
             || (vis(document.querySelector('[data-testid=bake-status]')) && !!(document.querySelector('[data-testid=bake-status]').textContent || '').trim())
             || vis(document.querySelector('[data-testid=walls-busy]')),
+        // what the boxes say of their progress: while it changes the page is at work on the press
+        progress: ['gen-progress', 'bake-status', 'walls-note'].map((id) => document.querySelector('[data-testid=' + id + ']')).filter(vis).map((e) => (e.textContent || '').trim()).join(' | ').slice(0, 300),
         lines: [...document.querySelectorAll('.msg-stack .msg-text')].map((e) => (e.textContent || '').trim().slice(0, 120)) };
 })()`;
 
@@ -167,7 +169,7 @@ async function runCase(name) {
             await sleep(300);
         }
         const before = await page.evaluate(STATE);
-        r.atPress = { ...before, lines: undefined };
+        r.atPress = { ...before, lines: undefined, progress: undefined };
         r.pressMs = Date.now() - t00;
         markPressed();
         if (what === 'gen' && name.includes('menu')) {
@@ -194,9 +196,14 @@ async function runCase(name) {
         const tp = Date.now();
         const seen = new Set(before.lines);
         let m = null, last = '', wrong = null;
-        while (Date.now() - tp < WAIT_MS) {
+        // WAIT_MS counts from the press or from the last progress the page showed: a scene without ready walls makes them in the page
+        // behind its progress box, and how long that takes is the machine's; a box that stands still, or 240 s in all, is a FAIL
+        let alive = tp, progress = before.progress;
+        while (Date.now() - alive < WAIT_MS && Date.now() - tp < Math.max(WAIT_MS, 240000)) {
             m = await page.evaluate(STATE);
             const ms = Date.now() - tp;
+            if (m.progress && m.progress !== progress) { alive = Date.now(); progress = m.progress; r.lastProgressMs = ms; }
+            m.progress = undefined;
             const fresh = m.lines.filter((l) => !seen.has(l));
             if (fresh.length && r.lineMs === undefined) { r.lineMs = ms; r.line = fresh[0]; }
             if (m.box && r.boxMs === undefined) r.boxMs = ms;
@@ -214,7 +221,7 @@ async function runCase(name) {
         const done = !!m && DONE[what](m);
         const answered = r.doneMs !== undefined && r.doneMs <= 1000 || (r.lineMs !== undefined && r.lineMs <= 2500) || (r.boxMs !== undefined && r.boxMs <= 2500);
         r.ok = done && !wrong && answered;
-        if (!r.ok) r.why = !done ? `not done in ${WAIT_MS} ms${r.item && !r.item.enabled ? ' (menu item disabled)' : ''}` : wrong ? `wrong course ${wrong} laid` : 'no line while it waited';
+        if (!r.ok) r.why = !done ? `not done in ${Date.now() - tp} ms, the last ${Date.now() - alive} ms without progress${r.item && !r.item.enabled ? ' (menu item disabled)' : ''}` : wrong ? `wrong course ${wrong} laid` : 'no line while it waited';
         if (wrong) r.wrong = wrong;
     } catch (e) {
         r.ok = false;
