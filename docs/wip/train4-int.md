@@ -2149,6 +2149,32 @@ nothing new)
 7. After the page: `LIVE_ONLY=<live_only of int4-car17.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 17).
    Nothing is left for the owner: offers appear in the admin's Starts tab when pilots send them.
 
+Car 18 (what changed since car 17's head 9dd6a562, released: the live site answered release.json
+{"sha":"9dd6a562","sonic":"9ac7876"} and admin/index.html 8644af89... on 2026-12-21. `git diff --stat 9dd6a562 HEAD --
+apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core tools/bench/test/a6-reference.test.ts` gives
+deploy/live-checks.sh only; S3's `git fetch origin` brought d8b4b352 (docs/wip/t6-lead.md only: no code), merged
+4f91c9e6)
+
+1. Walls: nothing to publish. No lane re-baked walls; the builds used the nine release walls (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API: nothing (hand-over api []; apps/api unchanged). No restart.
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged since car 17's head, which the live nginx already runs; hand-over nginx false).
+6. The page: one release of this head. fix-overlap-open (apps/fly course/edit-press.ts editPress: a Shift+B pressed
+   while a link's course is on its way waits, shows course.edit.coming and opens the editor on that course; hook.ts,
+   app/builtin/course.ts; packages/i18n fly/course course.edit.coming in four locales) with car 18's two seams
+   (99db7355 keptPress: no random course behind the open Generate window; 30e33fc0 top-bar.ts setLine places bar and
+   row in one task). sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's
+   gates). The product code is byte for byte that of the S2 release build 5cd7f90e (`git diff 5cd7f90e HEAD -- apps
+   packages scripts` empty). What proves the new page answers: ship.sh's checks, then release-train.sh's live
+   release.json naming this head (the `sha` of int4-car18.json, 8 characters); the admin page: int4-c17-admin-file,
+   whose pin car 18 moved to its own build (live admin/index.html sha256 = e47e4f16..., evidence/2026-12-21/int4-car18/
+   dist-admin.sha256; the shared chunk api-*.js now carries the four new texts, so the admin page names another hash).
+   Before the release that check FAILs on the live site (8644af89...): the negative control.
+7. After the page: `LIVE_ONLY=<live_only of int4-car18.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 18).
+   Nothing is left for the owner.
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names

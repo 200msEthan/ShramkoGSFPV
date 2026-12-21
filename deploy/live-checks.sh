@@ -683,9 +683,13 @@ run p-start-server-routes startroutes
 # Train 6 car 17: the released admin page is byte for byte the one car 17 checked on a copy of the live data (its sha256
 # in evidence/2026-12-20/int4-car17/dist-admin.sha256; the hashed bundle names sit in it). One GET of the public HTML,
 # no login. Before the release the live admin/index.html is another file (the negative control).
+# Car 18 moved the pin to its own build (evidence/2026-12-21/int4-car18/dist-admin.sha256): fix-overlap-open's four
+# course.edit.coming texts sit in the shared chunk api-*.js, so the admin page names another hash (the admin's own
+# bundle is the same code but for that import); the admin of that build ran on a copy of the live data
+# (v1516-admin-copy, p-start-server-accept LIVE_COPY) before the pin was written.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-20/int4-car17/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car18/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]
