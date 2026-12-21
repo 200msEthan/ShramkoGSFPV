@@ -2005,6 +2005,54 @@ not in HEAD: no merge. p-start-server, the lane that would change the API, is he
    (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's gates).
 7. After the page: `LIVE_ONLY=<live_only of int4-car14.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 14).
 
+Car 17 (what changed since car 14's head b135f6ba, released (the live site answered release b135f6ba, sonic 9ac7876 on
+2026-12-21): `git diff b135f6ba HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/starts.py (new), starts_admin.py (new), server.py,
+admin.py, the tests apps/api/tests/test_starts.py, test_starts_api.py, test_nginx_starts.py (new) and
+test_admin_routes.py, deploy/nginx.conf (`location = /api/starts`) and deploy/live-checks.sh; S3's `git fetch origin`
+brought 570ec08d and ade93cd5 (docs/wip/t6-lead.md only: no code), merged 7262928f; a second fetch in S3 run 2 found
+nothing new)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files, restarted BEFORE the page: apps/api/starts.py, starts_admin.py, server.py, admin.py (hand-over 'api';
+   the tests are not deployed: ship_handover.py passes basenames to release-api.sh, which copies them to the API's root).
+   New public request POST /api/starts (a pilot offers a start: body at most 1024 bytes; 6 an hour a client address, 1
+   stored a scan a client a day, 120 an hour all clients, 20 waiting a scan, disk guard 1 GB; no address stored); the
+   owner's /api/admin/starts... behind the admin session; data DATA_DIR/starts/offers.json, made on the first offer.
+   No config.env change is needed: STARTS_WALLS_DIR is optional (unset, an offer is stored "unchecked" and the admin's
+   Starts tab checks the walls itself, as proven on the live-data copy with STARTS_WALLS_DIR set and by the lane without
+   it); mounting releases/walls read-only and setting it is a later hardening, not a step of this release. An old page
+   against the new API is fine (nobody offers); a new page against the old API gets 404 and says "failed" (S2's seam
+   test), so the API goes first. What proves the new API answers: release-api.sh's sha256 equality of the four files on
+   both ends, then /api/health 200 within 40 s with no traceback in the log after the restart (no read-only HTTP route
+   tells old from new: the old API also answers /api/admin/starts with 401).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: YES (hand-over nginx true: release-nginx.sh pushes this head's deploy/nginx.conf, nginx -t, reload). The new
+   block, just before the owner bot's webhook block:
+   `location = /api/starts { limit_except POST { deny all; } set_real_ip_from 10.0.0.0/8; set_real_ip_from 172.16.0.0/12;
+   set_real_ip_from 192.168.0.0/16; set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For; real_ip_recursive on;
+   client_max_body_size 4k; proxy_pass $api_upstream/api/starts; proxy_set_header X-Forwarded-For $remote_addr;
+   proxy_set_header Cookie ""; proxy_set_header Authorization ""; add_header X-Content-Type-Options nosniff always;
+   add_header Referrer-Policy no-referrer always; }` (the review's finding 2: the per-address limit holds only with these
+   real-IP lines and $remote_addr, never $proxy_add_x_forwarded_for; apps/api/tests/test_nginx_starts.py pins it, NEG on
+   b135f6ba's config fails). The admin routes go through the existing `^~ /api/admin/`. Proof after the reload:
+   p-start-server-routes (GET /api/starts 403 from the block; before it the static site answered 200 HTML).
+6. The page: one release of this head. gen-plants (packages/tracks plan.ts layByRoute: a plants tray at the owner's size
+   keeps >= 80 % of the gates under the leaves' top on every seed, PLANTS_UNDER_TOP) with car 17's seam b5abe7da (plan.ts
+   atSize: with the pilot's own gate distances no over-the-leaves spare: distances AND leaves, or the not-fit box);
+   p-start-server (the pause menu's 'Offer this start to everyone', app/builtin/start-offer.ts, start-here.ts,
+   session/index.ts useAcceptedStart / SpawnFrom 'accepted', app/menu-levels.ts; packages/scenes catalog.ts reads
+   defaultStart; the admin's 'Starts (n)' tab, admin/starts/*.ts, admin/main.ts, admin.css; packages/prefs migrate.ts gsfpv.startOffers.v1 machine-local; packages/i18n fly/start and admin/starts
+   in four locales). sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's
+   gates). The product code (apps/fly, packages) is byte for byte that of the S2 release build 04963f14 (`git diff
+   04963f14 HEAD -- apps packages` = apps/api/tests/test_nginx_starts.py only). What proves the new page answers:
+   release-train.sh's live release.json naming this head; the admin page: int4-c17-admin-file (the live
+   admin/index.html sha256 = 8644af89..., the file checked on the live-data copy).
+7. After the page: `LIVE_ONLY=<live_only of int4-car17.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 17).
+   Nothing is left for the owner: offers appear in the admin's Starts tab when pilots send them.
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -2532,6 +2580,41 @@ fix-editor-bar-mouse 8/8). The sound start screen and the tutorial's first step 
 (gap-sound-start, tutor-air-first-flight, tutor-say-start in live_only); both PASSED on 23119d0e (S2, live-checks.sh on
 :6180). Nothing in this head offers a start to the server (p-start-server held), so no check of that is added.
 
+Car 17. After the API restart, the nginx reload and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>`
+with the hand-over's live_only (car 14's 43 names, then int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes,
+int4-c17-admin-file; all 47 are names of deploy/live-checks.sh, the two lod-view-on-* made by its loop), then the whole
+file as usual. Each new one is read only (the two drawn ones abort every request but GET, HEAD and OPTIONS, and the
+page's visit counter, and list them as blocked; the two curl ones send GET only; nothing is offered, saved or logged in),
+honours LIVE_ONLY through run() and exits 1 on a failed step:
+- int4-c17-plants-a (lane gen-plants, path (a); scripts/int4-c17-plants-path.mjs MODE=leaves, the MOUSE at 1536x730
+  x1.25, pointer locked by a click, under the GPU lock): micro-greens ab5efa0e at Scene size x15, key P, Beginner, Here,
+  Build, five times; each course keeps >= 80 % of its gates under the leaves' top (share per Build in the JSON).
+- int4-c17-plants-b (path (b), MODE=gaps GAPS=3-8): the same with the pilot's own gate distances 3 and 8 m typed into the
+  dialog; each Build a course with every leg within 3-8 m AND the leaves, or the not-fit box.
+- p-start-server-routes (lane p-start-server; curl): GET /api/starts 403 (nginx's POST-only block), GET
+  /api/admin/starts 401 JSON (no session), GET /api/catalog 200 JSON.
+- int4-c17-admin-file (curl): the live admin/index.html's sha256 equals evidence/2026-12-20/int4-car17/dist-admin.sha256
+  (8644af89..., the admin file of the build checked on the live-data copy; it names the hashed bundles).
+Kept and covering what changed: gap-gen-asked-course (gen-plants: gap-gen-accept step 3 plants share >= 0.8, step 5 the
+room guest's adopted course), p-start-accept and p-start-scan-starts (the start order with the catalogue's new
+defaultStart: none is published until the owner accepts one), int4-c13-path (the pilot's own start and 'Use the scan's
+own start'), m90-gen-accept (the pilot's distances), gen4-generate-dialog (Lublin's course).
+Negative control on the live site (release b135f6ba, 2026-12-21; U:/Temp/gsfpv-train4/int4/c17/live-neg and adm-neg):
+p-start-server-routes FAIL (GET /api/starts 200 HTML; the other two already as wanted), int4-c17-admin-file FAIL (live
+b9b1823d..., checked 8644af89...). int4-c17-plants-a and -b PASS 5/5 there (shares 1.000 x3, 0.818 x2 in (b)), and a
+build of HEAD with the unrepaired plan.ts of 7f6b7a69 passed (b) 5/5 too: the page's five Builds from the drone's own
+start do not meet the seeds that broke, so these two are guards of the pilot's path, and their negative control is the
+vitest one (int4-c17-seams with the old line FAILs 3 cases; gen-plants-sweep FAILs on 8c3d58c8).
+Positive side: int4-c17-plants-a 5/5 and -b 5/5 on the release build of 04963f14 served as http://localhost:6180 (S2,
+evidence/2026-12-20/int4-car17/plants-path-a.json, -b.json); int4-c17-admin-file PASS on that build's dist served as
+http://127.0.0.1:6190 (S3 run 2, adm-pos); p-start-server-routes can only pass behind the new nginx block (the local
+python API is not behind nginx): its parts are tested by test_nginx_starts.py (the block) and the API tests (401
+without a valid admin session, test_starts_api.py). The sound start screen and the tutorial's first step keep their read-only
+checks (gap-sound-start, tutor-air-first-flight, tutor-say-start in live_only); gap-sound-start and
+tutor-air-first-flight PASSED on 04963f14 (S2, live-checks.sh on :6180, 16/16). The offer itself, the admin's Starts
+tab and a private window at the accepted place are NOT live checks (they would store an offer or enter the live admin):
+they ran on a copy of the live data (p-start-server-accept LIVE_COPY 12/12, S2).
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2926,6 +3009,9 @@ window opened at once after Publish may still show the old state: wait a minute)
     scene's courses, the default first and marked 'default'; click another: it loads and is on.
 
 For the answer to the pilots: nothing in this car.
+
+Car 17: nothing (owner, 2026-12-20: the agents check everything themselves). The admin's Starts tab was run on a copy
+of the live data (Proved on the pilot's path, Car 17 (c)); offers reach the tab when pilots send them.
 
 ## How a pilot uses it
 
