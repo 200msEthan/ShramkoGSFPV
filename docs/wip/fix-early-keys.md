@@ -19,20 +19,37 @@ origin/main (14a5120f).
   (wait for `__gsfpv.course` and the list before a press, fail on status error), p-save-msg-accept.mjs (wait for the list
   before Shift+B, fail when the row's Open was not clicked), deploy/live-checks.sh line for actions-press-early,
   negative control on 73e3b096 (done in S1, old-press.json) and on live (3 cases)
-- [ ] S2 repair: (a) list asked early (or the API repaired); (b) every action of the table waits like editPress, texts in
-  en/es/pl/ru; (c) gap-gen-accept.mjs and p-save-msg-accept wait for ready before a press; new check actions-press-early
-  (LIST_DELAY_MS) FAILs on 73e3b096's page and on live; a vitest that fails on 73e3b096
+- [x] S2 repair (6d9786e7 page, 9e20f0a3 checks, probe fix in the commit after it, this commit evidence): (a) the list asked
+  with the scan (the order was the cause; no API change); (b) every action of the table waits or replaces a load, texts in
+  en/es/pl/ru; (c) gap-gen-accept.mjs and p-save-msg-accept wait for a settled course state before a press; new check
+  actions-press-early in deploy/live-checks.sh; vitest kept-press.test.ts fails on 73e3b096
   - [x] (a)+(b) page: course/kept-press.ts (listPress, KeptListPress, overLoad, busyForDialog), store.ts askListEarly,
     course-lazy.ts preloadCourse (called by flight.ts before FlightSession.start), course.ts wiring (busyWith, endJob,
     chosen, listAct, pilotChose), keys course.coming, course.list.coming, course.list.none; vitest kept-press.test.ts 12
     pass; neg_control on 73e3b096 NEG OK (all files: import fails; course.ts+course-lazy+flight only: 3 failed);
     69 test files that read the changed files PASS (int4-c16-menu-relabel follows toggleNow)
-  - [ ] (c) gap-gen-accept.mjs, p-save-msg-accept.mjs, deploy/live-checks.sh; release build, actions-press-early local
-    PASS; on live FAIL (at most 3 page loads)
+  - [x] (c) gap-gen-accept.mjs openPage: status 'error' throws; waits up to 90 s for `__gsfpv.course.adopt`, serverTracks >= 0
+    and the default course laid or answered. p-save-msg-accept.mjs openPage: the same wait before Shift+B
+    (serverTracks in its result); the step after openRow throws when the row's Open was not clicked. live-checks.sh: new
+    `run actions-press-early` after editor-press-early (gap-gen and p-save-msg command lines unchanged).
+  - [x] release build 9e20f0a3 (page as 6d9786e7), kept at U:/Temp/gsfpv-train6/fix-early-keys/dist with the walls of
+    dist-new (d752c7bd too), serve on 8681. actions-press-early MOCK=U:/Temp/gsfpv-train6/fix-overlap-open/fx:
+    new build 10/10 PASS (new-press.json); old build aaa63fa7 (73e3b096's page) 8/10 FAIL (old-press2.json); live
+    (read-only, no MOCK) gen-key-load, adopt-list, load-list 3/3 FAIL (live-press.json). Live page loads now 11 of 15.
+  - Probe fix found while doing it: the pause menu's course items sit below the 730 px fold, and S1's probe clicked them
+    off-screen. Now it scrolls the item into view (item.hit names what was under the pointer) and takes the progress
+    box as an answer (a room's course is made with the box, no line). With the fix the old page still drops the menu's
+    'Generate a course' (gen-menu-load FAIL, hit 'pause.course'), so table (2) stands.
+- Left for S3 (exactly): serve U:/Temp/gsfpv-train6/fix-early-keys/dist (rebuild only if a page file changed after
+  6d9786e7); gap-gen-accept.mjs 5 runs; p-save-msg-accept 3 runs (it needs the local API: read its header); actions-press-early
+  3 runs (MOCK as above); MOUSE 1536x730 x1.25 fresh profile: click in the scene and key Shift+G at once (the prompt's key P
+  is not a course key, see table (2)): line, then the dialog; one picture U:/Temp/gsfpv-train6/shots/fix-early-keys.png;
+  gates typecheck,vitest,api-unittest,architecture,i18n,b18; How a pilot uses it, Claims, Not verified, For the lead;
+  delete the dist folder at the end. No live page loads in S3.
 - [ ] S3 local release build: gap-gen-accept 5 runs, p-save-msg-accept 3, actions-press-early 3, all PASS; MOUSE
   1536x730 click + key P at once (line, then dialog), picture U:/Temp/gsfpv-train6/shots/fix-early-keys.png; gates
 
-Live page loads used: 8 of 15 (S1 timing). S2 may use at most 3 (actions-press-early on live, 3 cases); S3 none.
+Live page loads used: 11 of 15 (S1 timing 8, S2 actions-press-early 3). S3 none.
 
 ## Finding
 
@@ -108,6 +125,10 @@ Ctrl+Shift+G (the same action, ctrlToo) and the pause menu. gap-gen-accept step 
 (S3)
 
 ## Cost notes
+
+- S2 (about 50 calls): the submodule was not checked out in this copy (typecheck failed until `git submodule update
+  --init`), neg_control.py needs `npx.cmd` on Windows, and a run from the wrong folder read a stale JSON. The probe's
+  off-screen menu click cost 3 runs; a probe that records what is under the pointer from the start would have saved them.
 
 - S1 (about 35 calls): reading course.ts around the list, the lazy chunk and the menu items took the most. Writing the S2
   check (actions-press-early) in S1 and running it on fix-overlap-open's kept old build (dist-new, fx) made the table
