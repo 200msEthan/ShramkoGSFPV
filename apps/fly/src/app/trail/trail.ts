@@ -54,6 +54,8 @@ export interface TrailReport {
     readonly dropped: number;
     /** what the trail's own work took since the page was opened, ms (timed()) */
     readonly costMs: number;
+    /** the longest single piece of that work, ms: a hitch would show here */
+    readonly worstMs: number;
     readonly poseFields: readonly string[];
     readonly poses: readonly (readonly number[])[];
     /** the end of the trail of the page before this one in the same tab (a reload) */
@@ -73,6 +75,7 @@ export class Trail {
     private ring: TrailEvent[] = [];
     private gone = 0;
     private cost = 0;
+    private worst = 0;
     private poses: number[][] = [];
     private pose: (() => TrailPose | null) | null = null;
     private readonly makers = new Map<string, () => unknown>();
@@ -132,7 +135,9 @@ export class Trail {
     timed(f: () => void): void {
         const t = this.now();
         f();
-        this.cost += this.now() - t;
+        const took = this.now() - t;
+        this.cost += took;
+        this.worst = Math.max(this.worst, took);
     }
 
     /** Called before the trail is read: a watcher writes down what it still counts. */
@@ -180,6 +185,7 @@ export class Trail {
             events: this.ring.map((e) => this.scrub(e) as TrailEvent),
             dropped: this.gone,
             costMs: Math.round(this.cost * 10) / 10,
+            worstMs: Math.round(this.worst * 10) / 10,
             poseFields: ['t', 'x', 'y', 'z', 'heading', 'pitch', 'speed', 'armed'],
             poses: this.poses.map((p) => [...p]),
             ...(this.before === undefined ? {} : { before: this.before })

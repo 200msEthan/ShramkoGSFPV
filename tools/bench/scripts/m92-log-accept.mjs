@@ -299,8 +299,8 @@ try {
     // privacy: the whole stored file, also piece by piece of the text
     const inside = [TEXT, EMAIL, 'pilot.nobody', 'example.org', 'wasps', 'quagga', 'swarmed'].filter((s) => raw.includes(s));
     step('privacy', inside.length === 0, { inside });
-    const cost = d.trail ? { ms: d.trail.costMs, frames, msPerFrame: Math.round((d.trail.costMs / Math.max(1, frames)) * 10000) / 10000 } : null;
-    step('trail.cost', !!cost && cost.msPerFrame < 0.1, cost);
+    const cost = d.trail ? { ms: d.trail.costMs, worstMs: d.trail.worstMs, frames, msPerFrame: Math.round((d.trail.costMs / Math.max(1, frames)) * 10000) / 10000 } : null;
+    step('trail.cost', !!cost && cost.msPerFrame < 0.1 && cost.worstMs < 16, cost);
     step('size', posted[0] < 480 * 1024, { storedBytes: raw.length, wireBytes: posted[0], gzipOfTrail: gzipSync(JSON.stringify(d.trail ?? null)).length, trailBytes: JSON.stringify(d.trail ?? null).length });
     res.pageErrors = res.errors.length;
 } catch (e) {

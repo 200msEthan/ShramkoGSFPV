@@ -147,12 +147,12 @@ class PageWatch {
 
     start(): void {
         trail.add('page', 'open', { path: location.pathname, switches: [...new URLSearchParams(location.search).keys()].slice(0, 20) });
-        addEventListener('keydown', this.onKey, { capture: true });
-        document.addEventListener('click', this.onClick, { capture: true });
-        document.addEventListener('change', this.onChange, { capture: true });
-        document.addEventListener('input', (e) => { this.hold(textField(e.target)); }, { capture: true });
-        document.addEventListener('focusin', (e) => this.enter(textField(e.target)), { capture: true });
-        document.addEventListener('focusout', () => this.leave(), { capture: true });
+        addEventListener('keydown', (e) => trail.timed(() => this.onKey(e)), { capture: true });
+        document.addEventListener('click', (e) => trail.timed(() => this.onClick(e)), { capture: true });
+        document.addEventListener('change', (e) => trail.timed(() => this.onChange(e)), { capture: true });
+        document.addEventListener('input', (e) => trail.timed(() => { this.hold(textField(e.target)); }), { capture: true });
+        document.addEventListener('focusin', (e) => trail.timed(() => this.enter(textField(e.target))), { capture: true });
+        document.addEventListener('focusout', () => trail.timed(() => this.leave()), { capture: true });
         addEventListener('blur', (e) => { if (e.target === window) trail.add('focus', 'window.blur'); });
         addEventListener('focus', (e) => { if (e.target === window) trail.add('focus', 'window.focus'); });
         document.addEventListener('visibilitychange', () => trail.add('focus', document.hidden ? 'tab.hidden' : 'tab.shown'));
