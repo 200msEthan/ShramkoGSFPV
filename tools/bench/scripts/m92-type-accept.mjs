@@ -16,7 +16,7 @@
 // With a dist folder the probe serves it (serve-csp.mjs, PORT or 8720) and starts apps/api/server.py (API_PORT or 8721) on a
 // fresh DATA_DIR. With an address (the live site) it is READ ONLY: every request that is not a GET, HEAD or OPTIONS is aborted,
 // the form is closed without sending, and only the parts flight and editor run (2 page loads).
-// env: SCENE (39e63ce9), COURSE_MS (120000), SHOT=<png> (the form over the editor). Exit 1 on a failure.
+// env: SCENE (d10c5638), COURSE_MS (120000), SHOT=<png> (the form over the editor). Exit 1 on a failure.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ const LOCAL = !/^https?:/.test(where);
 const PORT = Number(env.PORT ?? 8720);
 const API_PORT = Number(env.API_PORT ?? 8721);
 const ORIGIN = LOCAL ? `http://localhost:${PORT}` : where.replace(/\/+$/, '').replace(/\/en$/, '');
-const SCENE = env.SCENE ?? '39e63ce9';
+const SCENE = env.SCENE ?? 'd10c5638'; // a small scan with walls and a course in about 20 s
 const COURSE_MS = Number(env.COURSE_MS ?? 120000);
 const PARTS = (partArg ?? (LOCAL ? 'flight,editor,windows,settings,site' : 'flight,editor')).split(',').filter((p) => LOCAL || p === 'flight' || p === 'editor');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -378,8 +378,7 @@ async function editor() {
     await page.keyboard.press('Shift+KeyG');
     if (await there(page, '[data-testid=gen-dialog]')) {
         await typeAll(page, part, 'Generate dialog', '[data-testid=gen-dialog]');
-        await page.locator('[data-testid=gen-gap-min]').fill('2').catch(() => 0);
-        await page.locator('[data-testid=gen-gap-max]').fill('30').catch(() => 0);
+        await page.locator('[data-action="gen-gaps-reset"]').click({ timeout: 2000 }).catch(() => 0); // the level's own distances again
         await page.locator('[data-testid=gen-dialog] [data-action="gen-build"]').click();
     }
     const made = await page.waitForFunction(() => { const c = window.__gsfpv.course; return c && c.gates > 0 && c.drawn > 0; }, null, { timeout: COURSE_MS }).then(() => true, () => false);
