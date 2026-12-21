@@ -891,7 +891,7 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
 - [x] S1 the merges: 82c28963 fix-overlap-open (73e3b096, review 'Verdict: SHIP'). Car 17 held no lane (held []), so
       no held lane is merged. No conflict; the lane head is an ancestor of HEAD; pnpm -r typecheck rc 0; vitest
       edit-press, tracks2-fixes, walls-first, a6-reference: 4 files 36 PASS. Nothing held.
-- [ ] S2 the seams (editor key x m90-gen Shift+G / Ctrl+Shift+G, x car 16's Exit, x fix-editor-bar top row; loaded,
+- [x] S2 the seams (editor key x m90-gen Shift+G / Ctrl+Shift+G, x car 16's Exit, x fix-editor-bar top row; loaded,
       generated and link course), the one full check, editor-bar-overlap 2 runs of 20/20 on the release build.
       Seam broken and repaired (99db7355): a Shift+B kept for the default (or a link's) course, then the Generate window
       (Shift+G, Ctrl+Shift+G, the menu) opened, the list in without that course: pressFallback made a random course behind
@@ -926,8 +926,18 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       http://localhost:6180: B6 B7 B9 B10 B11 B12 B13 B14 B15 B16 all PASS. Path (a) (int4-c18-press-once/-20s): en es pl ru,
       fresh profile each, pointer locked by the mouse click at every press; at once (3.9-4.5 s after load, walls baking):
       the line, then the editor on the link course 18-19 s later; 20 s later: open in 2 ms (ru 3.8 s, walls still coming,
-      the line first). No large-text moment in this car's lanes. Left: the gates once more on the final tree (top-bar.ts
-      changed after the first run).
+      the line first). No large-text moment in this car's lanes.
+      Gates on the final tree 6869c536 (U:\Temp\gsfpv-gates-20261221-052307): typecheck, vitest (852 s, a6-reference and
+      int4-c18-seams within), architecture, i18n, b18, leaks: all PASS, rc 0 (api-unittest and catalog: apps/api, settings
+      and keys unchanged since their PASS on 355fb871). packages/sim-core, apps/api, deploy/nginx, the package pin and
+      a6-reference.test.ts unchanged since car 17's head 9dd6a562. dist deleted. S2 DONE.
+      Left for S3 (exact): `git fetch origin` and merge of origin/main (code: rebuild, B6-B16 and the probes again);
+      'Deploy order' (page only: api [], rooms false, nginx false, package_sha ""; the release proves the page by
+      release.json's sha), 'Live checks' (car 17's 47 names + editor-press-early, int4-c18-press-once, int4-c18-press-20s;
+      their negative control on the live site: editor-press-early must FAIL there, the two path checks are guards),
+      'How a pilot uses it', 'Proved on the pilot's path' (a) with the local runs above, 'For the answer to the pilots',
+      'Not verified', one Cost note; U:/Temp/gsfpv-train4/int4-car18.json with held [].
+- [x] S2 the seams and the one full check (see the lines above).
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
@@ -1150,6 +1160,8 @@ Car 17 (one line a lane, in the merge order; car 14's head b135f6ba)
 Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
 
 - fix-overlap-open (73e3b096, review SHIP): 82c28963, no conflict. Typecheck rc 0.
+- S2: two seams broken and repaired (99db7355 Shift+B x the Generate window; 30e33fc0 the bar's line x the top row), seam
+  test int4-c18-seams 12/12 (NEG OK); every probe on the build 5cd7f90e PASS; see Status and Seams.
 
 ## Seams
 
@@ -1726,6 +1738,31 @@ Car 17
   the new API keeps the scan's own start and says "failed" for an offer (404, 405, an HTML 200), noting nothing.
 - p-start-server x the admin's other tabs on a copy of the live data: v1516-admin-copy PASS, p-start-server-accept on
   the live catalogue copy 12/12.
+
+Car 18 (the seams of the header, point 4; fix-overlap-open's Shift+B against the others; car 17 held no lane)
+
+- Shift+B x m90-gen's Generate window (Shift+G, Ctrl+Shift+G: the same action course.generate, ctrlToo; the menu's
+  Generate): BROKEN, REPAIRED (99db7355). A press kept for the default course (or a link's) on its way, then the window
+  opened, the list in without that course: pressFallback made a random course behind the open window, and the window's
+  Build was then only answered by the progress (generate() busy): the pilot's choice lost, the editor on a random course.
+  Now course/edit-press.ts keptPress (named state KeptPressState) drops a kept press while the window is open, and the
+  window drops it when it opens; the editor still opens on the course laid next (reopenAfter). int4-c18-seams, NEG OK.
+  On the build: m90-gen-accept, fix-m90-gen-accept, gen4-generate-dialog PASS.
+- The editor bar's line x fix-editor-bar's top row (1280x720): BROKEN, REPAIRED (30e33fc0). editor-bar-overlap failed
+  at 1280x720 in en (run 1) and en, pl, ru (run 2): the check measures 1280x720 about 3.0 s after the editor opened,
+  when the held 'Editor open.' gives way to the two-row hint; the bar grew to 58 px, the row stood at 54 for the one-row
+  bar, and the ResizeObserver moved it to 64 only a frame later (U:/Temp/gsfpv-train4/int4/c18/zz-line.mjs). top-bar.ts
+  setLine now places bar and row in its own task. int4-c18-seams, NEG OK; editor-bar-overlap 2 x 20/20 on 5cd7f90e,
+  every 1280x720 desktop run measured with the two-row hint (bar 58, row 64).
+- Shift+B x car 16's Exit: a course laid clears a kept press (setTrack), so the editor's Exit never leads to a second
+  random course and Shift+B after Exit opens at once (editPress 'open'); m87-exit-path (loaded course) and
+  m87-exit-linked (link course) PASS on the build.
+- Shift+B on a loaded, a generated and a link course: open at once when laid with walls; waiting with the line while the
+  link's list or walls come (path (a) at once: the line, then the editor on THAT course 18-19 s later, en es pl ru);
+  editor-press-early 2/2, edit4b-course-life, int4-c13-path, m87-default-ui, car 17's plants paths a and b PASS.
+- Shift+B x the early key queue (course-early.ts EARLY_ACTIONS keeps course.edit pressed before the course chunk): the
+  replayed press goes through the same editPress, so it waits for a link's course instead of making a random one; no
+  change needed (covered by path (a) at once, pressed 3.9-4.5 s after load).
 
 ## Deploy order
 
@@ -3606,3 +3643,4 @@ Car 11 (n-level2)
 - Car 17 S3 run 1: about 45 calls; the most went to finding how ship_handover.py reads 'nginx' (a bool for release-nginx.sh, found only through train4.json) and a page NEG build that needed Node 22 and the walls in dist; cheaper: the hand-over keys' meaning in train4-common.md, and build-release.mjs checking the Node version and copying the walls itself.
 - Car 17 S3 run 2: about 40 calls; the most went to reading old cars' parts for the format and to a local static server for the admin-file check (python is not on Git Bash's PATH: exit 127, and gates.py needs it on PATH for api-unittest and leaks); cheaper: Python311 on the shell's PATH, and a template of the S3 parts in train4-common.md.
 - Car 18 S1: 9 calls; the most went to reading car 17's parts for the format; cheaper: a one-lane merge with held [] needs nothing more.
+- Car 18 S2: about 60 calls; the most went to waiting on the 15 min vitest gate (twice: a seam repair after the first run) and the hour of probes, and to the 1280x720 overlap diagnosis; cheaper: run the release build and editor-bar-overlap BEFORE the gates, so a seam the probes find is repaired before the one gate run.
