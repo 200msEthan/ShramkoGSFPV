@@ -706,9 +706,11 @@ run p-start-server-routes startroutes
 # course.edit.coming texts sit in the shared chunk api-*.js, so the admin page names another hash (the admin's own
 # bundle is the same code but for that import); the admin of that build ran on a copy of the live data
 # (v1516-admin-copy, p-start-server-accept LIVE_COPY) before the pin was written.
+# Car 19 moved the pin to its build 62910b4d (evidence/2026-12-21/int4-car19/dist-admin.sha256): fix-early-keys' texts sit
+# in the same shared chunk; v1516-admin-copy 17/17 and p-start-server-accept LIVE_COPY 12/12 ran on that very dist first.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car18/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car19/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]

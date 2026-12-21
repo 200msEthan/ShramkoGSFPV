@@ -14,7 +14,7 @@
 //              never replaces it
 // A press whose result is not there 1 s later must have been answered by a new line in the messages (.msg-text) or by the
 // course's progress box (gen-progress, walls box) within 2.5 s. REQUIRE_EARLY (default 1 when LIST_DELAY_MS > 0): the
-// list must not be in at the press. REQUIRE_LOCK (default 1): the pointer must be locked at the press.
+// held list must not have answered at the press. REQUIRE_LOCK (default 1): the pointer must be locked at the press.
 // env: LANGS, CASES, LIST_DELAY_MS=8000, WAIT_MS=60000, SCENE=d752c7bd, RENDER=1 (draw the scene; default render=off).
 // Read-only: every request but GET, HEAD and OPTIONS is aborted. usage: node int4-c19-path.mjs <site> <out.json>.
 // One JSON verdict on stdout; exit 1 on a FAIL.
@@ -132,7 +132,9 @@ async function runCase(lang, what) {
         const before = await page.evaluate(STATE);
         r.atPress = { ...before, lines: undefined };
         r.pressMs = Date.now() - t00;
-        r.early = before.serverTracks === -1;
+        // early: the held list had not answered yet (the probe's own knowledge; an old page without the course hook reads
+        // serverTracks null, the new one -1)
+        r.early = r.listAnsweredMs === undefined;
         if (what === 'pause-gen' || what === 'load') {
             await page.keyboard.press('KeyP');
             await menuClick(what === 'load' ? 'pause.course.load' : 'pause.course');
@@ -192,7 +194,7 @@ async function runCase(lang, what) {
         r.ok = ok && !wrong && r.answered && placeOk && (!REQUIRE_EARLY || r.early) && (!REQUIRE_LOCK || !!before.locked);
         if (!r.ok) {
             r.why = REQUIRE_LOCK && !before.locked ? 'pointer not locked at the press'
-                : REQUIRE_EARLY && !r.early ? `the list was in before the press (serverTracks ${before.serverTracks})`
+                : REQUIRE_EARLY && !r.early ? `the list was in before the press (answered ${r.listAnsweredMs} ms, press ${r.pressMs} ms)`
                 : !ok ? `not done in ${WAIT_MS} ms${r.item && !r.item.enabled ? ' (menu item disabled)' : ''}${r.item && !r.item.found ? ' (menu item not found)' : ''}`
                 : wrong ? `wrong course ${wrong} laid` : !placeOk ? `course not at the pressed place (${r.anchorFromPressed} m)` : 'no line while it waited';
         }
