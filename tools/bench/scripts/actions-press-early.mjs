@@ -17,8 +17,9 @@
 //                                 course (row 0) is laid
 //   list-list                     the pause menu's 'Courses of this scene': it takes the press, the list panel opens
 //   edit-list                     key Shift+B (lane fix-overlap-open): the editor opens on the link course
-// A press whose result is not there 1 s later must have been answered: a new line in the messages (.msg-text) within
-// 2.5 s. env: MOCK=<dir with list.json, course-v1.json> (a local build has no API), LIST_DELAY_MS=8000,
+// A press whose result is not there 1 s later must have been answered: a new line in the messages (.msg-text) or the
+// course's progress box (a course being made: gen-progress) within 2.5 s. A menu item is scrolled into view, then clicked
+// at its centre (item.hit: what was under the pointer). env: MOCK=<dir with list.json, course-v1.json> (a local build has no API), LIST_DELAY_MS=8000,
 // COURSE_DELAY_MS=8000, WAIT_MS=60000, COURSE=d752c7bd-ca576231, LANG=en, CASES.
 // Read-only: every request but GET, HEAD and OPTIONS is aborted. usage: node actions-press-early.mjs <site> <out.json>.
 // One JSON verdict on stdout; exit 1 on a FAIL.
@@ -56,7 +57,7 @@ const STATE = `(() => {
         source: c ? c.source : null, request: c && c.request ? { seed: c.request.seed, level: c.request.level, spread: c.request.spread, anyQuality: c.request.anyQuality } : null,
         dialog: vis(document.querySelector('[data-testid=gen-dialog]')), open: !!(c && c.editor && c.editor.open),
         listPanel: vis(document.querySelector('.course-list')) || vis(document.querySelector('[data-testid=course-list]')),
-        pressWait: c ? c.pressWait ?? null : null,
+        pressWait: c ? c.pressWait ?? null : null, box: vis(document.querySelector('[data-testid=gen-progress]')),
         lines: [...document.querySelectorAll('.msg-stack .msg-text')].map((e) => (e.textContent || '').trim().slice(0, 120)) };
 })()`;
 
@@ -117,6 +118,18 @@ async function runCase(name) {
         await key('keyUp', 'ShiftLeft', 'Shift', 16, ctrl ? 2 : 0);
         if (ctrl) await key('keyUp', 'ControlLeft', 'Control', 17, 0);
     };
+    /** the mouse on the menu item's centre; what is under the pointer there and whether the menu closed are kept */
+    const clickItem = async (b) => {
+        await b.first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => null);
+        const bb = await b.first().boundingBox();
+        r.item.box = bb && [Math.round(bb.x), Math.round(bb.y), Math.round(bb.width), Math.round(bb.height)];
+        if (!bb) return;
+        const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+        r.item.hit = await page.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); const a = e && e.closest('[data-action]'); return a ? a.getAttribute('data-action') : e ? `${e.tagName}.${e.className}` : null; }, [x, y]);
+        await page.mouse.click(x, y);
+        await sleep(150);
+        r.item.menuAfter = await page.evaluate(() => !!document.querySelector('.pause-menu'));
+    };
     try {
         await page.goto(`${site}/${LANG}/fly/?scene=${SCENE}&nowarn=1&render=off&set.input.howToFly=false&course=${COURSE}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
         let st = null;
@@ -142,7 +155,7 @@ async function runCase(name) {
             await page.waitForSelector('.pause-menu', { timeout: 8000 });
             const b = page.locator('.pause-menu [data-action="pause.course"]');
             r.item = { found: (await b.count()) > 0, enabled: (await b.count()) > 0 && (await b.first().isEnabled()) };
-            if (r.item.found) { const bb = await b.first().boundingBox(); if (bb) await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+            if (r.item.found) await clickItem(b);
         } else if (what === 'gen') await chord('KeyG', 'G', 71, name.includes('ctrl'));
         else if (what === 'toggle') await chord('KeyT', 'T', 84, false);
         else if (what === 'edit') await chord('KeyB', 'B', 66, false);
@@ -156,7 +169,7 @@ async function runCase(name) {
             let b = page.locator(`.pause-menu [data-action="${id}"]`);
             if ((await b.count()) && !(await b.first().isVisible()) && (await more.count())) { await more.first().click(); await sleep(300); b = page.locator(`.pause-menu [data-action="${id}"]`); }
             r.item = { found: (await b.count()) > 0, enabled: (await b.count()) > 0 && (await b.first().isEnabled()) };
-            if (r.item.found) { const bb = await b.first().boundingBox(); if (bb) await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+            if (r.item.found) await clickItem(b);
         }
         const tp = Date.now();
         const seen = new Set(before.lines);
@@ -166,6 +179,7 @@ async function runCase(name) {
             const ms = Date.now() - tp;
             const fresh = m.lines.filter((l) => !seen.has(l));
             if (fresh.length && r.lineMs === undefined) { r.lineMs = ms; r.line = fresh[0]; }
+            if (m.box && r.boxMs === undefined) r.boxMs = ms;
             for (const l of m.lines) seen.add(l);
             // a random course in place of the asked one (toggle, load, edit: the link course is the asked one)
             if (['toggle', 'load', 'edit'].includes(what) && m.track && m.track !== COURSE && !wrong) wrong = m.track;
@@ -178,7 +192,7 @@ async function runCase(name) {
         }
         r.final = { ...m, lines: m?.lines.slice(-3) };
         const done = !!m && DONE[what](m);
-        const answered = r.doneMs !== undefined && r.doneMs <= 1000 || (r.lineMs !== undefined && r.lineMs <= 2500);
+        const answered = r.doneMs !== undefined && r.doneMs <= 1000 || (r.lineMs !== undefined && r.lineMs <= 2500) || (r.boxMs !== undefined && r.boxMs <= 2500);
         r.ok = done && !wrong && answered;
         if (!r.ok) r.why = !done ? `not done in ${WAIT_MS} ms${r.item && !r.item.enabled ? ' (menu item disabled)' : ''}` : wrong ? `wrong course ${wrong} laid` : 'no line while it waited';
         if (wrong) r.wrong = wrong;
