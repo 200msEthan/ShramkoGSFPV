@@ -9,7 +9,8 @@
 //   COURSE=d752c7bd-ca576231 (the link), SCENE=d752c7bd,
 //   MOCK=<fixture dir>: /api/tracks?scene=... answers <dir>/list.json and /api/tracks/<id>/v1 <dir>/course-v1.json (a local
 //   build has no API); LIST_DELAY_MS=0 holds the list's answer that long (the slow API the live runs met),
-//   PRESS_DELAY_MS=0: extra wait after the click before the press. Read-only: every request but GET, HEAD and OPTIONS is aborted.
+//   PRESS_DELAY_MS=0: extra wait after the click before the press, RENDER=1: draw the scene (default render=off),
+//   SHOT=<png>: a picture of the last run when it ends. Read-only: every request but GET, HEAD and OPTIONS is aborted.
 // usage: node fix-overlap-open-probe.mjs <site> <out.json>. One JSON verdict on stdout; exit 1 on a FAIL.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -33,6 +34,8 @@ const SCENE = env.SCENE || COURSE.split('-')[0];
 const MOCK = env.MOCK || '';
 const LIST_DELAY_MS = Number(env.LIST_DELAY_MS || 0);
 const PRESS_DELAY_MS = Number(env.PRESS_DELAY_MS || 0);
+const RENDER = env.RENDER === '1';
+const SHOT = env.SHOT || '';
 const CTX = {
     desktop: { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25, hasTouch: false, isMobile: false },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
@@ -88,7 +91,7 @@ try {
         page.on('pageerror', (e) => res.log.push(`${lang}/${prof} pageerror: ${e.message}`.slice(0, 300)));
         const cdp = await ctx.newCDPSession(page);
         try {
-            await page.goto(`${site}/${lang}/fly/?scene=${SCENE}&nowarn=1&render=off&course=${COURSE}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+            await page.goto(`${site}/${lang}/fly/?scene=${SCENE}&nowarn=1${RENDER ? '' : '&render=off'}&course=${COURSE}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
             let st = null;
             while (Date.now() - t00 < 300000) { st = await page.evaluate(() => window.__gsfpv?.status ?? null); if (st === 'ready' || st === 'error') break; await sleep(500); }
             run.readyMs = Date.now() - t00;
@@ -127,6 +130,7 @@ try {
             run.ok = false;
             run.why = String(e && e.message || e).slice(0, 200);
         }
+        if (SHOT) { mkdirSync(dirname(SHOT), { recursive: true }); await page.screenshot({ path: SHOT }).catch((e) => res.log.push(`shot: ${e.message}`.slice(0, 200))); }
         if (!run.ok) fails++;
         await ctx.close();
     }
