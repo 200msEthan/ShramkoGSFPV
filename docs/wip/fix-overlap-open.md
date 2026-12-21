@@ -89,7 +89,24 @@ nothing coming, Shift+B makes a course and opens the editor on it, as before.
 
 (S3)
 
+## Review
+
+Independent check of head b36eb3a7, 2026-12-21: SHIP, with three minor findings. Full text in
+U:/Temp/gsfpv-train4/reviews/fix-overlap-open.md; raw results in U:/Temp/gsfpv-train6/r-fix-overlap-open.
+- Own release builds of the head and of 570ec08d's page. Early press (es, list held 8 s): 570ec08d FAIL 2/2 (random g4.*
+  course, editor shut, no line); head PASS 2/2 (line seen 0-6 s at 16 px, editor open on d752c7bd-ca576231 after 7.7-7.8 s);
+  live (old page) FAIL 2/2.
+- editor-bar-overlap on the head: 20/20 twice; live with the new check, es: 5/5. Mouse 1536x730: press at once PASS (line,
+  editor after 5.8 s), 20 s later PASS (2 ms). Only aborted POST /api/e left the page. Live page loads: 4.
+- Gates typecheck, vitest, architecture, i18n, b18: exit 0. sonic-fpv gitlink = origin/main. a6 hash test passes.
+- Minor 1: fix-editor-bar-overlap.mjs:119 waits for any course, not the link course.
+- Minor 2: fix-overlap-open-probe.mjs:51 cannot see the line (`.msg`); its 'answered' is the editPress hook only.
+- Minor 3: course.ts openEdit: the line stays about 6 s; a longer wait for the list shows nothing after it.
+
 ## Cost notes
+
+- Review (about 30 calls): two release builds and the 15 min vitest gate took the time; a probe that reads `.msg` lines
+  would have saved one extra script.
 
 - S2 (about 45 calls): the vitest gate runs 16 min and needs python on PATH (first run lost to that); neg_control.py named in
   the prompt is not on this machine (done by hand with cp + git checkout).
