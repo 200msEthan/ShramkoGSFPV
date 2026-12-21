@@ -898,7 +898,13 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       the open window and the window's Build was only answered by the progress (busy). Now edit-press.ts keptPress drops the
       kept press while the window is open, and the window drops it when it opens (the editor still opens on the next course
       laid). Seam test int4-c18-seams 10/10 (NEG OK on 82c28963's course.ts); edit-press, tracks2-fixes, walls-first PASS;
-      apps/fly typecheck rc 0. Left: gates on the final tree, a6, sonic-fpv tests, release build, probes, accept-fly.
+      apps/fly typecheck rc 0.
+      Path (a) as read-only live checks (a3020405): int4-c18-press-once and int4-c18-press-20s in deploy/live-checks.sh
+      (fix-overlap-open-probe.mjs got REQUIRE_LOCK=1: the mouse click must have locked the pointer before the press, and the
+      lock is in each run's line). Gates on 355fb871 (U:\Temp\gsfpv-gates-20261221-041614): typecheck, vitest (887 s,
+      a6-reference and int4-c18-seams within), api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0; after
+      a3020405 (live-checks.sh, the probe) loadq-hold (reads live-checks.sh) and a6-reference again PASS.
+      The build and the probes: U:/Temp/gsfpv-train4/int4/probes-c18.sh, logs-c18/summary.txt (started 04:36).
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
