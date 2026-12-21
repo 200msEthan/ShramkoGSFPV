@@ -951,6 +951,56 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       for the commit that ticks this box: api []; rooms false; nginx false; package_sha ""; live_only car 17's 47 names
       + editor-press-early, int4-c18-press-once, int4-c18-press-20s (50, each a name of live-checks.sh); held [].
 
+Car 19 (train 6 header; job int4-car19, work copy C:/dev/gsfpv-v13-int, branch train4 on car 18's head 1dc97357, the sha of
+int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main that is not in that head).
+
+- [x] S1 the merges: car 18 held [] (no held lane to take); fix-early-keys (5dee6009, review 'Verdict: SHIP' at S1)
+      merged d3a81747, two conflicts: apps/fly/src/app/builtin/course.ts (the edit-press import: both names, courseComing
+      and keptPress), deploy/live-checks.sh (both blocks: car 18's int4-c18-press-once/-20s and the lane's
+      actions-press-early). pnpm install --frozen-lockfile rc 0, pnpm -r typecheck rc 0, gen-catalog up to date. Every
+      lane of the order (fix-early-keys; fix-overlap-open of car 18) is an ancestor of HEAD.
+- [x] S2 the seams (waiting actions against car 18's editor key: one way of waiting; m90-gen-accept; gap-gen-asked-course
+      step 5; p-start-server; plants; loaded, generated, link course), the one full check, the probes on the build.
+      Seams (c500345a): one way of waiting holds (listAct asks edit-press courseComing, the editor key's question); the
+      Generate window opens during a load and takes pressHere() at the press; a room's course replaces a load or a making.
+      Review minors repaired: (2) kept-press.ts savedOffer: the 'course saved by pilots' offer not while a room's or the
+      link's course is on its way (firstOffer, which marks the scene, asked only after); (1) actions-press-early takes the
+      walls box (bake-status with text, walls-busy) as an answer. int4-c19-seams 8/8, NEG on d3a81747's course.ts +
+      kept-press.ts: 2 fail.
+      The one full check on 62910b4d (U:/Temp/gsfpv-train4/int4/probes-c19.sh, logs-c19/summary.txt; release.json sha
+      62910b4d, sonic 9ac7876, the nine walls; API on a fresh copy of the live data :6181, served on :6180; evidence
+      evidence/2026-12-21/int4-car19/): sonic-fpv 82 files, 1474 tests PASS; gap-gen-accept 5 of 5 PASS (step 5: the
+      guest lays the host's 4242 pro wide); p-save-msg-accept 3 of 3 PASS; actions-press-early 3 of 3 PASS, each 10/10
+      cases (with the walls box as an answer); editor-bar-overlap 20/20 PASS; seams: editor-press-early (car 18's key,
+      list held 8 s) PASS, m90-gen-accept PASS (the place at the press), fix-m90-gen-accept PASS; live-checks.sh on
+      :6180 with LIVE_ONLY int4-c18-press-once, int4-c18-press-20s, m87-exit-path, m87-exit-linked, m87-default-ui,
+      int4-c13-path, gen4-generate-dialog, edit4b-course-life, int4-c17-plants-a, int4-c17-plants-b: 10 of 10 PASS (a
+      loaded, generated and link course; car 17's plants); accept-fly B6 B7 B9-B16 all PASS; p-start-server-accept
+      LIVE_COPY 12/12 PASS on the same dist (the accepted start, the lane changed store.ts). Gates on 62910b4d
+      (U:\Temp\gsfpv-gates-20261221-084951): typecheck, vitest (815 s, int4-c19-seams and kept-press within),
+      api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0; a6-reference.test.ts PASS (hash unchanged:
+      no sim-core, input or collision file changed). No picture: no step of this car's lane judges a picture (no
+      large-text moment in it). dist of 62910b4d kept for S3's path runs (product code unchanged since: reuse it when the
+      S3 fetch brings no code). S2 DONE.
+      Left for S3 (exact): `git fetch origin` and merge of origin/main (code: rebuild, B6-B16 and the probes again); a
+      path probe for (a) (en/es/pl/ru fresh profile, list held 8 s, mouse click with pointer lock at 1536x730, then key P
+      (pause.toggle: the pause menu) and 'Generate a course', Shift+G with Build at the press, 'Load a course' = the menu's
+      'Fly the course saved for this scene') and (b) (a room guest's adopt while the list loads), run on the local build,
+      added to deploy/live-checks.sh and live_only, its live negative control; Deploy order (page only: api [], rooms
+      false, nginx false, package_sha ""), Live checks (car 18's 50 names + actions-press-early + the path checks), How a
+      pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified; int4-car19.json.
+- [x] S3 the hand-over. `git fetch origin` brought nothing (origin/main = car 18's head 1dc97357), so no rebuild: apps,
+      packages and scripts are byte for byte those of the S2 build 62910b4d. Path probe int4-c19-path (c7a86a14, 7132a17e)
+      16/16 PASS on that build; the admin of that build on a copy of the live data 17/17, its pin moved (7132a17e).
+      Repaired in the checks (511bcd95): int4-c19-path and actions-press-early held the list 8 s from its REQUEST. The new
+      page asks the list 0.5 s after the opening and the live page took 5 to 78 s to 'ready', so on the released page the
+      list would have been in before the press and int4-c19-path would have failed by chance. Both now hold it until 8 s
+      after the PRESS. Control, a hold shorter than the page's start (LIST_DELAY_MS=1000): the old probe FAILs ('the list
+      was in before the press', answered 1553 ms, press 3195 ms), the new one PASSes. After the repair, by
+      live-checks.sh on :6180: int4-c19-path 16/16, actions-press-early 10/10. Live negative control: see Live checks.
+      Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not
+      verified written; U:/Temp/gsfpv-train4/int4-car19.json written for this head. dist deleted.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -1176,7 +1226,32 @@ Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
 - S3: origin/main d8b4b352 (notes) merged; int4-c17-admin-file re-pinned to this build's admin file after the admin ran
   on a live-data copy; hand-over int4-car18.json, held [].
 
+Car 19 (one line a lane, in the merge order; car 18's head 1dc97357)
+
+- (car 18 held no lane.)
+- fix-early-keys (5dee6009, review SHIP): d3a81747, conflicts in course.ts (import: both) and live-checks.sh (both blocks).
+  Typecheck rc 0.
+- S2: seams hold (one way of waiting, the place at the press, the adopt); review minors 1 and 2 repaired (c500345a),
+  int4-c19-seams 8/8 (NEG OK); every probe on the build 62910b4d PASS, gates rc 0; see Status.
+
 ## Seams
+
+Car 19 (fix-early-keys x car 18's editor key, m90-gen, the room's adopt, the saved-course offer; c500345a)
+
+- One way of waiting: course.ts listAct asks listPress with edit-press.ts courseComing(pressState()), the question car
+  18's editor key (Shift+B) asks; in every state with a course on its way both wait with a line and neither makes a random
+  course (int4-c19-seams). On the build: editor-press-early PASS beside actions-press-early 10/10.
+- m90-gen: openGenerateDialog takes pressHere() before the window opens and before a direct build; a load no longer holds
+  the window back (busyForDialog 'load' false). m90-gen-accept and fix-m90-gen-accept PASS on the build.
+- The room's adopt (gap-gen-asked-course step 5): overLoad replaces a load and a making for a room's course; gap-gen-accept
+  5 of 5 PASS. Broken and repaired: the offer 'This scene has a course saved by pilots: Shift+T flies it' showed while the
+  room's (or the link's) course was on its way (review minor 2): kept-press.ts savedOffer, firstOffer asked only after it.
+- actions-press-early took only the generator's box as an answer: a scene whose walls are made in the page answered with
+  the walls box (review minor 1): bake-status with text and walls-busy count now.
+- p-start-server's accepted start: store.ts's early list touches no start; p-start-server-accept LIVE_COPY 12/12 PASS.
+- Car 17's plants, a loaded, generated and link course: int4-c17-plants-a/-b, m87-exit-path/-linked, m87-default-ui,
+  int4-c13-path, gen4-generate-dialog, edit4b-course-life PASS on the build.
+
 
 Car 1
 
@@ -2189,6 +2264,24 @@ deploy/live-checks.sh only; S3's `git fetch origin` brought d8b4b352 (docs/wip/t
 7. After the page: `LIVE_ONLY=<live_only of int4-car18.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 18).
    Nothing is left for the owner.
 
+Car 19 (what changed since car 18's head 1dc97357, released: the live site answers release.json {"sha":"1dc97357",
+"sonic":"9ac7876"} on 2026-12-21. `git diff --stat 1dc97357 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv
+packages/sim-core packages/input packages/collision tools/bench/test/a6-reference.test.ts` gives deploy/live-checks.sh
+only)
+
+1. Walls: nothing to publish.
+2. The sound package: nothing. The pin stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live); package_sha is empty.
+3. The API: nothing (api []). fix-early-keys' diagnosis: the API did not block the list, the page asked it late. No restart.
+4. Rooms: no.
+5. nginx: no (deploy/nginx.conf unchanged; no 'For the lead' names it).
+6. The page: one release of this head. fix-early-keys: apps/fly course/kept-press.ts (new), course/store.ts,
+   course/hook.ts, app/builtin/course.ts, app/builtin/course-lazy.ts, app/flight.ts; three texts in packages/i18n
+   fly/course in four locales. What proves the new page answers: ship.sh's checks, then release-train.sh's live
+   release.json naming this head (the `sha` of int4-car19.json, 8 characters); the admin page: int4-c17-admin-file, pin
+   c2dab512... (evidence/2026-12-21/int4-car19/dist-admin.sha256; the shared chunk carries the new texts, so the admin
+   page names another hash).
+7. After the page: `LIVE_ONLY=<live_only of int4-car19.json> bash deploy/live-checks.sh <outdir>`.
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -2784,6 +2877,24 @@ build of 5cd7f90e served as http://localhost:6180 (S2: editor-press-early 2/2, i
 int4-c18-press-20s 4/4); int4-c17-admin-file PASS on this head's dist served as http://127.0.0.1:6190 (c18s3/adm-pos).
 The live page loaded slowly in headless Chrome (the press 6-73 s after the load); WAIT_MS=90000 counts from the press.
 
+Car 19. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only: car 18's
+50 names, then actions-press-early and int4-c19-path (all are names of deploy/live-checks.sh, the two lod-view-on-* made
+by its loop). The new ones are read only (every request but GET, HEAD and OPTIONS is aborted in the browser), draw
+nothing (render off, no GPU lock), honour LIVE_ONLY through run() and exit 1 on a failure:
+- actions-press-early (the lane's): ten presses on the link course d752c7bd-ca576231, five with the list held until 8 s
+  after the press, five with the course's file held 8 s.
+- int4-c19-path (the car's, paths (a) and (b)): en, es, pl, ru x four cases, 16 fresh profiles, about 6 min on the local
+  build, longer on a slow live page.
+- int4-c17-admin-file (kept name): its pin moved to c2dab512....
+Negative control on the live site (release 1dc97357, 2026-12-21, U:/Temp/gsfpv-train4/int4/logs-c19s3/live2 and /hold):
+int4-c19-path FAIL, 4 of 16: 'load' in every language ('menu item disabled': the old page's 'Fly the course saved for
+this scene' does nothing until the list is in); with the hold counted from the press again FAIL in en and ru. The other
+twelve PASS on the old page too: without a course link nothing was loading that could drop them. They are guards; the
+control for those presses is actions-press-early (live 3 of 3 cases run FAIL: gen-key-load, adopt-list, load-list; the
+local build of the page before the lane 8 of 10 FAIL). int4-c17-admin-file FAIL (live e47e4f16..., checked c2dab512...).
+Positive side on the build 62910b4d served as http://localhost:6180: int4-c19-path 16/16, actions-press-early 10/10,
+int4-c17-admin-file PASS.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -3259,6 +3370,18 @@ Car 18 (a guide for the release note; every step below ran in the car's own head
 - The editor's bar stays above the top-row buttons (Motor sound, Full screen, Messages, Share) also at 1280x720 when its
   hint grows to two rows a few seconds after the editor opens.
 
+Car 19 (a guide for the release note; every step ran in the car's own headless browser, see Proved on the pilot's path,
+Car 19; nothing here is a step for the owner)
+
+- You can act as soon as you see the scan; you do not have to wait for its courses. The page now asks for the scene's
+  courses while the scan is still loading, so they are usually there when you are.
+- Key Shift+G, or key P and 'Generate a course': the window opens at once, also while a course is loading. Click Here,
+  then Build: the course is laid where you were when you pressed the key.
+- Key P, 'Fly the course saved for this scene', 'Courses of this scene', or key Shift+T, pressed too early: a short line
+  says the list is on its way, and what you pressed happens when it is here. You get the course you asked for, not a
+  random one.
+- Joining a room while the page loads: you get the host's course, and it stays.
+
 ## Proved on the pilot's path
 
 Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
@@ -3394,6 +3517,32 @@ For the answer to the pilots (Car 18; in plain words)
   as it is there. Before, an early press could quietly make a random course instead and the editor stayed shut.
 - If you open the course generator (Shift+G) right after pressing Shift+B, the generator's course is the one you get;
   no random course appears behind its window.
+
+Car 19 (each path by a headless browser with the MOUSE at 1536x730 x1.25, a fresh profile per case, the pointer locked by
+a click in the scene (a run without the lock FAILs), the scene's list still held at the press (a run with the list in
+FAILs); run int4-c19-path on the local release build 62910b4d, product code = this head's; result 16/16 PASS,
+evidence/2026-12-21/int4-car19/int4-c19-path.json. After the release the same run is the live check int4-c19-path)
+
+- (a) in each of en, es, pl, ru, d752c7bd, the press at once after the click:
+  - key P opens the pause menu (it is no course key), the mouse on 'Generate a course': the window is up within 5 ms of
+    the click and stays. PASS 4/4. No short line shows, because nothing waits: the window itself is the answer.
+  - key Shift+G: the window at once (no line, the same reason); the mouse on Here and Build: the course is laid 0.4 m
+    from the place of the press and stays when the list comes in. PASS 4/4.
+  - key P, 'Fly the course saved for this scene': the short line within 5 ms, then the asked course d752c7bd-ca576231,
+    no other course before it. PASS 4/4. On the live page before the release: FAIL 4/4.
+- (b) a room guest joining while the list loads: the host's course (seed 4242, pro, wide) is laid and stays after the list
+  is in. PASS 4/4. Driven through course.adopt, the call the room code makes (Not verified). On a link course,
+  actions-press-early adopt-list and adopt-load PASS.
+- (c) car 18 held no lane: no further path. The admin (its file changed by the shared texts only): the released
+  admin/index.html is compared by sha256 with the one that ran on a copy of the live data with a test password
+  (v1516-admin-copy 17/17, p-start-server-accept 12/12).
+
+For the answer to the pilots (Car 19; in plain words)
+
+- If you pressed a course key while the page was still loading, sometimes nothing happened, or you got a random course.
+  That is repaired. The course generator (key Shift+G) opens at once. 'Fly the course saved for this scene' tells you the
+  list is on its way and then loads that course by itself.
+- If you join a room while the page is loading, you get the host's course and it stays.
 
 ## Not verified
 
@@ -3646,6 +3795,14 @@ Car 11 (n-level2)
   editor opens; not changed. The probe sees the page's answer through the editPress hook, not the line's text (minor 2).
   es, pl, ru texts of course.edit.coming were checked by the tests for keys, not read by a native speaker.
 
+- Car 19: no person, no phone, no real controller took part; every path ran in a headless browser with a simulated mouse,
+  render off (no picture was judged). The slow list is forced by the probe (held until 8 s after the press). The new
+  page has not run on the live site yet: int4-c19-path and actions-press-early do that after the release. The room
+  guest was driven through course.adopt; two browsers in a real room were not. The live page took 5 to 78 s to 'ready'
+  in headless Chrome on this machine; the cause was not looked for. While a course is being loaded or made (not the
+  list), the menu's 'Fly the course saved for this scene' is still disabled, as before the lane (course.ts, enabled:
+  !busy); not changed. es, pl, ru texts were checked by the tests for keys, not read by a native speaker.
+
 ## Cost notes
 
 - S1 (car 1): about 20 replies; the most went to deciding whether gen4b stands without gen4a (its status file and the
@@ -3768,3 +3925,9 @@ Car 11 (n-level2)
 - Car 18 S1: 9 calls; the most went to reading car 17's parts for the format; cheaper: a one-lane merge with held [] needs nothing more.
 - Car 18 S2: about 60 calls; the most went to waiting on the 15 min vitest gate (twice: a seam repair after the first run) and the hour of probes, and to the 1280x720 overlap diagnosis; cheaper: run the release build and editor-bar-overlap BEFORE the gates, so a seam the probes find is repaired before the one gate run.
 - Car 18 S3: about 50 calls; the most went to the admin-file pin car 17 left (a shared chunk with new texts changes the admin page's hash: build, live-data admin run, re-pin) and to the 10 min live negative control; cheaper: S2 should hash dist/admin/index.html against the pinned file on its build, and a pin check should name the shared chunks it depends on; the build needs node-v22 on PATH (Git Bash's node is v20).
+- Car 19 S1: 14 calls; the most went to the two conflicts (an import line and two appended live-check blocks) and the Windows shell (no 'python', use 'py'); cheaper: a lane cut from the previous car's lane should merge the released head before review.
+- Car 19 S2: about 50 calls; the most went to finding what 'key P' is (pause.toggle, not a course key) and node 20 on Git
+  Bash's PATH (vitest needs node-v22 first); cheaper: a line in agent-map.md naming key P = the pause menu and the PATH.
+
+- Car 19 S3: three runs; the most went to waiting on the path probe (16 pages, 6 min) run in sequence with the others.
+  Cheaper: one process a language at the same time, and a hold counted from the press from the start.

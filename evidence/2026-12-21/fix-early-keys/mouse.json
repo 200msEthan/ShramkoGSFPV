@@ -1,0 +1,47 @@
+{
+ "site": "http://localhost:8681",
+ "course": "d752c7bd-ca576231",
+ "courseDelayMs": 8000,
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-21T04:13:33.260Z",
+ "errors": [],
+ "blocked": [
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e"
+ ],
+ "timeline": [
+  {
+   "s": 0,
+   "status": "ready",
+   "serverTracks": 2,
+   "track": null,
+   "dialog": true
+  }
+ ],
+ "listAskedMs": 459,
+ "courseAskedMs": 3954,
+ "readyMs": 3967,
+ "atPress": {
+  "status": "ready",
+  "serverTracks": 2,
+  "track": null,
+  "dialog": false,
+  "ms": 4123
+ },
+ "dialogMs": 2,
+ "shot": "U:/Temp/gsfpv-train6/shots/fix-early-keys.png",
+ "final": {
+  "status": "ready",
+  "serverTracks": 2,
+  "track": null,
+  "dialog": true,
+  "lines": []
+ },
+ "pressedWhileLoading": true,
+ "ok": true
+}

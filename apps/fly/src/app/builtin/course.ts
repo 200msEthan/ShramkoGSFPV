@@ -17,6 +17,7 @@
 import type { SonicObject, TrackFile } from '@shramko/sonic-fpv';
 import { t } from '../../i18n';
 import { tell } from '../../ui/messages';
+import { busyForDialog, KeptListPress, listPress, overLoad, savedOffer, type BusyWith, type CourseAsker, type ListAction } from '../../course/kept-press';
 import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
@@ -34,7 +35,7 @@ import { coveredBy } from '../../course/cover';
 import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
-import { editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
+import { courseComing, editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
 import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
 import { fitShown } from '../../course/load-check';
@@ -124,6 +125,9 @@ function randomSeed(): number {
     return a[0]! & 0x7fffffff;
 }
 
+/** lane fix-early-keys: builtin/course-lazy.ts preloadCourse asks the scene's list through the chunk while the scan loads */
+export { askListEarly } from '../../course/store';
+
 export const course: Feature = {
     id: 'course',
     install(ctx: FlightContext) {
@@ -148,6 +152,9 @@ export const course: Feature = {
         // review of lane gap-gen: a room's asked course (its 'g2.' id, rooms/race.ts adoptOf) is laid with the asker's level
         // and spread, a 'g1.' course by the old generator as its link is: every racer lays the host's course, not their own ask
         hook.adopt = (c) => {
+            // lane fix-early-keys: the room's course replaces a load or a making in progress (it was dropped while the link
+            // course loaded) and the link's course does not come over it later (it replaced it when the list came in)
+            chosen('room');
             linkAdds = [];
             if ('id' in c) return void loadServer(0, true, c);
             if ('request' in c) {
@@ -192,6 +199,8 @@ export const course: Feature = {
             build: (r, add) => {
                 const f = dialogFor;
                 dialogFor = null;
+                // lane fix-early-keys: the build replaces a course that is only being loaded (the link's, the default one)
+                chosen('pilot');
                 // the 'course' pause is held before the dialog's own is released: no frame flies in between (a press while a
                 // job runs is answered by its progress, generate() 'wait', and holds nothing)
                 if (!busy) presses.hold();
@@ -220,6 +229,13 @@ export const course: Feature = {
         let worker: Worker | null = null;
         let job = 0;
         let busy = false;
+        /** lane fix-early-keys: a load's file is being fetched (busy, before its check sets `checking`) */
+        let fetching = false;
+        /** lane fix-early-keys: the pilot (or the pilot's room) asked for a course since the scene opened: the link's course and
+         *  the scene's default course are no longer laid by themselves over it (course/kept-press.ts) */
+        let pilotChose = false;
+        /** lane fix-early-keys: a press that needs the scene's list, kept until the list comes in */
+        const keptList = new KeptListPress();
         let saving = false;
         // lane gen4b B2: 'g1.' rebuilds the old generator's course, 'g2.' the asked one (level and spread from the link)
         let linkCourse = courseOfLink(liveSearch());
@@ -643,6 +659,31 @@ export const course: Feature = {
             hook.problem = 'cancelled';
             endWait('cancel');
             ctx.hud.flash(t('course.gen.cancelled'), 4000);
+        };
+
+        /** lane fix-early-keys: what the page is busy with (a course is checked only when it was loaded, shared or re-proven) */
+        const busyWith = (): BusyWith => (!busy ? 'none' : checking !== null || fetching ? 'load' : 'make');
+        /** lane fix-early-keys: the job in progress ends without a word (a course asked over it takes its place) */
+        const endJob = (): void => {
+            const was = busyWith();
+            disarm();
+            job++;
+            busy = false;
+            checking = null;
+            fetching = false;
+            if (was !== 'make') return;
+            worker?.terminate();
+            worker = null;
+            stopProgress();
+            presses.cancel();
+        };
+        /** lane fix-early-keys: the pilot or the room asks for a course: a load in progress gives way (overLoad), and the link's
+         *  or the default course is not laid over it later. False: the pilot's own making goes on (its progress answers). */
+        const chosen = (who: CourseAsker): boolean => {
+            pilotChose = true;
+            const how = overLoad(busyWith(), who);
+            if (how === 'replace') endJob();
+            return how !== 'wait';
         };
 
         const onWorker = (e: MessageEvent<FromCourseWorker>): void => {
@@ -1125,11 +1166,13 @@ export const course: Feature = {
             const w = walls();
             if (!w) return wallsFirst(() => void loadServer(index, only, direct, quiet), 'progress.walls.thenLoad');
             busy = true;
+            fetching = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
             const mine = ++job;
             const got = await store.load(row);
             if (mine !== job) return;
+            fetching = false;
             if (!got.ok || got.track.scene.id !== ctx.session.scene.id) {
                 busy = false;
                 if (quiet) return pressFallback();
@@ -1172,7 +1215,7 @@ export const course: Feature = {
             const scene = ctx.scene;
             const plan = defaultPlan({
                 search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(scene.meta),
-                off: courseOff(scene.id), shown: run !== null || busy, rows
+                off: courseOff(scene.id), shown: run !== null || busy || pilotChose, rows
             });
             hook.defaultCourse = plan;
             if (plan.kind !== 'load') return false;
@@ -1187,10 +1230,16 @@ export const course: Feature = {
             const had = hook.serverTracks;
             rows = got;
             hook.serverTracks = got.length;
+            // lane fix-early-keys: a press kept for the list is done now; one that lays a course is the pilot's choice, and a
+            // course the pilot chose is not replaced by the link's course (the room's adopt was, when the list came in)
+            const kept = keptList.take();
+            if (kept && kept !== 'list') pilotChose = true;
+            if (pilotChose) linkServer = null;
+            if (kept) listAct(kept);
             if (openDefault()) return;
             // lane fix-overlap-open: an edit press kept for the list (no link course, no default course came): it makes one now
             if (linkServer === null) window.setTimeout(pressFallback, 0);
-            if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
+            if (had <= 0 && got.length > 0 && savedOffer({ laid: !!run, busy: busy || linkServer !== null, chose: pilotChose }) && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
             // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
             // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
             // walls build never sends
@@ -1214,9 +1263,10 @@ export const course: Feature = {
 
         // lane m87-default-page S2: the pilot's on or off is remembered for this scene (course/default-course.ts): off, the
         // scene's default course is not laid on the next open; with no course laid, on flies the default course first
-        const toggle = (): void => {
+        const toggleNow = (): void => {
             const scene = ctx.session.scene.id;
             if (!run) {
+                chosen('pilot');
                 rememberCourseOff(scene, false);
                 // the default course is the admin's choice: when it fails, no other course comes in its place (as at the open)
                 const def = defaultCourseOf(ctx.scene.meta);
@@ -1232,6 +1282,30 @@ export const course: Feature = {
             // integration car 16, seam (e): the on-screen Course on/off pressed beside the open pause menu: its row follows
             ctx.menu.relabel?.();
         };
+        /**
+         * Lane fix-early-keys: the presses that need the scene's list (Shift+T with no course, the menu's 'Fly the course saved
+         * for this scene' and 'Courses of this scene'). Before the list is in, the press is kept with a short line and done when
+         * it comes (refresh); Shift+T with a course on its way says so and lets that course come (it laid a random one).
+         */
+        const listAct = (a: ListAction): void => {
+            const plan = listPress(a, { listPending: hook.serverTracks === -1, laid: run !== null, courseComing: busy || courseComing(pressState()) });
+            if (plan.kind !== 'now') {
+                if (plan.kind === 'keep') {
+                    keptList.keep(a);
+                    hook.pressWait = a;
+                }
+                ctx.hud.flash(t(plan.line), 4000);
+                return;
+            }
+            hook.pressWait = null;
+            if (a === 'toggle') return toggleNow();
+            // the list came in empty: what to press instead
+            if (rows.length === 0) return void ctx.hud.flash(t('course.list.none', { key: ctx.keys.caps('course.generate')[0]?.cap ?? 'Shift+G' }), 5000);
+            if (a === 'list') return openList();
+            if (chosen('pilot')) return void loadServer();
+            ctx.hud.flash(t('course.generating'), 2500);
+        };
+        const toggle = (): void => listAct('toggle');
         // the top row's Course on/off (built by builtin/top.ts, installed before this lazy feature): after Share, before the gear
         const switchCaps = (): string => ctx.keys.caps('course.toggle').map((c) => c.cap).join(', ');
         const courseSwitch = switchButton({
@@ -1266,6 +1340,8 @@ export const course: Feature = {
             }, (e) => {
                 done();
                 rememberCourseOff(ctx.session.scene.id, false);
+                // lane fix-early-keys: the pick replaces a course still being loaded (the link's, the default one)
+                if (!chosen('pilot')) return void ctx.hud.flash(t('course.generating'), 2500);
                 void loadServer(e.index, true);
             }, done);
         };
@@ -1300,12 +1376,15 @@ export const course: Feature = {
          * `seed`: the seed the build keeps (the editor's 'regen-same'). The editor lanes call this through hook.generateDialog.
          */
         const openGenerateDialog = (from: GenerateFrom, seed: number | null = null): void => {
-            const act = pressAction({ busy, sonic: !!ctx.sonic });
+            // lane fix-early-keys: a course being loaded does not stop the dialog (its build replaces the load); it went to the
+            // making's 'wait' answer, which has no line for a load: no dialog, no line
+            const act = pressAction({ busy: busyForDialog(busyWith()), sonic: !!ctx.sonic });
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (act === 'wait') return void generate(seed ?? randomSeed());
             // lane m90-gen: the place of the course is the pilot's place at this press
             const at = pressHere();
             if (act === 'direct') {
+                chosen('pilot');
                 request = remembered();
                 return generate(seed ?? (from === 'flight' ? pressSeed() : randomSeed()), 'request', at);
             }
@@ -1373,12 +1452,13 @@ export const course: Feature = {
         });
         ctx.menu.add({
             id: 'pause.course.load', action: null, labelKey: 'course.menu.load', order: 74, section: 'tools',
-            run: () => void loadServer(), enabled: () => rows.length > 0 && !busy
+            // lane fix-early-keys: before the list is in the item takes the press (listAct keeps it); it was disabled and silent
+            run: () => listAct('load'), enabled: () => (rows.length > 0 || hook.serverTracks === -1) && !busy
         });
         // lane m87-default-page S2: the list of the scene's courses; the item above ('fly the course saved for this scene') stays
         ctx.menu.add({
             id: 'pause.course.list', action: null, labelKey: 'course.menu.list', order: 74.5, section: 'tools',
-            run: () => openList(), enabled: () => rows.length > 0
+            run: () => listAct('list'), enabled: () => rows.length > 0 || hook.serverTracks === -1
         });
         ctx.menu.add({
             id: 'pause.course.save', action: null, labelKey: 'course.menu.save', order: 75, section: 'tools',
@@ -1451,6 +1531,11 @@ export const course: Feature = {
             defaultAsked = false;
             hook.defaultCourse = null;
             pressKept = false;
+            // lane fix-early-keys: a new scene: its list is asked anew, nothing chosen on it yet, a press kept for the old one goes
+            fetching = false;
+            pilotChose = false;
+            keptList.drop();
+            hook.pressWait = null;
             void refresh();
             // lane m87-share: a share record's course belongs to the scene the page opened with
             if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
@@ -2595,11 +2680,13 @@ export const course: Feature = {
             if (!w) return wallsFirst(() => void loadShared(sid), 'progress.walls.thenLoad');
             if (busy) return;
             busy = true;
+            fetching = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
             const mine = ++job;
             const got = await loadSharedCourse(sharedCourseUrl(location.origin, sid), ctx.session.scene.id);
             if (mine !== job) return;
+            fetching = false;
             if (!got.ok) {
                 busy = false;
                 return fail(`shared: ${got.problem}`, t(got.problem === 'another scene' ? 'course.server.refused' : 'course.server.failed'));
@@ -2617,6 +2704,12 @@ export const course: Feature = {
          *  a scan with no walls gets them first (wallsFirst), as a press would, instead of waiting for a 'session' event that a
          *  walls build never sends. A saved course's id is refresh()'s. */
         const tryLink = (): void => {
+            // lane fix-early-keys: a course the pilot (or the room) chose since the open is not replaced by the link's
+            if (pilotChose) {
+                linkShared = null;
+                linkCourse = null;
+                return;
+            }
             if (linkShared !== null) {
                 const sid = linkShared;
                 linkShared = null;

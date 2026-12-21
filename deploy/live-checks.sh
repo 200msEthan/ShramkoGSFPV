@@ -653,6 +653,25 @@ run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node script
 # not held here (the real speed of the API): a guard of the path; the race itself is editor-press-early's negative control.
 run int4-c18-press-once env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-once.json"
 run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRESS_DELAY_MS=20000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-20s.json"
+# Train 6 lane fix-early-keys (the release's gap-gen-asked-course 'dialog false' and 'adopt false', p-save-msg-accept
+# 'Warnings: 3'): every course action that needs the scene's list or a course on its way, pressed EARLY on purpose on the
+# link course's page d752c7bd-ca576231, one fresh page each (10 cases): key Shift+G, Ctrl+Shift+G and the menu's 'Generate
+# a course' while the link course loads (its file held 8 s), a room's course (adopt) while the list is held 8 s and while
+# the course loads, key Shift+T, the menu's 'Fly the course saved for this scene' and 'Courses of this scene' and key
+# Shift+B while the list is held. Each is done (or answered by a line within 2.5 s and then done), never dropped, never a
+# random or the link course in place of the asked one. Read-only (every request but GET, HEAD and OPTIONS aborted).
+# Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
+# the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
+run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
+# Train 6 car 19 (the pilot's path of fix-early-keys by the MOUSE at 1536x730 x1.25): scene d752c7bd without a course link,
+# a fresh profile per case in each of en, es, pl, ru, the scene's list held till 8 s after the press (a probe-side hold: the
+# server is not touched), the pointer locked by a click in the scene, then at once: (a) key P and the mouse on 'Generate a
+# course': the dialog; key Shift+G, the mouse on Here and Build: a course laid at the place of the press (<= 1.5 m) that the
+# list's arrival does not replace; key P and 'Fly the course saved for this scene': a line, then the list's first course,
+# never another; (b) a room guest's adopt (the host's course, seed 4242 pro wide) while the list loads: the host's course
+# stays. Read-only (every request but GET, HEAD and OPTIONS aborted; Build makes a course in the page, nothing is saved).
+# Before the lane (live 1dc97357, 2026-12-21): FAIL (the negative control, see docs/wip/train4-int.md, Live checks, Car 19).
+run int4-c19-path env LANGS=en,es,pl,ru LIST_DELAY_MS=8000 WAIT_MS=60000 REQUIRE_LOCK=1 node scripts/int4-c19-path.mjs "$SITE" "$OUT/int4-c19-path.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
@@ -687,9 +706,11 @@ run p-start-server-routes startroutes
 # course.edit.coming texts sit in the shared chunk api-*.js, so the admin page names another hash (the admin's own
 # bundle is the same code but for that import); the admin of that build ran on a copy of the live data
 # (v1516-admin-copy, p-start-server-accept LIVE_COPY) before the pin was written.
+# Car 19 moved the pin to its build 62910b4d (evidence/2026-12-21/int4-car19/dist-admin.sha256): fix-early-keys' texts sit
+# in the same shared chunk; v1516-admin-copy 17/17 and p-start-server-accept LIVE_COPY 12/12 ran on that very dist first.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car18/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car19/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]

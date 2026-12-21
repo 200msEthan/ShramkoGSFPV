@@ -1,0 +1,144 @@
+{
+ "address": "http://localhost:6180/en",
+ "live": true,
+ "scan": "eb5f51dc",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-21T07:07:14.482Z",
+ "steps": {
+  "open": {
+   "ok": true,
+   "status": "ready",
+   "serverTracks": 1,
+   "lock": "CANVAS",
+   "open": true,
+   "gates": 11
+  },
+  "codeless": {
+   "ok": true,
+   "field": true,
+   "errors": []
+  },
+  "noteStays": {
+   "ok": true,
+   "line": "This course is saved already: nothing has changed since. To save a new version, change a gate or the course name",
+   "refused": false,
+   "afterMs": 6500
+  },
+  "calmNote": {
+   "ok": true,
+   "row": {
+    "row": true,
+    "id": "eb5f51dc-a36bf6a6",
+    "pressed": true,
+    "gates": 28,
+    "saved": null
+   },
+   "pressed": true,
+   "line": "This course is saved already: nothing has changed since. To save a new version, change a gate or the course name",
+   "said": "This course is saved already: nothing has changed since. To save a new version, change a gate or the course name",
+   "refused": false,
+   "colour": "rgb(201, 209, 219)",
+   "hudProblems": [],
+   "reportButton": false,
+   "posts": [],
+   "errors": []
+  },
+  "noteFits": {
+   "ok": true,
+   "bar": [
+    305,
+    8,
+    1231,
+    58
+   ],
+   "lineCut": false,
+   "row": [
+    {
+     "name": "Motor sound: on — tu",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Full screen (F)",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Messages (Shift+J)",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Share this scene (L)",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Settings (O)",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Feedback",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Controls",
+     "top": 64,
+     "reaches": true
+    },
+    {
+     "name": "Pause",
+     "top": 64,
+     "reaches": true
+    }
+   ]
+  }
+ },
+ "posts": [
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836835500
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836837627
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836837909
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836849680
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836850966
+  },
+  {
+   "aborted": "http://localhost:6180/api/e",
+   "method": "POST",
+   "at": 1797836850967
+  }
+ ],
+ "notRun": [
+  "seed: nothing is saved on the live site; the first course the list offers for the scene is used",
+  "moved: a moved gate and Save on the live site could store a course; not run there"
+ ],
+ "shots": [
+  "U:\\Temp\\gsfpv-train4\\shots\\p-save-msg-nothing-live.png"
+ ],
+ "fails": [],
+ "log": []
+}

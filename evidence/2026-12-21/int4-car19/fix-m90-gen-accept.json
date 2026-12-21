@@ -1,0 +1,96 @@
+{
+ "probe": "fix-m90-gen-accept",
+ "base": "http://localhost:6180/en",
+ "date": "2026-12-21T07:30:24.964Z",
+ "steps": [
+  {
+   "name": "W1 fresh page at speed: Ctrl+Shift+G, Here, Build: the box shows at once with the walls step; the drone stays within 1 m of the press until the course shows",
+   "pass": true,
+   "detail": {
+    "flownIn1s": 10,
+    "lock": true,
+    "pressed": [
+     20.65,
+     6.18,
+     4.22
+    ],
+    "atBuild": {
+     "progress": true,
+     "pt": "Building the course0 %building the scan's walls. Step 1 of 4About 0:35 leftCancel",
+     "walls": "none"
+    },
+    "maxMoveM": 0,
+    "ms": 24643,
+    "gates": 12,
+    "box": null,
+    "trail": [
+     [
+      1,
+      [
+       20.65,
+       6.18,
+       4.22
+      ],
+      "none"
+     ]
+    ],
+    "wallsAtEnd": "on"
+   }
+  },
+  {
+   "name": "W2 Esc while the walls build: the box showed at once, Esc closes it, problem cancelled, the flight goes on",
+   "pass": true,
+   "detail": {
+    "flownIn1s": 10,
+    "pressed": [
+     20.65,
+     6.18,
+     4.22
+    ],
+    "atBuild": {
+     "progress": true,
+     "pt": "Building the course0 %building the scan's walls. Step 1 of 4About 0:35 leftCancel"
+    },
+    "wallsAtEsc": "none",
+    "problem": "cancelled",
+    "boxAfterEsc": false,
+    "movedIn1500ms": 14.99
+   }
+  },
+  {
+   "name": "W3 Shift+G, Here, Build again while the walls still build: a course or a box within 60 s, never a silent pause; the drone stays within 1 m of the press",
+   "pass": true,
+   "detail": {
+    "pressed": [
+     38.97,
+     6.16,
+     4.22
+    ],
+    "wallsAtPress": "none",
+    "atBuild": {
+     "progress": true,
+     "pt": "Building the course0 %building the scan's walls. Step 1 of 4About 0:35 leftCancel"
+    },
+    "course": true,
+    "gates": 13,
+    "box": null,
+    "ms": 35267,
+    "maxMoveM": 0,
+    "problem": null,
+    "trail": [
+     [
+      1,
+      [
+       38.97,
+       6.16,
+       4.22
+      ],
+      "none"
+     ]
+    ]
+   }
+  }
+ ],
+ "errors": [],
+ "pass": true
+}

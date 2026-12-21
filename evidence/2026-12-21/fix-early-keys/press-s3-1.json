@@ -1,0 +1,865 @@
+{
+ "site": "http://localhost:8681",
+ "course": "d752c7bd-ca576231",
+ "mock": true,
+ "listDelayMs": 8000,
+ "courseDelayMs": 8000,
+ "date": "2026-12-21T04:13:56.747Z",
+ "cases": [
+  {
+   "name": "gen-key-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": true,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 696,
+   "readyMs": 3345,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 4457,
+   "doneMs": 4,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": true,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": true,
+   "listAnsweredMs": 8698
+  },
+  {
+   "name": "gen-key-load",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": true,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 416,
+   "listAnsweredMs": 416,
+   "courseAskedMs": 2274,
+   "readyMs": 2310,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3722,
+   "doneMs": 2,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": true,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": true
+  },
+  {
+   "name": "gen-ctrl-load",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": true,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 429,
+   "listAnsweredMs": 429,
+   "courseAskedMs": 2288,
+   "readyMs": 2325,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3725,
+   "doneMs": 2,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": true,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": true
+  },
+  {
+   "name": "gen-menu-load",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": true,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 388,
+   "listAnsweredMs": 388,
+   "courseAskedMs": 2274,
+   "readyMs": 2311,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3720,
+   "item": {
+    "found": true,
+    "enabled": true,
+    "box": [
+     648,
+     384,
+     342,
+     41
+    ],
+    "hit": "pause.course",
+    "menuAfter": false
+   },
+   "doneMs": 1,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": true,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": true
+  },
+  {
+   "name": "adopt-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": true
+    },
+    {
+     "s": 5.4,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 5.6,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 441,
+   "readyMs": 2363,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3447,
+   "adoptHook": true,
+   "boxMs": 21,
+   "doneMs": 5365,
+   "listAnsweredMs": 8449,
+   "lineMs": 5365,
+   "line": "Gates: 1. The start gate is 42 m away: follow the arrow. Key Shift+T hides the course",
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "g2.39u.pw",
+    "source": "generated",
+    "request": {
+     "seed": 4242,
+     "level": "pro",
+     "spread": "wide",
+     "anyQuality": false
+    },
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": [
+     "Gates: 1. The start gate is 42 m away: follow the arrow. Key Shift+T hides the course"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "adopt-load",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": true
+    },
+    {
+     "s": 4.7,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": true
+    },
+    {
+     "s": 5.2,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 5.8,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 436,
+   "listAnsweredMs": 436,
+   "courseAskedMs": 2463,
+   "readyMs": 2500,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3898,
+   "adoptHook": true,
+   "boxMs": 10,
+   "doneMs": 5243,
+   "lineMs": 5243,
+   "line": "Gates: 1. The start gate is 42 m away: follow the arrow. Key Shift+T hides the course",
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "g2.39u.pw",
+    "source": "generated",
+    "request": {
+     "seed": 4242,
+     "level": "pro",
+     "spread": "wide",
+     "anyQuality": false
+    },
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": [
+     "Gates: 1. The start gate is 42 m away: follow the arrow. Key Shift+T hides the course"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "toggle-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 5,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 7.4,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 398,
+   "readyMs": 2371,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 3448,
+   "lineMs": 5,
+   "line": "The course is on its way: it shows in a moment.",
+   "doneMs": 7367,
+   "listAnsweredMs": 8404,
+   "courseAskedMs": 8452,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": [
+     "Course opened, gates: 24. Some gates have warnings (a wall or another gate too near): press Save to see them or fix them",
+     "Loading the course saved for this scene...",
+     "This scene has a course saved by pilots: Shift+T flies it"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "load-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": "load",
+     "box": false
+    },
+    {
+     "s": 4,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 6.3,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 636,
+   "readyMs": 2927,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 4110,
+   "item": {
+    "found": true,
+    "enabled": true,
+    "box": [
+     648,
+     384,
+     342,
+     40
+    ],
+    "hit": "pause.course.load",
+    "menuAfter": false
+   },
+   "lineMs": 3,
+   "line": "The list of this scene's courses is on its way: what you pressed happens as soon as it is here.",
+   "doneMs": 6290,
+   "listAnsweredMs": 8649,
+   "courseAskedMs": 8698,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": [
+     "Course for everyone, gates: 24. Here some gates or the lines between them touch a wall: fly with care. Shift+G builds a ",
+     "This scene has a course saved by pilots: Shift+T flies it",
+     "Loading the course saved for this scene..."
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "list-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": "list",
+     "box": false
+    },
+    {
+     "s": 3.9,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": true,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 893,
+   "readyMs": 3263,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 4430,
+   "item": {
+    "found": true,
+    "enabled": true,
+    "box": [
+     648,
+     384,
+     342,
+     40
+    ],
+    "hit": "pause.course.list",
+    "menuAfter": false
+   },
+   "lineMs": 3,
+   "line": "The list of this scene's courses is on its way: what you pressed happens as soon as it is here.",
+   "doneMs": 3924,
+   "listAnsweredMs": 8895,
+   "courseAskedMs": 8940,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": true,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": true
+  },
+  {
+   "name": "edit-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 3.9,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 6.9,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": true,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "listAskedMs": 772,
+   "readyMs": 3709,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 4881,
+   "lineMs": 3,
+   "line": "The course is on its way: the editor opens as soon as it is here.",
+   "doneMs": 6912,
+   "listAnsweredMs": 8772,
+   "courseAskedMs": 8816,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": null,
+    "dialog": false,
+    "open": true,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": [
+     "Course opened, gates: 24. Some gates have warnings (a wall or another gate too near): press Save to see them or fix them",
+     "Loading the course saved for this scene...",
+     "This scene has a course saved by pilots: Shift+T flies it"
+    ]
+   },
+   "ok": true
+  }
+ ],
+ "blocked": [
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e",
+  "POST http://localhost:8681/api/e"
+ ],
+ "log": [],
+ "ok": true,
+ "summary": [
+  "gen-key-list: PASS (at press serverTracks -1 track -; line - ms; done 4 ms; final track -)",
+  "gen-key-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+  "gen-ctrl-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+  "gen-menu-load: PASS (at press serverTracks 2 track -; line - ms; done 1 ms; final track -)",
+  "adopt-list: PASS (at press serverTracks -1 track -; line 5365 ms; done 5365 ms; final track g2.39u.pw)",
+  "adopt-load: PASS (at press serverTracks 2 track -; line 5243 ms; done 5243 ms; final track g2.39u.pw)",
+  "toggle-list: PASS (at press serverTracks -1 track -; line 5 ms; done 7367 ms; final track d752c7bd-ca576231)",
+  "load-list: PASS (at press serverTracks -1 track -; line 3 ms; done 6290 ms; final track d752c7bd-ca576231)",
+  "list-list: PASS (at press serverTracks -1 track -; line 3 ms; done 3924 ms; final track -)",
+  "edit-list: PASS (at press serverTracks -1 track -; line 3 ms; done 6912 ms; final track d752c7bd-ca576231)"
+ ]
+}
