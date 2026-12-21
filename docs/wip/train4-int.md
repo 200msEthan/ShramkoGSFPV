@@ -1001,6 +1001,8 @@ int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main
       Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not
       verified written; U:/Temp/gsfpv-train4/int4-car19.json written for this head. dist deleted.
 
+Car 20 (on car 19's head 043980f6): run of 2026-12-21 18:35 CEST, nothing to release: m92-type, m92-start, m92-gen, m92-log, fix-c19-checks have no review file and no commit after 79a57eff; S1 not started, origin/main (8bb18555, 79a57eff) not merged yet.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
