@@ -7,7 +7,7 @@ origin/main (14a5120f).
 
 ## Status
 
-- [x] S1 diagnosis: (1) live timing of the course list (5 fresh profiles alone, then 3 pages at once), why it is late;
+- [x] S1 diagnosis (eec00c59): (1) live timing of the course list (5 fresh profiles alone, then 3 pages at once), why it is late;
   (2) local release build with LIST_DELAY_MS: each list-dependent action (P / Generate a course, Shift+G, Ctrl+Shift+G,
   room adopt, Load a course, Save list check, Shift+B) drops, lays the wrong course or waits; table under Finding.
   Probes fix-early-keys-timing.mjs and actions-press-early.mjs (the S2 check, written now); 73e3b096's page fails 8 of 10.
