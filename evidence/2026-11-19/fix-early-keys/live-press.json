@@ -1,0 +1,396 @@
+{
+ "site": "https://gsfpv.flyreelstudio.eu",
+ "course": "d752c7bd-ca576231",
+ "mock": false,
+ "listDelayMs": 8000,
+ "courseDelayMs": 8000,
+ "date": "2026-12-21T04:05:41.046Z",
+ "cases": [
+  {
+   "name": "gen-key-load",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 5.5,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 6.6,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 8.9,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 21.8,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "readyMs": 47040,
+   "listAskedMs": 47236,
+   "listAnsweredMs": 47236,
+   "courseAskedMs": 47837,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 48387,
+   "lineMs": 8949,
+   "line": "Course opened, gates: 24. Some gates have warnings (a wall or another gate too near): press Save to see them or fix them",
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": false,
+   "why": "not done in 60000 ms"
+  },
+  {
+   "name": "adopt-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": true
+    },
+    {
+     "s": 5.8,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 7.4,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "g2.39u.pw",
+     "source": "generated",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 8.3,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 13.3,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 21.1,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": {
+      "seed": 4242,
+      "level": "pro",
+      "spread": "wide",
+      "anyQuality": false
+     },
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "readyMs": 39795,
+   "listAskedMs": 39996,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 40817,
+   "adoptHook": true,
+   "boxMs": 11,
+   "lineMs": 5845,
+   "line": "Gates: 1. The start gate is 42 m away: follow the arrow. Key Shift+T hides the course",
+   "listAnsweredMs": 47997,
+   "courseAskedMs": 48073,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": {
+     "seed": 4242,
+     "level": "pro",
+     "spread": "wide",
+     "anyQuality": false
+    },
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": false,
+   "why": "not done in 60000 ms",
+   "wrong": "d752c7bd-ca576231"
+  },
+  {
+   "name": "load-list",
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": -1,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 7.4,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": null,
+     "source": "none",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    },
+    {
+     "s": 8.9,
+     "status": "ready",
+     "hook": true,
+     "serverTracks": 2,
+     "track": "d752c7bd-ca576231",
+     "source": "server",
+     "request": null,
+     "dialog": false,
+     "open": false,
+     "listPanel": false,
+     "pressWait": null,
+     "box": false
+    }
+   ],
+   "readyMs": 5246,
+   "listAskedMs": 5770,
+   "atPress": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": -1,
+    "track": null,
+    "source": "none",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false
+   },
+   "pressMs": 6281,
+   "item": {
+    "found": true,
+    "enabled": false,
+    "box": [
+     648,
+     384,
+     342,
+     40
+    ],
+    "hit": "pause.course.load",
+    "menuAfter": true
+   },
+   "doneMs": 8886,
+   "listAnsweredMs": 13773,
+   "courseAskedMs": 13859,
+   "final": {
+    "status": "ready",
+    "hook": true,
+    "serverTracks": 2,
+    "track": "d752c7bd-ca576231",
+    "source": "server",
+    "request": null,
+    "dialog": false,
+    "open": false,
+    "listPanel": false,
+    "pressWait": null,
+    "box": false,
+    "lines": []
+   },
+   "ok": false,
+   "why": "no line while it waited"
+  }
+ ],
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "log": [],
+ "ok": false,
+ "summary": [
+  "gen-key-load: FAIL not done in 60000 ms (at press serverTracks 2 track -; line 8949 ms; done - ms; final track d752c7bd-ca576231)",
+  "adopt-list: FAIL not done in 60000 ms (at press serverTracks -1 track -; line 5845 ms; done - ms; final track d752c7bd-ca576231)",
+  "load-list: FAIL no line while it waited (at press serverTracks -1 track -; line - ms; done 8886 ms; final track d752c7bd-ca576231)"
+ ]
+}

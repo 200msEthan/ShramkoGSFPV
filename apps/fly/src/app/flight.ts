@@ -35,6 +35,7 @@ import { Quality } from './quality';
 import { drawingFor } from './drawing';
 import { wallsHost } from './walls';
 import { FEATURES } from './features';
+import { preloadCourse } from './builtin/course-lazy';
 import { startTestMode, latencyHarness, voxelSwitches, logicOnly, logicOnlyTag } from './test-modes';
 import { hook, keepEvent } from './test-hook';
 import { saveLog, verifyLastLog, trajectoryText } from './logs';
@@ -193,6 +194,8 @@ export async function fly(ui: HTMLElement, canvas: HTMLCanvasElement, link: Scen
     const wallsOn = wallsWanted(prefs, sceneId);
     // ?render=off: logic only, the scan is never downloaded or drawn (test-modes.ts)
     const drawScan = !logicOnly();
+    // lane fix-early-keys: the course feature and the scene's course list come while the scan loads, not after it
+    if (!world) preloadCourse(sceneId);
     try {
         session = await FlightSession.start(canvas, {
             sceneId,

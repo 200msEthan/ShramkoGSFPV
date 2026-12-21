@@ -1,0 +1,172 @@
+{
+ "lane": "fix-early-keys",
+ "stage": "S3",
+ "build": "9e20f0a3 (page as 6d9786e7), local release build served by serve-csp.mjs with the local API (apps/api/server.py, empty DATA_DIR)",
+ "date": "2026-12-21T04:19:14.856Z",
+ "gapGenAccept": [
+  {
+   "run": 1,
+   "pass": true,
+   "steps": [
+    "1:PASS",
+    "2:PASS",
+    "3:PASS",
+    "4:PASS",
+    "5:PASS"
+   ],
+   "errors": 0
+  },
+  {
+   "run": 2,
+   "pass": true,
+   "steps": [
+    "1:PASS",
+    "2:PASS",
+    "3:PASS",
+    "4:PASS",
+    "5:PASS"
+   ],
+   "errors": 0
+  },
+  {
+   "run": 3,
+   "pass": true,
+   "steps": [
+    "1:PASS",
+    "2:PASS",
+    "3:PASS",
+    "4:PASS",
+    "5:PASS"
+   ],
+   "errors": 0
+  },
+  {
+   "run": 4,
+   "pass": true,
+   "steps": [
+    "1:PASS",
+    "2:PASS",
+    "3:PASS",
+    "4:PASS",
+    "5:PASS"
+   ],
+   "errors": 0
+  },
+  {
+   "run": 5,
+   "pass": true,
+   "steps": [
+    "1:PASS",
+    "2:PASS",
+    "3:PASS",
+    "4:PASS",
+    "5:PASS"
+   ],
+   "errors": 0
+  }
+ ],
+ "pSaveMsgAccept": [
+  {
+   "run": 1,
+   "verdict": "PASS",
+   "steps": {
+    "open": "PASS",
+    "codeless": "PASS",
+    "seed": "PASS",
+    "noteStays": "PASS",
+    "calmNote": "PASS",
+    "noteFits": "PASS",
+    "moved": "PASS",
+    "savedAgain": "PASS"
+   }
+  },
+  {
+   "run": 2,
+   "verdict": "PASS",
+   "steps": {
+    "open": "PASS",
+    "codeless": "PASS",
+    "seed": "PASS",
+    "noteStays": "PASS",
+    "calmNote": "PASS",
+    "noteFits": "PASS",
+    "moved": "PASS",
+    "savedAgain": "PASS"
+   }
+  },
+  {
+   "run": 3,
+   "verdict": "PASS",
+   "steps": {
+    "open": "PASS",
+    "codeless": "PASS",
+    "seed": "PASS",
+    "noteStays": "PASS",
+    "calmNote": "PASS",
+    "noteFits": "PASS",
+    "moved": "PASS",
+    "savedAgain": "PASS"
+   }
+  }
+ ],
+ "actionsPressEarly": [
+  {
+   "run": 1,
+   "ok": true,
+   "summary": [
+    "gen-key-list: PASS (at press serverTracks -1 track -; line - ms; done 4 ms; final track -)",
+    "gen-key-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+    "gen-ctrl-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+    "gen-menu-load: PASS (at press serverTracks 2 track -; line - ms; done 1 ms; final track -)",
+    "adopt-list: PASS (at press serverTracks -1 track -; line 5365 ms; done 5365 ms; final track g2.39u.pw)",
+    "adopt-load: PASS (at press serverTracks 2 track -; line 5243 ms; done 5243 ms; final track g2.39u.pw)",
+    "toggle-list: PASS (at press serverTracks -1 track -; line 5 ms; done 7367 ms; final track d752c7bd-ca576231)",
+    "load-list: PASS (at press serverTracks -1 track -; line 3 ms; done 6290 ms; final track d752c7bd-ca576231)",
+    "list-list: PASS (at press serverTracks -1 track -; line 3 ms; done 3924 ms; final track -)",
+    "edit-list: PASS (at press serverTracks -1 track -; line 3 ms; done 6912 ms; final track d752c7bd-ca576231)"
+   ]
+  },
+  {
+   "run": 2,
+   "ok": true,
+   "summary": [
+    "gen-key-list: PASS (at press serverTracks -1 track -; line - ms; done 12 ms; final track -)",
+    "gen-key-load: PASS (at press serverTracks 2 track -; line - ms; done 4 ms; final track -)",
+    "gen-ctrl-load: PASS (at press serverTracks 2 track -; line - ms; done 4 ms; final track -)",
+    "gen-menu-load: PASS (at press serverTracks 2 track -; line - ms; done 3 ms; final track -)",
+    "adopt-list: PASS (at press serverTracks -1 track -; line 3946 ms; done 8795 ms; final track g2.39u.pw)",
+    "adopt-load: PASS (at press serverTracks 2 track -; line 9209 ms; done 9209 ms; final track g2.39u.pw)",
+    "toggle-list: PASS (at press serverTracks -1 track -; line 3 ms; done 5920 ms; final track d752c7bd-ca576231)",
+    "load-list: PASS (at press serverTracks -1 track -; line 2 ms; done 6054 ms; final track d752c7bd-ca576231)",
+    "list-list: PASS (at press serverTracks -1 track -; line 3 ms; done 4410 ms; final track -)",
+    "edit-list: PASS (at press serverTracks -1 track -; line 2 ms; done 7020 ms; final track d752c7bd-ca576231)"
+   ]
+  },
+  {
+   "run": 3,
+   "ok": true,
+   "summary": [
+    "gen-key-list: PASS (at press serverTracks -1 track -; line - ms; done 3 ms; final track -)",
+    "gen-key-load: PASS (at press serverTracks 2 track -; line - ms; done 3 ms; final track -)",
+    "gen-ctrl-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+    "gen-menu-load: PASS (at press serverTracks 2 track -; line - ms; done 2 ms; final track -)",
+    "adopt-list: PASS (at press serverTracks -1 track -; line 5219 ms; done 5219 ms; final track g2.39u.pw)",
+    "adopt-load: PASS (at press serverTracks 2 track -; line 5425 ms; done 5425 ms; final track g2.39u.pw)",
+    "toggle-list: PASS (at press serverTracks -1 track -; line 3 ms; done 6549 ms; final track d752c7bd-ca576231)",
+    "load-list: PASS (at press serverTracks -1 track -; line 2 ms; done 6046 ms; final track d752c7bd-ca576231)",
+    "list-list: PASS (at press serverTracks -1 track -; line 2 ms; done 4731 ms; final track -)",
+    "edit-list: PASS (at press serverTracks -1 track -; line 1 ms; done 6843 ms; final track d752c7bd-ca576231)"
+   ]
+  }
+ ],
+ "mouse": {
+  "ok": true,
+  "readyMs": 3967,
+  "courseAskedMs": 3954,
+  "pressMs": 4123,
+  "pressedWhileLoading": true,
+  "dialogMs": 2,
+  "line": null,
+  "errors": 0
+ }
+}

@@ -653,6 +653,16 @@ run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node script
 # not held here (the real speed of the API): a guard of the path; the race itself is editor-press-early's negative control.
 run int4-c18-press-once env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-once.json"
 run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRESS_DELAY_MS=20000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-20s.json"
+# Train 6 lane fix-early-keys (the release's gap-gen-asked-course 'dialog false' and 'adopt false', p-save-msg-accept
+# 'Warnings: 3'): every course action that needs the scene's list or a course on its way, pressed EARLY on purpose on the
+# link course's page d752c7bd-ca576231, one fresh page each (10 cases): key Shift+G, Ctrl+Shift+G and the menu's 'Generate
+# a course' while the link course loads (its file held 8 s), a room's course (adopt) while the list is held 8 s and while
+# the course loads, key Shift+T, the menu's 'Fly the course saved for this scene' and 'Courses of this scene' and key
+# Shift+B while the list is held. Each is done (or answered by a line within 2.5 s and then done), never dropped, never a
+# random or the link course in place of the asked one. Read-only (every request but GET, HEAD and OPTIONS aborted).
+# Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
+# the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
+run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
