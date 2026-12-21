@@ -937,7 +937,19 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       their negative control on the live site: editor-press-early must FAIL there, the two path checks are guards),
       'How a pilot uses it', 'Proved on the pilot's path' (a) with the local runs above, 'For the answer to the pilots',
       'Not verified', one Cost note; U:/Temp/gsfpv-train4/int4-car18.json with held [].
-- [ ] S3 the hand-over, int4-car18.json
+- [x] S3 the hand-over, int4-car18.json. `git fetch origin` brought d8b4b352 (docs/wip/t6-lead.md only: no code),
+      merged 4f91c9e6; a second fetch before the hand-over found nothing new. One release build of the merged head
+      (product code = 5cd7f90e's, so B6-B16 and the probes of S2 stand): its admin/index.html is e47e4f16..., not car
+      17's pinned 8644af89... (the shared chunk api-*.js carries the four course.edit.coming texts), so
+      int4-c17-admin-file would have FAILed after the release. The admin of this build on a copy of the live data:
+      v1516-admin-copy PASS, p-start-server-accept LIVE_COPY 12/12 PASS; the check's pin moved to
+      evidence/2026-12-21/int4-car18/dist-admin.sha256 (7c2639aa), PASS on the local dist, FAIL on live (NEG). Live
+      negative control of editor-press-early (FAIL 2/2) and int4-c18-press-once (FAIL 3/4); -20s a guard (PASS 4/4).
+      Gates architecture, i18n, catalog, leaks PASS (U:\Temp\gsfpv-gates-20261221-054857); loadq-hold and a6-reference
+      PASS (6 tests). Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path (a)/(b), For the
+      answer to the pilots, Not verified, Cost note written for Car 18. U:/Temp/gsfpv-train4/int4-car18.json written
+      for the commit that ticks this box: api []; rooms false; nginx false; package_sha ""; live_only car 17's 47 names
+      + editor-press-early, int4-c18-press-once, int4-c18-press-20s (50, each a name of live-checks.sh); held [].
 
 ## Progress
 
@@ -1161,6 +1173,8 @@ Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
 - fix-overlap-open (73e3b096, review SHIP): 82c28963, no conflict. Typecheck rc 0.
 - S2: two seams broken and repaired (99db7355 Shift+B x the Generate window; 30e33fc0 the bar's line x the top row), seam
   test int4-c18-seams 12/12 (NEG OK); every probe on the build 5cd7f90e PASS; see Status and Seams.
+- S3: origin/main d8b4b352 (notes) merged; int4-c17-admin-file re-pinned to this build's admin file after the admin ran
+  on a live-data copy; hand-over int4-car18.json, held [].
 
 ## Seams
 
@@ -2737,6 +2751,39 @@ tutor-air-first-flight PASSED on 04963f14 (S2, live-checks.sh on :6180, 16/16). 
 tab and a private window at the accepted place are NOT live checks (they would store an offer or enter the live admin):
 they ran on a copy of the live data (p-start-server-accept LIVE_COPY 12/12, S2).
 
+Car 18. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car
+17's 47 names, then editor-press-early, int4-c18-press-once, int4-c18-press-20s; all 50 are names of
+deploy/live-checks.sh, the two lod-view-on-* made by its loop; U:/Temp/gsfpv-train4/int4/c18s3/live_only.txt), then
+the whole file as usual. The three new ones are read only (scripts/fix-overlap-open-probe.mjs aborts every request but
+GET, HEAD and OPTIONS and lists them as blocked; nothing is saved, offered or logged in; render off, no GPU lock),
+honour LIVE_ONLY through run() and exit 1 on a failed run:
+- editor-press-early (lane fix-overlap-open): es, desktop 1536x730 and phone 390x844, the link course d752c7bd-ca576231,
+  the course list's answer held 8 s, Shift+B pressed while the list is on its way: the page answers 'waits' and the
+  editor opens on THAT course.
+- int4-c18-press-once and int4-c18-press-20s (car 18, path (a)): en, es, pl, ru, a fresh profile each, the mouse click
+  locks the pointer (REQUIRE_LOCK=1), Shift+B at once / 20 s later: the editor opens on THAT course (an early press:
+  the page's 'waits' answer, then the editor).
+- int4-c17-admin-file (kept name; its pin moved to car 18's build, Deploy order, Car 18 item 6): the live
+  admin/index.html sha256 = e47e4f16... (evidence/2026-12-21/int4-car18/dist-admin.sha256). The admin of that very
+  build ran on a copy of the live data (U:/Temp/gsfpv-train6/live-copy, test password) before the pin was written:
+  v1516-admin-copy PASS (login, Scenes size row, default course, Publish, the pilot's view, Tracks default marks;
+  evidence/2026-12-21/int4-car18/v1516-admin-copy.json) and p-start-server-accept LIVE_COPY 12/12 PASS (the Starts tab;
+  p-start-server-accept-live-copy.json). The admin's own bundle differs from the live one only by the import name of
+  the shared chunk api-*.js, which gained the four course.edit.coming texts (U:/Temp/gsfpv-train4/int4/c18s3, diff).
+Kept and covering what changed: editor-bar-overlap (its command line unchanged; fix-editor-bar-overlap.mjs now presses
+once the link's course is up), editor-bar-mouse, m87-exit-path, m87-exit-linked (the editor's Exit), gen4-generate-dialog
+and m90-gen-accept (the Generate window with Shift+B's keptPress), edit4b-course-life, int4-c13-path. The sound start
+screen and the tutorial's first step keep gap-sound-start, tutor-air-first-flight and tutor-say-start (no sound or
+tutorial file changed in this car).
+Negative control on the live site (release 9dd6a562, 2026-12-21; U:/Temp/gsfpv-train4/int4/c18s3/live-neg):
+editor-press-early FAIL 2/2 ('editor not open', at the press serverTracks -1, no answer from editPress); int4-c18-press-
+once FAIL 3/4 (en: the editor never opened, the old bug itself; pl, ru: no 'waits' answer from the old page; es pressed
+after the list came, PASS); int4-c18-press-20s PASS 4/4 (a guard: pressed after the list, as before the lane);
+int4-c17-admin-file FAIL (live 8644af89..., checked e47e4f16...). Positive side: the three probes PASS on the release
+build of 5cd7f90e served as http://localhost:6180 (S2: editor-press-early 2/2, int4-c18-press-once 4/4,
+int4-c18-press-20s 4/4); int4-c17-admin-file PASS on this head's dist served as http://127.0.0.1:6190 (c18s3/adm-pos).
+The live page loaded slowly in headless Chrome (the press 6-73 s after the load); WAIT_MS=90000 counts from the press.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -3720,3 +3767,4 @@ Car 11 (n-level2)
 - Car 17 S3 run 2: about 40 calls; the most went to reading old cars' parts for the format and to a local static server for the admin-file check (python is not on Git Bash's PATH: exit 127, and gates.py needs it on PATH for api-unittest and leaks); cheaper: Python311 on the shell's PATH, and a template of the S3 parts in train4-common.md.
 - Car 18 S1: 9 calls; the most went to reading car 17's parts for the format; cheaper: a one-lane merge with held [] needs nothing more.
 - Car 18 S2: about 60 calls; the most went to waiting on the 15 min vitest gate (twice: a seam repair after the first run) and the hour of probes, and to the 1280x720 overlap diagnosis; cheaper: run the release build and editor-bar-overlap BEFORE the gates, so a seam the probes find is repaired before the one gate run.
+- Car 18 S3: about 50 calls; the most went to the admin-file pin car 17 left (a shared chunk with new texts changes the admin page's hash: build, live-data admin run, re-pin) and to the 10 min live negative control; cheaper: S2 should hash dist/admin/index.html against the pinned file on its build, and a pin check should name the shared chunks it depends on; the build needs node-v22 on PATH (Git Bash's node is v20).
