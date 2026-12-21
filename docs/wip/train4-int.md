@@ -892,7 +892,13 @@ Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch t
       no held lane is merged. No conflict; the lane head is an ancestor of HEAD; pnpm -r typecheck rc 0; vitest
       edit-press, tracks2-fixes, walls-first, a6-reference: 4 files 36 PASS. Nothing held.
 - [ ] S2 the seams (editor key x m90-gen Shift+G / Ctrl+Shift+G, x car 16's Exit, x fix-editor-bar top row; loaded,
-      generated and link course), the one full check, editor-bar-overlap 2 runs of 20/20 on the release build
+      generated and link course), the one full check, editor-bar-overlap 2 runs of 20/20 on the release build.
+      Seam broken and repaired (99db7355): a Shift+B kept for the default (or a link's) course, then the Generate window
+      (Shift+G, Ctrl+Shift+G, the menu) opened, the list in without that course: pressFallback made a random course behind
+      the open window and the window's Build was only answered by the progress (busy). Now edit-press.ts keptPress drops the
+      kept press while the window is open, and the window drops it when it opens (the editor still opens on the next course
+      laid). Seam test int4-c18-seams 10/10 (NEG OK on 82c28963's course.ts); edit-press, tracks2-fixes, walls-first PASS;
+      apps/fly typecheck rc 0. Left: gates on the final tree, a6, sonic-fpv tests, release build, probes, accept-fly.
 - [ ] S3 the hand-over, int4-car18.json
 
 ## Progress
