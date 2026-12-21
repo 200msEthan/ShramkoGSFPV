@@ -179,13 +179,17 @@ try {
     await sleep(1500);
     const g0 = await page.evaluate(() => window.__gsfpvEditView?.()?.gates?.[0] ?? null);
     if (g0 && g0[2] > 0) { await page.mouse.click(g0[0], g0[1]); await sleep(900); }
-    const grip = await page.evaluate(([w, h]) => {
-        for (let y = 80; y < h - 20; y += 8) for (let x = 20; x < w - 20; x += 8) {
+    // the handle nearest the gate, ring by ring: a scan of the whole picture takes a minute
+    const grip = await page.evaluate(([w, h, cx, cy]) => {
+        const end = performance.now() + 12000;
+        for (let r = 0; r < 400 && performance.now() < end; r += 8) for (let a = 0; a < Math.max(1, r); a += 8) {
+            const u = (a / Math.max(1, r)) * 2 * Math.PI, x = Math.round(cx + r * Math.cos(u)), y = Math.round(cy + r * Math.sin(u));
+            if (x < 20 || x > w - 20 || y < 80 || y > h - 20 || document.elementFromPoint(x, y)?.tagName !== 'CANVAS') continue;
             const hit = window.__gsfpvEditHit?.(x, y);
-            if (hit && hit[0] === 'move' && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return [x, y, hit[1]];
+            if (hit && hit[0] === 'move') return [x, y, hit[1]];
         }
         return null;
-    }, [W, H]);
+    }, [W, H, g0?.[0] ?? W / 2, g0?.[1] ?? H / 2]);
     const pose0 = await page.evaluate(() => window.__gsfpv?.course?.editor?.pose?.pos ?? null);
     if (grip) {
         await page.mouse.move(grip[0], grip[1]);
@@ -224,6 +228,7 @@ try {
 
     // 8 what the API stored
     const dir = join(DATA, 'reports');
+    if (!sent) throw new Error('the report was not sent: nothing to read');
     const file = readdirSync(dir).find((n) => n.endsWith('.json'));
     const raw = readFileSync(join(dir, file), 'utf8');
     const stored = JSON.parse(raw);
