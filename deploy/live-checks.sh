@@ -663,6 +663,15 @@ run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRE
 # Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
 # the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
 run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
+# Train 6 car 19 (the pilot's path of fix-early-keys by the MOUSE at 1536x730 x1.25): scene d752c7bd without a course link,
+# a fresh profile per case in each of en, es, pl, ru, the scene's list held 8 s in the browser (a probe-side hold: the
+# server is not touched), the pointer locked by a click in the scene, then at once: (a) key P and the mouse on 'Generate a
+# course': the dialog; key Shift+G, the mouse on Here and Build: a course laid at the place of the press (<= 1.5 m) that the
+# list's arrival does not replace; key P and 'Fly the course saved for this scene': a line, then the list's first course,
+# never another; (b) a room guest's adopt (the host's course, seed 4242 pro wide) while the list loads: the host's course
+# stays. Read-only (every request but GET, HEAD and OPTIONS aborted; Build makes a course in the page, nothing is saved).
+# Before the lane (live 1dc97357, 2026-12-21): FAIL (the negative control, see docs/wip/train4-int.md, Live checks, Car 19).
+run int4-c19-path env LANGS=en,es,pl,ru LIST_DELAY_MS=8000 WAIT_MS=60000 REQUIRE_LOCK=1 node scripts/int4-c19-path.mjs "$SITE" "$OUT/int4-c19-path.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
