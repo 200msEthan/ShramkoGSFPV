@@ -1879,7 +1879,7 @@ export const course: Feature = {
             bus.provide('frameAll', () => frameAllGates());
             bus.provide('testFlight', (on) => testFlight(on));
             bus.provide('saveFlow', async () => command('save-mine'));
-            trailEditor(makeSeam(bus));
+            trailEditor(makeSeam(bus), gateFlownPose);
             partsOff = installParts(makeSeam(bus));
             chooser = new AddChooser(ctx.ui, {
                 choose: (what) => chooseAdd(what),

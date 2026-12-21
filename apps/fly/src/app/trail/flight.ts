@@ -104,10 +104,10 @@ export const trailFlight: Feature = {
             new Watched(() => ctx.hook.sceneSwitch ?? null, (v: Record<string, unknown> | null) => { if (v) trail.add('scene', `switch.${String(v.state)}`, v); }, null)
         ];
         let looks = 0;
-        const timer = setInterval(() => {
+        const timer = setInterval(() => trail.timed(() => {
             for (const w of watched) w.look();
             if (looks++ % LOOKS_A_POSE === 0) trail.keepPose(ctx.session.runner.sim.s[S.armed] ? 1 : 0);
-        }, LOOK_MS);
+        }), LOOK_MS);
 
         offs.push(trail.section('course', () => ({ now: courseOf(ctx), asked: ask() })));
         return () => {

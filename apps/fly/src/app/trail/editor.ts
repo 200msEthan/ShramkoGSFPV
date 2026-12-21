@@ -3,7 +3,7 @@
 // (course/editor/seam.ts), one instance for each time the editor opens.
 import type { Course } from '@gsfpv/tracks';
 import type { EditorSeam, Gate } from '../../course/editor/seam';
-import { gateFlownPose } from '../../course/editor/drag';
+import type { gateFlownPose } from '../../course/editor/drag';
 import { trail } from './trail';
 
 /** the most gates one change names; a change of the whole course is told by its count and its start */
@@ -12,10 +12,11 @@ const GATES_MAX = 4;
 const r2 = (v: readonly number[]): number[] => v.map((x) => Math.round(x * 100) / 100);
 const r3 = (v: readonly number[]): number[] => v.map((x) => Math.round(x * 1000) / 1000);
 
-export function trailEditor(seam: Pick<EditorSeam, 'on' | 'flown'>): void {
+/** `flownPose`: drag.ts gateFlownPose, given by the hub that has it (the trail loads nothing of the editor) */
+export function trailEditor(seam: Pick<EditorSeam, 'on' | 'flown'>, flownPose: typeof gateFlownPose): void {
     let was: readonly Gate[] = [];
     const place = (g: Gate): { pos: number[]; quat: number[]; opening: number } => {
-        const p = gateFlownPose(g, seam.flown());
+        const p = flownPose(g, seam.flown());
         return { pos: r2(p.pos), quat: r3(p.quat), opening: Math.round(p.opening * 100) / 100 };
     };
     const start = (c: Course): Record<string, unknown> => (c.gates[0] ? { start: { id: c.gates[0].id, ...place(c.gates[0]) } } : {});

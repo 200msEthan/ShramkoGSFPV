@@ -44,10 +44,15 @@ export function textField(el: EventTarget | null): Field | null {
 
 const holds = (f: Field): string => ('value' in f ? String(f.value) : f.textContent ?? '');
 
+/** what a control of this page is known by, the first that is there (data-top: the editor's top bar, data-item: its menus) */
+const NAME_ATTRS = ['data-action', 'data-top', 'data-item', 'data-testid', 'id'];
+
 /** An element's name in the trail: its action, test id or id, else the key of its words, else its class; never its words. */
 export function nameOf(el: Element): string {
-    const own = el.getAttribute('data-action') ?? el.getAttribute('data-testid') ?? el.id;
-    if (own) return own;
+    for (const a of NAME_ATTRS) {
+        const v = el.getAttribute(a);
+        if (v) return a === 'data-top' ? `editor.${v}` : v;
+    }
     for (const w of [el.getAttribute('aria-label'), el.getAttribute('title'), el.textContent]) {
         const s = w ? textSource(w.trim()) : null;
         if (s) return s.key;
@@ -156,7 +161,7 @@ class PageWatch {
         addEventListener('gamepadconnected', (e) => trail.add('input', 'gamepad.connected', { id: e.gamepad.id, axes: e.gamepad.axes.length }));
         addEventListener('gamepaddisconnected', (e) => trail.add('input', 'gamepad.gone', { id: e.gamepad.id }));
         addEventListener('pagehide', () => this.keepForReload());
-        new MutationObserver((l) => this.onMutations(l)).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+        new MutationObserver((l) => trail.timed(() => this.onMutations(l))).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
         trail.beforeRead(() => this.flush());
         trail.section('screen', onScreen);
         this.readReload();
@@ -208,6 +213,7 @@ class PageWatch {
         trail.add('button', nameOf(el), {
             by: !e.isTrusted ? 'page' : e.detail === 0 ? 'key' : 'pointer',
             ...(dialog ? { in: nameOf(dialog) } : {}),
+            ...(el.hasAttribute('data-scene') ? { scene: el.getAttribute('data-scene') } : {}),
             ...((el as HTMLButtonElement).disabled ? { disabled: true } : {})
         });
     };
