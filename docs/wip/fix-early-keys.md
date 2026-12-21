@@ -46,8 +46,18 @@ origin/main (14a5120f).
   is not a course key, see table (2)): line, then the dialog; one picture U:/Temp/gsfpv-train6/shots/fix-early-keys.png;
   gates typecheck,vitest,api-unittest,architecture,i18n,b18; How a pilot uses it, Claims, Not verified, For the lead;
   delete the dist folder at the end. No live page loads in S3.
-- [ ] S3 local release build: gap-gen-accept 5 runs, p-save-msg-accept 3, actions-press-early 3, all PASS; MOUSE
-  1536x730 click + key P at once (line, then dialog), picture U:/Temp/gsfpv-train6/shots/fix-early-keys.png; gates
+- [x] S3 local release build (dist of 9e20f0a3, page as 6d9786e7; no page file changed since, no rebuild), served by
+  serve-csp.mjs on 8681 with the local API (apps/api/server.py, empty DATA_DIR, 8682); evidence
+  evidence/2026-12-21/fix-early-keys/s3-summary.json (mouse.json, press-s3-1.json):
+  - gap-gen-accept.mjs 5 runs: 5/5 PASS, steps 1-5 PASS in each, no page error
+  - p-save-msg-accept.mjs eb5f51dc 3 runs (its own server and API on 8683/8684): 3/3 PASS, all 8 steps
+  - actions-press-early.mjs (MOCK fix-overlap-open/fx, LIST_DELAY_MS and COURSE_DELAY_MS 8000) 3 runs: 10/10 cases PASS each
+  - MOUSE (fix-early-keys-mouse.mjs, drawn, GPU lock, fresh profile 1536x730 x1.25): ready 3967 ms, the link course
+    asked at 3954 ms and held 8 s, the click into the scene and Shift+G at 4123 ms (while the course loads): the 'Generate
+    a course' dialog up 2 ms after the press, still up 3 s later, no line (the dialog itself is the answer), no page error.
+    The gap-gen, p-save and press runs went at the same time (the checks' load) and passed.
+  - gates typecheck,vitest,api-unittest,architecture,i18n,b18: GATES_RESULT_PENDING
+  - deploy/live-checks.sh: only actions-press-early's comment corrected (8 of 10 was the local old build; live was 3 of 3)
 
 Live page loads used: 11 of 15 (S1 timing 8, S2 actions-press-early 3). S3 none.
 
@@ -110,19 +120,52 @@ Ctrl+Shift+G (the same action, ctrlToo) and the pause menu. gap-gen-accept step 
 
 ## How a pilot uses it
 
-(S3)
+A pilot opens a scene, or a course link, and acts at once without waiting for the course:
+- Shift+G, Ctrl+Shift+G or the pause menu's 'Generate a course' while the link course is still loading: the dialog
+  opens straight away. Its Build replaces that load; Cancel leaves the link course to arrive.
+- Shift+T, 'Fly the course saved for this scene' and 'Courses of this scene' before the scene's list is in: the line
+  "The list of this scene's courses is on its way: what you pressed happens as soon as it is here." (en/es/pl/ru), then
+  the link course is laid or the list opens. A random course is never laid in place of the asked one. If the scene has
+  no saved course: "No course is saved for this scene yet. Key Shift+G builds one" (the Generate key).
+- Joining a room before the list or while a course loads: the host's course is laid and stays. The link or default
+  course never replaces a course the pilot (or the room) asked for.
+- Shift+B before the list (fix-overlap-open): the line, then the editor opens on the link course.
+- The list is now asked with the scan, not after it, so on a normal connection it is in before 'ready'. The waits above
+  are only for a slow list.
 
 ## Claims
 
-(S2, S3)
+- The course list was late because of the page's order of work, not the API: it was asked only after the scan and the
+  course chunk (S1 table (1), 8 live page loads). Repaired in app/flight.ts, course/store.ts askListEarly and
+  course-lazy.ts preloadCourse. No API change.
+- On 73e3b096's page, 8 of 10 early presses were dropped, did nothing or laid the wrong course (local build, old-press2.json),
+  and 3 of 3 failed on live (live-press.json). On this branch all 10 pass, 3 runs of 10 plus S2's run (new-press.json, s3-summary.json).
+- vitest apps/fly kept-press.test.ts (12 tests) fails on 73e3b096 (neg_control NEG OK).
+- gap-gen-accept and p-save-msg-accept now press only once the course state has settled, and they fail on a page in
+  status 'error' or on a row's Open that was not clicked: 5/5 and 3/3 PASS on the local release build under load.
+- MOUSE: click + Shift+G while the link course loads opens the dialog in 2 ms (picture
+  U:/Temp/gsfpv-train6/shots/fix-early-keys.png: the skull scene, the 'Generate a course' dialog fading in at the centre,
+  the top bar's 'Course: off' since the link course is still loading).
 
 ## Not verified
 
-(S3)
+- Key P: the code has no key P for a course action (KEYMAP), so the prompt's 'key P' was checked as Shift+G, the
+  dialog's key. No line shows for Shift+G pressed early, because the dialog opens at once and nothing waits.
+- The fixed page on live: it is not released, and live was used only for S1 timing and the S2 negative control (11 of 15
+  page loads).
+- Why the list's server wait inside the live page reached 3.4 s while curl answers in 0.2 s (likely the one connection
+  shared with the scan's walls). Asking it early makes the wait harmless; the reason was not measured.
+- A real room (rooms service) adopting a course: only the hook rooms.ts calls (course.adopt) was driven.
 
 ## For the lead
 
-(S3)
+- Keep in live_only: gap-gen-asked-course, p-save-msg-accept, editor-bar-overlap, editor-press-early, and the new
+  actions-press-early (read-only, 10 fresh pages, one per case).
+- deploy/live-checks.sh: one new line `run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000
+  node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"` (after editor-press-early). The command
+  lines of gap-gen-asked-course and p-save-msg-accept are unchanged; only their probes changed.
+- No apps/api file changed: the release does not need an API restart for this lane.
+- Expect actions-press-early to FAIL on the live site until the release (live 2026-12-21: 3 of 3 FAIL).
 
 ## Cost notes
 

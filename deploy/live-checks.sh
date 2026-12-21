@@ -653,7 +653,8 @@ run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node script
 # the course loads, key Shift+T, the menu's 'Fly the course saved for this scene' and 'Courses of this scene' and key
 # Shift+B while the list is held. Each is done (or answered by a line within 2.5 s and then done), never dropped, never a
 # random or the link course in place of the asked one. Read-only (every request but GET, HEAD and OPTIONS aborted).
-# Before the lane: FAIL 8 of 10 (live 2026-12-21: dropped, disabled items, the link course over the room's course).
+# Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
+# the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
 run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
