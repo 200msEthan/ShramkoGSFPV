@@ -55,6 +55,7 @@ import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, l
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
 import { PauseMenu } from '../menu';
 import { dialogOpen } from '../../devices/keyboard';
+import { keysTakenFromEditor, typing, windowOpen } from '../key-owner';
 import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-core';
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
@@ -1409,7 +1410,7 @@ export const course: Feature = {
         // lane m90-gen: while the flight waits for the course at the pressed place, Esc cancels the making and the flight goes
         // on (the progress box's Cancel does the same); the pause menu does not open over it
         addEventListener('keydown', (e) => {
-            if (!presses.held || e.code !== 'Escape' || e.repeat || genDialog.isOpen) return;
+            if (!presses.held || e.code !== 'Escape' || e.repeat || genDialog.isOpen || windowOpen()) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             if (busy && !checking) return cancelBuild();
@@ -1825,7 +1826,7 @@ export const course: Feature = {
             if (os.respawn) stopKeyboardArm();
             // lane editfix E4 (finding 2 of E3): a flight key the edit view swallows (P, Shift+T ...) says why and what to press
             // review 1: Shift+B (this editor's own key) repeats the editor's line instead (course/editor/keys.ts keyOffLine)
-            unblock = ctx.keys.block(() => ed !== null && mode === 'edit', (a, e) => {
+            unblock = ctx.keys.block((e) => ed !== null && mode === 'edit' && !(e?.code === 'Escape' && windowOpen()), (a, e) => {
                 const l = keyOffLine(a, keyName(e));
                 say(t(l.key, l.vars), 'key');
             });
@@ -1852,7 +1853,7 @@ export const course: Feature = {
                 onDrag: (e) => (e.phase === 'cancel' ? dragCancel() : dragTo(e.pose, e.phase === 'end', e.handle)),
                 text: (k, v) => t(k, v),
                 onSpeed: (s) => ctx.hud.flash(t('course.edit.camSpeed', { v: s.toFixed(1) }), 1200),
-                typing: (target) => panel?.typing(target) ?? false,
+                typing: (target) => keysTakenFromEditor(target),
                 sizeText: (m) => t('course.edit.sizeTag', { m: m.toFixed(1) }),
                 moveText: (m) => t('course.edit.moveTag', { m: m.toFixed(1) }),
                 turnText: (d) => t('course.edit.turnTag', { d: Math.round(d) }),
@@ -2637,6 +2638,10 @@ export const course: Feature = {
             // lane editor3 E3: while the drone flies the keys belong to the flight; gen4b: the Generate dialog over the editor
             // takes its own keys (Enter, Esc)
             if (!ed || !panel || mode === 'fly' || genDialog.isOpen) return;
+            // lane m92-type (the owner's message 92): with the report form over the editor its key table took Backspace, the
+            // digits, [ ] and Delete out of the text and changed the course. A window over the editor, and any field that is
+            // not the editor's own (its name and title: keyRoute), keep their keys
+            if (windowOpen() || (typing(e.target) && !panel.typing(e.target))) return;
             // review of lane edit4a: Esc during a handle drag belongs to the edit view (view-mouse.ts onKey cancels the drag
             // and stops the key); this listener runs first, and its Esc would ask 'leave without saving' or leave the editor
             if (e.code === 'Escape' && view?.isDragging()) return;

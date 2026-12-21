@@ -41,7 +41,7 @@ export interface EditViewHost {
     text?(key: string, vars?: Record<string, string | number>): string;
     /** the wheel set the camera speed (m/s) */
     onSpeed(speed: number): void;
-    /** a key press goes to a text field (the camera keys are left to it) */
+    /** the key is not the editor's (app/key-owner.ts keysTakenFromEditor): a field has it, or a window is over the editor */
     typing(target: EventTarget | null): boolean;
     /** H2-look: the words beside the Size handle for an opening of `m` flown metres */
     sizeText?(m: number): string;
@@ -684,6 +684,8 @@ export class EditView {
         if (this.handlesApp !== this.host.app && AppBase.getApplication() === this.host.app) this.remakeHandles();
         if (this.suspended) return;
         this.fit();
+        // lane m92-type: a camera key held when a window opened over the editor is let go
+        if (this.held.size > 0 && this.host.typing(null)) this.onBlur();
         if (this.glide) {
             // D1: a drag in progress never moves the view; the pilot's own flight (keys, look) ends the glide
             if (this.dragging || this.held.size > 0) this.glide = null;

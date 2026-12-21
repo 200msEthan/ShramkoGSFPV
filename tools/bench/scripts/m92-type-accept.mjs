@@ -1,6 +1,6 @@
 // Lane m92-type (the owner's message 92 of 2026-12-21): "I want to send a bug report and cannot write anything: I press W
 // and it moves me in the simulator". The pilot's own path with the MOUSE and the keyboard at 1536x730, device scale 1.25,
-// fresh profiles. Four parts, side by side in one browser (render=off):
+// fresh profiles. Five parts, side by side in one browser (render=off):
 //   flight   keyboard pilot: the report form opened by the top button, by key B in the air (pointer locked, W held) and by the
 //            pause menu; a sentence with every letter, digit and hotkey into the text and the e-mail field; the other tabs;
 //            the keys with the focus on a tick box; the report sent to a LOCAL API and read back from its reports.jsonl
@@ -8,6 +8,7 @@
 //            and the form opened by the mouse over the course editor (the owner's case): English and Russian text, W held;
 //            the course's name and title fields; the Generate dialog's distances over the editor
 //   windows  every other window of the pause menu: each text, number and select field in it (found in the page, not listed here)
+//   settings every group of the Settings window, the same way, on two pages
 //   site     the landing pages: every field of the page and the site's own Feedback form
 // A field passes when it holds exactly what was typed and nothing behind it changed: the drone (< 1 cm, < 0.5 degree), the edit
 // camera, the course's gates, the windows on the screen, the scene's size, the walls, the flight mode.
@@ -36,13 +37,13 @@ const API_PORT = Number(env.API_PORT ?? 8721);
 const ORIGIN = LOCAL ? `http://localhost:${PORT}` : where.replace(/\/+$/, '').replace(/\/en$/, '');
 const SCENE = env.SCENE ?? '39e63ce9';
 const COURSE_MS = Number(env.COURSE_MS ?? 120000);
-const PARTS = (partArg ?? (LOCAL ? 'flight,editor,windows,site' : 'flight,editor')).split(',').filter((p) => LOCAL || p === 'flight' || p === 'editor');
+const PARTS = (partArg ?? (LOCAL ? 'flight,editor,windows,settings,site' : 'flight,editor')).split(',').filter((p) => LOCAL || p === 'flight' || p === 'editor');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const t0 = Date.now();
 
 const out = { probe: 'm92-type-accept', where: LOCAL ? 'local build' : ORIGIN, live: !LOCAL, scene: SCENE, viewport: '1536x730@1.25', date: new Date().toISOString(), parts: PARTS, steps: [], blocked: [], errors: [] };
 const check = (part, name, pass, detail = {}) => {
-    out.steps.push({ part, name, pass: !!pass, ...detail });
+    out.steps.push({ part, name, pass: !!pass, at: Math.round((Date.now() - t0) / 1000), ...detail });
     console.log(`${part} | ${name} ${pass ? 'PASS' : `FAIL ${JSON.stringify(detail).slice(0, 420)}`}`);
 };
 
@@ -59,19 +60,19 @@ const SNAP = () => {
     const r = (x) => Math.round(x * 1e4) / 1e4;
     const ui = document.querySelector('#ui');
     return {
-        pos: s ? [s[0], s[1], s[2]].map(r) : null, quat: s ? [s[6], s[7], s[8], s[9]].map(r) : null,
+        pos: s ? [s[0], s[1], s[2]].map(r) : null, quat: s ? [s[6], s[7], s[8], s[9]] : null,
         eye: v && v.cam ? [...v.cam.pos, v.cam.yaw, v.cam.pitch].map(r) : null,
         behind: {
             editor: e.open ? `${v ? v.mode : ''} gate ${e.selected}` : null, gates: poses.map((p) => [...p.pos, ...(p.quat || [])].map((x) => Math.round(x * 1e3) / 1e3).join(' ')).join(' | '),
             size: g.session && g.session.transform ? r(g.session.transform.s) : null,
-            windows: [...document.querySelectorAll('.panel, .screen, [aria-modal="true"], .life-ask, .ce-menu')].filter((x) => x.getClientRects().length).map((x) => x.className.slice(0, 60)),
+            windows: [...document.querySelectorAll('.panel, .screen, [aria-modal="true"], .life-ask, .ce-menu')].filter((x) => x.getClientRects().length).map((x) => x.className.replace(' searching', '').slice(0, 60)),
             walls: g.walls ? !!g.walls.on : null, hudOff: ui ? ui.classList.contains('hud-off') : null, full: !!document.fullscreenElement,
             chip: (document.querySelector('.mode-chip') || {}).textContent || null, path: location.pathname, scene: new URL(location.href).searchParams.get('scene')
         }
     };
 };
 const far = (a, b) => (a && b ? Math.hypot(...a.map((x, i) => x - b[i])) : a === b ? 0 : Infinity);
-const turn = (a, b) => (a && b ? (2 * Math.acos(Math.min(1, Math.abs(a.reduce((n, x, i) => n + x * b[i], 0)))) * 180) / Math.PI : a === b ? 0 : Infinity);
+const turn = (a, b) => (a && b ? (4 * Math.asin(Math.min(1, Math.min(far(a, b), far(a, b.map((x) => -x))) / 2)) * 180) / Math.PI : a === b ? 0 : Infinity);
 /** what changed behind the field: an empty list is right */
 const leaks = (a, b) => {
     const l = [];
@@ -237,11 +238,15 @@ async function menuItem(page, id) {
 }
 async function closeByEscape(page, part, label, sel) {
     const a = await page.evaluate(SNAP);
+    const up = () => page.evaluate(() => [...document.querySelectorAll('.panel, [data-panel]')].filter((x) => x.getClientRects().length).map((x) => `${x.className} ${x.dataset.panel ?? ''} z${getComputedStyle(x).zIndex}`.slice(0, 70)));
+    const were = await up();
     await page.keyboard.press('Escape');
-    const closed = await gone(page, sel);
+    const closed = await gone(page, sel, 1500);
+    const left = closed ? [] : await up();
+    if (!closed) await page.locator(`${sel} .panel-x`).first().click({ timeout: 2000 }).catch(() => 0); // the cross, so the next step starts clean
     await sleep(150);
     const b = await page.evaluate(SNAP);
-    check(part, `${label}: Escape closes the window and nothing else`, closed && a.behind.editor === b.behind.editor && a.behind.gates === b.behind.gates, { closed, editor: [a.behind.editor, b.behind.editor] });
+    check(part, `${label}: Escape closes the window and nothing else`, closed && a.behind.editor === b.behind.editor && a.behind.gates === b.behind.gates, { closed, ...(closed ? {} : { were, left }), editor: [a.behind.editor, b.behind.editor] });
 }
 /** the text and e-mail field of the open form */
 async function formFields(page, part, label, o) {
@@ -433,23 +438,43 @@ async function windows() {
     await gone(page, '.screen.radio');
     await sleep(400);
     let n = 0;
-    for (const [id, sel] of [['pause.rooms', '.panel'], ['pause.import', '.panel'], ['pause.share', '.panel.share'], ['pause.course', '.gen-dialog'], ['pause.scene', '.screen.scenes'], ['pause.settings', '.panel.settings'], ['pause.radio', '.screen.radio']]) {
+    for (const [id, sel] of [['pause.rooms', '.panel'], ['pause.import', '.panel'], ['pause.share', '.panel.share'], ['pause.course', '.gen-dialog'], ['pause.scene', '.screen.scenes'], ['pause.radio', '.screen.radio']]) {
         if (!(await menuItem(page, id)) || !(await there(page, sel))) { check(part, `${id} opens`, false); continue; }
         await sleep(200);
-        if (id === 'pause.settings') {
-            n += await typeAll(page, part, 'settings', '.set-tools');
-            await page.locator('[data-testid=settings-search]').fill('');
-            const groups = await page.locator('.set-rail-btn').count();
-            for (let i = 0; i < groups; i++) {
-                await page.locator('.set-rail-btn').nth(i).click();
-                n += await typeAll(page, part, `settings group ${await page.locator('.set-rail-btn').nth(i).getAttribute('data-group')}`, '.set-main');
-            }
-        } else n += await typeAll(page, part, id, sel);
+        n += await typeAll(page, part, id, sel);
         await page.keyboard.press('Escape');
         if (!(await gone(page, sel, 1500))) await page.locator(`${sel} .panel-x, ${sel} [data-action$="close"]`).first().click({ timeout: 1500 }).catch(() => 0);
         await sleep(150);
     }
-    check(part, 'fields were found', n >= 12, { fields: n });
+    check(part, 'fields were found', n >= 8, { fields: n });
+}
+
+async function settings() {
+    const part = 'settings';
+    // the groups are shared out over two pages: about 60 fields
+    const run = async (half) => {
+        const page = await newPage(part);
+        await page.goto(`${flyUrl}&set.input.play=easy&set.ui.menuLevel=expert`, { waitUntil: 'load', timeout: 60000 });
+        await ready(page);
+        if (await there(page, '.screen.radio [data-action=radio-keyboard]', 4000)) await page.locator('[data-action=radio-keyboard]').click();
+        await gone(page, '.screen.radio');
+        await sleep(400);
+        if (!(await menuItem(page, 'pause.settings')) || !(await there(page, '.panel.settings'))) return check(part, 'the settings open', false);
+        let n = 0;
+        if (half === 0) {
+            n += await typeAll(page, part, 'search', '.set-tools');
+            await page.locator('[data-testid=settings-search]').fill('');
+        }
+        const groups = await page.locator('.set-rail-btn').count();
+        for (let i = half; i < groups; i += 2) {
+            await page.locator('.set-rail-btn').nth(i).click();
+            n += await typeAll(page, part, `group ${await page.locator('.set-rail-btn').nth(i).getAttribute('data-group')}`, '.set-main');
+        }
+        await closeByEscape(page, part, `settings ${half + 1}`, '.panel.settings');
+        return n;
+    };
+    const n = await Promise.all([run(0), run(1)]);
+    check(part, 'fields were found', n[0] + n[1] >= 20, { fields: n });
 }
 
 async function site() {
@@ -478,7 +503,7 @@ try {
             await sleep(250);
         }
     }
-    const all = { flight, editor, windows, site };
+    const all = { flight, editor, windows, settings, site };
     await Promise.all(PARTS.map((p) => all[p]().catch((e) => check(p, 'the part ran to its end', false, { error: String(e.message || e).split('\n')[0].slice(0, 240) }))));
 } finally {
     await browser.close();

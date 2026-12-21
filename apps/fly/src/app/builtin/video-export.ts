@@ -26,6 +26,7 @@ import { PauseMenu } from '../menu';
 import { recordingOf } from './cinema';
 import type { Saved } from './recording';
 import type { Feature, FlightContext } from '../context';
+import { typing, windowOpen } from '../key-owner';
 import './video-export.css';
 
 /** What a run gives back (the hook's result, and what the bar shows). */
@@ -138,7 +139,8 @@ export const videoExport: Feature = {
         let lastRun: ExportRunOptions = {};
         const retryBtn = h('button', { type: 'button', class: 'btn primary', 'data-action': 'video-export-retry', hidden: true, onclick: () => { hideBar(); void run(lastRun); } }, t('rec.export.retry')) as HTMLButtonElement;
         const onKey = (e: KeyboardEvent): void => {
-            if (!bar) return;
+            // a window opened over the bar (the report form) has its own keys (app/key-owner.ts)
+            if (!bar || typing(e.target) || windowOpen()) return;
             // the flight is paused under the bar: its keys (P, Esc, the flight's) are not for now
             if (e.code === 'Escape') {
                 e.preventDefault();
