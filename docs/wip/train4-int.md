@@ -961,6 +961,13 @@ int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main
       lane of the order (fix-early-keys; fix-overlap-open of car 18) is an ancestor of HEAD.
 - [ ] S2 the seams (waiting actions against car 18's editor key: one way of waiting; m90-gen-accept; gap-gen-asked-course
       step 5; p-start-server; plants; loaded, generated, link course), the one full check, the probes on the build.
+      Seams (c500345a): one way of waiting holds (listAct asks edit-press courseComing, the editor key's question); the
+      Generate window opens during a load and takes pressHere() at the press; a room's course replaces a load or a making.
+      Review minors repaired: (2) kept-press.ts savedOffer: the 'course saved by pilots' offer not while a room's or the
+      link's course is on its way (firstOffer, which marks the scene, asked only after); (1) actions-press-early takes the
+      walls box (bake-status with text, walls-busy) as an answer. int4-c19-seams 8/8, NEG on d3a81747's course.ts +
+      kept-press.ts: 2 fail. Running: U:/Temp/gsfpv-train4/int4/probes-c19.sh (build, sonic tests, the lane's acceptance,
+      seams' probes, live-checks subset, accept-fly, gates, a6), logs-c19/summary.txt.
 - [ ] S3 the hand-over int4-car19.json; path (a)/(b) by the mouse at 1536x730 local and live.
 
 ## Progress
