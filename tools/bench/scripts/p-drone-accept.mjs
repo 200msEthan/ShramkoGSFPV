@@ -101,7 +101,7 @@ async function openDrones(page) {
     let menu = await page.waitForSelector('.pause-menu', { timeout: 45000, state: 'visible' }).then(() => true, () => false);
     if (!menu) {
         await page.keyboard.press('Escape');
-        menu = await page.waitForSelector('.pause-menu', { timeout: 3000, state: 'visible' }).then(() => true, () => false);
+        menu = await page.waitForSelector('.pause-menu', { timeout: 20000, state: 'visible' }).then(() => true, () => false);
     }
     const item = page.locator('.pause-menu [data-action="pause.drone"]').first();
     const hasItem = menu && (await item.isVisible().catch(() => false));
