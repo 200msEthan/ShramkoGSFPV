@@ -41,7 +41,7 @@ import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote } from
 import { recordGeneration } from '../../course/gen-record';
 import { adaptLine } from '../../course/adapt-line';
 import { fitShown } from '../../course/load-check';
-import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
@@ -51,7 +51,7 @@ import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartP
 import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
-import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
+import { askedForbid, densityNow, densityState, densitySteps, mapWithin, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
 import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
@@ -1206,7 +1206,9 @@ export const course: Feature = {
             // the map is read once a scene (its own progress step); Cancel ends the wait, the read goes on for the next course
             const mine = job;
             if (!foot) return post(null);
-            void sceneDensity(scan.contentUrl, scan.contentKind, foot).then((got) => {
+            const read = sceneDensity(scan.contentUrl, scan.contentKind, foot);
+            // a press waits PRESS_MAP_MS for it at most: its course comes in time, with the map or without
+            void (pressJob ? mapWithin(read, PRESS_MAP_MS) : read).then((got) => {
                 if (mine === job) post(got);
             });
         };
