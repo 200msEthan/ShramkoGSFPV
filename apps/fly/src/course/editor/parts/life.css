@@ -73,8 +73,9 @@
 .ce-topbar .ce-tb[data-top='fly'] { background: #1f5c12; border-color: #a6ff1a; }
 .ce-topbar.flying .ce-tb.ce-tb[data-top='fly'] { pointer-events: auto; background: #5c3a12; border-color: #ffb347; }
 
-/* gate numbers (gate-numbers.ts) and the pointing's edge arrow (point.ts): under the editor's bars, never over them */
-.cl-nums { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+/* gate numbers (gate-numbers.ts) and the pointing's edge arrow (point.ts): over the scene, under everything in #ui (the
+   editor's bars, the windows): the element stands before #ui, so no z-index here */
+.cl-nums { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .cl-num {
     position: absolute;
     left: 0;

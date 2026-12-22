@@ -4,6 +4,7 @@
 // While the survey runs, every key press of the page is taken here (a W, A, S, D or R must not fly or reset the paused flight), except
 // the browser's own shortcuts (Ctrl, Alt, Meta and the F keys). Key releases are NOT taken: a stick the pilot let go of during the
 // survey must be let go of by the flight's keyboard source, or it would still hold it afterwards.
+import { typing } from '../app/key-owner';
 import type { SurveyInput } from './survey';
 
 /** A key as the survey reads it: a number, Escape (skip), Enter (an open answer is done), Z (hear it again); nothing else is an input. */
@@ -22,7 +23,7 @@ export function mapSurveyKey(code: string): SurveyInput | null {
  */
 export function captureSurveyKeys(handler: (input: SurveyInput) => void, target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): () => void {
     const onKey = (e: KeyboardEvent): void => {
-        if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code) || typing(e.target)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat) return;

@@ -3,6 +3,7 @@
 // each a 44 px target with a visible shape and an accessible name. Esc closes the top panel (topLayer);
 // the size rule of U2 (fitInView) keeps a panel whole inside the view and scrolling inside itself.
 // No dictionary here: the caller passes the words (common.close and the like).
+import { typing } from '../app/key-owner';
 import './panel-head.css';
 
 /** One open panel as Esc sees it: its z-index and its place in the page (later is higher on a tie). */
@@ -104,12 +105,27 @@ export function panelHead(title: string, words: HeadWords, onClose: () => void, 
 }
 
 /**
+ * Seen by the pilot. Chrome keeps client rects for what a closed <details> holds (content-visibility), so the walls panel's
+ * cross counted as open for ever: Esc pressed it and closed no window (lane m92-type). checkVisibility knows the difference.
+ */
+function onScreen(b: HTMLElement): boolean {
+    return b.getClientRects().length > 0 && (typeof b.checkVisibility !== 'function' || b.checkVisibility());
+}
+
+/**
  * Esc over the page: clicks the close button of the top open panel among `closers` (buttons with the
  * class panel-x inside a .panel or a [data-panel] element). Returns false when none is open.
  */
 export function closeTop(scope: ParentNode): boolean {
     const btns = Array.from(scope.querySelectorAll<HTMLButtonElement>('.panel .panel-x, [data-panel] .panel-x'))
-        .filter((b) => b.getClientRects().length > 0 && !b.disabled);
+        .filter((b) => onScreen(b) && !b.disabled);
+    // lane m92-type: the pilot who types in a window closes that window, whatever lies beside it
+    const focus = document.activeElement;
+    const own = typing(focus) ? btns.find((b) => b.closest('.panel, [data-panel]')?.contains(focus)) : undefined;
+    if (own) {
+        own.click();
+        return true;
+    }
     const layers = btns.map((b, order) => {
         const host = b.closest<HTMLElement>('.panel, [data-panel]');
         const z = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : 0;
