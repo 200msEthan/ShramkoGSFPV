@@ -71,3 +71,13 @@ Release 79a57eff (car 19: fix-early-keys, the list asked with the scan; 2026-12-
   actions-press-early and tutor-say-start can pass on live only after car 20.
 - Then: `train4.py set --name ship-car20 --state wait`. car20 has to merge origin/main first (the checks above are there).
 - r-m92-start: SHIP (d9623a06). fix-m92-gen: last gen-quality sweep, then r-m92-gen, car20.
+
+### 2026-12-22 13:40 UTC, the hold on ship-car20 is lifted, car 20 starts before the generator's review
+
+- Every live check that GitHub can judge passes on 79a57eff (trials 2 and 3, 2b93b936 on main). Left: tutor-say-start fails at askK on 79a57eff only
+  because its repair is fix-c19-checks, not released yet; lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gate-hitch: NOT JUDGED there.
+- The last two failures were the page's note 'drawing in software', which lies over the middle of the editor and took the clicks. The checks press Got it
+  now. For a pilot without a graphics card it is a real nuisance (r-m92-start, finding 4): for car 21 or later, with finding 1 (upside down after a crash).
+- car20 no longer waits for r-m92-gen (point 2a of its brief): S1 merges the four SHIP lanes, S2 waits up to 60 min for the generator's verdict, HOLD or
+  none = released without it. fix-m92-gen: 153 of 153 on GitHub, slowest 15.5 s, gen-quality open. If car 20 goes without it: add m92-gen to car21's lanes.
+- max_parallel stays 3 (more only on the owner's words). 5-hour window 80 %, reset 14:20 UTC; the conductor starts nothing past 95 %.
