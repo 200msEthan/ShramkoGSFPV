@@ -6,7 +6,7 @@ Base: 79a57eff. The owner's messages 92 and 93: a report must hold what the lead
 
 - [x] S1 what is there: the table below
 - [x] S2 the trail: core, page watcher, flight watcher, editor watcher, the report, the reader, texts (14c5a43a, 36d05959, 3935b940)
-- [ ] S3 the proof: vitests, m92-log-accept.mjs 3 of 3, the three reports of the owner, gates
+- [x] S3 the proof: vitests, m92-log-accept.mjs 3 of 3 on e89e5193, the three reports of the owner, gates
 
 ## What a report carries today (S1)
 
@@ -60,11 +60,33 @@ the field's name, how many keys were pressed in it and how many characters it ho
 
 ## Claims
 
-Written in S3.
+1. A sent bug report holds every step of the scripted pilot (28 steps: card, flight, key P and Generate, Shift+G, the editor and
+   Add here, the start gate dragged, Fly, the form, Send) in order, each with the drone's place.
+   `PORT=8840 node tools/bench/scripts/m92-log-accept.mjs dist <out.json>` (hold C:/dev/.gpu-lock): 3 of 3 PASS on e89e5193,
+   186 s each, evidence/2026-12-22/m92-log/accept-*.json. By the mouse and the keyboard, 1536x730, scale 1.25, fresh profile.
+2. The lines the page showed are in it with their key and arguments, the drone's pose is there once a second, and the end state
+   names the open form and the course. Same runs, rows trail.lines, trail.poses, trail.endState.
+3. Nothing typed is in it: neither the text, nor its words, nor the e-mail; only how many keys and characters. Row privacy, and
+   tools/bench/test/m92-log-trail.test.ts.
+4. The stored report of that path is 63 to 65 KB, 12 KB on the wire. A full trail (3000 events) with a flight log and a picture
+   fits the limits: the test 'sends a full trail of 15 minutes with a flight log and a picture whole'.
+5. The trail costs 0.061 to 0.065 ms a frame, its longest single piece 6.2 ms (limit asked: 0.1 ms a frame). Row trail.cost; every
+   report carries its own cost (trail.costMs, trail.worstMs).
+6. Control: the same check on a build of 79a57eff fails every trail row but keeps privacy and size
+   (evidence/2026-12-22/m92-log/control-79a57eff.json; that run used an earlier state of the check, and its path also failed the
+   editor's Add). The reader prints NO TRAIL for the three reports of the owner. The unit tests fail on 79a57eff: NEG OK.
+7. The three browser runs found a fault of the trail itself, repaired in e89e5193: a key pressed within 250 ms of a new course
+   stood before that course. The watched state is now written down before every key and button (unit test, NEG OK on 2325f9c5).
+8. Gates: typecheck, architecture, i18n, b18, api-unittest PASS; vitest PASS, run in parts (three shards without
+   fix-gen4-here.test.ts, and that file's 12 cases one by one, 12 of 12).
 
 ## Not verified
 
-Written in S3.
+- No person, phone or real controller took part; the gamepad and radio events of the trail were not seen in a browser run.
+- The three runs flew with render=off: the trail's cost beside a drawn scan was not measured.
+- The generator's seeds are fixed in the check. With free seeds one of three runs did not finish: see the next part.
+- The one-command reading below was run on stored files; the pull from the live hub was not run (no SSH in this lane).
+- Live: no page load was used.
 
 ## For the lead
 
@@ -89,9 +111,24 @@ name, is asked only when a report is made, and is printed by the reader as `SECT
 `app/builtin/course.ts` (one import, one line), `tools/bench/scripts/serve-csp.mjs` (the local proxy now passes
 `Content-Encoding`, as nginx does: without it every gzipped report was answered 400 in a local check).
 
+**Two faults seen on the way, not of this lane, not repaired here:**
+
+- The editor redraws the course's path at every step of a drag: with 13 gates 1 to 5 s a step, the page stands still meanwhile.
+  A profile of one drag: 36.6 of 40.9 s in `resolveDeepestPenetration` under `drawPath` (apps/fly/src/course/view.ts).
+  The base code; this lane did not change it.
+- The generator (lane m92-gen): scan 887f27aa, Beginner, distances 3 to 40 m, Add here in the editor at the course
+  `g4.4xtf11.bc.4.11.12.m2.d3-40` gave no course and no refusal in 100 s, three times in a row.
+
+`packages/prefs/src/migrate.ts` also changed: the tab key `gsfpv.trail` is listed as machine-local (session storage; it holds
+the last steps over a reload and is removed when the next page has read it).
+
 **Live check after the release:** none can prove the trail read-only, because only a sent report shows it. The next real report
 does: the reader prints a TIMELINE. The bug form's list must name nine items (eight before).
 
 ## Cost notes
 
 - S1: one recursive grep over drive U: took more than two minutes; `git grep` over tracked files answers in a second.
+- S3: most replies went to the browser check: without the card a frame of the editor takes 5 s, and random seeds made the
+  generator's luck decide the verdict. Next time profile the first slow run at once. The whole vitest found two broken rules
+  of the repository (the query string, the storage key) that the lane's own tests cannot see: run it before the browser runs.
+  fix-gen4-here.test.ts holds one worker for over 15 minutes; its cases side by side take 2.
