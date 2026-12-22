@@ -119,23 +119,19 @@ The generated course on ab5efa0e (6) and 2f1ddf5f (0.5), the six ways on 79a57ef
 
 ## Review
 
-Second independent check, 2026-12-22, of 8535909e (the code of 35d41ac6): HOLD. It replaces the first check's SHIP, which did not test Fly
-by Sound with a course on. The file: U:/Temp/gsfpv-train4/reviews/m92-start.md.
+Fourth independent check, 2026-12-22, of d9623a06: SHIP with minors. It replaces the second check's HOLD, whose finding 1 is repaired. The
+file: U:/Temp/gsfpv-train4/reviews/m92-start.md.
 
-- MAJOR, course.ts:420-424 (watchArm) with start-log.ts (begin, guardStart), a regression: with a course and Fly by Sound on, a crash and
-  then key R puts the drone at the course's START, not at the place sound mode sends it to (the last checkpoint or its own start). Head:
-  2 of 2 crashes at START, replaced 'far'. 79a57eff: 2 of 2 at sound mode's own place, 32 m from START. The respawn after a crash counts
-  as a new arm, and sonic/mode.ts place() leaves session.spawnFrom at 'course'.
-  Wanted: a named SpawnFrom for sound mode's start; the guard replaces only a course's start; a respawn after a crash is no begin of a
-  flight; a vitest and a case in m92-start-accept.mjs.
-- The owner's fault is repaired: every start measured after an edit of START was on the gate's line, facing through it. The run-up is
-  1.5 m on level Pro and 2.56 m on the page's own level.
-- m92-start-accept.mjs on a quiet machine: 2 of 3 runs PASS. In the third, two drags of the probe missed the arrow (moved 0); the drone
-  stood right. It fails on 79a57eff (4 of 7 steps). Minor: try a drag that moved nothing again.
-- Minors of the first check that stay: course.ts:420 (key R with the motors on, at a forced wrong start, is not recorded), start-log.ts:205
-  (not a number), start-log.ts:65 (no reason for a shortened start).
-- Gates: architecture, i18n, b18 PASS, and 37 of 37 of the lane's and the pinned tests. typecheck, api-unittest and the full vitest: the
-  first check's logs, the same code.
+- Fly by Sound with a course on, a crash, key R: 2 of 2 at sound mode's own place, 15 and 16 m from START, nothing replaced. The same probe on
+  e23cd724: 2 of 2 FAIL, moved to START. A checkpoint: 1 of 1 in the lesson 'corridor'. A checkpoint together with a course cannot be reached
+  by a pilot on a scan (scanCourseLesson has no caller), the unit test holds it.
+- START edited by the mouse, saved, flown, a crash, key R without sound: the drone 1.5 m before the edited gate, 0 m beside, 0 degrees off.
+- m92-start-accept.mjs: 2 of 2 on both scans, 152 of 152 steps, none repeated (GitHub run 51053849905).
+- The table of the start's writers agrees with the code. Architecture, i18n, b18 and 107 of 107 tests pass; the other gates by the lane's logs.
+- Minor, new, start-log.ts:242 (wait): after a crash of the test flight with a stick held over, at about 15 frames a second or fewer, the
+  drone lies upside down at START for about 3 s, then the page rights it; a test flight started in that time begins upside down. At 60 frames
+  a second it does not happen. Wanted: begin from the editor always places the drone, or wait() looks at its attitude too.
+- Minor, by reading, start-log.ts:99: with a course on, a start that new walls moved to the scan's own is recorded, not replaced.
 
 ## Fix after review
 
@@ -206,3 +202,5 @@ F5c. Gates: gates.py typecheck, vitest (6718 passed, 89 skipped, 1218 s with 4 w
 - Second review: the most time went into browser runs beside a build; they failed for load alone. Build first, then run the probes.
 - Fix: the most time went into page probes on the loaded computer and by-hand clicks tuned blind. Let a probe name what lies under its click
   at once, and send one case a job to GitHub from the start.
+- Fourth review: the most time went into the reviewer's own probe (a lost space, an exit question, a rule of the editor it did not know). Try
+  the job's command here with node --check first, and read fly-mode.ts and exit-ask.ts before a probe crashes in the editor.
