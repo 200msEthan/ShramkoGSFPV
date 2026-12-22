@@ -90,7 +90,7 @@ because the video export's size list in the menu made it a window with a field. 
    the editor opens in flight; the reloaded and the shared course 2.7 m off.
 9. The walker's own paths on 356c7e68: N1, N2, N3, M3, M7, M8, M8b 0 of 2 each; on the start M8 and M8b 2 of 2 (`s2-walks.json`).
 10. The gates of S2 by gates.py: typecheck, api-unittest, architecture, i18n and b18, exit 0. vitest ran beside it without one file:
-    585 files, 6727 tests passed, none failed; the file `fix-gen4-here.test.ts` ran alone: GEN4_LINE
+    585 files, 6727 tests passed, none failed; the file `fix-gen4-here.test.ts` ran alone: 12 of 12 passed, 19 minutes.
 
 ## Not verified
 
@@ -106,8 +106,7 @@ because the video export's size list in the menu made it a window with a field. 
 - The live site was not visited. The read-only variant ran against an address on the test machine only.
 - B1's path did 6 of 8 steps: the refusal box it pressed no longer comes. B4's path did 8 of 10.
 - Fly by Sound: a making there is ended by Escape too and the line is spoken; no page run went there.
-- `tools/bench/test/fix-gen4-here.test.ts` was not run: it holds one worker for over 15 minutes. It reads the generator, and this lane
-  changed nothing in packages/tracks.
+- gates.py did not run vitest as its one command: the suite and `fix-gen4-here.test.ts` ran as two commands on the same code (Claims 10).
 
 ## For the lead
 
