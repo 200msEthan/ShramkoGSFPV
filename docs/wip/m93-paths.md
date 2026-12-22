@@ -124,6 +124,19 @@ docs/wip/m93-findings.md, one line a fault with its shortest steps.
 - Review: most went on 15 minutes of unit tests and on waiting for machines. Cheaper: the broken build in the first run, with one direct path for
   each thing broken, beside the seeds.
 
+## Fix after review
+
+Head reviewed: 485c15ea, HOLD for two majors (`## Review`). Only the walker, its data, its tests and its documents change here.
+
+- [x] 1 (major) the judge 'a press does something': `explore/answers.ts` (a table of known effects; for the rest only what comes, against
+  an equal wait without a press), `notJudged` in every result; `test/explore-answers.test.ts`
+- [x] 2 (major) read-only mode: `ctx.routeWebSocket`, no service worker, no beacon, the rooms buttons out; `scripts/explore-readonly.sh`
+- [x] 3 a gate cut short: `cut`, `walks` made of asked, `blind: true`, exit 2 (1 when it met faults)
+- [ ] controls of 1 and 2 judged, both sides
+- [ ] 4 findings 3, 4, 6: N5, N6, B6, B4 (`m93-findings.md`, `explore/paths.json`)
+- [ ] 5 `--focus start`: its rate on the old code against the ordinary walk (12 of 199); 20 walks are in `explore-jobs.json`
+- [ ] the quick gate in full on a build served as a site; the gates; Claims, Not verified, For the lead of this section
+
 ## Review
 
 Independent check, 2026-12-22, of 485c15ea: HOLD. In full: U:/Temp/gsfpv-train4/reviews/m93-paths.md. Runs 51081694273, 51081750536, 51084351898,
