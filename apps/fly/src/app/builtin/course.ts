@@ -863,7 +863,8 @@ export const course: Feature = {
                 const far = g1 ? Math.hypot(g1.pos[0] - sim[S.px]!, g1.pos[1] - sim[S.py]!, g1.pos[2] - sim[S.pz]!) : 0;
                 hook.startLine = startLine(far, tr.gates.length, t);
                 // lane m92-gen: what the page changed from the ask and why, in one line before where the start is
-                tell({ text: adapted ? `${adapted} ${hook.startLine}` : hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                if (adapted) tell({ text: `${adapted} ${hook.startLine}`, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                else tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
                 if (adapted) sayLine(adapted);
                 // lead's decision P2: the spoken line names the chord in words ("Shift and key T"), the written one keeps Shift+T
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);

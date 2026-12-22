@@ -348,7 +348,8 @@ export class GenerateDialog {
         const raw = field.value.trim();
         const before = countRow(this.state, this.t);
         const count = raw === '' ? null : fitCount(Number(raw));
-        if (count === null ? !before.own : before.own && count === before.value) return void (field.value = String(before.value));
+        // the level's own number shown and left as it is stays the level's (a plain ask, the course it always got)
+        if (count === null ? !before.own : count === before.value) return void (field.value = String(before.value));
         this.state = { ...this.state, count };
         this.on.pick({ count });
         const row = countRow(this.state, this.t);
