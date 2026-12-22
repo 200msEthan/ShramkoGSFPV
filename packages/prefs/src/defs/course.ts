@@ -13,13 +13,19 @@ export const COURSE_SPREAD_OPTIONS = ['compact', 'wide'] as const;
 export const COURSE_LIGHT_PATH_OPTIONS = ['off', 'next', 'lap'] as const;
 
 /** lane m90-gen S3 (the owner's message 90): the pilot's least and greatest distance between gates, whole flown metres, the
- *  same bounds as packages/tracks request.ts gapsValid (1 <= min, min + 1 <= max <= 60); null: the level's own distances */
+ *  same bounds as packages/tracks request.ts gapsValid (1 <= min <= max <= 60; lane m92-gen: from = to is an ask too); null:
+ *  the level's own distances */
 export interface CourseGapsValue { readonly minM: number; readonly maxM: number }
 export function validateCourseGaps(v: unknown): CourseGapsValue | null {
     if (!v || typeof v !== 'object') return null;
     const { minM, maxM } = v as { minM?: unknown; maxM?: unknown };
     if (typeof minM !== 'number' || typeof maxM !== 'number' || !Number.isInteger(minM) || !Number.isInteger(maxM)) return null;
-    return minM >= 1 && maxM <= 60 && maxM >= minM + 1 ? { minM, maxM } : null;
+    return minM >= 1 && maxM <= 60 && maxM >= minM ? { minM, maxM } : null;
+}
+/** lane m92-gen (the owner's message 92): the number of gates the pilot asked for in the Generate window, the bounds of
+ *  packages/tracks request.ts countValid (4 to 40); null: the level's own */
+export function validateCourseCount(v: unknown): number | null {
+    return typeof v === 'number' && Number.isInteger(v) && v >= 4 && v <= 40 ? v : null;
 }
 
 export const COURSE_DEFS: readonly SettingDef[] = [
@@ -32,6 +38,8 @@ export const COURSE_DEFS: readonly SettingDef[] = [
     { id: 'course.level', group: 'display', scope: 'global', type: 'enum', options: COURSE_LEVEL_OPTIONS, default: 'beginner', apply: 'live', shown: ['settings'], status: 'planned', since: 2 },
     // lane m90-gen S3: the distance between gates the pilot set in the Generate dialog (its Reset sets null again: the level's)
     { id: 'course.gaps', group: 'display', scope: 'global', type: 'json', kind: 'gaps', validate: validateCourseGaps, default: null, apply: 'live', shown: ['settings'], status: 'planned', since: 2 },
+    // lane m92-gen: the number of gates the pilot set in the Generate window (its Reset sets null again: the level's)
+    { id: 'course.count', group: 'display', scope: 'global', type: 'json', kind: 'count', validate: validateCourseCount, default: null, apply: 'live', shown: ['settings'], status: 'planned', since: 2 },
     { id: 'course.spread', group: 'display', scope: 'global', type: 'enum', options: COURSE_SPREAD_OPTIONS, default: 'compact', apply: 'live', shown: ['settings'], status: 'planned', since: 2 },
     // lane n-route (t7 plan Part C 2, brief Decision 4): the light path along the route (lane n-path draws it) and the
     // chevrons, which draw when `course.arrows` is on or the light path is off

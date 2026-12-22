@@ -28,7 +28,7 @@ import type { CourseHook } from '../../course/hook';
 import { CourseRun, courseLife } from '../../course/run';
 import { CourseStage } from '../../course/view';
 import { CourseHud, lapClock } from '../../course/hud';
-import { courseElements, gateRole, gateRoles, lapEnd, lapSplashMode, noCourseSize, soundGates } from '../../course/finish';
+import { courseElements, gateRole, gateRoles, lapEnd, lapSplashMode, NO_COURSE_SIZES, noCourseSize, soundGates } from '../../course/finish';
 import { aimOf } from '../../course/guide';
 import type { GuideCamera } from '../../course/guide';
 import { coveredBy } from '../../course/cover';
@@ -37,19 +37,23 @@ import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
 import { courseComing, editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
-import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
+import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote, ScanJob } from '../../course/worker';
+import { recordGeneration } from '../../course/gen-record';
+import { adaptLine } from '../../course/adapt-line';
 import { fitShown } from '../../course/load-check';
-import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
-import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
+import { PressParts, SparePlan, besideFits, nothingInTime, pressAnswer, sinceOrigin } from '../../course/press-parts';
+import type { PressWork } from '../../course/press-parts';
+import { COURSE_WARN_MS, PRESS_HARD_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_MORE_MS, PRESS_SPARE_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { CourseBox, START_LINE_MS, noCourseInTimeModel, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
 import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
-import type { CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, LayAnswer, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
-import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
+import { askedForbid, densityNow, densityState, densitySteps, mapWithin, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
 import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
@@ -166,6 +170,8 @@ export const course: Feature = {
                 // lane w1-anchor: the host's anchor too (in the course's id), so every racer's course grows from the same place
                 const { seed, anchor, ...asked } = c.request;
                 request = asked;
+                // lane m92-gen: the parts the host added follow in turn, as a link's do
+                linkAdds = [...(c.adds ?? [])];
                 return generate(seed >>> 0, 'request', { kind: 'named', anchor });
             }
             generate(c.seed >>> 0, 'legacy');
@@ -200,6 +206,9 @@ export const course: Feature = {
                 // lane m90-gen S3: the pilot's distance between gates (null: Reset, the level's own again)
                 if (p.gaps === null) ctx.prefs.reset('course.gaps');
                 else if (p.gaps) ctx.prefs.set('course.gaps', p.gaps);
+                // lane m92-gen: the number of gates is remembered like the distances (Reset: the level's own)
+                if (p.count === null) ctx.prefs.reset('course.count');
+                else if (p.count !== undefined) ctx.prefs.set('course.count', p.count);
             },
             build: (r, add) => {
                 const f = dialogFor;
@@ -568,9 +577,17 @@ export const course: Feature = {
         let notHereSeed: number | null = null;
         /** lane m90-gen: the box shown is the gaps box (planCourse 'gaps'): its press drops the pilot's distances */
         let gapsBox = false;
+        /** lane m92-gen: the nearest place that holds a course when none fits within reach (the 'far' box's one press flies the
+         *  drone there and builds the same ask), flown m; null: no such box */
+        let farPlace: CourseAnchor | null = null;
         const box = new CourseBox(ctx.ui, {
             cancel: () => cancelBuild(),
             grow: (to) => {
+                if (farPlace !== null) {
+                    const p = farPlace;
+                    farPlace = null;
+                    return flyAndBuild(p);
+                }
                 if (notHereSeed !== null) {
                     const seed = notHereSeed;
                     notHereSeed = null;
@@ -584,8 +601,20 @@ export const course: Feature = {
                 resizeTo = to;
                 if (to !== null) resizeFrom = ctx.hook.scale?.size() ?? 1;
                 generate(randomSeed(), 'request', pressHere());
+            },
+            other: (go) => {
+                if (go.by === 'place') return flyAndBuild(go.at);
+                resizeTo = go.to;
+                resizeFrom = ctx.hook.scale?.size() ?? 1;
+                generate(randomSeed(), 'request', pressHere());
             }
         });
+        /** the drone flown to a place that holds a course, and the ask built there */
+        const flyAndBuild = (p: readonly [number, number, number]): void => {
+            ctx.session.placeAtStart({ pos: [p[0], p[1], p[2]], yawDeg: 0 });
+            // the respawn puts the drone there at the next tick; the press is read after it
+            window.setTimeout(() => generate(randomSeed(), 'request', pressHere()), 300);
+        };
         hook.box = () => box.model();
         // lane w1-forbid: the scan's mass map (read on the first course asked with it, or when the dialog opens)
         hook.density = () => (ctx.session.scene ? densityState(ctx.session.scene.contentUrl) : null);
@@ -650,6 +679,7 @@ export const course: Feature = {
             // lane ux4a: a problem stays until the pilot closes it (or the next course line takes its place); gen4b: a null
             // text means the caller shows its own box
             if (text !== null) tell({ text, kind: 'problem', key: COURSE_LINE, from: 'course' });
+            if (text !== null && ed) sayWhole(text, true); // lane m92-gen: the edit view hides the note
             // lane onecourse fixes (review OC-1): a pilot by sound hears why no course came and what to press (the text names Shift+G)
             // lane quiet2 (review QW-2): with the narrator off one short falling sound says no course came (no gate is there to miss)
             if (spoken !== null) sayLine(spoken, { kind: 'wrong-side' });
@@ -664,17 +694,71 @@ export const course: Feature = {
             if (watchdog !== null) clearTimeout(watchdog);
             watchdog = null;
         };
+        /** lane m92-gen: the press being made (its time, ask, the first course the worker sent); null: no press job */
+        let pressJob: { job: number; t0: number; at: string; add: boolean; early: LayAnswer | null; parts: PressParts | null; /** lane fix3-m92-gen: the limit is over without a course and it goes on */ longer: boolean } | null = null;
+        /** lane fix2-m92-gen: the second worker of a plain press, for the grown course (press-parts.ts); it ends with the press */
+        let sideWorker: Worker | null = null;
+        /** lane fix2-m92-gen: a plain press that waits for the mass map, planned without it meanwhile; `timer`: it starts PRESS_SPARE_MS on */
+        let spare: { timer: number; worker: Worker | null; plan: SparePlan } | null = null;
+        const endSpare = (): void => {
+            if (spare) window.clearTimeout(spare.timer);
+            spare?.worker?.terminate();
+            spare = null;
+        };
+        const endGrown = (): void => {
+            sideWorker?.terminate();
+            sideWorker = null;
+        };
+        /** the workers a press has beside the page's own */
+        const endSide = (): void => {
+            endGrown();
+            endSpare();
+        };
+        const endWorkers = (): void => {
+            worker?.terminate();
+            worker = null;
+            endSide();
+        };
+        /** lane m92-gen: the press's entry in the generator's record (course/gen-record.ts) */
+        const recordPress = (end: string, plan: PlanNote | null | undefined): void => {
+            const p = pressJob;
+            if (!p) return;
+            pressJob = null;
+            const r = hook.request;
+            recordGeneration({
+                at: p.at, asked: { level: r?.level ?? request.level, spread: r?.spread ?? request.spread, gaps: r?.gaps ?? null, count: r?.count ?? null, add: p.add },
+                place: r?.anchor ?? null, tries: plan?.tries ?? [], changed: plan && plan.ok ? plan.changed ?? null : null, end, ms: Math.round(performance.now() - p.t0)
+            });
+        };
         const arm = (ms: number): void => {
             disarm();
             watchdog = setTimeout(() => {
                 watchdog = null;
-                worker?.terminate();
-                worker = null;
+                const p = pressJob && pressJob.job === job ? pressJob : null;
+                // lane m92-gen: a press that runs late ends with the best course found, never with nothing while one is there
+                const early = !p ? null : p.parts ? (p.longer ? p.parts.late() : p.parts.limit()) : p.early;
+                // lane fix3-m92-gen: without a course it goes on, once, to PRESS_HARD_MS; the box says so
+                if (p && !p.longer && !early?.ok) {
+                    p.longer = true;
+                    goesOn();
+                    return arm(Math.max(1_000, PRESS_HARD_MS - (performance.now() - p.t0)));
+                }
+                endWorkers();
+                if (p) return onMessage(pressAnswer(job, nothingInTime(p.add, early), Math.round(performance.now() - p.t0), true));
+                recordPress('timeout', null);
                 job++;
                 busy = false;
                 checking = null;
                 fail('timeout', t('course.failed'));
             }, ms);
+        };
+
+        /** lane fix3-m92-gen: the press has no course at its limit and goes on: the same progress line says so and how to stop it */
+        const goesOn = (): void => {
+            const said = t('course.gen.longer');
+            progNote = progNote ? `${progNote} ${said}` : said;
+            showProgress();
+            sayLine(said);
         };
 
         /** lane gen4b B2: the progress box's Cancel: the worker is ended (its answer would come too late), nothing changes */
@@ -693,8 +777,7 @@ export const course: Feature = {
                 return;
             }
             disarm();
-            worker?.terminate();
-            worker = null;
+            endWorkers();
             job++;
             busy = false;
             stopProgress();
@@ -715,8 +798,7 @@ export const course: Feature = {
             checking = null;
             fetching = false;
             if (was !== 'make') return;
-            worker?.terminate();
-            worker = null;
+            endWorkers();
             stopProgress();
             presses.cancel();
         };
@@ -730,18 +812,48 @@ export const course: Feature = {
             return how !== 'wait';
         };
 
-        const onWorker = (e: MessageEvent<FromCourseWorker>): void => {
-            const m = e.data;
+        const onWorker = (e: MessageEvent<FromCourseWorker>): void => onMessage(e.data);
+        /** lane fix2-m92-gen: a part of the press is in: its answer once it is settled (null: the other part is waited for) */
+        const onPart = (a: LayAnswer | null): void => {
+            if (!a || !pressJob) return;
+            // lane fix3-m92-gen: the planner may still be at work when the other part's course ends the press
+            if (pressJob.parts?.planning) endWorkers();
+            onMessage(pressAnswer(job, a, Math.round(performance.now() - pressJob.t0)));
+        };
+        const onMessage = (m: FromCourseWorker): void => {
             if (m.job !== job) return;
             if (m.t === 'progress') {
                 prog?.enter(m.step, m.estMs);
                 showProgress();
                 return;
             }
+            if (m.t === 'early') {
+                // lane m92-gen: kept for the watchdog; the answer (or the limit) shows it
+                if (pressJob?.parts) return onPart(pressJob.parts.growing(m.answer));
+                if (!pressJob) return;
+                pressJob.early = m.answer;
+                // one worker for all, past the limit: its first course ends the press
+                if (pressJob.longer && m.answer.ok) {
+                    endWorkers();
+                    onMessage(pressAnswer(job, m.answer, Math.round(performance.now() - pressJob.t0)));
+                }
+                return;
+            }
+            if (m.t === 'planning') return onPart(pressJob?.parts?.planLonger() ?? null);
+            if (m.t === 'planned') return onPart(pressJob?.parts?.planned(m.part) ?? null);
+            if (m.t === 'grew') return onPart(pressJob?.parts?.grew(m.answer, m.rounds) ?? null);
+            if (m.t === 'error' && pressJob?.parts && !pressJob.parts.failed) {
+                // the planner's worker could not go on: the grown course is waited for (startSide hears its own worker)
+                const a = pressJob.parts.lost('plan');
+                if (a || !pressJob.parts.failed) return onPart(a);
+            }
+            endSide();
             if (m.t === 'track') hook.plan = m.plan ?? null;
             stopProgress();
             busy = false;
             disarm();
+            if (m.t === 'track') recordPress(m.track ? `${m.late ? 'early' : 'laid'} ${m.track.gates.length}` : m.plan && !m.plan.ok ? (m.plan.timeOut ? 'time' : m.plan.reason) : 'none', m.plan);
+            else if (m.t === 'error') recordPress(`error ${m.message.slice(0, 80)}`, null);
             if (m.t === 'error') {
                 checking = null;
                 return fail(m.message.slice(0, 200), t('course.failed'));
@@ -779,6 +891,24 @@ export const course: Feature = {
                     dropLink();
                 }
                 if (shown) tell({ text: t(shown.key, { n: tr.gates.length }), kind: shown.kind, key: COURSE_LINE });
+                return;
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'far' && m.plan.timeOut) {
+                // lane fix3-m92-gen: the time ended the search: never "nothing fits". What helps is offered, each by its button
+                const size = ctx.hook.scale?.size() ?? 1, larger = ctx.hook.scale ? NO_COURSE_SIZES.find((s) => s > size) ?? null : null;
+                const near = m.plan.near ? { at: m.plan.near, m: m.plan.nearM ?? 0 } : null;
+                const model = noCourseInTimeModel(Math.round(m.ms / 1000), near, larger, t);
+                fail('time', null, model.text);
+                box.show(model);
+                return;
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'far' && m.plan.near) {
+                // lane m92-gen: not even the least course fits within reach: one line, and one press that flies the drone to
+                // the nearest place that holds one and builds there (none found anywhere: the no-room box below, a larger size)
+                const text = t('course.adapt.far', { m: m.plan.nearM ?? 0 });
+                fail('far', null, text);
+                farPlace = m.plan.near;
+                box.show({ kind: 'noRoom', text, action: t('course.adapt.farGo', { m: m.plan.nearM ?? 0 }), to: null, close: t('course.gen.close') });
                 return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'no-join') {
@@ -831,12 +961,19 @@ export const course: Feature = {
             // link, or it holds MAX_ADDS parts; the address then carries the scene alone and the course travels when saved)
             const kept = keepFor;
             keepFor = null;
-            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(hook.request)) : tr.id;
+            // lane m92-gen: a press's course is named by the request that lays it again (the fitted one, adapt.ts)
+            const laidAs = m.plan && m.plan.ok ? m.plan.request : undefined;
+            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
+            const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
+            hook.adapted = adapted;
             const show = (): void => {
                 if (mine !== job) return;
                 presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
+                // lane m92-gen: the course is known by what lays it again, not by what was asked (a room's guest builds it)
+                if (laidAs) hook.request = laidAs;
+                hook.link = linkId;
                 history.replaceState(history.state, '', withCourse(location.href, linkId));
                 // a link's next Add here part is laid on this course before the course is announced
                 const next = linkAdds.shift();
@@ -851,7 +988,12 @@ export const course: Feature = {
                 const sim = ctx.session.runner.sim.s;
                 const far = g1 ? Math.hypot(g1.pos[0] - sim[S.px]!, g1.pos[1] - sim[S.py]!, g1.pos[2] - sim[S.pz]!) : 0;
                 hook.startLine = startLine(far, tr.gates.length, t);
-                tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // lane m92-gen: what the page changed from the ask and why, in one line before where the start is
+                if (adapted) tell({ text: `${adapted} ${hook.startLine}`, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                else tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // the edit view hides the flight's note: the editor's own line says it there
+                if (adapted && ed) sayWhole(adapted, false);
+                if (adapted) sayLine(adapted);
                 // lead's decision P2: the spoken line names the chord in words ("Shift and key T"), the written one keeps Shift+T
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);
             };
@@ -875,6 +1017,16 @@ export const course: Feature = {
                     // (it waited for the 150 s watchdog before, the line saying "Shift+G builds another one")
                     worker?.terminate();
                     worker = null;
+                    // lane fix2-m92-gen: a press's other worker still lays its course
+                    const parts = pressJob?.parts;
+                    if (parts) {
+                        const a = parts.lost('plan');
+                        if (a || !parts.failed) {
+                            if (pressJob) arm(Math.max(1_000, (pressJob.longer ? PRESS_HARD_MS : PRESS_LIMIT_MS) - (performance.now() - pressJob.t0)));
+                            return onPart(a);
+                        }
+                    }
+                    endSide();
                     job++;
                     busy = false;
                     checking = null;
@@ -882,6 +1034,45 @@ export const course: Feature = {
                 };
             }
             return worker;
+        };
+
+        /** lane fix2-m92-gen: the worker of the grown part of a plain press; one that does not start leaves the press to the planner */
+        const startSide = (msg: CourseJob | ScanJob): void => {
+            endGrown();
+            const side = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+            sideWorker = side;
+            const lost = (): void => {
+                if (sideWorker !== side) return;
+                endGrown();
+                const parts = pressJob?.job === msg.job ? pressJob.parts : null, a = parts?.lost('grow') ?? null;
+                if (a) return onPart(a);
+                if (parts?.failed) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+            };
+            side.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : onWorker(e));
+            side.onerror = lost;
+            side.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+        };
+
+        /** lane fix2-m92-gen: the planner without the map, while the press waits for that (`jobOf`: null when there is nothing to lay).
+         *  One that ends without a word before the map is given up leaves the press to the planner's own worker */
+        const startSpare = (jobOf: () => CourseJob | null): void => {
+            endSpare();
+            const mine = { timer: 0, worker: null as Worker | null, plan: new SparePlan((m) => onMessage(m)) };
+            spare = mine;
+            mine.timer = window.setTimeout(() => {
+                const msg = jobOf();
+                if (!msg) return endSpare();
+                const w = mine.worker = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+                const lost = (): void => {
+                    if (spare !== mine) return;
+                    const taken = mine.plan.taken;
+                    endSpare();
+                    if (taken) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+                };
+                w.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : mine.plan.hear(e.data));
+                w.onerror = lost;
+                w.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+            }, PRESS_SPARE_MS);
         };
 
         /** A copy of the flown walls for the worker (its buffers are transferred). */
@@ -1140,7 +1331,11 @@ export const course: Feature = {
             box.close();
             notHereSeed = null;
             gapsBox = false;
+            farPlace = null;
             pending = seed;
+            // lane m92-gen: a pilot's press (the key, the dialog, the editor's Add), not a link or a room: fitted to the place and
+            // answered within PRESS_LIMIT_MS of the press
+            const press = how === 'request' && from.kind !== 'named';
             // lane w1-anchor, m90-gen: the place of the press, carried into the frame of now (a resize after the press moves
             // the flown world round the drone); a link's or a room's named place stays as it is
             const anchor = anchorOf(from, ctx.session.runner.sim.s, s.spawn, s.transform);
@@ -1169,16 +1364,52 @@ export const course: Feature = {
                 request: hook.request,
                 keep: keepFor ?? undefined
             };
+            pressJob = press ? { job: msg.job, t0: performance.now(), at: new Date().toISOString(), add: keepFor !== null, early: null, parts: null, longer: false } : null;
+            // lane fix2-m92-gen: a plain ask is laid by the site's planner, the grown course beside it in a worker of its own
+            const w2 = press && !keepFor && !request.gaps && request.count === undefined && besideFits(navigator.hardwareConcurrency) ? walls() : null;
+            if (pressJob && w2) pressJob.parts = new PressParts({ seed, ...request, anchor, ...(forbid ? { forbid } : {}) });
+            // a press that waits for the map: its workers read the scan meanwhile
+            const read = pressJob !== null && waitMap && foot !== null, none = { nodes: new Uint32Array(0), leaf: new Uint32Array(0) };
+            if (read) {
+                const scanOf = (x: typeof w): ScanJob => ({ t: 'scan', job: msg.job, ...x, transform: msg.transform });
+                ensureWorker().postMessage(scanOf(w), [w.nodes.buffer, w.leaf.buffer]);
+                if (w2) startSide(scanOf(w2));
+                if (w2) startSpare(() => {
+                    const own = walls(), t0 = pressJob?.t0;
+                    if (!own || t0 === undefined || !hook.request) return null;
+                    return { ...msg, ...own, request: withMap(hook.request, null), press: { limitMs: PRESS_WORK_MS - (performance.now() - t0), moreMs: PRESS_MORE_MS - (performance.now() - t0), work: 'plan', postedAt: sinceOrigin() } };
+                });
+            }
             const post = (got: SceneDensity | null): void => {
                 if (hook.request) hook.request = withMap(hook.request, got);
-                ensureWorker().postMessage({ ...msg, request: hook.request, density: got?.density }, [w.nodes.buffer, w.leaf.buffer]);
-                arm(GENERATE_LIMIT_MS);
+                // lane m92-gen: a press's time counts from the press (the map's read included)
+                const spent = pressJob ? performance.now() - pressJob.t0 : 0;
+                const asked: CourseJob = { ...msg, ...(read ? { ...none, read: true } : {}), request: hook.request, density: got?.density };
+                const part = (work: PressWork): Pick<CourseJob, 'press'> => (pressJob ? { press: { limitMs: Math.max(4_000, PRESS_WORK_MS - spent), moreMs: PRESS_MORE_MS - spent, work, postedAt: sinceOrigin() } } : {});
+                const parts = pressJob?.parts ?? null;
+                if (parts && hook.request) parts.asked = hook.request;
+                // the map did not come: the course planned without it since the press began is the planner's part
+                const begun = !got && spare?.worker ? spare : null;
+                if (!begun) endSpare();
+                // a worker that ended while the scan was read has said so (PressParts.lost)
+                if (!read) ensureWorker();
+                if (!begun) worker?.postMessage({ ...asked, ...part(parts ? 'plan' : 'whole') } satisfies CourseJob, [asked.nodes.buffer, asked.leaf.buffer]);
+                if (parts && w2) {
+                    const side: CourseJob = { ...asked, ...(read ? { nodes: new Uint32Array(0), leaf: new Uint32Array(0) } : w2), ...part('grow') };
+                    if (read) sideWorker?.postMessage(side);
+                    else startSide(side);
+                }
+                arm(pressJob ? Math.max(5_000, PRESS_LIMIT_MS - spent) : GENERATE_LIMIT_MS);
+                // last: a course that is ready already ends the press here
+                if (begun) begun.plan.take();
             };
             if (!waitMap) return post(map ?? null);
             // the map is read once a scene (its own progress step); Cancel ends the wait, the read goes on for the next course
             const mine = job;
             if (!foot) return post(null);
-            void sceneDensity(scan.contentUrl, scan.contentKind, foot).then((got) => {
+            const reading = sceneDensity(scan.contentUrl, scan.contentKind, foot);
+            // a press waits PRESS_MAP_MS for it at most: its course comes in time, with the map or without
+            void (pressJob ? mapWithin(reading, PRESS_MAP_MS) : reading).then((got) => {
                 if (mine === job) post(got);
             });
         };
@@ -1447,7 +1678,7 @@ export const course: Feature = {
             const unsaved = from !== 'editor' && !!ed && edChanged;
             // lane w1-forbid: the map's read starts while the pilot chooses (the course then need not wait for it)
             if (ctx.session.scene && ctx.session.collision) void sceneDensity(ctx.session.scene.contentUrl, ctx.session.scene.contentKind, densityFootprint(ctx.session.collision));
-            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), craftRadiusM: craftOf(), unsaved });
+            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), count: ctx.prefs.get<number | null>('course.count'), craftRadiusM: craftOf(), unsaved });
         };
         hook.generateDialog = (from) => openGenerateDialog(from);
         // lane m90-gen: while the flight waits for the course at the pressed place, Esc cancels the making and the flight goes
@@ -1564,7 +1795,11 @@ export const course: Feature = {
                 closeList = null;
                 ctx.resume('panel');
             }
-            job++;
+            // lane m92-gen (fourth check, finding 1): the course being made was for the scene that went: its workers end and its box
+            // goes, also of a press that still waited for the walls (it stood on the new scene for good, its Cancel did nothing)
+            endJob();
+            endWorkers();
+            stopProgress();
             // course5 review CV-3, CV-4: a 'no course fits' size belongs to the scene it was said in
             resizeTo = null;
             noCourseAt.clear();
@@ -1607,6 +1842,12 @@ export const course: Feature = {
             // review of ux4a: a refused key says what to press, it is no fault to send to the author (messages-logic.ts refusal)
             if (refused === 'key') tell(refusal(text, 'course-editor'));
             else if (refused === true) tell({ text, kind: 'problem', from: 'course-editor' });
+        };
+        /** lane m92-gen: the course's own line (what a press changed from the ask, why nothing came) while the editor is open */
+        const sayWhole = (text: string, refused: boolean): void => {
+            edHook.said = text;
+            panel?.say(text, refused);
+            top?.tellWhole(text, refused, START_LINE_MS);
         };
         /** train 3 H1: the gate a floor add put in, until the check's answer on it came */
         let addedId: string | null = null;

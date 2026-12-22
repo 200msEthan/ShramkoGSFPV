@@ -1,0 +1,3168 @@
+{
+ "lane": "m92-gen",
+ "stage": "S3",
+ "code": "0ed4401c",
+ "probe": "tools/bench/scripts/m92-gen-accept.mjs",
+ "scene": "d752c7bd at x2.297 with its saved courses",
+ "limitS": 20,
+ "accept": {
+  "passed": 165,
+  "of": 165,
+  "slowestS": 17.6,
+  "farthestGate1WithoutLineM": 11.6,
+  "runs": [
+   {
+    "date": "2026-12-22T06:07:19.405Z",
+    "page": "http://localhost:8761/en",
+    "passed": 33,
+    "of": 33,
+    "blocked": [
+     "POST /api/e"
+    ],
+    "cases": [
+     {
+      "name": "savedA-key",
+      "pass": true,
+      "seconds": 9.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       4.55,
+       7.6
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-7-17",
+      "pass": true,
+      "seconds": 11.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-10-17",
+      "pass": true,
+      "seconds": 12.1,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.84
+      ],
+      "gate1AwayM": 2.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-3-8",
+      "pass": true,
+      "seconds": 9.9,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.21,
+       5.76
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-20g",
+      "pass": true,
+      "seconds": 7.8,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       12.11
+      ],
+      "gate1AwayM": 1.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-key",
+      "pass": true,
+      "seconds": 8.6,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       5.72,
+       7.78
+      ],
+      "gate1AwayM": 0.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-7-17",
+      "pass": true,
+      "seconds": 13.9,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-10-17",
+      "pass": true,
+      "seconds": 17.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 1.5,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-3-8",
+      "pass": true,
+      "seconds": 17.4,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       7.25
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-20g",
+      "pass": true,
+      "seconds": 7.6,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-key",
+      "pass": true,
+      "seconds": 6.8,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       4.53,
+       5.34
+      ],
+      "gate1AwayM": 6.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-10-17",
+      "pass": true,
+      "seconds": 16.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.86
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-7-17",
+      "pass": true,
+      "seconds": 9.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-3-8",
+      "pass": true,
+      "seconds": 10.2,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.21,
+       7.24
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-20g",
+      "pass": true,
+      "seconds": 10.9,
+      "gates": 19,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 19, built 19. For more: another place or another scene."
+     },
+     {
+      "name": "open2-10-17",
+      "pass": true,
+      "seconds": 10.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       2.2,
+       3.2
+      ],
+      "gate1AwayM": 1.1,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-key",
+      "pass": true,
+      "seconds": 14.3,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       5.65,
+       13.8
+      ],
+      "gate1AwayM": 20.4,
+      "returns": 0,
+      "line": "No room by the drone: built 20 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open2-7-17",
+      "pass": true,
+      "seconds": 14.7,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       4.52,
+       15.05
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 4 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-20g",
+      "pass": true,
+      "seconds": 8.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       6.45,
+       15.35
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 8, built 8. Asked 10 to 17 m between gates: room here for 6 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-3-8",
+      "pass": true,
+      "seconds": 12.7,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       2.24,
+       3.81
+      ],
+      "gate1AwayM": 0.5,
+      "returns": 0,
+      "line": "Asked 3 to 8 m between gates: room here for 2 to 8 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-10-17",
+      "pass": true,
+      "seconds": 11.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.18,
+       3.2
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-key",
+      "pass": true,
+      "seconds": 14,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       2.11,
+       3.65
+      ],
+      "gate1AwayM": 11,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-7-17",
+      "pass": true,
+      "seconds": 12.9,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.35,
+       3.28
+      ],
+      "gate1AwayM": 11.1,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-key",
+      "pass": true,
+      "seconds": 8.6,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       5.79,
+       8.25
+      ],
+      "gate1AwayM": 7.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-3-8",
+      "pass": true,
+      "seconds": 12.2,
+      "gates": 10,
+      "before": 0,
+      "legsM": [
+       2.24,
+       5.31
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": "Asked 3 to 8 m between gates: room here for 2 to 8 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-20g",
+      "pass": true,
+      "seconds": 11.9,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       2.33,
+       3.29
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 8, built 8. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-10-17",
+      "pass": true,
+      "seconds": 11.1,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-7-17",
+      "pass": true,
+      "seconds": 11.7,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-3-8",
+      "pass": true,
+      "seconds": 13.3,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.76
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-20g",
+      "pass": true,
+      "seconds": 7.8,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.86
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-add",
+      "pass": true,
+      "seconds": 6.4,
+      "gates": 37,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.57
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-add",
+      "pass": true,
+      "seconds": 5.7,
+      "gates": 34,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.96
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "savedB-add",
+      "pass": true,
+      "seconds": 5.5,
+      "gates": 32,
+      "before": 24,
+      "legsM": [
+       3.69,
+       31.45
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     }
+    ]
+   },
+   {
+    "date": "2026-12-22T06:10:48.768Z",
+    "page": "http://localhost:8761/en",
+    "passed": 33,
+    "of": 33,
+    "blocked": [
+     "POST /api/e"
+    ],
+    "cases": [
+     {
+      "name": "savedA-key",
+      "pass": true,
+      "seconds": 9.7,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       6.27,
+       7.4
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-10-17",
+      "pass": true,
+      "seconds": 12.9,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.84
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-7-17",
+      "pass": true,
+      "seconds": 12.6,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-3-8",
+      "pass": true,
+      "seconds": 10.3,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-key",
+      "pass": true,
+      "seconds": 9.1,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       6.55,
+       8.59
+      ],
+      "gate1AwayM": 0.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-20g",
+      "pass": true,
+      "seconds": 9.3,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.86
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-10-17",
+      "pass": true,
+      "seconds": 14.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-7-17",
+      "pass": true,
+      "seconds": 15.8,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-3-8",
+      "pass": true,
+      "seconds": 16.4,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       4.51
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-20g",
+      "pass": true,
+      "seconds": 6.8,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.29,
+       12.11
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-key",
+      "pass": true,
+      "seconds": 9,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       4.53,
+       5.34
+      ],
+      "gate1AwayM": 6.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-10-17",
+      "pass": true,
+      "seconds": 11.2,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.86
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-7-17",
+      "pass": true,
+      "seconds": 11.1,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-3-8",
+      "pass": true,
+      "seconds": 10.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       4.51
+      ],
+      "gate1AwayM": 9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-20g",
+      "pass": true,
+      "seconds": 10.1,
+      "gates": 17,
+      "before": 0,
+      "legsM": [
+       10.28,
+       15.94
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 17, built 17. For more: another place or another scene."
+     },
+     {
+      "name": "open2-key",
+      "pass": true,
+      "seconds": 14.2,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       2.11,
+       3.64
+      ],
+      "gate1AwayM": 20.2,
+      "returns": 0,
+      "line": "No room by the drone: built 20 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open2-10-17",
+      "pass": true,
+      "seconds": 10.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       6.45,
+       15.34
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 6 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-7-17",
+      "pass": true,
+      "seconds": 10.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.35,
+       3.29
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-3-8",
+      "pass": true,
+      "seconds": 10.7,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       3.2,
+       4.5
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open2-20g",
+      "pass": true,
+      "seconds": 12.4,
+      "gates": 7,
+      "before": 0,
+      "legsM": [
+       1.35,
+       3.28
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 7, built 7. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-key",
+      "pass": true,
+      "seconds": 14,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       2.12,
+       3.65
+      ],
+      "gate1AwayM": 11.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-10-17",
+      "pass": true,
+      "seconds": 9.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.16,
+       3.2
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-7-17",
+      "pass": true,
+      "seconds": 11.7,
+      "gates": 7,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.51
+      ],
+      "gate1AwayM": 17.5,
+      "returns": 0,
+      "line": "No room by the drone: built 17 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open3-3-8",
+      "pass": true,
+      "seconds": 10.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       3.21,
+       4.51
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-20g",
+      "pass": true,
+      "seconds": 10.4,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       1.35,
+       2.34
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 6, built 6. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-key",
+      "pass": true,
+      "seconds": 7,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       4.95,
+       7.25
+      ],
+      "gate1AwayM": 7.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-10-17",
+      "pass": true,
+      "seconds": 9.6,
+      "gates": 9,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 9.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-3-8",
+      "pass": true,
+      "seconds": 9.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-7-17",
+      "pass": true,
+      "seconds": 15.8,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-20g",
+      "pass": true,
+      "seconds": 9.2,
+      "gates": 14,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 9.1,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 14, built 14. For more: another place or another scene."
+     },
+     {
+      "name": "open1-add",
+      "pass": true,
+      "seconds": 5,
+      "gates": 37,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.35
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-add",
+      "pass": true,
+      "seconds": 4.2,
+      "gates": 35,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.91
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "savedB-add",
+      "pass": true,
+      "seconds": 3.8,
+      "gates": 32,
+      "before": 24,
+      "legsM": [
+       3.69,
+       31.45
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     }
+    ]
+   },
+   {
+    "date": "2026-12-22T06:14:07.625Z",
+    "page": "http://localhost:8761/en",
+    "passed": 33,
+    "of": 33,
+    "blocked": [
+     "POST /api/e"
+    ],
+    "cases": [
+     {
+      "name": "savedA-7-17",
+      "pass": true,
+      "seconds": 5.6,
+      "gates": 9,
+      "before": 0,
+      "legsM": [
+       8.04,
+       16.99
+      ],
+      "gate1AwayM": 0.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-key",
+      "pass": true,
+      "seconds": 7.2,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       5.22,
+       7.29
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-10-17",
+      "pass": true,
+      "seconds": 9.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 2.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-20g",
+      "pass": true,
+      "seconds": 7.7,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-key",
+      "pass": true,
+      "seconds": 9.3,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       4.04,
+       7.9
+      ],
+      "gate1AwayM": 0.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-3-8",
+      "pass": true,
+      "seconds": 13.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-10-17",
+      "pass": true,
+      "seconds": 12,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       12.11
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-3-8",
+      "pass": true,
+      "seconds": 10.3,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-7-17",
+      "pass": true,
+      "seconds": 12.1,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-20g",
+      "pass": true,
+      "seconds": 6.7,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.86
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-key",
+      "pass": true,
+      "seconds": 7.2,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       3.56,
+       4.73
+      ],
+      "gate1AwayM": 7.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-10-17",
+      "pass": true,
+      "seconds": 14.4,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-7-17",
+      "pass": true,
+      "seconds": 14.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.41,
+       12.5
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-3-8",
+      "pass": true,
+      "seconds": 14.3,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-20g",
+      "pass": true,
+      "seconds": 10.7,
+      "gates": 19,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 19, built 19. For more: another place or another scene."
+     },
+     {
+      "name": "open2-key",
+      "pass": true,
+      "seconds": 13.9,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       3.72,
+       18.3
+      ],
+      "gate1AwayM": 2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open2-10-17",
+      "pass": true,
+      "seconds": 12,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.21
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-7-17",
+      "pass": true,
+      "seconds": 14.9,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       4.52,
+       15.05
+      ],
+      "gate1AwayM": 2.3,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 4 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-20g",
+      "pass": true,
+      "seconds": 9.2,
+      "gates": 10,
+      "before": 0,
+      "legsM": [
+       6.44,
+       15.35
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 10, built 10. Asked 10 to 17 m between gates: room here for 6 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-3-8",
+      "pass": true,
+      "seconds": 14.7,
+      "gates": 10,
+      "before": 0,
+      "legsM": [
+       2.24,
+       3.81
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 3 to 8 m between gates: room here for 2 to 8 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-key",
+      "pass": true,
+      "seconds": 15.2,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.21
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-10-17",
+      "pass": true,
+      "seconds": 14.4,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.21
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-7-17",
+      "pass": true,
+      "seconds": 15.9,
+      "gates": 7,
+      "before": 0,
+      "legsM": [
+       7.4,
+       15.5
+      ],
+      "gate1AwayM": 17.8,
+      "returns": 0,
+      "line": "No room by the drone: built 18 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open3-3-8",
+      "pass": true,
+      "seconds": 15.1,
+      "gates": 10,
+      "before": 0,
+      "legsM": [
+       2.24,
+       3.81
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 3 to 8 m between gates: room here for 2 to 8 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-20g",
+      "pass": true,
+      "seconds": 13,
+      "gates": 17,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 20.3,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 17, built 17. No room by the drone: built 20 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open4-key",
+      "pass": true,
+      "seconds": 10.7,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       4.17,
+       6.65
+      ],
+      "gate1AwayM": 6.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-10-17",
+      "pass": true,
+      "seconds": 13.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 8.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-7-17",
+      "pass": true,
+      "seconds": 13.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10
+      ],
+      "gate1AwayM": 8.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-3-8",
+      "pass": true,
+      "seconds": 13.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.76
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-20g",
+      "pass": true,
+      "seconds": 7.3,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-add",
+      "pass": true,
+      "seconds": 6.1,
+      "gates": 37,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.57
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-add",
+      "pass": true,
+      "seconds": 6.7,
+      "gates": 35,
+      "before": 24,
+      "legsM": [
+       1.84,
+       46.96
+      ],
+      "gate1AwayM": 6.1,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "savedB-add",
+      "pass": true,
+      "seconds": 6.4,
+      "gates": 32,
+      "before": 24,
+      "legsM": [
+       3.69,
+       31.45
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     }
+    ]
+   },
+   {
+    "date": "2026-12-22T06:17:57.636Z",
+    "page": "http://localhost:8761/en",
+    "passed": 33,
+    "of": 33,
+    "blocked": [
+     "POST /api/e"
+    ],
+    "cases": [
+     {
+      "name": "savedA-10-17",
+      "pass": true,
+      "seconds": 10.3,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.86
+      ],
+      "gate1AwayM": 2.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-7-17",
+      "pass": true,
+      "seconds": 10.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-key",
+      "pass": true,
+      "seconds": 14.7,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       5.64,
+       9.81
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-20g",
+      "pass": true,
+      "seconds": 8.9,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-key",
+      "pass": true,
+      "seconds": 7,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       4.72,
+       8.36
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-3-8",
+      "pass": true,
+      "seconds": 9.9,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-10-17",
+      "pass": true,
+      "seconds": 12.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       12.11
+      ],
+      "gate1AwayM": 0.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-7-17",
+      "pass": true,
+      "seconds": 12.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-3-8",
+      "pass": true,
+      "seconds": 12.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-20g",
+      "pass": true,
+      "seconds": 7.2,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       12.1
+      ],
+      "gate1AwayM": 2.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-key",
+      "pass": true,
+      "seconds": 7.1,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       3.74,
+       5.04
+      ],
+      "gate1AwayM": 6.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-10-17",
+      "pass": true,
+      "seconds": 15.5,
+      "gates": 10,
+      "before": 0,
+      "legsM": [
+       10.29,
+       12.11
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-7-17",
+      "pass": true,
+      "seconds": 13.7,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.42,
+       10.01
+      ],
+      "gate1AwayM": 8.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-3-8",
+      "pass": true,
+      "seconds": 14,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.76
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-20g",
+      "pass": true,
+      "seconds": 9.5,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       10.29,
+       15.95
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 13, built 13. For more: another place or another scene."
+     },
+     {
+      "name": "open2-key",
+      "pass": true,
+      "seconds": 13,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.2
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open2-10-17",
+      "pass": true,
+      "seconds": 14,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.21
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-7-17",
+      "pass": true,
+      "seconds": 13.7,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       4.52,
+       15.05
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 4 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-20g",
+      "pass": true,
+      "seconds": 5.4,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       6.44,
+       15.34
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 6, built 6. Asked 10 to 17 m between gates: room here for 6 to 17 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-3-8",
+      "pass": true,
+      "seconds": 14.1,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-key",
+      "pass": true,
+      "seconds": 13.5,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       1.17,
+       2.21
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-10-17",
+      "pass": true,
+      "seconds": 14,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.16,
+       3.2
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-7-17",
+      "pass": true,
+      "seconds": 14.2,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.34,
+       3.29
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": "Asked 7 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-3-8",
+      "pass": true,
+      "seconds": 14.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       3.21,
+       5.76
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-20g",
+      "pass": true,
+      "seconds": 9.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.35,
+       3.29
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 8, built 8. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-key",
+      "pass": true,
+      "seconds": 5.6,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       5.08,
+       8.33
+      ],
+      "gate1AwayM": 7.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-7-17",
+      "pass": true,
+      "seconds": 7.7,
+      "gates": 9,
+      "before": 0,
+      "legsM": [
+       8.84,
+       10.5
+      ],
+      "gate1AwayM": 6.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-10-17",
+      "pass": true,
+      "seconds": 14.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 6.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-3-8",
+      "pass": true,
+      "seconds": 15,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.21,
+       5.75
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-add",
+      "pass": true,
+      "seconds": 4.8,
+      "gates": 37,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.35
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-20g",
+      "pass": true,
+      "seconds": 10.8,
+      "gates": 19,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 9.1,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 19, built 19. For more: another place or another scene."
+     },
+     {
+      "name": "open4-add",
+      "pass": true,
+      "seconds": 4.1,
+      "gates": 35,
+      "before": 24,
+      "legsM": [
+       3.69,
+       46.91
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "savedB-add",
+      "pass": true,
+      "seconds": 3.5,
+      "gates": 32,
+      "before": 24,
+      "legsM": [
+       3.68,
+       33.61
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     }
+    ]
+   },
+   {
+    "date": "2026-12-22T06:21:18.691Z",
+    "page": "http://localhost:8761/en",
+    "passed": 33,
+    "of": 33,
+    "blocked": [
+     "POST /api/e"
+    ],
+    "cases": [
+     {
+      "name": "savedA-key",
+      "pass": true,
+      "seconds": 7.1,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       6.27,
+       7.39
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-7-17",
+      "pass": true,
+      "seconds": 9.3,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-10-17",
+      "pass": true,
+      "seconds": 16,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-20g",
+      "pass": true,
+      "seconds": 5.8,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       15.94
+      ],
+      "gate1AwayM": 2.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedA-3-8",
+      "pass": true,
+      "seconds": 14.2,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       4.51
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-key",
+      "pass": true,
+      "seconds": 6.4,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       5.42,
+       8.26
+      ],
+      "gate1AwayM": 0.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-10-17",
+      "pass": true,
+      "seconds": 11.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 2.8,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-7-17",
+      "pass": true,
+      "seconds": 10.2,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       10.01
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-3-8",
+      "pass": true,
+      "seconds": 11.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       5.75
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "savedB-20g",
+      "pass": true,
+      "seconds": 7.8,
+      "gates": 20,
+      "before": 0,
+      "legsM": [
+       10.28,
+       15.94
+      ],
+      "gate1AwayM": 0.6,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-key",
+      "pass": true,
+      "seconds": 6.4,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       4.3,
+       4.96
+      ],
+      "gate1AwayM": 6.7,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-10-17",
+      "pass": true,
+      "seconds": 14.1,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.29,
+       13.85
+      ],
+      "gate1AwayM": 9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-7-17",
+      "pass": true,
+      "seconds": 7.9,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.01,
+       13.42
+      ],
+      "gate1AwayM": 6.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-3-8",
+      "pass": true,
+      "seconds": 7.7,
+      "gates": 14,
+      "before": 0,
+      "legsM": [
+       4.08,
+       7.35
+      ],
+      "gate1AwayM": 6.9,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-20g",
+      "pass": true,
+      "seconds": 10.4,
+      "gates": 15,
+      "before": 0,
+      "legsM": [
+       10.29,
+       15.94
+      ],
+      "gate1AwayM": 8.8,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 15, built 15. For more: another place or another scene."
+     },
+     {
+      "name": "open2-key",
+      "pass": true,
+      "seconds": 11.2,
+      "gates": 5,
+      "before": 0,
+      "legsM": [
+       3.72,
+       18.3
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open2-10-17",
+      "pass": true,
+      "seconds": 14.5,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       1.17,
+       3.2
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-7-17",
+      "pass": true,
+      "seconds": 14.8,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       15.49
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open2-20g",
+      "pass": true,
+      "seconds": 9.5,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.34,
+       3.29
+      ],
+      "gate1AwayM": 3.3,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 8, built 8. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open2-3-8",
+      "pass": true,
+      "seconds": 15.2,
+      "gates": 9,
+      "before": 0,
+      "legsM": [
+       3.2,
+       4.51
+      ],
+      "gate1AwayM": 3.2,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-7-17",
+      "pass": true,
+      "seconds": 10.8,
+      "gates": 7,
+      "before": 0,
+      "legsM": [
+       7.41,
+       12.49
+      ],
+      "gate1AwayM": 17.8,
+      "returns": 0,
+      "line": "No room by the drone: built 18 m away. For more: another place or another scene."
+     },
+     {
+      "name": "open3-key",
+      "pass": true,
+      "seconds": 13.5,
+      "gates": 6,
+      "before": 0,
+      "legsM": [
+       2.11,
+       3.64
+      ],
+      "gate1AwayM": 11,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-10-17",
+      "pass": true,
+      "seconds": 15.8,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       2.2,
+       3.2
+      ],
+      "gate1AwayM": 3.1,
+      "returns": 0,
+      "line": "Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open3-3-8",
+      "pass": true,
+      "seconds": 9.3,
+      "gates": 11,
+      "before": 0,
+      "legsM": [
+       2.24,
+       3.81
+      ],
+      "gate1AwayM": 2.2,
+      "returns": 0,
+      "line": "Asked 3 to 8 m between gates: room here for 2 to 8 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-key",
+      "pass": true,
+      "seconds": 6.3,
+      "gates": 13,
+      "before": 0,
+      "legsM": [
+       5.04,
+       6.44
+      ],
+      "gate1AwayM": 7.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open3-20g",
+      "pass": true,
+      "seconds": 10.8,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       1.34,
+       3.29
+      ],
+      "gate1AwayM": 3,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 8, built 8. Asked 10 to 17 m between gates: room here for 1 to 5 m, built so. For more: another place or another scene."
+     },
+     {
+      "name": "open4-10-17",
+      "pass": true,
+      "seconds": 14.6,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-7-17",
+      "pass": true,
+      "seconds": 14.4,
+      "gates": 8,
+      "before": 0,
+      "legsM": [
+       7.4,
+       12.5
+      ],
+      "gate1AwayM": 6.3,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open4-3-8",
+      "pass": true,
+      "seconds": 14.7,
+      "gates": 12,
+      "before": 0,
+      "legsM": [
+       3.2,
+       7.24
+      ],
+      "gate1AwayM": 6.1,
+      "returns": 0,
+      "line": null
+     },
+     {
+      "name": "open1-add",
+      "pass": true,
+      "seconds": 3.9,
+      "gates": 37,
+      "before": 24,
+      "legsM": [
+       3.68,
+       46.57
+      ],
+      "gate1AwayM": 5.7,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-add",
+      "pass": true,
+      "seconds": 4,
+      "gates": 35,
+      "before": 24,
+      "legsM": [
+       3.69,
+       46.91
+      ],
+      "gate1AwayM": 5.9,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     },
+     {
+      "name": "open4-20g",
+      "pass": true,
+      "seconds": 10.1,
+      "gates": 19,
+      "before": 0,
+      "legsM": [
+       10.28,
+       13.85
+      ],
+      "gate1AwayM": 9.3,
+      "returns": 0,
+      "line": "Asked 20 gates: room here for 19, built 19. For more: another place or another scene."
+     },
+     {
+      "name": "savedB-add",
+      "pass": true,
+      "seconds": 4.3,
+      "gates": 32,
+      "before": 24,
+      "legsM": [
+       3.69,
+       31.45
+      ],
+      "gate1AwayM": 0.4,
+      "returns": 0,
+      "line": "The new part follows the last gate: the course is flown once."
+     }
+    ]
+   }
+  ]
+ },
+ "reportCases": {
+  "date": "2026-12-22T06:57:23.073Z",
+  "page": "http://localhost:8761/en",
+  "passed": 7,
+  "of": 7,
+  "blocked": [
+   "POST /api/e"
+  ],
+  "cases": [
+   {
+    "name": "gaps-pro",
+    "pass": true,
+    "seconds": 10.1,
+    "gates": 12,
+    "before": 0,
+    "legsM": [
+     10.28,
+     13.86
+    ],
+    "gate1AwayM": 0.6,
+    "returns": 0,
+    "line": null
+   },
+   {
+    "name": "circle-saved",
+    "pass": true,
+    "seconds": 10.4,
+    "gates": 6,
+    "before": 24,
+    "legsM": [
+     1.35,
+     3.29
+    ],
+    "gate1AwayM": 18.6,
+    "returns": 0,
+    "line": "Asked 7 to 17 m between gates: room here for 1 to 5 m, built so. No room by the drone: built 18 m away. For more: another place or another scene."
+   },
+   {
+    "name": "add-saved",
+    "pass": true,
+    "seconds": 5.6,
+    "gates": 34,
+    "before": 24,
+    "legsM": [
+     2.98,
+     47.58
+    ],
+    "gate1AwayM": 17.8,
+    "returns": 0,
+    "line": "No room by the drone: built 18 m away. The new part follows the last gate: the course is flown once. For more: another place or another scene."
+   },
+   {
+    "name": "circle-level",
+    "pass": true,
+    "seconds": 16.4,
+    "gates": 6,
+    "before": 0,
+    "legsM": [
+     2.11,
+     2.9
+    ],
+    "gate1AwayM": 11.6,
+    "returns": 0,
+    "line": null
+   },
+   {
+    "name": "add-other",
+    "pass": true,
+    "seconds": 4.1,
+    "gates": 39,
+    "before": 24,
+    "legsM": [
+     1.16,
+     47.84
+    ],
+    "gate1AwayM": 0.9,
+    "returns": 0,
+    "line": "Asked 5 to 17 m between gates: room here for 1 to 5 m, built so. The new part follows the last gate: the course is flown once. For more: another place or another scene."
+   },
+   {
+    "name": "high-air",
+    "pass": true,
+    "seconds": 7.2,
+    "gates": 8,
+    "before": 0,
+    "legsM": [
+     6.01,
+     10.88
+    ],
+    "gate1AwayM": 6.9,
+    "returns": 0,
+    "line": null
+   },
+   {
+    "name": "no-level",
+    "pass": true,
+    "seconds": 14.3,
+    "gates": 12,
+    "before": 0,
+    "legsM": [
+     3.57,
+     14.89
+    ],
+    "gate1AwayM": 0.5,
+    "returns": 0,
+    "line": "Asked 5 to 17 m between gates: room here for 3 to 17 m, built so. For more: another place or another scene."
+   }
+  ]
+ },
+ "negativeControl": {
+  "base79a57eff": {
+   "date": "2026-12-22T06:24:42.411Z",
+   "page": "http://localhost:8762/en",
+   "passed": 3,
+   "of": 33,
+   "blocked": [
+    "POST /api/e"
+   ],
+   "cases": [
+    {
+     "name": "savedA-10-17",
+     "pass": false,
+     "seconds": 26.6,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedA-key",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedA-7-17",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedA-20g",
+     "pass": false,
+     "seconds": 45,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "no field for the number of gates"
+     ]
+    },
+    {
+     "name": "savedB-key",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedB-10-17",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedB-7-17",
+     "pass": false,
+     "seconds": 45,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "savedB-3-8",
+     "pass": false,
+     "seconds": 32.9,
+     "gates": 9,
+     "before": 0,
+     "legsM": [
+      4.19,
+      5.13
+     ],
+     "gate1AwayM": 9.3,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open1-key",
+     "pass": true,
+     "seconds": 5.3,
+     "gates": 13,
+     "before": 0,
+     "legsM": [
+      3.61,
+      4.9
+     ],
+     "gate1AwayM": 6.7,
+     "returns": 0,
+     "line": null
+    },
+    {
+     "name": "savedB-20g",
+     "pass": false,
+     "seconds": 45,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "no field for the number of gates"
+     ]
+    },
+    {
+     "name": "open1-7-17",
+     "pass": true,
+     "seconds": 16,
+     "gates": 8,
+     "before": 0,
+     "legsM": [
+      7,
+      8
+     ],
+     "gate1AwayM": 7.9,
+     "returns": 0,
+     "line": null
+    },
+    {
+     "name": "open1-10-17",
+     "pass": false,
+     "seconds": 19.4,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen"
+     ]
+    },
+    {
+     "name": "open1-3-8",
+     "pass": true,
+     "seconds": 7.2,
+     "gates": 14,
+     "before": 0,
+     "legsM": [
+      3.51,
+      7
+     ],
+     "gate1AwayM": 6.5,
+     "returns": 0,
+     "line": null
+    },
+    {
+     "name": "open1-20g",
+     "pass": false,
+     "seconds": 29.1,
+     "gates": 6,
+     "before": 0,
+     "legsM": [
+      11.5,
+      12.24
+     ],
+     "gate1AwayM": 0.6,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s",
+      "no field for the number of gates",
+      "changed without a line"
+     ]
+    },
+    {
+     "name": "open2-key",
+     "pass": false,
+     "seconds": 26.5,
+     "gates": 13,
+     "before": 0,
+     "legsM": [
+      0.9,
+      1.09
+     ],
+     "gate1AwayM": 0.4,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open2-10-17",
+     "pass": false,
+     "seconds": 21.9,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open2-3-8",
+     "pass": false,
+     "seconds": 23.7,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open2-7-17",
+     "pass": false,
+     "seconds": 45.3,
+     "gates": 6,
+     "before": 0,
+     "legsM": [
+      7.01,
+      7.42
+     ],
+     "gate1AwayM": 19.5,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s",
+      "the nearest new gate is 19.5 m from the drone without a line"
+     ]
+    },
+    {
+     "name": "open3-key",
+     "pass": false,
+     "seconds": 28.3,
+     "gates": 11,
+     "before": 0,
+     "legsM": [
+      1.14,
+      1.25
+     ],
+     "gate1AwayM": 0.6,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open2-20g",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "no field for the number of gates"
+     ]
+    },
+    {
+     "name": "open3-10-17",
+     "pass": false,
+     "seconds": 25,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open3-3-8",
+     "pass": false,
+     "seconds": 14.8,
+     "gates": 8,
+     "before": 0,
+     "legsM": [
+      5.83,
+      7.99
+     ],
+     "gate1AwayM": 44.1,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "the nearest new gate is 44.1 m from the drone without a line"
+     ]
+    },
+    {
+     "name": "open3-7-17",
+     "pass": false,
+     "seconds": 30.7,
+     "gates": 6,
+     "before": 0,
+     "legsM": [
+      7,
+      7.44
+     ],
+     "gate1AwayM": 55.1,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s",
+      "the nearest new gate is 55.1 m from the drone without a line"
+     ]
+    },
+    {
+     "name": "open4-key",
+     "pass": false,
+     "seconds": 40.8,
+     "gates": 12,
+     "before": 0,
+     "legsM": [
+      0.8,
+      1.02
+     ],
+     "gate1AwayM": 6.9,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open3-20g",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "no field for the number of gates"
+     ]
+    },
+    {
+     "name": "open4-10-17",
+     "pass": false,
+     "seconds": 24.6,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open4-7-17",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "open4-20g",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "no field for the number of gates"
+     ]
+    },
+    {
+     "name": "open1-add",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 28,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 28 times"
+     ]
+    },
+    {
+     "name": "open4-add",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 25,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 25 times"
+     ]
+    },
+    {
+     "name": "savedB-add",
+     "pass": false,
+     "seconds": 37,
+     "gates": 38,
+     "before": 24,
+     "legsM": [
+      1.3,
+      37.81
+     ],
+     "gate1AwayM": 9.9,
+     "returns": 11,
+     "line": null,
+     "why": [
+      "took over 20 s",
+      "the progress line went back 11 times"
+     ]
+    },
+    {
+     "name": "open1-add",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 16,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 16 times"
+     ]
+    },
+    {
+     "name": "open4-add",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 15,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 15 times"
+     ]
+    }
+   ],
+   "note": "open1-add and open4-add from a second start: the first one ended there, the page frozen"
+  },
+  "live": {
+   "date": "2026-12-22T06:53:54.244Z",
+   "page": "live (79a57eff), read only",
+   "passed": 0,
+   "of": 7,
+   "blocked": [
+    "POST /api/e"
+   ],
+   "cases": [
+    {
+     "name": "gaps-pro",
+     "pass": false,
+     "seconds": 25.1,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "circle-saved",
+     "pass": false,
+     "seconds": 36.8,
+     "gates": 7,
+     "before": 24,
+     "legsM": [
+      7.01,
+      7.36
+     ],
+     "gate1AwayM": 38.7,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s",
+      "the nearest new gate is 38.7 m from the drone without a line"
+     ]
+    },
+    {
+     "name": "add-saved",
+     "pass": false,
+     "seconds": 45.2,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 13,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 13 times"
+     ]
+    },
+    {
+     "name": "circle-level",
+     "pass": false,
+     "seconds": 42.5,
+     "gates": 13,
+     "before": 0,
+     "legsM": [
+      0.75,
+      1.17
+     ],
+     "gate1AwayM": 0.6,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "high-air",
+     "pass": false,
+     "seconds": 45,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    },
+    {
+     "name": "add-other",
+     "pass": false,
+     "seconds": 45.1,
+     "gates": 24,
+     "before": 24,
+     "legsM": [
+      4.23,
+      31.45
+     ],
+     "gate1AwayM": null,
+     "returns": 13,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s",
+      "the progress line went back 13 times"
+     ]
+    },
+    {
+     "name": "no-level",
+     "pass": false,
+     "seconds": 25.9,
+     "gates": 0,
+     "before": 0,
+     "legsM": null,
+     "gate1AwayM": null,
+     "returns": 0,
+     "line": null,
+     "why": [
+      "no course on the screen",
+      "took over 20 s"
+     ]
+    }
+   ]
+  }
+ }
+}

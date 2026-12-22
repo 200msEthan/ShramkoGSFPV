@@ -94,6 +94,24 @@ export function courseSteps(tryMs: number | null): Step[] {
 
 /** ESTIMATE (gen4 design risk 'Time': analyzeScan on Lublin must stay under about 5 s in the worker): the scan analysis */
 export const ANALYSE_MS = 3_000;
+/** lane m92-gen (ESTIMATE, Node on d752c7bd: 0.1 to 3.3 s a try): a press's course grown round the place */
+export const GROW_EST_MS = 3_000;
+/** lane m92-gen (the owner's message 92): a press's answer comes this long after the job reached the worker; the page's watchdog
+ *  (PRESS_LIMIT_MS) ends at 16 s from the press with the first course found, so it is on the screen within 20 s on a busy
+ *  machine too (COURSE_WARN_MS of them are the warning a flying pilot gets) */
+export const PRESS_WORK_MS = 13_000;
+export const PRESS_LIMIT_MS = 16_000;
+/** lane fix3-m92-gen: a press that has no course at PRESS_LIMIT_MS goes on instead of refusing: the planner and the search beside it have
+ *  this long from the press, and the page ends it at PRESS_HARD_MS whatever they do. MEASURED: the site's planner needs 19 to 48 s
+ *  at 7a475d38's own start on machines of 4 cores */
+export const PRESS_MORE_MS = 57_000;
+export const PRESS_HARD_MS = 60_000;
+/** lane fix-m92-gen: a press waits this long for the scan's mass map, then its course is laid without it (the read goes on for
+ *  the next one): on a machine of 4 cores the read took up to 17 s of the press's 20 */
+export const PRESS_MAP_MS = 7_000;
+/** lane fix2-m92-gen: a plain press whose map is not there after this long is planned without it beside the wait (press-parts.ts
+ *  SparePlan): without the map the planner needs up to 9 s (39e63ce9, beginner), and 6 of the 13 were left after PRESS_MAP_MS */
+export const PRESS_SPARE_MS = 500;
 
 /** Lane gen4b B2: the steps of a course the pilot asked for in the dialog (planCourse): the analysis first. */
 export function planSteps(tryMs: number | null): Step[] {
