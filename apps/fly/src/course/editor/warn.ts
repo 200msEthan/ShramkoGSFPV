@@ -147,10 +147,12 @@ export const KEEP_ASK_MS = 8000;
 
 /** What key Esc closes first in the edit view: the open question 'Keep it here?' (as its cross: the gate is kept), then
  *  armed adding (as Add again), else the editor's own Esc (leave, asking about unsaved changes first). Review of edit4c:
- *  the question fell through to 'leave', so a second Esc at a box that did not close left without saving. */
-export type EscTarget = 'question' | 'adding' | 'editor';
-export function escTarget(asking: boolean, adding: boolean): EscTarget {
-    return asking ? 'question' : adding ? 'adding' : 'editor';
+ *  the question fell through to 'leave', so a second Esc at a box that did not close left without saving. Car 21: before them
+ *  all the save question of a course with warnings (panel.ts askSave), as its cross: nothing is saved. Its button has the
+ *  focus, and the first Esc only took that focus away. */
+export type EscTarget = 'save' | 'question' | 'adding' | 'editor';
+export function escTarget(asking: boolean, adding: boolean, saveAsk = false): EscTarget {
+    return saveAsk ? 'save' : asking ? 'question' : adding ? 'adding' : 'editor';
 }
 
 /** Arming Add while the question is open answers it Keep first: the Add list and the box must never lie over each other. */

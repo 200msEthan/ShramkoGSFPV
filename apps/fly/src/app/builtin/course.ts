@@ -3032,8 +3032,15 @@ export const course: Feature = {
             const overlay = askOpen() || exitAskOpen() || top?.menuOpen() === true;
             const route = keyRoute(e, { typing: panel.typing(target), inWindow, onButton: target instanceof HTMLButtonElement, overlay });
             if (route === 'pass') return;
-            // the order key Esc closes things in (course/editor/warn.ts escTarget): the open question, armed adding, the editor
-            const escAt = e.code === 'Escape' ? escTarget((warnBar?.asking() ?? null) !== null, !!view?.adding) : null;
+            // the order key Esc closes things in (course/editor/warn.ts escTarget): the save question, the open question, armed
+            // adding, the editor
+            const escAt = e.code === 'Escape' ? escTarget((warnBar?.asking() ?? null) !== null, !!view?.adding, panel.offering()) : null;
+            if (escAt === 'save') {
+                e.preventDefault();
+                e.stopPropagation();
+                panel.closeOffer();
+                return;
+            }
             if (escAt === 'question') {
                 e.preventDefault();
                 e.stopPropagation();

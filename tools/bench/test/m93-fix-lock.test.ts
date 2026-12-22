@@ -70,6 +70,20 @@ describe('finding 1: the Escape the browser kept', () => {
         expect(sent).toHaveLength(2);
     });
 
+    it('another window took the focus while Escape was down: its keyup never comes, the next window closed asks for the mouse at once', async () => {
+        const { EscapeRule } = await import('../../../apps/fly/src/app/escape');
+        const r = new EscapeRule(() => false);
+        const on: Record<string, (e: Event) => void> = {};
+        r.attach({ addEventListener: (type: string, f: (e: Event) => void) => { on[type] = f; }, removeEventListener: () => undefined } as never);
+        const asked: number[] = [];
+        on.keydown!({ code: 'Escape', repeat: false, defaultPrevented: false } as never);
+        r.afterPress(() => asked.push(1));
+        on.blur?.({} as never);
+        expect(asked).toEqual([]);
+        r.afterPress(() => asked.push(2));
+        expect(asked).toEqual([2]);
+    });
+
     it('the mouse is asked for again only when the Escape that closed the window is up', async () => {
         const { key, up, after } = await rule();
         const asked: number[] = [];

@@ -95,11 +95,19 @@ export class EscapeRule {
             this.down = false;
             for (const then of this.waiting.splice(0)) then();
         };
+        // another window took the focus while Escape was down: its keyup never comes here. What waited for it is dropped (it would
+        // capture the mouse for a page nobody looks at); the pilot's click in the scene captures it again
+        const onBlur = (): void => {
+            this.down = false;
+            this.waiting = [];
+        };
         target.addEventListener('keydown', onKey, true);
         target.addEventListener('keyup', onUp, true);
+        target.addEventListener('blur', onBlur);
         return () => {
             target.removeEventListener('keydown', onKey, true);
             target.removeEventListener('keyup', onUp, true);
+            target.removeEventListener('blur', onBlur);
         };
     }
 }

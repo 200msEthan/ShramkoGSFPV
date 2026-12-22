@@ -537,8 +537,9 @@ try {
         }));
         // a path that never came to its end proves nothing by its 0: named, so that nobody reads it as 'gone'
         const unfinished = tally.filter((t) => !t.again && t.done < times * t.x.steps.length).map((t) => t.x.id);
-        console.log(JSON.stringify({ pass: red.length === 0, red: red.sort(), unfinished }));
-        code = red.length ? 1 : 0;
+        // ... and the run is no pass: 2, as a gate cut short
+        console.log(JSON.stringify({ pass: red.length === 0 && unfinished.length === 0, red: red.sort(), unfinished }));
+        code = red.length ? 1 : unfinished.length ? 2 : 0;
     } else if (has('replay')) {
         const f = JSON.parse(readFileSync(opt('replay'), 'utf8')) as FaultFile;
         const times = Number(opt('times', '1'));

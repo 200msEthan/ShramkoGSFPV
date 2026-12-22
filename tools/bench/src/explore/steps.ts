@@ -31,7 +31,7 @@ export interface Walk {
     settle(): Promise<void>;
 }
 
-declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; mark(n: string): boolean; own(): Own | null; buttons(): string[]; off(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null; cross(): { x: number; y: number; seen: boolean } | null; place(d: number[][]): number[] | null } } }
+declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; landed(): boolean | null; mark(n: string): boolean; own(): Own | null; buttons(): string[]; off(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null; cross(): { x: number; y: number; seen: boolean } | null; place(d: number[][]): number[] | null } } }
 
 /** GitHub's machines have no graphics card and nobody works on them: the page draws on the processor and answers later there */
 export const SOFTWARE = process.env.WALK_SOFTWARE === '1' || process.env.GITHUB_ACTIONS === 'true';
@@ -55,14 +55,25 @@ const noWallsYet = (s: PageState): boolean => s.wallsBusy || (SOFTWARE && s.prob
 
 /** A click with the mouse where the button is in sight; false when it is not on the page or a window has come over the whole of it (a click
  *  there would press the window: Share's own cross once passed for the answer of Share). Anything else over it is a fault. */
-async function click(w: Walk, name: string, times = 1): Promise<boolean> {
-    const at = await w.page.evaluate((n) => window.__walk.at(n), name);
-    if (!at || (at.covered && at.window)) return false;
-    if (at.covered) w.fault('I3', `covered:${name}`, { over: at.hit });
-    await w.page.mouse.move(at.x, at.y);
-    await w.page.mouse.click(at.x, at.y, { clickCount: times });
-    return true;
+const click = async (w: Walk, name: string, times = 1): Promise<boolean> => (await aim(w, name, times)) === 'hit';
+
+/** The same, and why not: 'gone', or 'missed' when the button moved from under the mouse (the top row jumps while a course is made).
+ *  A pilot whose press fell beside it aims once more; a press that landed is never made twice. */
+export async function aim(w: Pick<Walk, 'page' | 'fault'>, name: string, times = 1): Promise<'hit' | 'gone' | 'missed'> {
+    for (let again = 0; again < 2; again++) {
+        const at = await w.page.evaluate((n) => window.__walk.at(n), name);
+        if (!at || (at.covered && at.window)) return 'gone';
+        if (at.covered) w.fault('I3', `covered:${name}`, { over: at.hit });
+        await w.page.mouse.move(at.x, at.y);
+        await w.page.mouse.click(at.x, at.y, { clickCount: times });
+        // covered: the press was meant to fall on what lies over it; a page that went on to another scene answers nothing
+        if (at.covered || (await w.page.evaluate(() => window.__walk.landed()).catch(() => null)) !== false) return 'hit';
+    }
+    return 'missed';
 }
+
+/** Why a press could not be judged, from what `press` gave back; null: it was made. */
+const unmade = (made: unknown): string | null => (made === false || made === 'gone' ? 'gone before the press' : made === 'missed' ? 'the button moved from under the mouse twice' : null);
 
 /** The buttons, lists and windows as a pilot sees them: a menu that hangs on a button (the flight mode, Add) is no window of its own,
  *  and Escape that closes it did something. */
@@ -106,7 +117,8 @@ async function pressed(w: Walk, what: string, press: () => Promise<unknown>, cod
         const skip = effect.skip?.(a);
         const most = Math.min(limit, (effect.ms ?? LIMITS.answerMs) * SLOW);
         const t0 = Date.now();
-        if ((await press()) === false) return w.notJudged(what, 'gone before the press');
+        const not = unmade(await press());
+        if (not) return w.notJudged(what, not);
         if (skip) return w.notJudged(what, skip);
         for (;;) {
             const b = await seen(w).catch(() => null);
@@ -136,7 +148,8 @@ async function pressed(w: Walk, what: string, press: () => Promise<unknown>, cod
     const st = a.own?.state.split('|') ?? [];
     const chosen = !!a.own && (a.own.chosen || st[1] === 'true' || st[2] === 'true' || /(^|\s)(active|on)(\s|$)/.test(st[0] ?? ''));
     const t0 = Date.now();
-    if ((await press()) === false) return w.notJudged(what, 'gone before the press');
+    const not = unmade(await press());
+    if (not) return w.notJudged(what, not);
     while (Date.now() - t0 < limit) {
         const b = await seen(w).catch(() => null);
         if (!b || b.s.kind === 'loading') return; // the page is loading another scene: that is an answer
@@ -473,6 +486,8 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (await name()) await click(w, 'top=save');
         let e = await until(w.page, 1500, (x) => x.kind === 'question');
         if (e.kind === 'question') { await click(w, 'ask=yes'); }
+        // a course with warnings asks in the editor's own window (panel.ts askSave): saved as it is, as a pilot who knows them
+        await click(w, 'testid=save-as-is');
         const code = await posted;
         await sleep(400);
         e = await read(w.page);
@@ -604,7 +619,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (name === 'button.btn' && s.windows.includes('radio')) return false; // asks the browser for a USB device: no chooser in a headless one
         const at = await w.page.evaluate((n) => window.__walk.at(n), name);
         if (at?.covered && at.window) return false; // behind a window: not there for a pilot
-        await pressed(w, name, () => click(w, name));
+        await pressed(w, name, () => aim(w, name));
     },
     escape: async (w, _st, s) => {
         if (s.kind === 'loading' || s.kind === 'crash') return false;

@@ -141,7 +141,12 @@ export function install(readOnly = false): void {
     /** the button a press is about (`mark`), so that `own` tells of the same one afterwards */
     let marked: { e: HTMLElement; name: string; one: boolean } | null = null;
     const stateOf = (e: HTMLElement): string => [e.className, ...['aria-pressed', 'aria-checked', 'aria-expanded', 'aria-selected', 'aria-current'].map((k) => e.getAttribute(k) ?? ''), e.tagName === 'SUMMARY' ? !!(e.parentElement as HTMLDetailsElement | null)?.open : ''].join('|');
+    /** the button a click is meant for (`at`) and whether the press reached it (null: no press since): the row jumps while a course is made */
+    let aimed: HTMLElement | null = null;
+    let landed: boolean | null = null;
+    window.addEventListener('pointerdown', (ev) => { if (aimed) landed = ev.target instanceof Node && (aimed.contains(ev.target) || ev.target.contains(aimed)); }, true);
     w.__walk = {
+        landed: (): boolean | null => landed,
         look,
         mark(name: string): boolean {
             const same = all('button, summary, [role=button]').filter((x) => nameOf(x) === name && !(x as HTMLButtonElement).disabled);
@@ -193,6 +198,8 @@ export function install(readOnly = false): void {
             // 'nearest' can leave it under the window's own head, which stays while the rest scrolls: a pilot scrolls on
             if (spot(e).top && !e.contains(spot(e).top) && !under(e, spot(e).top)) e.scrollIntoView({ block: 'center', inline: 'nearest' });
             const { x, y, top } = spot(e);
+            aimed = e;
+            landed = null;
             return { x, y, window: under(e, top), hit: top ? nameOf((top.closest('button, summary, input, textarea, label') as HTMLElement) ?? top) : null, covered: !!top && !e.contains(top) && !top.contains(e) };
         },
         /** the window's own cross, as a pilot closes it when Escape does nothing: the last one opened */

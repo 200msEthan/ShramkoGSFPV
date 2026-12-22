@@ -1,7 +1,7 @@
 // Lane m93-paths: the judge 'a press does something' (I3). The three things it took for an answer of a dead Shift+T are here as the
 // review's run 51087707366 recorded them; none of them is one.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { blindTo, came, effectOf, kindOf, LINES, restless } from '../src/explore/answers';
 import type { Own, Seen } from '../src/explore/answers';
 import type { PageState } from '../src/explore/page';
@@ -124,5 +124,32 @@ describe('a press nobody can judge', () => {
         expect(blindTo('action=refine', true)).toMatch(/card/);
         expect(blindTo('action=refine', false)).toBe(null);
         expect(blindTo('action=pause', true)).toBe(null);
+    });
+});
+
+describe('a press with the mouse (explore/steps.ts aim)', () => {
+    // the top row jumps while a course is made: a press that fell on the text beside the speaker was called a dead speaker
+    const walk = async (landed: (boolean | null)[], at: object | null = { x: 1, y: 2, hit: null, covered: false, window: false }) => {
+        const { aim } = await import('../src/explore/steps');
+        let clicks = 0;
+        const faults: string[] = [];
+        vi.stubGlobal('window', { __walk: { at: () => at, landed: () => landed[clicks - 1] ?? null } });
+        const page = { evaluate: async (f: (a?: unknown) => unknown, a?: unknown) => f(a), mouse: { move: async () => undefined, click: async () => { clicks++; } } };
+        const got = await aim({ page, fault: (c: string, n: string) => { faults.push(`${c}:${n}`); } } as never, 'action=x');
+        vi.unstubAllGlobals();
+        return { got, clicks, faults };
+    };
+    it('beside its button: once more, and beside it again is no dead button', async () => {
+        expect(await walk([false, true])).toMatchObject({ got: 'hit', clicks: 2 });
+        expect(await walk([false, false])).toMatchObject({ got: 'missed', clicks: 2 });
+    });
+    it('a press that landed, or that nobody can tell of, is made once', async () => {
+        expect(await walk([true])).toMatchObject({ got: 'hit', clicks: 1 });
+        expect(await walk([null])).toMatchObject({ got: 'hit', clicks: 1 });
+    });
+    it('no button, or a window over it: no press; something else over it is a fault and one press', async () => {
+        expect(await walk([], null)).toMatchObject({ got: 'gone', clicks: 0 });
+        expect(await walk([], { x: 1, y: 2, hit: 'b', covered: true, window: true })).toMatchObject({ got: 'gone', clicks: 0 });
+        expect(await walk([false], { x: 1, y: 2, hit: 'b', covered: true, window: false })).toEqual({ got: 'hit', clicks: 1, faults: ['I3:covered:action=x'] });
     });
 });
