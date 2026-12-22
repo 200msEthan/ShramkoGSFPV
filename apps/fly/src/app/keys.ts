@@ -7,7 +7,7 @@
 // through ?sonic= (the `sonic` option; v12-optin), else they are not on the page at all.
 import { KEYMAP, actionFor, bindingOf, keysFor, listensIn, pageBindings } from '@gsfpv/prefs';
 import type { ActionId, KeyBinding, KeyHint } from '@gsfpv/prefs';
-import { typing } from '../devices/keyboard';
+import { fieldWindowOpen, typing } from './key-owner';
 
 /** Where bindings listen now: 'crash' while the crash view is up. */
 export type KeyState = 'flight' | 'crash';
@@ -28,11 +28,18 @@ export type ActionHandler = (e: KeyboardEvent, source: ActionSource) => void;
  */
 export interface HandlerOptions {
     when?: () => boolean;
+    /**
+     * Lane m92-type: while a window with a field to fill is open no hotkey runs (app/key-owner.ts); a handler whose `own` says
+     * yes still takes its key there, the focus outside the fields: it closes the window it opened (Settings' O). Never for a
+     * window where that would lose what the pilot wrote.
+     */
+    own?: () => boolean;
 }
 
 interface Handler {
     readonly run: ActionHandler;
     readonly when?: () => boolean;
+    readonly own?: () => boolean;
 }
 
 /**
@@ -53,6 +60,8 @@ export interface KeyRouterOptions {
     map?: readonly KeyBinding[];
     /** focus in a field that takes text: its keys are letters (default: devices/keyboard.ts typing) */
     isText?: (target: EventTarget | null) => boolean;
+    /** a window with a field to fill is open: the keys are its own (default: app/key-owner.ts fieldWindowOpen) */
+    fieldWindow?: () => boolean;
     /** the page's state for the bindings' `when` */
     state?: () => KeyState;
     /**
@@ -69,11 +78,14 @@ export interface KeyRouterOptions {
 export class KeyRouter {
     private handlers = new Map<ActionId, Handler[]>();
     private labels = new Map<ActionId, string[]>();
-    private blocks = new Set<() => boolean>();
+    private blocks = new Set<(e?: KeyboardEvent) => boolean>();
+    /** keys pressed outside a field and still down: their repeats are not text (route) */
+    private heldOutside = new Set<string>();
     /** lane editfix E4: a block's words for a routed key it swallowed (block's `refused`) */
-    private refusals = new Map<() => boolean, (action: ActionId, e: KeyboardEvent) => void>();
+    private refusals = new Map<(e?: KeyboardEvent) => boolean, (action: ActionId, e: KeyboardEvent) => void>();
     private readonly map: readonly KeyBinding[];
     private readonly isText: (target: EventTarget | null) => boolean;
+    private readonly fieldWindow: () => boolean;
     private readonly state: () => KeyState;
     private readonly shiftIsFlying: () => boolean;
     private readonly sonic: () => boolean;
@@ -81,6 +93,7 @@ export class KeyRouter {
     constructor(o: KeyRouterOptions = {}) {
         this.map = o.map ?? KEYMAP;
         this.isText = o.isText ?? typing;
+        this.fieldWindow = o.fieldWindow ?? fieldWindowOpen;
         this.state = o.state ?? (() => 'flight');
         this.shiftIsFlying = o.shiftIsFlying ?? (() => false);
         this.sonic = o.sonic ?? (() => false);
@@ -109,7 +122,7 @@ export class KeyRouter {
         if (!b) throw new Error(`no key binding for ${action}`);
         if (b.flying) throw new Error(`${action} is read by keyboard flying, not routed`);
         if (b.status !== 'shipped') throw new Error(`${action} is planned: ship its binding with the feature`);
-        return this.push(action, o.when ? { run, when: o.when } : { run });
+        return this.push(action, { run, ...(o.when ? { when: o.when } : {}), ...(o.own ? { own: o.own } : {}) });
     }
 
     /** Does this router route the action's keys (a shipped binding that is not keyboard flying's, a mode's key on its pages only)? */
@@ -149,11 +162,12 @@ export class KeyRouter {
     }
 
     /**
-     * While `blocked()` is true nothing is routed (a screen with keys of its own, like Controls). Lane editfix E4 (the owner's
+     * While `blocked()` is true nothing is routed (a screen with keys of its own, like Controls); it is given the press, none for
+     * a radio switch (trigger). Lane editfix E4 (the owner's
      * rule: no key that does nothing): `refused` is told the action of a routed key it swallowed, so the screen can say why
      * and what to press instead. Not for Esc (the screen's own way out), a repeat, a key a screen took (defaultPrevented) or text.
      */
-    block(blocked: () => boolean, refused?: (action: ActionId, e: KeyboardEvent) => void): () => void {
+    block(blocked: (e?: KeyboardEvent) => boolean, refused?: (action: ActionId, e: KeyboardEvent) => void): () => void {
         this.blocks.add(blocked);
         if (refused) this.refusals.set(blocked, refused);
         return () => {
@@ -162,7 +176,7 @@ export class KeyRouter {
         };
     }
 
-    private refuse(b: () => boolean, e: KeyboardEvent): void {
+    private refuse(b: (e?: KeyboardEvent) => boolean, e: KeyboardEvent): void {
         const r = this.refusals.get(b);
         if (!r || e.repeat || e.defaultPrevented || e.code === 'Escape' || this.isText(e.target)) return;
         const a = actionFor(e, this.state(), this.page);
@@ -176,12 +190,24 @@ export class KeyRouter {
 
     /** Route one key press: the action whose handler ran, or null. */
     route(e: KeyboardEvent): ActionId | null {
-        for (const b of this.blocks) if (b()) {
+        const text = this.isText(e.target);
+        // lane m92-type: a key held when a form opened goes on repeating into the form's field: that is no typing
+        if (e.repeat && text && this.heldOutside.has(e.code)) {
+            e.preventDefault();
+            return null;
+        }
+        if (!e.repeat) {
+            if (text) this.heldOutside.delete(e.code);
+            else this.heldOutside.add(e.code);
+        }
+        // a text field takes R and P as letters; Esc is never text, so it still closes the panel around it
+        if (text && !THROUGH_TEXT.has(e.code)) return null;
+        // the focus elsewhere in a window with a field to fill: the keys are still the window's (app/key-owner.ts)
+        const windowed = !THROUGH_TEXT.has(e.code) && this.fieldWindow();
+        if (!windowed) for (const b of this.blocks) if (b(e)) {
             this.refuse(b, e);
             return null;
         }
-        // a text field takes R and P as letters; Esc is never text, so it still closes the panel around it
-        if (this.isText(e.target) && !THROUGH_TEXT.has(e.code)) return null;
         // Shift held as a flying key (the descent) is a modifier only where a binding says so: the real chord
         // first, then the key alone
         const page = this.page;
@@ -190,18 +216,21 @@ export class KeyRouter {
             action = actionFor({ code: e.code, shiftKey: false, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey }, this.state(), page);
         }
         if (action === null) return null;
-        if (!this.run(action, e, 'key')) return null;
+        if (!this.run(action, e, 'key', windowed)) return null;
+        // the handler put the focus into a field (key B opens the report form): the key that did it is not its first letter
+        if (typeof document !== 'undefined' && this.isText(document.activeElement)) e.preventDefault();
         // lane m90-gen: a Ctrl chord routed here (a key marked ctrlToo, Ctrl+Shift+G) is the page's, not the browser's
         if (e.ctrlKey) e.preventDefault();
         return action;
     }
 
     /** The last registered handler of the action that takes this press (its `when` says yes, or it has none) runs; whether one did. */
-    private run(action: ActionId, e: KeyboardEvent, source: ActionSource): boolean {
+    private run(action: ActionId, e: KeyboardEvent, source: ActionSource, windowed = false): boolean {
         const list = this.handlers.get(action) ?? [];
         for (let i = list.length - 1; i >= 0; i--) {
             const h = list[i]!;
             if (h.when && !h.when()) continue;
+            if (windowed && !h.own?.()) continue;
             h.run(e, source);
             return true;
         }
@@ -215,6 +244,8 @@ export class KeyRouter {
      * and the source 'switch': no user activation (isUserGesture). The action that ran, or null.
      */
     trigger(action: ActionId): ActionId | null {
+        // a switch flipped while the pilot writes a report runs nothing behind it (lane m92-type)
+        if (this.fieldWindow()) return null;
         for (const b of this.blocks) if (b()) return null;
         const binding = bindingOf(action, this.map);
         if (!binding || !this.routes(action)) return null;

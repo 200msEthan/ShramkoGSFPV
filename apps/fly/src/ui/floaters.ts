@@ -6,6 +6,7 @@
 // live line of what goes, one click for a suggested value, and Apply. Closing it ends the preview:
 // the scan looks as before. In Settings the row says the same line and opens the panel.
 import type { FloaterPreview } from '@gsfpv/collision';
+import { typing } from '../app/key-owner';
 import { h } from './dom';
 import { t, locale } from '../i18n';
 
@@ -96,7 +97,7 @@ export function floaterPanel(parent: HTMLElement, host: FloaterPanelHost): Float
         render();
     });
     const onKey = (e: KeyboardEvent): void => {
-        if (e.key !== 'Escape' || !root.isConnected) return;
+        if (e.key !== 'Escape' || !root.isConnected || typing(e.target)) return; // a form over it closes first
         e.preventDefault();
         e.stopPropagation();
         close();

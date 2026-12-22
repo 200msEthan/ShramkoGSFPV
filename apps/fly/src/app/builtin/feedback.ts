@@ -325,7 +325,10 @@ export function openFeedback(ctx: FlightContext, first: FeedbackKind = 'bug', o:
     p.body.append(h('p', { class: 'muted' }, t('fb.lead')), tabs, body, h('div', { class: 'fb-hp', 'aria-hidden': 'true' }, h('label', {}, 'Website', hp)));
     ctx.ui.append(p.root);
     show(first);
-    tabButtons[KINDS.indexOf(first)].focus();
+    // lane m92-type: the pilot came to write: the text has the focus at once (a phone's keyboard would cover the form, so there
+    // the choice of the kind has it)
+    const text = matchMedia('(pointer: coarse)').matches ? null : body.querySelector<HTMLElement>('textarea');
+    (text ?? tabButtons[KINDS.indexOf(first)]).focus();
 }
 
 export const feedback: Feature = {
@@ -335,10 +338,8 @@ export const feedback: Feature = {
         // B over the flight; with the pause menu up the menu's item takes it (app/menu.ts)
         ctx.keys.on('feedback.open', (e) => {
             if (e.repeat) return;
-            // a second B closes the form it opened (U1); inside a text field B is a letter (the key router)
-            const x = ctx.ui.querySelector<HTMLButtonElement>('.panel.feedback .panel-x');
-            if (x) x.click();
-            else if (!dialogOpen()) openFeedback(ctx);
+            // no second B closes the form (it would throw the written text away): over the form B is a letter or nothing
+            if (!dialogOpen()) openFeedback(ctx);
         });
         // the landing's "Help tune it" (/{lang}/fly/?drone=<id>&open=tune): the Drone physics form, once
         if (q.get('open') === 'tune') openFeedback(ctx, 'drone', { drone: q.get('drone') ?? undefined, onClose: forgetTuneLink });
