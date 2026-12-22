@@ -71,8 +71,8 @@ const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
 export interface CourseChange {
     /** the number of gates asked (the pilot's own, or the level's) and laid */
     readonly gates?: { readonly asked: number; readonly made: number };
-    /** the distances asked and laid */
-    readonly gaps?: { readonly asked: CourseGaps; readonly made: CourseGaps };
+    /** the distances asked and laid, and how many gates stand at them: what a try has shown, never that wider ones have no room */
+    readonly gaps?: { readonly asked: CourseGaps; readonly made: CourseGaps; readonly gates: number };
     /** the first new gate stands this far from the drone's place, flown m, the height counted (more than HERE_M) */
     readonly movedM?: number;
     /** Add here: the course is now flown once, first gate to last (the ring could not take the new part) */
@@ -123,7 +123,7 @@ export interface LayHooks {
 }
 
 /** the distances tried in turn: the asked ones, then closer gates in two steps, then what `floorM` (the smallest gate's size) needs.
- *  The line "room here for a to b m" names the first of them that held a course, so none is left out on the way down */
+ *  The line names the first of them that held a course of the level's least gates, so no step is left out on the way down */
 export function gapSteps(asked: CourseGaps, floorM: number): CourseGaps[] {
     const floor = Math.max(GAPS_MIN_M, Math.min(GAPS_MAX_M, Math.ceil(floorM - 1e-9)));
     const near = Math.min(floor, asked.minM);
@@ -280,7 +280,7 @@ function fitOf(input: PlanInput): Fit {
         const moved = Math.round(awayOf(gate1));
         const c: CourseChange = {
             ...((askedCount !== null ? made !== want : made < Math.min(want, least)) ? { gates: { asked: want, made } } : {}),
-            ...(askedGaps && gaps && (gaps.minM !== askedGaps.minM || gaps.maxM !== askedGaps.maxM) ? { gaps: { asked: askedGaps, made: gaps } } : {}),
+            ...(askedGaps && gaps && (gaps.minM !== askedGaps.minM || gaps.maxM !== askedGaps.maxM) ? { gaps: { asked: askedGaps, made: gaps, gates: made } } : {}),
             ...(moved > HERE_M ? { movedM: moved } : {}),
             ...(oneLap ? { oneLap: true } : {}),
             ...(moved > HERE_M && noWay ? { noWay: true } : {})
