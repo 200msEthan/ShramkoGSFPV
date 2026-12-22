@@ -40,6 +40,8 @@ export const GROW_STEPS = 700;
 export const GROW_ROUTES = 60;
 /** gate places looked at from one gate before the search steps back */
 const NODE_STEPS = 60;
+/** a first gate up to this far from the pilot's place, the height counted, is "here"; further is said (adapt.ts) */
+export const HERE_M = 12;
 /** the parts of [least, most] tried as the next distance; HOME_PART is the wanted one */
 const DIST_PARTS = [0.04, 0.3, 0.55, 0.85] as const;
 const HOME_PART: Readonly<Record<CourseRequest['spread'], number>> = { compact: 0.3, wide: 0.7 };
@@ -153,7 +155,8 @@ function firstPlaces(w: GrowWorld, r: GrowRules, at: Vec3): Vec3[] {
         const own = Math.max(low, Math.min(top, at[1]));
         for (const y of [own, Math.max(low, r.gateFreeM + a.groundTop[t]!), own + r.opening, own + 3 * r.opening]) {
             const p: Vec3 = [x, y, z];
-            if (!r.zone(p) || overlapsFast(input.walls, occ, x, y, z, r.gateFreeM)) continue;
+            // lane m92-gen: under a roof `low` is the roof's top, tens of metres over the pilot: not here
+            if (len(sub(p, at)) > HERE_M || !r.zone(p) || overlapsFast(input.walls, occ, x, y, z, r.gateFreeM)) continue;
             out.push({ p, d: len(sub(p, at)) });
         }
     }

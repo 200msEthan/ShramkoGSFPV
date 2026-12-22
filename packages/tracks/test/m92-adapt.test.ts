@@ -88,6 +88,21 @@ describe('m92-gen: the ladder', () => {
     });
 });
 
+describe('m92-gen: "here" counts the height', () => {
+    // roofs 30 m up all round (as place open3 of d752c7bd: skulls 30 m over a gap between them), the drone at the bottom of a
+    // shaft 6 x 6 m between them: over the ground the roof is 3 m away, in the air it is 30
+    const shaft = (): VoxelCollision => analyticCollision([-2, -1, -2], [62, 45, 62], 0.25, (x, y, z) => y < 0 || (y < 30 && !(x >= 27 && x < 33 && z >= 27 && z < 33)));
+    it('a course on the roof over the drone is never given as if it were by it', () => {
+        const at: [number, number, number] = [30, 2, 30];
+        for (const seed of [1, 2, 3]) for (const count of [undefined, 6]) {
+            const l = laid(lay(shaft(), ask(at, { seed, gaps: { minM: 10, maxM: 17 }, ...(count ? { count } : {}) })));
+            const away = Math.hypot(...l.track.gates[0]!.pos.map((v, i) => v - at[i]!));
+            if (away > 12.6) expect(l.changed?.movedM).toBe(Math.round(away));
+            else expect(l.changed).not.toHaveProperty('movedM');
+        }
+    });
+});
+
 describe('m92-gen: the end and the sameness', () => {
     it('pro at 10 to 17 m on an open field is laid as asked (79a57eff refused it)', () => {
         const l = laid(lay(fringeField(), ask([42, 3, 42], { level: 'pro', gaps: { minM: 10, maxM: 17 }, count: 8 }), FRINGE_MOVED));

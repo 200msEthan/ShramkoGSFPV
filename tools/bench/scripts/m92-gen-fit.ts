@@ -154,7 +154,7 @@ if (opt('place', '') === '') {
             if (r.track) {
                 const p = r.track.gates.map((x) => flown(x.pos));
                 const legs = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i]![0], q[1] - p[i]![1], q[2] - p[i]![2]));
-                Object.assign(row, { gates: p.length, laps: r.track.laps, firstM: Math.round(Math.hypot(p[0]![0] - at[0], p[0]![2] - at[2]) * 10) / 10, legMin: Math.round(Math.min(...legs) * 10) / 10, legMax: Math.round(Math.max(...legs) * 10) / 10, ver: r.track.generator?.version });
+                Object.assign(row, { gates: p.length, laps: r.track.laps, firstM: Math.round(Math.hypot(p[0]![0] - at[0], p[0]![1] - at[1], p[0]![2] - at[2]) * 10) / 10, legMin: Math.round(Math.min(...legs) * 10) / 10, legMax: Math.round(Math.max(...legs) * 10) / 10, ver: r.track.generator?.version });
             }
             if (r.adapted !== undefined) Object.assign(row, { adapted: r.adapted, tries: (r as { tries?: number }).tries });
             appendFileSync(outFile, JSON.stringify(row) + '\n');

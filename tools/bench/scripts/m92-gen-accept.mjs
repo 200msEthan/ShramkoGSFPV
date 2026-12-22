@@ -192,6 +192,13 @@ async function runCase(name) {
         const legs = s.poses.slice(1).map((q, i) => Math.hypot(...q.map((v, k) => v - s.poses[i][k])));
         res.legs = legs.length ? [Math.min(...legs), Math.max(...legs)].map((v) => Math.round(v * 100) / 100) : null;
         if (res.course && !C.add && C.gaps && res.legs && (res.legs[0] < C.gaps[0] - 0.6 || res.legs[1] > C.gaps[1] + 0.6) && !s.adapted) res.why.push(`gates ${res.legs.join(' to ')} m apart without a line`);
+        // by the drone, the height counted (a course on the roof 30 m over the drone is not here), or said with its distance
+        if (p && res.course) {
+            const old = new Set(before.poses.map((q) => q.join())), place = p.map((v, i) => (v - off[i]) * k + res.size.t[i]);
+            const fresh = C.add ? s.poses.filter((q) => !old.has(q.join())) : s.poses.slice(0, 1);
+            res.awayM = Math.round(Math.min(...fresh.map((q) => Math.hypot(...q.map((v, i) => v - place[i])))) * 10) / 10;
+            if (res.awayM > 14 && !(s.plan && s.plan.changed && s.plan.changed.movedM && s.adapted)) res.why.push(`the nearest new gate is ${res.awayM} m from the drone without a line`);
+        }
         // Add here keeps every gate the course had
         const has = new Set(s.poses.map((q) => q.join()));
         if (res.course && C.add && !before.poses.every((q) => has.has(q.join()))) res.why.push('a kept gate moved');

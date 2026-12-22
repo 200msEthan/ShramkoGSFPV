@@ -20,7 +20,7 @@ import { addRoom, occupiedOf } from './extend';
 import { SMALLEST_DRONE_RADIUS_M } from './fit';
 import type { FitDeadline } from './fit';
 import { LOW_EDGE_M, RING_DIAMETER_M, RING_MIN_FREE_M } from './generate';
-import { growCourse, growWorld } from './grow';
+import { HERE_M, growCourse, growWorld } from './grow';
 import type { GrowWorld, Grown } from './grow';
 import { overlapsFast } from './occupancy';
 import { gapsHold, placementStats, planCourse, planRules } from './plan';
@@ -45,8 +45,6 @@ export const MORE_SEEDS = 8;
 /** other searches at the asked distances before the distances are changed, when the first found some gates but under the least */
 export const RETRY_SEEDS = 3;
 const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
-/** gate 1 further than this from the drone's place is said (ANCHOR_GATE_M is 10: nearer is "here") */
-const MOVED_M = 12;
 
 /** What the page made different from what was asked; an absent field was kept. */
 export interface CourseChange {
@@ -54,7 +52,7 @@ export interface CourseChange {
     readonly gates?: { readonly asked: number; readonly made: number };
     /** the distances asked and laid */
     readonly gaps?: { readonly asked: CourseGaps; readonly made: CourseGaps };
-    /** the first new gate stands this far from the drone's place, flown m over the ground */
+    /** the first new gate stands this far from the drone's place, flown m, the height counted (more than HERE_M) */
     readonly movedM?: number;
     /** Add here: the course is now flown once, first gate to last (the ring could not take the new part) */
     readonly oneLap?: boolean;
@@ -120,13 +118,14 @@ export function ownGates(r: CourseRequest): number {
     return r.anyQuality ? VOXEL_VIEW_GATES : LEVEL_TABLE[r.level].gatesMin;
 }
 
-interface Place { readonly p: CourseAnchor; readonly d: number }
+/** `d` over the ground, `away` with the height */
+interface Place { readonly p: CourseAnchor; readonly d: number; readonly away: number }
 
 /** places of the scan where a gate has its room, 3 m and further from `at`, the nearest first, PLACE_STEP_M apart */
 function placesAround(w: GrowWorld, at: Vec3, openingM: number): Place[] {
     const { a, occ, input } = w;
     const free = (RING_MIN_FREE_M * openingM) / RING_DIAMETER_M;
-    const all: { p: Vec3; d: number }[] = [];
+    const all: { p: Vec3; d: number; away: number }[] = [];
     for (let t = 0; t < a.footprint.length; t++) {
         const g = a.groundTop[t]!;
         if (a.footprint[t] !== 1 || !Number.isFinite(g)) continue;
@@ -135,9 +134,11 @@ function placesAround(w: GrowWorld, at: Vec3, openingM: number): Place[] {
         if (d < 3) continue;
         // the drone's own height where that is over the ground there and not far over the scan, else a gate's height
         const low = g + free + LOW_EDGE_M * a.unitM, top = Number.isFinite(a.roofTop[t]!) ? a.roofTop[t]! + 2 * openingM : Infinity;
-        all.push({ p: [x, Math.max(low, Math.min(top, at[1])), z], d });
+        const y = Math.max(low, Math.min(top, at[1]));
+        all.push({ p: [x, y, z], d, away: Math.sqrt(d * d + (y - at[1]) * (y - at[1])) });
     }
-    all.sort((x, y) => x.d - y.d || x.p[0] - y.p[0] || x.p[2] - y.p[2]);
+    // the ones within NEAR_M first, each part the nearest first with the height counted
+    all.sort((x, y) => Number(x.d > NEAR_M) - Number(y.d > NEAR_M) || x.away - y.away || x.p[0] - y.p[0] || x.p[2] - y.p[2]);
     const out: Place[] = [];
     let near = 0;
     for (const c of all) {
@@ -147,7 +148,7 @@ function placesAround(w: GrowWorld, at: Vec3, openingM: number): Place[] {
         const apart = c.d <= NEAR_M ? PLACE_STEP_M : c.d / 4;
         if (out.some((o) => (o.p[0] - c.p[0]) * (o.p[0] - c.p[0]) + (o.p[2] - c.p[2]) * (o.p[2] - c.p[2]) < apart * apart)) continue;
         if (overlapsFast(input.walls, occ, c.p[0], c.p[1], c.p[2], free)) continue;
-        out.push({ p: courseAnchor(c.p), d: c.d });
+        out.push({ p: courseAnchor(c.p), d: c.d, away: c.away });
         if (c.d <= NEAR_M) near++;
     }
     return out;
@@ -215,7 +216,7 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const openings = openingsOf(input, a), small = openings[openings.length - 1]!;
     const tries: LayTry[] = [];
     const late = (): boolean => deadline.now() >= deadline.at;
-    const refuse = (near: Place | null): LayAnswer => ({ ok: false, near: near ? near.p : null, nearM: near ? Math.round(near.d) : 0, kind: a.kind, tries });
+    const refuse = (near: Place | null): LayAnswer => ({ ok: false, near: near ? near.p : null, nearM: near ? Math.round(near.away) : 0, kind: a.kind, tries });
     const want = askedCount ?? (keep ? LEVELS[asked.level].gatesMin : ownGates(asked)), room = keep ? addRoom(keep) : COUNT_MAX;
     // the server keeps so many gates: a full course takes no part more
     if (room < COUNT_MIN) return refuse(null);
@@ -223,18 +224,21 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const least = Math.min(count, leastGates(asked));
     const steps = gapSteps(askedGaps ?? levelGaps(asked.level, craftScaleOf(input.craftRadiusM || SMALLEST_DRONE_RADIUS_M)), 1.3 * small);
 
+    /** the way from the drone's place to a gate, flown m, the height too: a gate over the roof above the drone is not here */
+    const awayOf = (gate: readonly number[]): number => {
+        const [s, ...o] = input.transform;
+        return Math.sqrt([0, 1, 2].reduce((n, i) => { const d = s * gate[i]! + o[i]! - here[i]!; return n + d * d; }, 0));
+    };
     /** Add here: a part grown at the drone's place found no way to the kept course (its other distances find none either) */
     let noWay = false;
     const changeOf = (made: number, gaps: CourseGaps | null, oneLap: boolean, gate1: readonly number[]): CourseChange | null => {
-        const [s, tx, , tz] = input.transform;
-        const dx = s * gate1[0]! + tx - here[0], dz = s * gate1[2]! + tz - here[2];
-        const moved = Math.round(Math.sqrt(dx * dx + dz * dz));
+        const moved = Math.round(awayOf(gate1));
         const c: CourseChange = {
             ...((askedCount !== null ? made !== want : made < Math.min(want, least)) ? { gates: { asked: want, made } } : {}),
             ...(askedGaps && gaps && (gaps.minM !== askedGaps.minM || gaps.maxM !== askedGaps.maxM) ? { gaps: { asked: askedGaps, made: gaps } } : {}),
-            ...(moved > MOVED_M ? { movedM: moved } : {}),
+            ...(moved > HERE_M ? { movedM: moved } : {}),
             ...(oneLap ? { oneLap: true } : {}),
-            ...(moved > MOVED_M && noWay ? { noWay: true } : {})
+            ...(moved > HERE_M && noWay ? { noWay: true } : {})
         };
         return Object.keys(c).length ? c : null;
     };
@@ -276,7 +280,7 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const places = done || late() ? [] : placesAround(w, here, openings[0]!);
     // Add here: beside the kept course's last gate is a near place too, wherever the drone is; tried after the four nearest the
     // drone (a part far from the kept course may find no way to it: in a low tight place over d752c7bd none of 20 did)
-    if (keep && !done && !late()) places.splice(Math.min(4, places.length), 0, ...placesAround(w, w.taken[keep.gates.length - 1] ?? here, openings[0]!).slice(0, 4).map((q) => ({ p: q.p, d: Math.min(q.d, NEAR_M) })));
+    if (keep && !done && !late()) places.splice(Math.min(4, places.length), 0, ...placesAround(w, w.taken[keep.gates.length - 1] ?? here, openings[0]!).slice(0, 4).map((q) => ({ ...q, d: Math.min(q.d, NEAR_M) })));
     for (const q of places) {
         if (done || late()) break;
         if (q.d > NEAR_M) continue;
@@ -310,10 +314,12 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
         tries.push({ how: 'plan', at, gaps: askedGaps, count: null, got: r.ok ? r.track.gates.length : r.reason, ms: Math.round(deadline.now() - t0) });
         const grown = top.best;
         // a plain ask keeps the course it always got; with distances a lap, or an open course of no fewer gates than the grown
-        const better = r.ok && (!askedGaps || !grown || r.track.laps > 1 || r.track.gates.length >= grown.made || !!grown.changed);
+        // but one that is not by the drone does not replace one that is (a lap on the roof 30 m over the drone, no gate in sight)
+        const away = r.ok && asked.spread === 'compact' && awayOf(r.track.gates[0]!.pos) > HERE_M;
+        const better = r.ok && !(away && grown && grown.changed?.movedM === undefined) && (!askedGaps || !grown || r.track.laps > 1 || r.track.gates.length >= grown.made || !!grown.changed);
         if (r.ok && better) {
             const gaps = askedGaps && !gapsHold(r.track, askedGaps) ? legsOf(r.track, input.transform) : askedGaps;
-            return { ok: true, track: r.track, request, changed: changeOf(r.track.gates.length, gaps, false, asked.spread === 'compact' ? r.track.gates[0]!.pos : [(here[0] - input.transform[1]) / input.transform[0], 0, (here[2] - input.transform[3]) / input.transform[0]]), stats: r.stats, start: r.start, shrunk: r.shrunk, tries };
+            return { ok: true, track: r.track, request, changed: changeOf(r.track.gates.length, gaps, false, asked.spread === 'compact' ? r.track.gates[0]!.pos : here.map((v, i) => (v - input.transform[i + 1]!) / input.transform[0])), stats: r.stats, start: r.start, shrunk: r.shrunk, tries };
         }
     }
     if (top.best) {
