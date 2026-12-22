@@ -283,6 +283,12 @@ function fitOf(input: PlanInput): Fit {
     return { asked, a, askedGaps, askedCount, bare, at, here, want, count, least, offScan: asked.spread === 'compact' && !asked.anyQuality && !scanWithin(a, here, NEAR_M), awayOf, changeOf };
 }
 
+/** the first step of a part: the scan is read */
+function beginFit(input: PlanInput, hooks: LayHooks): Fit {
+    hooks.onStep?.('analyse');
+    return fitOf(input);
+}
+
 /** A plain ask: no distances, no number of gates, no course to add to. The site's planner is its course (layPlan). */
 export function plainAsk(input: PlanInput): boolean {
     return !gapsValid(input.request.gaps) && !countValid(input.request.count) && keepOf(input) === null;
@@ -296,10 +302,11 @@ export interface PressPart {
 
 /** The planner's part of a press: the level's own lap or open course. Its searches are cut by the end of the press alone, never by
  *  shares of so short a time (FitDeadline.sharesOf): what the page laid with FIT_BUDGET_MS is laid here too, when it is ready. */
-export function layPlan(input: PlanInput, hooks: LayHooks, fit: Fit = fitOf(input)): PressPart {
+export function layPlan(input: PlanInput, hooks: LayHooks, fit: Fit = beginFit(input, hooks)): PressPart {
     const { asked, a, askedGaps, bare, at, here, offScan, changeOf } = fit, { deadline } = hooks;
-    if (offScan || deadline.now() >= deadline.at) return { course: null, tries: [] };
+    if (deadline.now() >= deadline.at) return { course: null, tries: [] };
     hooks.onStep?.('plan');
+    if (offScan) return { course: null, tries: [] };
     const t0 = deadline.now();
     const request: CourseRequest = askedGaps ? { ...bare, gaps: askedGaps } : bare;
     const r = planCourse({ ...input, analysis: a, request }, { deadline: askedGaps ? deadline : { ...deadline, sharesOf: t0 + FIT_BUDGET_MS } });
@@ -343,8 +350,7 @@ export function joinParts(asked: CourseRequest, plan: PressPart | null, grown: L
  *  laid by two workers, layPlan and layGrowing, and joined by joinParts (apps/fly course/press-parts.ts). */
 export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const { deadline } = hooks;
-    hooks.onStep?.('analyse');
-    const fit = fitOf(input);
+    const fit = beginFit(input, hooks);
     if (plainAsk(input)) {
         const now = deadline.now();
         const plan = layPlan(input, { ...hooks, deadline: { at: now + PLAN_SHARE * (deadline.at - now), now: deadline.now } }, fit);
@@ -374,7 +380,7 @@ export function lapBeats(lap: { readonly gates: number; readonly here: boolean }
 }
 
 /** The grown part of a press alone: the ladder of the file's head, with the whole time of `hooks.deadline`. */
-export function layGrowing(input: PlanInput, hooks: LayHooks, fit: Fit = fitOf(input)): LayAnswer {
+export function layGrowing(input: PlanInput, hooks: LayHooks, fit: Fit = beginFit(input, hooks)): LayAnswer {
     hooks.onStep?.('grow');
     return growing(input, hooks, fit, false);
 }
