@@ -6,7 +6,9 @@
 // Then the report the API stored is read (report-read.mjs): every step is in the timeline, in order, with the drone's place;
 // the lines the page showed are there; neither the text nor the e-mail is anywhere in it; its size and the trail's cost are named.
 //   node tools/bench/scripts/m92-log-accept.mjs <dist folder> <out.json>      (PORT, default 8840; the API takes PORT + 1)
-// RENDER=1 draws the scan (hold C:/dev/.gpu-lock); without it the page runs with render=off. Nothing leaves this computer but the
+// Hold C:/dev/.gpu-lock: without the card a frame of the editor takes 5 seconds (GPU=0 leaves the card alone). RENDER=1 draws the
+// scan too; without it the page runs with render=off. The generator's seeds are fixed (SEEDS= takes the page's own): at some places
+// 79a57eff searches without an end (lane m92-gen), and this check is about the report. Nothing leaves this computer but the
 // scan's own files from the CDN; never run it against the live site (it sends a report). One JSON verdict, exit 1 on a failure.
 // On a build of 79a57eff every row 'trail.*' fails: its report has no trail (the control of this check).
 import { createRequire } from 'node:module';
@@ -34,10 +36,11 @@ const DATA = join(TEMP, `api-${PORT}-${Date.now()}`);
 const ORIGIN = `http://localhost:${PORT}`, API = `http://127.0.0.1:${API_PORT}`;
 const W = 1536, H = 730;
 // W, A, S and D are in it on purpose: they are the flying keys the owner could not type
-const TEXT = 'Was sad: the wasps swarmed wide and the quagga gate was away';
+const TEXT = 'Was sad: wasps swarmed a quagga';
 const EMAIL = 'pilot.nobody@example.org';
 // distances the generator of 79a57eff can lay (the owner's 10 to 17 m it searches for 40 s and refuses: lane m92-gen)
 const GAPS = (env.GAPS || '3,40').split(',').map(Number);
+const SEEDS = (env.SEEDS ?? '1413738121,569220895,322381210,1167941229').split(',').filter(Boolean).map(Number);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...a) => console.error(`[${((Date.now() - T0) / 1000).toFixed(0).padStart(4)}s]`, ...a);
@@ -65,7 +68,7 @@ const finish = () => {
     process.exit(fails.length ? 1 : 0);
 };
 // a page that hangs ends as a failure, with its servers stopped
-setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 400) * 1000).unref();
+setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 240) * 1000).unref();
 try {
     mkdirSync(DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(dist), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
@@ -78,8 +81,7 @@ try {
         }
     }
     const pick = pickBrowser({ expected: chromium.executablePath() });
-    // render=off draws no scan: without the card the page keeps its 60 frames a second also when other work holds the card
-    browser = await chromium.launch({ ...pick.launch, headless: true, args: [...(pick.launch.args ?? []), ...(res.render ? [] : ['--disable-gpu'])] });
+    browser = await chromium.launch({ ...pick.launch, headless: true, args: [...(pick.launch.args ?? []), ...(env.GPU === '0' ? ['--disable-gpu'] : [])] });
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.25 });
     const posted = [];
     await ctx.route('**/*', (route) => {
@@ -97,6 +99,11 @@ try {
         const next = () => { window.__frames++; requestAnimationFrame(next); };
         requestAnimationFrame(next);
     });
+    if (SEEDS.length) await page.addInitScript((seeds) => {
+        const own = crypto.getRandomValues.bind(crypto);
+        // the page asks for one 32-bit number for the wind of the flight (the first), then for each course's seed
+        crypto.getRandomValues = (a) => { if (a instanceof Uint32Array && a.length === 1 && seeds.length) { a[0] = seeds.shift(); return a; } return own(a); };
+    }, SEEDS);
     const wait = (f, ms, arg) => page.waitForFunction(f, arg ?? null, { timeout: ms, polling: 200 }).then(() => true, () => false);
     const click = async (sel, ms = 5000) => {
         const l = page.locator(sel).first();
@@ -163,7 +170,9 @@ try {
     }
     step('path.fly', far > 0.3, { from, to, farthestM: far, seconds: FLY_S });
 
-    // 2 key P, Generate in the menu, other distances
+    // 2 back to the start (key R), key P, Generate in the menu, other distances
+    await page.keyboard.press('KeyR');
+    await sleep(800);
     const c1 = await generate('', async () => {
         await page.keyboard.press('KeyP');
         await page.waitForSelector('.pause-menu', { timeout: 5000 }).catch(() => null);
@@ -216,8 +225,9 @@ try {
     if (grip) {
         await page.mouse.move(grip[0], grip[1]);
         await page.mouse.down();
-        await page.mouse.move(grip[0] + 30, grip[1] - 10, { steps: 6 });
-        await page.mouse.move(grip[0] + 70, grip[1] - 25, { steps: 6 });
+        // every step redraws the course's path, 1 to 5 seconds on 79a57eff with 13 gates
+        await page.mouse.move(grip[0] + 30, grip[1] - 10, { steps: 2 });
+        await page.mouse.move(grip[0] + 70, grip[1] - 25, { steps: 2 });
         await page.mouse.up();
         await sleep(900);
     }

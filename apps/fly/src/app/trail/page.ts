@@ -146,7 +146,8 @@ class PageWatch {
     private readonly open = new Map<Element, string>();
 
     start(): void {
-        trail.add('page', 'open', { path: location.pathname, switches: [...new URLSearchParams(location.search).keys()].slice(0, 20) });
+        // the names of the page's switches are in the report's own field `page` (app/diagnostics.ts); only app/env.ts reads the query
+        trail.add('page', 'open', { path: location.pathname });
         addEventListener('keydown', (e) => trail.timed(() => this.onKey(e)), { capture: true });
         document.addEventListener('click', (e) => trail.timed(() => this.onClick(e)), { capture: true });
         document.addEventListener('change', (e) => trail.timed(() => this.onChange(e)), { capture: true });
