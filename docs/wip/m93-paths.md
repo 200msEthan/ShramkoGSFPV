@@ -39,12 +39,23 @@ shrinks each fault to its shortest steps. It repairs no product code.
 
 ## Claims
 
-1. `docs/course-flows.md` names the flows, states, frames and invariants from the code of 79a57eff. Proof: reading only; no
-   run yet.
+1. `docs/course-flows.md` names the flows, states, frames and invariants from the code of 79a57eff. Proof: reading only.
+2. The walker is not blind (negative control, 79a57eff's product code, seeds from 1 up, all catalogue scenes, no hint):
+   - far spawn after an edited start: seed 9, ba7aa29d at size 4: 988.85 m from gate 1, turned 143 degrees; seed 7,
+     887f27aa: 16.65 m, turned 41 degrees (the drone stands where it stood before the editor);
+   - typing leak: seed 9, report form over the editor: 'We was generating here, press P and G' became
+     'gnrtng hr pr P n G', and the edit camera flew;
+   - generator circle: seed 2, 887f27aa (a saved course): 24 rounds of 'finding the free space' in 36 s.
+   Command: `npx tsx src/explore-paths.ts --build <dist of 79a57eff> --seeds 1-12`.
 
-## Findings
+## Findings (first ones; the full list goes to docs/wip/m93-findings.md in S3)
 
-None yet (S3).
+- Escape closes no window (report form, share, settings, rooms, course list): `apps/fly/src/ui/panel-head.ts:112` takes the
+  hidden cross of the folded walls menu (`getClientRects` counts what a closed `details` hides) and presses that one.
+  Proven by a click log on the page: three presses of Escape, three clicks on `voxpanel-close`.
+- The page stands for over 90 s after 'Build with the level's distances': seed 1, eb5f51dc at size 2.3, level pro. Twice.
+- The report form at 1536x730: scrolled to Send, its cross is out of sight.
+- The gap fields: a 'from' over the present 'to' and the 'to' typed next is lost (15 to 30 became 15 to 16).
 
 ## Not verified
 
