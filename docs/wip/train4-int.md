@@ -1008,22 +1008,23 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
       live-checks.sh, probes, notes; no file of apps or packages), then m92-type, m92-start, m92-log, fix-c19-checks. All five
       are ancestors of the head. `pnpm -r typecheck` rc 0 after the last merge; 13 test files of the lanes and their
       neighbours, a6-reference among them: 159 of 160, the one failure was a seam (below), repaired, then 45 of 45 in its 4 files.
-- [ ] S2 the seams and the one full check. Done so far (run of 2026-12-22 14:40): points 1 to 5, see Seams, Car 20 (GitHub runs
-      51073950867 and 51076309614: m92-type 64/64 and on d752c7bd 33/33, windows 10/10, m92-log PASS, m92-start loaded and hand
-      PASS, the path probe 24/25 with one condition of the probe itself wrong, repaired). Left: point 6 with the path probe,
-      m92-start's cases menu and crash and all acceptances on the final tree; then S3. The points as S1 wrote them:
-      1. key rule (m92-type) x Shift+B, P, Shift+G, Ctrl+Shift+G, K, B, H and x car 19's waiting actions; the report of m92-log
-         typed past the fields ('wasd hw' ran hud.toggle on its own build): must run nothing on this one.
-      2. m92-start's spawn x loaded, generated, link, room course and p-start-server's accepted start.
-      3. one report to the local API with trail and SECTION start (and SECTION generator when m92-gen is in).
-      4. check repairs before they become live checks: m92-type-accept arms again while the drone has not moved (its review,
-         finding 1); m92-log-accept presses Start flying when the card is up (its review, finding 1: the line is given there).
-      5. deploy/live-checks.sh: add m92-type and m92-start (lines in their 'For the lead'), proven on GitHub's machines.
-      6. m92-gen: point 2a of the header (train4.py status, r-m92-gen 'done', 60 minutes at most), then the full check ONCE.
-         At 13:50 UTC fix-m92-gen was running and r-m92-gen waited for it; the HOLD of 11:21 is the old one.
-      7. gates of S1: architecture and i18n PASS; b18 FAIL, only for docs/wip/t6-lead.md line 54 (one Russian word in quotes
-         in the lead's note, from origin/main, not from a lane). Left as it is, the lead's file: fetch origin/main again before
-         the full check; if the word is still there the gates cannot exit 0 for this reason alone, name it in Not verified.
+- [x] S2 the seams and the one full check (run of 2026-12-22 14:40 to 15:45 UTC), on the four lanes. Held: m92-gen (below).
+      Seams: see Seams, Car 20; one was BROKEN BY THE MERGE and is repaired (no key ran over the open pause menu).
+      Page probes on GitHub's machines (no browser on this computer), 4 of the 5 runs of this car used:
+      51073950867 (first look: the path probe's own faults, the broken seam), 51076309614 (the path probe again), 51090960948
+      (the full check, 12 jobs, on cd8c78b0), 51095342372 (what failed there on a time limit, each alone, on a9beefc0: 11 of 11).
+      - int4-c20-path 27/27 (full check) and again as a live line; live before the release: FAIL (the negative control).
+      - m92-start-accept gen, loaded, link, hand, menu, crash, pad: PASS; m92-type-accept all five parts PASS; m92-log-accept
+        PASS twice; tutor-say-start, tutor-air-first-flight, actions-press-early, editor-press-early, int4-c18-press-once,
+        editor-bar-overlap, editor-bar-mouse, m90-gen-accept, gap-gen-asked-course, gen4-generate-dialog, int4-c19-path,
+        int4-c13-path, edit4b-course-life, n-save-dialog, p-start-accept, p-drone-accept PASS; p-start-server-accept 12/12.
+      - In the full check three probes FAILED on a time limit of 3 to 5 s while the pause menu's drone card held a machine
+        without a graphics card (m92-type flight and windows, m92-log, p-drone-accept's load): the probes wait now, each
+        passed alone. No file of apps or packages changed after the full check's commit.
+      - Here: gates typecheck, vitest (6768 passed, a6-reference among them, its hash as car 19 left it), api-unittest,
+        architecture, i18n, catalog, leaks PASS; b18 FAIL only for docs/wip/t6-lead.md (the lead's file, on origin/main already).
+        The sound package's own tests: 1474 passed. One release build a9beefc0, its admin page's sha256 pinned.
+      - FLYJOB
 - [ ] S3 the hand-over.
 
 ## Progress
@@ -1267,7 +1268,11 @@ Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
 - m92-log (52b3f8c9, review SHIP): 6e1d180d, conflicts in course.ts (imports: both) and app/keys.ts (typing from key-owner.ts;
   the trail notes an action after the window rule let it run, so a held-back hotkey is not in the report as if it ran).
 - fix-c19-checks (aaf57b1b, review SHIP): 48cd1ba6, no conflict. Typecheck rc 0.
-- m92-gen: not merged in S1, by the header's point 2a (its review of 11:21 is HOLD, the repair fix-m92-gen runs); S2 looks again.
+- m92-gen: HELD, not in this car. S2 asked every 4 minutes from 14:07 to 15:07 UTC: fix-m92-gen ended at about 15:05, its new
+  review had only started, no verdict within the 60 minutes of the header's point 2a. Paths (b) and the generator's part of (d)
+  are left out of the proof. Its seams wait for the car that takes it: SECTIONS=start,generator int4-c20-path.mjs asks for its
+  section; packages/tracks/src/route.ts is changed by m92-start and by it.
+- origin/main (9041439d, the Sponsor button, .github/FUNDING.yml only): cd8c78b0, no conflict.
 
 ## Seams
 
@@ -3987,3 +3992,5 @@ Car 11 (n-level2)
   Cheaper: one process a language at the same time, and a hold counted from the press from the start.
 
 - Car 20 S1: about 10 calls; the most went to reading the four reviews and notes. Cheaper: nothing much; the lanes named their seams.
+- Car 20 S2: the wait for m92-gen (an hour) and time limits of 3 to 5 s in old probes took the most. Cheaper: a probe that opens the
+  pause menu waits 45 s for it from the start; a job a probe, not four checks behind each other in one job.

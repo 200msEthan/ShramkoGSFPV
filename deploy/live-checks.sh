@@ -728,9 +728,11 @@ run p-start-server-routes startroutes
 # (v1516-admin-copy, p-start-server-accept LIVE_COPY) before the pin was written.
 # Car 19 moved the pin to its build 62910b4d (evidence/2026-12-21/int4-car19/dist-admin.sha256): fix-early-keys' texts sit
 # in the same shared chunk; v1516-admin-copy 17/17 and p-start-server-accept LIVE_COPY 12/12 ran on that very dist first.
+# Car 20 moved the pin to its build a9beefc0 (evidence/2026-12-22/int4-car20/dist-admin.sha256): one text of the report form
+# sits in the same shared chunk; no file of apps/fly/src/admin changed; p-start-server-accept (the admin's own steps) 12/12.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-21/int4-car19/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-22/int4-car20/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]
