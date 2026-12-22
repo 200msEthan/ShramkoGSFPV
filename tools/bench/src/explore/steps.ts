@@ -630,8 +630,11 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (s.kind === 'loading') return false;
         await w.openScene(st.scene as string);
     },
-    reload: async (w, _st, s) => {
-        if (s.kind !== 'flying') return false;
+    reload: async (w, _st, now) => {
+        if (now.kind !== 'flying') return false;
+        // a size just changed is stored a moment later: what the reload must keep is read when the page has written it
+        await sleep(1200 * SLOW);
+        const s = await read(w.page);
         await w.page.reload({ waitUntil: 'load', timeout: 60_000 });
         await w.settle();
         if (s.link && s.on && s.gates) {

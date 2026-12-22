@@ -17,6 +17,7 @@
 // The local mode needs a data copy (scripts/explore-data.mjs) in .cache/m93/live; each worker walks on a copy of its own, set
 // back before every walk, so a walk never meets the courses another one saved.
 // WALK_SOFTWARE=1, or a GitHub machine: no graphics card, the pages draw on the processor and long frames (I9) are not judged.
+// The last line of --paths names as `unfinished` what did not come again but was not walked to its end either: no proof that it is gone.
 // --focus start: walks of one round over and over, for the start far from gate 1 (I5): a course, away from it, the editor, a change, Fly.
 // Exit 0: no fault; 1: faults (named on the last line); 2: could not run, or a gate that found nothing but saw too little: under half of
 // its steps, or cut short (--max-loads, --minutes, a crash, a stop from outside: `cut`, `walks` made of asked).
@@ -287,6 +288,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
                 await flush();
                 break;
             }
+            // a scene whose walls this machine cannot build (no WebGPU) gets no course, so no start: 3 such walks of 40 took 9 to 15 minutes each
+            if (FOCUS && !given && SOFTWARE && at > 1 && !s.gates && s.problem === 'walls not built') { log(`  ${seed} ${scene}: no walls without a graphics card, the walk ends`); break; }
             const st: Step = given ? { ...given[at]! } : draw(r, s, ground, FOCUS);
             // a pilot who flew here before: his own scene size is kept in his browser
             // (--focus start: no size the old page runs out of memory at, that ended 5 of its first 10 walks before their first Fly)
@@ -532,7 +535,9 @@ try {
                 log(`${x.id} ${t.again}/${times} ${x.name} (${x.note}); ${t.done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}${t.blind.size ? `; not judged: ${[...t.blind].join(', ')}` : ''}`);
             }
         }));
-        console.log(JSON.stringify({ pass: red.length === 0, red: red.sort() }));
+        // a path that never came to its end proves nothing by its 0: named, so that nobody reads it as 'gone'
+        const unfinished = tally.filter((t) => !t.again && t.done < times * t.x.steps.length).map((t) => t.x.id);
+        console.log(JSON.stringify({ pass: red.length === 0, red: red.sort(), unfinished }));
         code = red.length ? 1 : 0;
     } else if (has('replay')) {
         const f = JSON.parse(readFileSync(opt('replay'), 'utf8')) as FaultFile;
