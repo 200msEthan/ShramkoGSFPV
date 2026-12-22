@@ -7,6 +7,7 @@
 //   3. other distances, within the room             (gapSteps: closer, down to what the smallest gate needs)
 //   4. a near place, the nearest first              (NEAR_M)
 //   5. the most gates any of these had, from COUNT_MIN up
+//      (the pilot's own number of gates not reached: MORE_SEEDS other searches where the course stands, then it is said)
 //   6. no course within reach: the nearest place that holds one, for the page's one key
 //
 // The first course is grown (grow.ts) in a second or two by step counts and handed over at once (hooks.onCourse), so the page
@@ -39,6 +40,11 @@ export const FAR_PLACES = 24;
 const PLACE_STEP_M = 8;
 /** restarts of the search at a place that is not the drone's */
 const PLACE_RESTARTS = 3;
+/** other searches (seeds) tried at the same place and distances when the pilot's own number of gates was not reached */
+export const MORE_SEEDS = 8;
+/** other searches at the asked distances before the distances are changed, when the first found some gates but under the least */
+export const RETRY_SEEDS = 3;
+const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
 /** gate 1 further than this from the drone's place is said (ANCHOR_GATE_M is 10: nearer is "here") */
 const MOVED_M = 12;
 
@@ -233,9 +239,9 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
         return Object.keys(c).length ? c : null;
     };
     /** a course grown at a place with these distances, of COUNT_MIN gates or more; joined when a course is kept */
-    const growAt = (p: CourseAnchor, gaps: CourseGaps, restarts?: number): Laid | null => {
+    const growAt = (p: CourseAnchor, gaps: CourseGaps, restarts?: number, seed: number = asked.seed): Laid | null => {
         const t0 = deadline.now();
-        const request: CourseRequest = { ...bare, generation: 5, anchor: p, forbid: input.density && asked.forbid === 'mass' ? 'mass' : 'none', gaps, count };
+        const request: CourseRequest = { ...bare, seed, generation: 5, anchor: p, forbid: input.density && asked.forbid === 'mass' ? 'mass' : 'none', gaps, count };
         const g = growCourse({ ...w, input: { ...input, request } }, request, COUNT_MIN, restarts);
         const t1 = deadline.now();
         tries.push({ how: 'grow', at: p, gaps, count, got: g ? g.track.gates.length : 'no-room', ms: Math.round(t1 - t0) });
@@ -263,6 +269,8 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     let done = false;
     for (const g of steps) {
         done = take(growAt(at, g));
+        // some gates but under the level's least: there is room here, the search was unlucky; others before the distances change
+        for (let k = 1; g === steps[0] && k <= RETRY_SEEDS && top.best && !done && !late(); k++) done = take(growAt(at, g, undefined, seedOf(asked.seed, k)));
         if (done || late() || noWay) break;
     }
     const places = done || late() ? [] : placesAround(w, here, openings[0]!);
@@ -277,6 +285,19 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
             done = take(growAt(q.p, g, PLACE_RESTARTS));
             // a part that found no way to the kept course here finds none with other distances either
             if (done || late() || (keep && tries[tries.length - 1]?.got === 'no-way' && tries.length > joins)) break;
+        }
+    }
+
+    // the pilot's own number of gates is not there yet: other searches at the same place with the same distances (one search
+    // of a wide open place ended at 14 of 20 where 24 have room), so "room here for n" is said after a real look
+    const short = top.best;
+    if (askedCount !== null && short && short.made < count) {
+        const p = short.request.anchor ?? at, gaps = short.request.gaps ?? steps[0]!;
+        // none is begun that would end past the deadline, by the longest one so far
+        const fits = (): boolean => deadline.now() + Math.max(...tries.map((x) => x.ms)) < deadline.at;
+        for (let k = 1; k <= MORE_SEEDS && fits() && top.best!.made < count; k++) {
+            const seed = seedOf(asked.seed, k);
+            if (seed !== short.request.seed) take(growAt(p, gaps, undefined, seed));
         }
     }
 

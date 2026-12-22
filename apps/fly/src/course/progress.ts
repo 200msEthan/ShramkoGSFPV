@@ -97,9 +97,10 @@ export const ANALYSE_MS = 3_000;
 /** lane m92-gen (ESTIMATE, Node on d752c7bd: 0.1 to 3.3 s a try): a press's course grown round the place */
 export const GROW_EST_MS = 3_000;
 /** lane m92-gen (the owner's message 92): a press's answer comes this long after the job reached the worker; the page's watchdog
- *  (PRESS_LIMIT_MS) ends at 20 s from the press with the first course found */
-export const PRESS_WORK_MS = 14_000;
-export const PRESS_LIMIT_MS = 19_000;
+ *  (PRESS_LIMIT_MS) ends at 17 s from the press with the first course found, so it is on the screen within 20 s on a busy
+ *  machine too */
+export const PRESS_WORK_MS = 13_000;
+export const PRESS_LIMIT_MS = 17_000;
 
 /** Lane gen4b B2: the steps of a course the pilot asked for in the dialog (planCourse): the analysis first. */
 export function planSteps(tryMs: number | null): Step[] {

@@ -51,7 +51,10 @@ describe('m92-gen: the ladder', () => {
         expect(l.track.gates.length).toBeGreaterThanOrEqual(COUNT_MIN);
         expect(l.changed).not.toHaveProperty('gaps');
         expect(l.changed).not.toHaveProperty('movedM');
-        expect(c.tries).toHaveLength(1);
+        // the page looks further before it says "room here for n": other searches, all as asked and at the drone's own place
+        expect(c.tries.length).toBeGreaterThan(1);
+        expect(c.tries.every((x) => x.at.join() === '8,3,8' && x.gaps!.minM === 3 && x.gaps!.maxM === 8)).toBe(true);
+        expect(Math.max(...c.tries.map((x) => Number(x.got)))).toBe(l.track.gates.length);
     });
 
     it('then other distances at the drone\'s own place, said', () => {
