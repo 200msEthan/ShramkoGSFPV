@@ -8,14 +8,24 @@ head a9beefc0 with m92-gen (f89701dd) merged in.
 - [x] S1a the merge of m92-gen (75da8516): report items list both lanes' records, `course.ts` and `hook.ts` take both lanes' names,
       `route.ts` keeps RouteWalls of m92-start (both lanes had made the same repair) with m92-gen's bound on the push
 - [x] S1b repair 1 (B6): the id a course is sent under, the share after a size change, the room's name of a long course; unit tests
-- [ ] S2a repair 2 (N7): another level picked in the pause menu on a loaded course. Entry points: `buildAtLevel` and `generate` in
-      `apps/fly/src/app/builtin/course.ts`, `apps/fly/src/course/level-switch.ts` levelRow
-- [ ] S2b repair 3: `apps/fly/src/course/start-log.ts` StartLog.wait compares the place only (tests of the review:
-      U:/Temp/gsfpv-train7/r-m92-start, attitude-slow.test.ts and attitude.test.ts)
-- [ ] S2c repair 4: the no-graphics-card notice (`apps/fly/src/app/builtin/gpu-hint.ts`) while the course editor is open
-- [ ] S2d the probe `tools/bench/scripts/m94-save-accept.mjs`, its first cloud run started
-- [ ] S3 cloud runs judged (3 of each case), the control on a9beefc0, the walker's B6 and N7 (branch ctl-m94-save), the gates,
-      For the lead
+- [x] S2a repair 2 (N7), two causes: (1) the drone card at the top of the pause menu came after the menu was up and pushed every row
+      under it down by about 150 px, so a level pressed as the menu opened was missed (the walker's saved state: the menu still open,
+      the level still Beginner); `app/builtin/drone.ts` keeps the card's place now. (2) `buildAtLevel` did not call `chosen('pilot')`
+      as the dialog's build does: a pick over a course still being loaded was dropped without a word
+- [x] S2b repair 3: `StartLog.wait` looks at the attitude too (`FlightSession.offStartDeg`, limit 10 degrees)
+- [x] S2c repair 4: the scene notes (the graphics card's among them) leave the edit view, as the flight's other windows do; their time
+      stands still while they are not seen (`app/scene-notes.ts`), and they are back in the test flight and after Exit
+- [x] S2d a race is proposed on the course on the screen, or a line says to save it first (`race.ts` raceCourse; S1 had left
+      `race-page.ts` on courseFor); a race lays a recipe's Add here parts too. RACE_ON decides whether a pilot sees races at all
+- [x] S2e the probe `tools/bench/scripts/m94-save-accept.mjs` (8e97779d) and its first cloud run STARTED, not judged: run 51100535965
+- [ ] S3a judge run 51100535965 (1 of at most 5): `cloud_pages.py wait --run 51100535965 --out U:/Temp/gsfpv-train7/m94-save/cloud1
+      --minutes 9`. The probe never ran before it: a fault of the probe itself is likely in the first run, look at `why` first.
+      Measure `level.shiftPx` (wanted: a few px; the reserved height 147 px was read off one picture)
+- [ ] S3b merge m92-gen again when its head moved past f89701dd; then runs 2 and 3: the 60 save cases in
+      U:/Temp/gsfpv-train7/m94-save/matrix.json (row k = run k, 20 cases, the way of saving turns with the run) and 3 of each other case
+- [ ] S3c the control: a worktree of a9beefc0 with the probe on branch ctl-m94-save (repairs 1, 2, 4 must fail there); the walker's
+      B6 and N7 on ctl-m94-save with m93-paths merged, 0 of 3 each
+- [ ] S3d the gates (vitest in the background with a log), For the lead (a line a repair, the live check), LANE-DONE
 
 ## Repair 1: who writes and who reads a course's id
 
@@ -63,9 +73,21 @@ A stored course is its gates; nothing on the page needs its recipe again.
 2. The save, the editor's save, the share after a size change and the room's name of a three-part course:
    `npx vitest run tools/bench/test/m94-save.test.ts` (5 passed). NEG OK: both files fail on a9beefc0's sources (neg_control.py).
 
+3. After a crash on frames of 34, 100 and 300 ms the editor's next test flight begins upright, at START:
+   `npx vitest run tools/bench/test/m94-start.test.ts` (15 passed). NEG OK with a9beefc0's start-log.ts.
+4. A note's time counts only while it is seen, the edit view hides the notes, the menu keeps the card's place:
+   `npx vitest run tools/bench/test/m94-notes.test.ts` (3 passed). NEG OK with a9beefc0's four files.
+5. A race never names another course than the one on the screen: `npx vitest run tools/bench/test/m94-save.test.ts` (5 passed).
+
 ## Not verified
 
-- Nothing in a page yet (S2d, S3). No person, phone or real controller took part.
+- Nothing in a page yet: the first cloud run is started, not judged (S3a). That the late drone card is what N7 met is read from the
+  code and from the walker's saved state; the case `level:now` measures it, the control on a9beefc0 shows it.
+- The race's build of Add here parts (`race-page.ts`): typecheck only, no page ran a race.
+- The card's reserved height on a narrow view is the desktop's 147 px until the menu was opened once.
+- Gate b18 fails on docs/wip/t6-lead.md alone (the base's file, unchanged by this lane); architecture and i18n pass. typecheck of fly
+  and bench passed; the whole vitest and api-unittest are S3d's.
+- No person, phone or real controller took part.
 
 ## For the lead
 
@@ -76,5 +98,6 @@ A stored course is its gates; nothing on the page needs its recipe again.
 
 ## Cost notes
 
+- S2: N7 was described as a fault of saved courses; reading the walker's state.json and page.png first would have saved six replies.
 - S1: finding every reader of the id (three modules, two servers' checks, the rooms) took the most replies; a table of who reads
   the course id in docs/agent-map.md would have saved most of them.
