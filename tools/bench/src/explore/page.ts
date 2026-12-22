@@ -155,11 +155,15 @@ export function install(): void {
             return { x, y, window: under(e, top), hit: top ? nameOf((top.closest('button, summary, input, textarea, label') as HTMLElement) ?? top) : null, covered: !!top && !e.contains(top) && !top.contains(e) };
         },
         /** the window's own cross, as a pilot closes it when Escape does nothing: the last one opened */
-        cross(): { x: number; y: number } | null {
+        cross(): { x: number; y: number; seen: boolean } | null {
             const e = all('.panel .panel-x, .screen .panel-x, .life-ask [data-ask=close], .life-ask [data-exit=close], [data-testid=gen-noroom] .panel-x').filter((x) => !x.closest('.walls-menu, .msg, .course-editor')).pop();
             if (!e) return null;
-            const b = e.getBoundingClientRect();
-            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+            const mid = (): { x: number; y: number } => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+            const at = mid();
+            const top = document.elementFromPoint(at.x, at.y);
+            // a cross scrolled away with the window's head: the pilot has to look for it; `seen` says it was not in sight
+            e.scrollIntoView({ block: 'nearest' });
+            return { ...mid(), seen: !!top && (e.contains(top) || top.contains(e)) };
         },
         /** the drone at a free place of the scan (each draw in 0..1); the place, or null when none of the draws is free */
         place(draws: number[][]): number[] | null {

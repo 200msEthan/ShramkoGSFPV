@@ -23,7 +23,7 @@ export interface Walk {
     settle(): Promise<void>;
 }
 
-declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null; cross(): { x: number; y: number } | null; place(d: number[][]): number[] | null } } }
+declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null; cross(): { x: number; y: number; seen: boolean } | null; place(d: number[][]): number[] | null } } }
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const read = (p: Page): Promise<PageState> => p.evaluate(() => window.__walk.read());
@@ -209,6 +209,7 @@ const menuItem = async (w: Walk, id: string): Promise<boolean> => {
 export async function byCross(w: Walk, s: PageState): Promise<boolean> {
     const at = await w.page.evaluate(() => window.__walk.cross());
     if (!at) return false;
+    if (!at.seen) w.fault('I7', `cross-out-of-sight:${s.windows[s.windows.length - 1] ?? s.kind}`, { windows: s.windows });
     await w.page.mouse.click(at.x, at.y);
     const e = await until(w.page, LIMITS.closeMs, (x) => x.windows.join() !== s.windows.join() || x.kind !== s.kind);
     if (e.windows.join() === s.windows.join() && e.kind === s.kind) w.fault('I7', `cross-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { windows: s.windows });

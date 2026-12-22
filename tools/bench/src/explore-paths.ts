@@ -221,11 +221,15 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             const act = st.op === 'home' ? home : ACTS[st.op]!;
             let timer: NodeJS.Timeout | undefined;
             let hung = false;
-            const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => { hung = true; add('I3', 'step-hangs', { step: st }); ok(true); }, 90_000); })]);
+            const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => {
+                hung = true;
+                void within(page.evaluate(() => 1), 3000).then((alive) => { add('I3', alive ? 'step-hangs' : 'page-stands', { step: st, waitedMs: 90_000 }); ok(true); });
+            }, 90_000); })]);
             clearTimeout(timer);
             if (ran !== false) res.done++;
             if (has('verbose')) log(`  ${seed}#${at} ${s.kind} ${JSON.stringify({ ...st, draws: undefined }).slice(0, 130)} ${ran === false ? 'not done' : ''} ${Date.now() - t1} ms`);
-            const p = await probe(page).catch(() => null);
+            // a page whose own thread stands answers nothing: every question to it has an end
+            const p = await within(probe(page), 5000);
             // `press` reads the whole page over and over: its frames would be the walker's own
             if (p && p.frames.worst > FRAME_MS && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
                 // a freeze is of a state, not of a step: one name for the editor, one for the flight, one for the windows
@@ -280,6 +284,8 @@ async function home(w: Walk): Promise<void> {
     w.fault('I7', 'no-way-back', { trail });
 }
 
+/** the answer, or null when it did not come in time or failed */
+const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p.catch(() => null), sleep(ms).then(() => null)]);
 const slug = (s: string): string => s.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 70);
 
 async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<string, string> }> {
@@ -303,7 +309,7 @@ async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<
                 writeFileSync(join(dir, 'fault.json'), JSON.stringify(file, null, 1));
                 if (!files.has(f.name)) files.set(f.name, join(dir, 'fault.json'));
                 writeFileSync(join(dir, 'console.txt'), lines.slice(-200).join('\n'));
-                writeFileSync(join(dir, 'state.json'), JSON.stringify(await read(page), null, 1));
+                writeFileSync(join(dir, 'state.json'), JSON.stringify(await within(read(page), 5000), null, 1));
                 await page.screenshot({ path: join(dir, 'page.png'), timeout: 5000 }).catch(() => undefined);
             });
             results.push(res);
