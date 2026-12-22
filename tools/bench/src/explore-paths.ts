@@ -218,7 +218,12 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
         await ground.openScene(scene);
         const n = given ? given.length : count;
         for (at = 0; at < n; at++) {
-            const s = await read(page);
+            const s = await within(read(page), 60_000);
+            if (!s) { // the page stopped between two steps
+                add('I3', 'page-stands', { after: op, waitedMs: 60_000, standsAt: await standsAt() });
+                await flush();
+                break;
+            }
             const st: Step = given ? { ...given[at]! } : draw(r, s, ground);
             // a pilot who flew here before: his own scene size is kept in his browser
             if (!given && at === 0 && !READ_ONLY && r() < 0.4) Object.assign(st, { op: 'returning', size: sizes[scene] ?? [[0.5, 1.6, 2.3, 4][Math.floor(r() * 4)]!, 0, 0, 0] });
@@ -226,7 +231,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             if (!given && at === n - 1) Object.assign(st, { op: 'home' });
             op = st.op;
             res.steps.push(st);
-            await page.evaluate(() => window.__walk.begin());
+            await within(page.evaluate(() => window.__walk.begin()), 10_000);
             const t1 = Date.now();
             const act = st.op === 'home' ? home : ACTS[st.op]!;
             let timer: NodeJS.Timeout | undefined;
@@ -325,6 +330,7 @@ async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<
                 if (!files.has(f.name)) files.set(f.name, join(dir, 'fault.json'));
                 writeFileSync(join(dir, 'console.txt'), lines.slice(-200).join('\n'));
                 writeFileSync(join(dir, 'state.json'), JSON.stringify(await within(read(page), 5000), null, 1));
+                if (/stands|crashed/.test(f.name)) return; // no picture of a page that answers nothing
                 await page.screenshot({ path: join(dir, 'page.png'), timeout: 5000 }).catch(() => undefined);
             });
             results.push(res);
