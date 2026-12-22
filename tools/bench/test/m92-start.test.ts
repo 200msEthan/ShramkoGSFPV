@@ -102,6 +102,25 @@ describe('the start after an edit, on a scan flown at 2.297 with an offset', () 
     });
 });
 
+describe('START left close to a wall', () => {
+    const at = (back: number): TrackFile => ({ ...base(), gates: [gate('g1', [10, 2, 20 - back / T[0]]), ...base().gates.slice(1)] }) as unknown as TrackFile;
+    it('the drone starts nearer the gate on its line, never inside the wall behind it', () => {
+        // the room's wall is `back` flown metres behind the gate: 1.5 m of straight would end in it
+        for (const back of [1.45, 1, 0.7, 0.5]) {
+            const t = at(back), p = start(t).pose;
+            expectAtStart(p, t);
+            expect(stand(p, t).before).toBeLessThan(back);
+            expect(walls.querySphere(p.pos[0], p.pos[1], p.pos[2], R, { x: 0, y: 0, z: 0 })).toBe(false);
+        }
+    });
+    it('with the gate itself inside a wall the start stays before it, for the session to push out', () => {
+        const t = at(-0.4);
+        const s = stand(start(t).pose, t);
+        expect(s.before).toBeGreaterThan(0);
+        expect(s.beside).toBeLessThan(0.05);
+    });
+});
+
 describe('the guard', () => {
     const at = start(base());
     const p = at.pose.pos;

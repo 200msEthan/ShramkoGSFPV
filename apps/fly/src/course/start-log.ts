@@ -3,7 +3,7 @@
 //   guardStart   the place a flight may start from: the course's own start before gate 1, or a place it replaces
 //   courseEnds   the START and FINISH gates of a course, in the scan's and in the flown frame
 //   StartLog     the record for bug reports: every edit of those gates and every start of a flight, the last RING_MAX of each
-import { courseStartPose, gridDistance, routeGates, START_FLOOR_M, START_MIN_M } from '@gsfpv/tracks';
+import { FIVE_INCH_RADIUS_M, courseStartPose, gridDistance, routeGates, START_FLOOR_M, START_MIN_M, START_STEP_M } from '@gsfpv/tracks';
 import type { StartPose } from '@gsfpv/tracks';
 import type { VoxelCollision } from '@gsfpv/collision';
 import type { TrackFile } from '@shramko/sonic-fpv';
@@ -52,14 +52,25 @@ export function courseStart(track: TrackFile, tr: Flown, level: unknown, craftRa
     const g = routeGates(track, tr)[0];
     if (!pose || !g) return null;
     const gate = { pos: g.pos };
-    // the level's straight may reach past the edge of a small scan while the gate stands on it: the shortest straight then
-    const off = offScan(col, pose.pos, gate.pos);
-    if (!off && finite(pose.pos)) return { gate, pose };
-    const d = dist(pose.pos, g.pos);
-    const back = finite(pose.pos) && d > START_MIN_M ? START_MIN_M : START_FLOOR_M;
+    if (standable(col, pose.pos, gate.pos, craftRadiusM)) return { gate, pose };
+    // the level's straight ends in a wall, or past the edge of a small scan while the gate stands on it: the longest shorter
+    // one that ends in the air. None (the gate itself is in a wall): the place as it was, and the session pushes it out
     const n = g.normal, L = Math.hypot(n[0], n[1], n[2]);
     const u = L > 1e-9 ? [n[0] / L, n[1] / L, n[2] / L] : [0, 0, -1];
-    return { gate, pose: { pos: [g.pos[0] - u[0]! * back, g.pos[1] - u[1]! * back, g.pos[2] - u[2]! * back], yawDeg: Number.isFinite(pose.yawDeg) ? pose.yawDeg : 0 } };
+    const yawDeg = Number.isFinite(pose.yawDeg) ? pose.yawDeg : 0;
+    const at = (back: number): StartPose => ({ pos: [g.pos[0] - u[0]! * back, g.pos[1] - u[1]! * back, g.pos[2] - u[2]! * back], yawDeg });
+    const d = finite(pose.pos) ? dist(pose.pos, g.pos) : START_MIN_M;
+    for (let back = Math.min(d, START_MIN_M); back >= START_FLOOR_M - 1e-9; back -= START_STEP_M)
+        if (standable(col, at(back).pos, gate.pos, craftRadiusM)) return { gate, pose: at(back) };
+    return { gate, pose: finite(pose.pos) && !offScan(col, pose.pos, gate.pos) ? pose : at(START_FLOOR_M) };
+}
+
+/** a drone can stand at `p`: a number, on the scan, touching no wall (the session's own room for a start: the craft and 3 cm) */
+function standable(col: VoxelCollision | null, p: V3 | readonly number[], gate: V3, craftRadiusM: number | null | undefined): boolean {
+    if (!finite(p)) return false;
+    if (!col) return true;
+    const r = (craftRadiusM && craftRadiusM > 0 ? craftRadiusM : FIVE_INCH_RADIUS_M) + 0.03;
+    return !offScan(col, p, gate) && !col.querySphere(p[0]!, p[1]!, p[2]!, r, { x: 0, y: 0, z: 0 });
 }
 
 /** `p` more than START_GUARD_M outside the scan's walls grid while the START gate is not farther out than that itself */

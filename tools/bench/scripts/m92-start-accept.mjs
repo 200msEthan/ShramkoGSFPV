@@ -5,11 +5,12 @@
 //   turn    a turn ring dragged                                       far     moved 25 m or more by several drags
 //   near    dragged beside gate 2 (4 m at most)       undo    a drag, then the top bar's Undo
 // PASS of a way: the drone stands on the edited START gate's own line (at most 1 m beside it), before the gate and at most
-// 2.5 m from it (level pro: the start straight is 1.5 m), and faces through it (at most 15 degrees off). Where the place before
-// the gate is inside a wall the page pushes the drone out of it (its record says so): then at most 3 m from the gate.
+// 2.5 m from it (level pro: the start straight is 1.5 m), and faces through it (at most 15 degrees off). Where the gate
+// stands in a wall (no room for the drone in the 1.5 m before it, asked of the scan's walls): at most 3 m from the gate.
 // Course sources: gen (Shift+G, Build), hand (Course > New empty course, three gates by clicks), loaded (opened from the
 // list), link (course=<id>), pad (the DJI pad: armed in flight, the editor opened in that flight, the drone's throttle left
-// where it is for EDIT_MS while the start is edited, then the arm button). Local runs: `hand` is saved to the local API, the
+// where it is for EDIT_MS while the start is edited, then the arm button), menu (the editor opened over the pause menu and its
+// drone card, the 'layers' errors of the reports). Local runs: `hand` is saved to the local API, the
 // page loaded again on it and flown: the same check (step 'saved'). A console error or a page error fails the case.
 //   node tools/bench/scripts/m92-start-accept.mjs <dist folder|https://site/en> <out.json>
 // With a dist folder the probe serves it (serve-csp.mjs, PORT, default 8800) with the local API (apps/api/server.py, API_PORT,
@@ -41,7 +42,7 @@ const API = `http://127.0.0.1:${API_PORT}`;
 const SCENES = (env.SCENES || 'd752c7bd@2.297,-36.425,-3.163,-3.751').split(';').map((x) => { const [scan, tf] = x.split('@'); return { scan, tf: tf || null }; });
 const ALL_WAYS = ['drag', 'height', 'turn', 'far', 'near', 'undo'];
 const WAYS = env.WAYS ? env.WAYS.split(',') : ALL_WAYS;
-const SOURCES = (env.SOURCES || (LIVE ? 'gen,link' : 'gen,hand,loaded,link,pad')).split(',');
+const SOURCES = (env.SOURCES || (LIVE ? 'gen,link,pad,menu' : 'gen,hand,loaded,link,pad,menu')).split(',');
 const RUNS = Number(env.RUNS || 1), EDIT_MS = Number(env.EDIT_MS || 12000), RENDER = env.RENDER === '1';
 const W = 1536, H = 730, DSF = 1.25;
 const CASE_MS = Number(env.CASE_MS || 120000);
@@ -97,12 +98,11 @@ function judgePose(drone, nose, gate) {
     return { ok: beside <= BESIDE_M && before > 0 && before <= BEFORE_M && (off === null || off <= FACING_DEG), far: r2(far), before: r2(before), beside: r2(beside), offDeg: r2(off) };
 }
 
-/** the page put the drone beside its start place because that place is inside a wall: near the gate and facing through it is right */
-function pushedOut(p, fly) {
-    const by = fly ? len(fly.wanted.pos, fly.spawn) : null;
-    if (p.ok || by === null || by < 0.05) return p;
-    return { ...p, pushedM: r2(by), ok: p.far <= 3 && (p.offDeg === null || p.offDeg <= FACING_DEG) };
-}
+/** no place within 1.5 m before the gate has room for the drone (the gate stands in a wall): near it and facing through it is right */
+const NO_ROOM = (gate) => `(() => { const s = window.__gsfpv.session, c = s.collision, g = ${JSON.stringify(gate)}; if (!c || !g) return false;
+    for (let b = 0.25; b <= 1.5; b += 0.25) if (!c.querySphere(...g.pos.map((v, k) => v - g.way[k] * b), (s.params?.boundRadius ?? 0.2) + 0.03, { x: 0, y: 0, z: 0 })) return false;
+    return true; })()`;
+const inWall = (p) => ({ ...p, noRoom: true, ok: p.far !== null && p.far <= 3 && (p.offDeg === null || p.offDeg <= FACING_DEG) });
 
 const pick = pickBrowser({ expected: chromium.executablePath() });
 let browser = null;
@@ -287,16 +287,17 @@ async function runCase({ scan, tf }, source, run, box) {
         return len(from, (await state()).gate.pos);
     }
     /** the selected gate framed, then the wheel back a little: an arrow in this view reaches farther */
-    async function frameWide() {
+    async function frameWide(notches = 5) {
         await page.keyboard.press('KeyF');
         await sleep(500);
         await page.mouse.move(W / 2, H / 2);
-        for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 100); await sleep(40); }
+        for (let i = 0; i < notches; i++) { await page.mouse.wheel(0, 100); await sleep(40); }
         await sleep(150);
     }
     /** the START gate dragged toward `to` (flown) along its floor arrows until it is `gap` metres near */
     async function dragTo(to, gap) {
-        for (let i = 0; i < 8; i++) {
+        let back = 5, turns = 0;
+        for (let i = 0; i < 14; i++) {
             const s = await state();
             if (len(s.gate.pos, to) <= gap) break;
             const d = [to[0] - s.gate.pos[0], to[1] - s.gate.pos[1], to[2] - s.gate.pos[2]];
@@ -308,10 +309,21 @@ async function runCase({ scan, tf }, source, run, box) {
             for (const [ax, k] of parts) {
                 if (Math.abs(k) < 0.3) continue;
                 did = await dragArrow(ax, Math.max(0.2, Math.abs(k) - 0.3), Math.sign(k));
+                // the arrow left the view long before the way was done: look from farther away next time
+                if (did < Math.abs(k) / 2) back = Math.min(20, back + 5);
                 if (did > 0.1) break;
             }
-            if (!(did > 0.1)) break;
-            await frameWide();
+            await frameWide(back);
+            // the arrow that is left points at the camera, nothing to take: the view orbits the gate (the middle button)
+            if (!(did > 0.1)) {
+                if (++turns > 4) break;
+                await page.mouse.move(W / 2, H / 2);
+                await page.mouse.down({ button: 'middle' });
+                await page.mouse.move(W / 2 + 200 * turns, H / 2 + 40, { steps: 8 });
+                await page.mouse.up({ button: 'middle' });
+                mark('view turned');
+                await sleep(200);
+            }
         }
     }
     const edits = {
@@ -367,9 +379,10 @@ async function runCase({ scan, tf }, source, run, box) {
         } else await clickSel('.ce-topbar [data-top="fly"]', 0);
         const f = await until(state, (s) => s.mode === 'fly', 6000, 40);
         const nose = (await page.evaluate(NOSE))?.dir ?? null;
-        const p = pushedOut(judgePose(f.v.drone, nose, g.gate), f.v.record?.flights?.at(-1));
+        let p = judgePose(f.v.drone, nose, g.gate);
+        if (!p.ok && (await page.evaluate(NO_ROOM(g.gate)))) p = inWall(p);
         if (SHOT_NOW()) { await sleep(700); await page.screenshot({ path: env.SHOT }); shotDone = true; }
-        judge(way, f.ok && p.ok && before.changed !== false, { flew: f.ok, ...p, moved: before.moved, ...before.more, gate: g.gate?.pos.map(r2), drone: f.v.drone?.map(r2), driftM: before.driftM });
+        judge(way, f.ok && p.ok && before.changed !== false, { flew: f.ok, ...p, moved: before.moved, ...before.more, gate: g.gate?.pos.map(r2), drone: f.v.drone?.map(r2), driftM: before.driftM, page: f.v.record?.flights?.at(-1) ?? null, spawnNow: f.v.spawn?.map(r2) });
         if (source === 'pad') await padStop();
         else await clickSel('.ce-topbar [data-top="fly"]', 0);
         await until(state, (s) => s.mode === 'edit', 6000);
@@ -393,12 +406,27 @@ async function runCase({ scan, tf }, source, run, box) {
             await pad(0);
             await sleep(600);
         }
+        if (source === 'menu') {
+            // the pause menu shows the drone card, an app of its own (drones3d/studio.ts): the editor opened over it, five times
+            let cards = 0;
+            for (let i = 0; i < 5; i++) {
+                await page.keyboard.press('KeyP');
+                if ((await until(() => page.evaluate(() => !!document.querySelector('[data-testid=your-drone] canvas')), (v) => v, 8000)).ok) cards++;
+                await sleep(500 + 37 * i);
+                await openEditor();
+                await takeStart();
+                await page.keyboard.press('Escape');
+                await until(state, (s) => !s.open, 5000);
+                await sleep(300);
+            }
+            judge('cards', cards === 5, { cards });
+        }
         await openEditor();
         if (source === 'pad') mark(`in the editor ${JSON.stringify(await state().then((s) => ({ armed: s.armed, block: s.block, mode: s.mode, drone: s.drone })))}`);
         if (source === 'hand') await handMade();
         if (source === 'loaded') await openRow(link);
         let last = null;
-        for (const way of source === 'pad' ? WAYS.slice(0, 1) : WAYS) {
+        for (const way of source === 'pad' || source === 'menu' ? WAYS.slice(0, 1) : WAYS) {
             await takeStart();
             const b = await state();
             mark(`start selected for ${way}`);
@@ -477,15 +505,11 @@ try {
         if (j?.tracks?.[0]) savedIds.set(s.scan, j.tracks[0].id);
     }
     browser = await chromium.launch({ ...pick.launch, headless: true });
-    for (let run = 1; run <= RUNS; run++) {
-        const jobs = SCENES.flatMap((s) => SOURCES.map((source) => ({ s, source })));
-        // the cases that need a course `hand` saves on a scan without one go after it
-        const later = (j) => (j.source === 'loaded' || j.source === 'link') && !env.SAVED && !savedIds.has(j.s.scan);
-        const [first, second] = [jobs.filter((j) => !later(j)), jobs.filter(later)];
-        for (const group of [first, second]) {
-            const queue = [...group];
-            await Promise.all(Array.from({ length: Number(env.PAGES || 4) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await limited(j.s, j.source, run)); }));
-        }
+    const jobs = Array.from({ length: RUNS }, (_, i) => i + 1).flatMap((run) => SCENES.flatMap((s) => SOURCES.map((source) => ({ s, source, run }))));
+    // the cases that need a course `hand` saves on a scan without one go after it
+    const later = (j) => (j.source === 'loaded' || j.source === 'link') && !env.SAVED && !savedIds.has(j.s.scan);
+    for (const queue of [jobs.filter((j) => !later(j)), jobs.filter(later)]) {
+        await Promise.all(Array.from({ length: Number(env.PAGES || 4) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await limited(j.s, j.source, j.run)); }));
     }
 } catch (e) { out.error = String(e?.message ?? e); }
 finally {
