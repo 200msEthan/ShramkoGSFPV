@@ -113,7 +113,7 @@ export const share: Feature = {
             e.preventDefault();
             if (crashSpeed !== null && ctx.crash.active) openFlightShare(ctx, 'crash', { speed: crashSpeed });
             else openFlightShare(ctx, 'key');
-        });
+        }, { own: () => document.querySelector('.panel.share') !== null });
         ctx.menu.add({ id: 'pause.share', action: 'share.open', labelKey: 'share.menu', order: 35, section: 'scene', run: () => openFlightShare(ctx, 'pause') });
 
         // the armed time of this flight and of the last one (sim ticks): what makes a flight "nice"

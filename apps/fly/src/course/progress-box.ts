@@ -153,7 +153,7 @@ export class CourseBox {
             p.bar,
             h('div', { class: 'gen-box-foot' },
                 p.left,
-                h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-progress-cancel', onclick: () => this.on.cancel() }, m.cancel)));
+                h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-progress-cancel', 'aria-keyshortcuts': 'Escape', title: `${m.cancel} (Esc)`, onclick: () => this.on.cancel() }, m.cancel)));
     }
 
     private noRoom(m: NoRoomModel): HTMLDivElement {

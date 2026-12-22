@@ -119,7 +119,7 @@ export const howToFly: Feature = {
             if (card) { close('key'); return; }
             if (dialogOpen() || ctx.ui.querySelector('.crash-overlay') !== null) return;
             open('key');
-        });
+        }, { own: () => card !== null });
         // the pause menu's item; with the menu up K runs it as well (app/menu.ts: a key shown beside an item is that item)
         const offItem = ctx.menu.add({ id: 'pause.howtofly', action: 'help.keys', labelKey: 'pause.howToFly', order: 55, section: 'setup', run: () => open('menu') });
 

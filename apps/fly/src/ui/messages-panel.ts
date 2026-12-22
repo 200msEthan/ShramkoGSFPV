@@ -72,6 +72,11 @@ export function openMessages(host: MessagesHost, center: MessageCenter = message
     return root;
 }
 
+/** the list is on the page (its own key closes it: app/key-owner.ts) */
+export function messagesOpen(host: MessagesHost): boolean {
+    return host.parent.querySelector(SELECTOR) !== null;
+}
+
 /** Shift+J and the top-row button: a second press closes the list; over another window it does nothing (that window has the keys). */
 export function toggleMessages(host: MessagesHost, center: MessageCenter = messages): boolean {
     const open = host.parent.querySelector<HTMLElement>(SELECTOR);
