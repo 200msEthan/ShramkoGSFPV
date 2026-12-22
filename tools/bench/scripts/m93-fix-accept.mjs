@@ -20,7 +20,7 @@
 //   t2   Pause over the course editor says why there is nothing to pause; over a window in the editor it closes the window
 //   t3   every one of these buttons beside every other window does something, and what was written in the report form is kept
 //   k... one press of the SYSTEM's Escape with the mouse captured (m93-fix-keys.mjs: xdotool, a plain Chrome; not in the default list):
-//        kfly kmaket kmakeb kmakeg kstand kaway klink kwin kedit kbox kload krace (krace: run with `npx tsx`)
+//        kfly kmaket kmakeb kmakeg kstand kaway klink kwin kedit kbox kload kroom (kroom: run with `npx tsx`)
 //        xvfb-run -a -s "-screen 0 1600x900x24" bash -c 'openbox & sleep 2; exec node tools/bench/scripts/m93-fix-accept.mjs <dist> <out.json> kmaket'
 // Playwright's keys (every case without a k) go to the page past the browser: they prove nothing about a captured mouse.
 // Usage: node tools/bench/scripts/m93-fix-accept.mjs <dist folder | https address> <out.json> [case,case]

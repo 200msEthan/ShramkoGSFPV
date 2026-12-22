@@ -61,7 +61,7 @@ function look() {
     return {
         windows: seen('.panel, .screen, .life-ask').map((n) => n.getAttribute('data-testid') || n.className.replace('interactive', '').replace(/\s+/g, ' ').trim()),
         making: !!c.progress, box: box ? box.kind : null, course: c.source || 'none', editor: !!e.open, testFlight: !!e.flying, loading: seen('.loading').length > 0,
-        sceneSwitch: (g.sceneSwitch && g.sceneSwitch.state) || null, race: (g.rooms && g.rooms.race && g.rooms.race.state) || null,
+        sceneSwitch: (g.sceneSwitch && g.sceneSwitch.state) || null,
         paused: !!(g.session && g.session.paused), lock: !!document.pointerLockElement, says: seen('.game-hint').length > 0 ? 'pill' : /[Cc]lick to fly|[Cc]lick the view|click/i.test(seen('.hud')[0]?.innerText ?? '') ? 'ground line' : null, full: !!document.fullscreenElement,
         focus: document.hasFocus(), escHeard: window.__esc, repeats: window.__repeats
     };
@@ -368,39 +368,38 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
         }
         await c.close();
     }
-    /** a race alone in a room of its own (apps/rooms/rooms.py beside the pages) */
-    async function krace() {
-        const part = 'krace';
+    /** in a room with others (apps/rooms/rooms.py beside the pages). A race in a room is off in the release (rooms/race.ts RACE_ON), so
+     *  there is no countdown a pilot could press Escape in */
+    async function kroom() {
+        const part = 'kroom';
         const { startRoomsRig } = await import('../src/rooms-serve.ts'); // run this case with tsx
         const rig = await startRoomsRig(dist);
         try {
             const c = await page(part, { url: flight('', rig.origin) });
             if (!c) return;
-            // key 9 joins the open room of this scan, or opens the panel where a room is created; in a room it opens the panel with the race
-            const at = () => c.eval(() => ({ room: window.__gsfpv.rooms?.state ?? null, problem: window.__gsfpv.rooms?.problem ?? null, buttons: [...document.querySelectorAll('[data-testid=rooms-panel] [data-action]')].map((n) => n.dataset.action) }));
-            let r = await at();
-            const way = [];
-            for (let i = 0; i < 8 && !r.buttons.includes('rooms-race'); i++) {
-                if (r.buttons.includes('rooms-create') && r.room !== 'joined') await c.click('[data-action=rooms-create]');
-                else key(r.buttons.length ? 'Escape' : '9');
-                await sleep(2500);
-                r = await at();
-                way.push(`${r.room} ${r.buttons.join(',')}`);
-            }
-            if (!check(part, 'the panel of the room offers the race', r.buttons.includes('rooms-race'), { ...r, way })) return void (await c.close());
-            await c.click('[data-action=rooms-race]');
-            let s = await c.until(90000, (y) => y.race === 'count' || y.race === 'run');
-            const got = check(part, 'the countdown runs', s.race === 'count', s);
-            if (got && check(part, 'a click captures the mouse in the countdown', (await c.look()).lock || await c.capture(), await c.look())) {
+            const room = () => c.eval(() => window.__gsfpv.rooms?.state ?? null);
+            // key 9 joins the open room of this scan, or opens the panel where a room is created
+            key('9'); await sleep(2500);
+            if (await c.eval(() => !!document.querySelector('[data-action=rooms-create]'))) { await c.click('[data-action=rooms-create]'); await sleep(2500); }
+            if ((await c.look()).windows.length) { key('Escape'); await sleep(1500); }
+            if (!(await c.look()).lock) await c.capture();
+            let s = await c.look(), r = await room();
+            if (check(part, 'he flies in a room, the mouse captured', r === 'joined' && s.lock && free(s), { room: r, ...s })) {
                 key('Escape'); await sleep(1200);
+                s = await c.look(); r = await room();
+                check(part, 'one Escape in the room: the pause menu, he is still in the room', s.paused && s.windows.length === 1 && r === 'joined', { room: r, ...s });
+                key('Escape'); await sleep(1500);
                 s = await c.look();
-                check(part, 'one Escape in the countdown: the pause menu, the race is not thrown away', s.paused && s.windows.length === 1 && (s.race === 'count' || s.race === 'run'), s);
-                key('Escape'); await sleep(800);
-                s = await c.look();
-                check(part, 'the next one closes the menu', s.windows.length === 0 && !s.paused, s);
+                check(part, 'the next one closes the menu', free(s), s);
+                if (!s.lock) await c.capture();
+                key('9'); await sleep(1500);
+                const open = await c.look();
+                key('Escape'); await sleep(1200);
+                s = await c.look(); r = await room();
+                check(part, 'key 9 opens the panel of the room, one Escape closes it and nothing else', open.windows.join() === 'rooms-panel' && !open.lock && free(s) && r === 'joined', { room: r, open: open.windows, ...s });
             }
             await c.close();
         } finally { await rig.stop(); }
     }
-    return { kfly, kmaket, kmakeb, kmakeg, kstand, kaway, klink, kwin, kedit, kbox, kload, krace };
+    return { kfly, kmaket, kmakeb, kmakeg, kstand, kaway, klink, kwin, kedit, kbox, kload, kroom };
 }
