@@ -1010,7 +1010,7 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
       neighbours, a6-reference among them: 159 of 160, the one failure was a seam (below), repaired, then 45 of 45 in its 4 files.
 - [x] S2 the seams and the one full check (run of 2026-12-22 14:40 to 15:45 UTC), on the four lanes. Held: m92-gen (below).
       Seams: see Seams, Car 20; one was BROKEN BY THE MERGE and is repaired (no key ran over the open pause menu).
-      Page probes on GitHub's machines (no browser on this computer), 4 of the 5 runs of this car used:
+      Page probes on GitHub's machines (no browser on this computer), all 5 runs of this car used:
       51073950867 (first look: the path probe's own faults, the broken seam), 51076309614 (the path probe again), 51090960948
       (the full check, 12 jobs, on cd8c78b0), 51095342372 (what failed there on a time limit, each alone, on a9beefc0: 11 of 11).
       - int4-c20-path 27/27 (full check) and again as a live line; live before the release: FAIL (the negative control).
@@ -1024,7 +1024,17 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
       - Here: gates typecheck, vitest (6768 passed, a6-reference among them, its hash as car 19 left it), api-unittest,
         architecture, i18n, catalog, leaks PASS; b18 FAIL only for docs/wip/t6-lead.md (the lead's file, on origin/main already).
         The sound package's own tests: 1474 passed. One release build a9beefc0, its admin page's sha256 pinned.
-      - FLYJOB
+      - accept-fly said PASS in the full check over five failed items (B6, B10, B11, B14, B15): the script ended with 0 whatever it
+        found, on every machine and in every car before. The live page 79a57eff failed the same five in the lead's trial
+        51063457847, so nothing of this car broke them: the drawing without a graphics card is too slow for them, and B6 asks for
+        WebGPU. Repaired in the check: exit 1 on a failed item; with NO_CARD=1 the flight items run undrawn and B6 does not ask for
+        WebGPU. Run 51099475665: 10 of 10 twice on 9e686f4a and once on live, 8 minutes instead of 26. The other checks' logs were
+        read for the same fault: none has it.
+      - m87-exit-path, m87-exit-linked, m87-default-ui PASS (full check).
+      - Picture U:/Temp/gsfpv-train4/shots/int4-car20-form-over-editor.png (undrawn scan): the report form over the course editor,
+        both fields hold the typed text, the cross is free; the editor's bar shows faintly through the form's head.
+      For S3: no page run is left of this car's five. When origin/main brings code by then, say so and end with the exact list.
+      Admin: v1516-admin-copy did not run (it needs a copy of the live data, not for a public machine): Not verified.
 - [ ] S3 the hand-over.
 
 ## Progress
