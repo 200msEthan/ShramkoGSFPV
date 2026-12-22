@@ -66,7 +66,12 @@ placed after it lay over everything in it).
 5. Nothing lies over a window opened over the editor (steps "nothing lies over the window" of claim 1). Picture
    `U:/Temp/gsfpv-train7/shots/m92-type.png`: the form over the editor with its title and cross, the typed text whole.
 6. The flight physics is unchanged: `tools/bench/test/a6-reference.test.ts` holds its hash (in the vitest gate).
-7. Gates typecheck, vitest, api-unittest, architecture, i18n, b18, leaks: @GATES@
+7. Gates typecheck, vitest, api-unittest, architecture, i18n, b18, leaks: typecheck, api-unittest, architecture, i18n, b18 and leaks by
+   gates.py, exit 0. vitest was run in parts, not by gates.py (see Not verified): 580 files, 6687 tests passed without
+   `fix-gen4-here.test.ts`, and that file's 12 seeds passed in 6 processes.
+8. The editor's course life still works with the numbers in their new place: `QUERY="&render=off" node
+   tools/bench/scripts/edit4b-probe.mjs http://localhost:8740/en d10c5638 1536x730 1.25 m92 <out.json>` says PASS. The arrow to
+   a gate off the screen takes a click at the left, right and bottom edge (a one-off check, not in the repository).
 
 ## Not verified
 
@@ -76,6 +81,8 @@ placed after it lay over everything in it).
 - The site's own Feedback form is checked on the English landing page only.
 - Fly by Sound's start screen and lesson menu take the page's keys themselves; they were not part of the browser run.
 - How many of the lane's 15 page loads on live the earlier run used is not on record; this run used 3.
+- gates.py for vitest as one command gave no verdict: it was stopped after 20 minutes, still inside `fix-gen4-here.test.ts` (12
+  course plans one after another on one core). The same tests then passed in parts (claim 7).
 
 ## For the lead
 
@@ -85,6 +92,9 @@ placed after it lay over everything in it).
 - Files that other lanes may touch too: `app/builtin/course.ts`, `app/keys.ts`, `devices/keyboard.ts`, `ui/panel-head.ts`,
   `course/editor/editor.css`, `course/editor/parts/life.css`. A new window keydown listener has to be named in the list of
   `tools/bench/test/m92-type.test.ts`, or that test fails on the merge.
+- `tools/bench/test/fix-gen4-here.test.ts` held the last worker of the vitest gate in several lanes at once on 2026-12-22. Its
+  seeds in 6 processes took under 4 minutes; splitting the file would shorten every lane's gate. Not changed here.
+- The lane's `dist` is deleted; the build of 79a57eff stays in `U:/Temp/gsfpv-train7/m92-type/dist-old` for the reviewer.
 - What the pilot now sees: he opens the report form anywhere, types, and every letter lands in the text while the drone and the
   course stand still.
 
@@ -93,3 +103,4 @@ placed after it lay over everything in it).
 - S1, S2: see the commits; not measured.
 - S3: most replies went to the stacking fault the picture showed. Cheaper: look for "what lies over the window" in the first
   probe of any window, and run the new build and the control side by side on two ports (55 s and 88 s together).
+- Gates: run `npx vitest run --exclude tools/bench/test/fix-gen4-here.test.ts` and that file by `-t` seeds side by side: 6 minutes, not 20.
