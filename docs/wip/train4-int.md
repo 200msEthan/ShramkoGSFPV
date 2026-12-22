@@ -1018,6 +1018,9 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
       5. deploy/live-checks.sh: add m92-type and m92-start (lines in their 'For the lead'), proven on GitHub's machines.
       6. m92-gen: point 2a of the header (train4.py status, r-m92-gen 'done', 60 minutes at most), then the full check ONCE.
          At 13:50 UTC fix-m92-gen was running and r-m92-gen waited for it; the HOLD of 11:21 is the old one.
+      7. gates of S1: architecture and i18n PASS; b18 FAIL, only for docs/wip/t6-lead.md line 54 (one Russian word in quotes
+         in the lead's note, from origin/main, not from a lane). Left as it is, the lead's file: fetch origin/main again before
+         the full check; if the word is still there the gates cannot exit 0 for this reason alone, name it in Not verified.
 - [ ] S3 the hand-over.
 
 ## Progress
