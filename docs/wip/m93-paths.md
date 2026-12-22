@@ -221,3 +221,20 @@ Independent check, 2026-12-22, of 485c15ea: HOLD. In full: U:/Temp/gsfpv-train4/
 - Holds: the map on 6 points; seeds 4017 to 4076 found the circle, the typing leak and the far start by themselves; M1, M4, M8, M6, M6b, N3, N7, B2, B3 3 of 3;
   a start moved 12 m was named at six steps; no POST left on the live site; the five gates pass; no product code changed.
 - For the lead: seed 4062 (70b50d42 at size 2: edit, Generate in the editor, Save, Fly) started 416.67 m from gate 1. Not walked on the repairs.
+
+## Review 2
+
+Second independent check, 2026-12-22, of 62d7dab2: SHIP, no blocker, no major. In full: U:/Temp/gsfpv-train4/reviews/m93-paths.md. Runs 51148628503, 51148682301,
+51151587094, 51151587657.
+
+- Holds: key B and the button Save of the pilot's name, dead, named 6 of 6 each, on the unbroken build 0 of 6 each; read-only 0 sockets and 0 writes on two paths through
+  the rooms panel, the control shows both; a gate cut by `--max-loads`, `--minutes` or from outside is never 0; the quick line ran inside deploy/live-checks.sh, 8 of 8
+  walks, PASS; the five gates pass; no product code changed.
+- Seeds 7101-7112 on the repairs: 10 clean, one mistake of the walker, one real fault.
+- Minor 1: `click` in `explore/steps.ts` does not ask whether the click reached its button. Seed 7103: the top row moved when a cancelled making ended, the press
+  fell on a message, the speaker was called dead (13 of 15 replays). A gate that meets it is red for the wrong reason.
+- Minor 2: `--paths` ends with 0 when a press was never made; only `unfinished` tells it.
+- Minor 3: the step `edSave` does not answer the save question of a course with warnings, so that save is walked by nobody.
+- Minor 4: the full gate as a whole was not run on the last walker, one walk of each of its two kinds was.
+- For the lead, a fault of the product, new: Save a course with warnings in the editor, press Escape: nothing a pilot can see, the question stays (seed 7111, 6 of 6 replays).
+  Cause by reading: `keyRoute` in course/editor/keys.ts gives only the focus back.
