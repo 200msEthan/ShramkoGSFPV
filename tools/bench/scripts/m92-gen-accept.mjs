@@ -14,7 +14,8 @@
 // Lane fix3-m92-gen (the third review): SCENE=7a475d38, at its own start the planner needs longer than a press has. 'tight-*': a press ends with a
 // course within HARD_S; past its limit the same box says so on the screen, its percent never goes back and its text never stands still for
 // over 3 s; a course laid past the limit is the same from its link and for a room's guest. 'tight-esc': presses until one is still at work at 25 s,
-// then Escape: nothing comes after it, no course worker stays. 'tight-hard': the workers' courses are withheld: at the hard end the box says that
+// then Escape: nothing comes after it, no course worker stays; it needs a slow machine (keep its cores busy), or 'tight-esc-held': the workers'
+// courses are withheld until the Escape. 'tight-hard': the workers' courses are withheld: at the hard end the box says that
 // none was found in the time, never that none fits, and its button builds. 'tight-one': a page with one core.
 // Usage: node tools/bench/scripts/m92-gen-accept.mjs <base with /en, or a release folder it serves itself> <out.json> [case,case...]
 // A case may be asked more than once: b-key#2. 's1' the reports' seven, 'fix' the review's, 'all' everything.
@@ -113,6 +114,7 @@ if (SCENE !== 'd752c7bd') {
     // the scan's mass map comes 9 s late (a slow network; a press waits 7 s for it): the planner has had its time without it
     for (const level of ['beginner', 'medium', 'pro']) CASES[`tight-${level}`] = { at: null, level, gaps: null, mouse: true, tight: true };
     CASES['tight-esc'] = { ...CASES['tight-beginner'], escAt: 25 };
+    CASES['tight-esc-held'] = { ...CASES['tight-esc'], hold: true };
     CASES['tight-hard'] = { ...CASES['tight-beginner'], hold: true };
     CASES['tight-one'] = { ...CASES['tight-beginner'], cores: 1 };
     for (const level of ['beginner', 'medium', 'pro']) CASES[`late-${level}`] = { ...CASES[`site-${level}`], lateMs: 9000 };
@@ -456,6 +458,8 @@ async function runTight(name, C, res, page, open) {
             if (r.over) { await sleep(500); continue; }
             const before = JSON.stringify(r.s.poses);
             res.running = courseWorkers(page);
+            // from here on a course that still came would reach the page
+            if (C.hold) await page.evaluate(() => { window.__withhold = false; });
             await page.keyboard.press('Escape');
             await sleep(3000);
             res.left = courseWorkers(page);
