@@ -125,6 +125,19 @@ the last steps over a reload and is removed when the next page has read it).
 **Live check after the release:** none can prove the trail read-only, because only a sent report shows it. The next real report
 does: the reader prints a TIMELINE. The bug form's list must name nine items (eight before).
 
+## Review
+
+Independent check of head 0b7a1d67, 2026-12-22: HOLD, for the check script only. The list: U:/Temp/gsfpv-train4/reviews/m92-log.md.
+
+- The trail holds: own pilot path with the scan drawn, every step in order with its pose, lines and courses; nothing typed in the stored
+  file; 0.070 ms a frame, longest piece 4.1 ms; 92 852 bytes stored with a picture. All gates and the whole vitest pass.
+- Major, tools/bench/scripts/m92-log-accept.mjs:155: the script never presses Start flying in the How to fly card. When the card opens
+  while the script holds Space, the card stays and takes every key: 3 of 4 runs ended at path.fly. The base code behaves the same.
+  Repair: before the click into the scene wait for `[data-action="htf-start"]` and click it. A copy with that line: 3 of 3 PASS.
+- Minor: a typed value is cut out of an event's kind too (trail.ts report()); the cut is case-sensitive and skips values under 3
+  characters; takenByThePage misses a key that ran an action without preventDefault (page.ts onKey); one piece of 28.3 ms beside two
+  other browsers.
+
 ## Cost notes
 
 - S1: one recursive grep over drive U: took more than two minutes; `git grep` over tracked files answers in a second.
@@ -132,3 +145,5 @@ does: the reader prints a TIMELINE. The bug form's list must name nine items (ei
   generator's luck decide the verdict. Next time profile the first slow run at once. The whole vitest found two broken rules
   of the repository (the query string, the storage key) that the lane's own tests cannot see: run it before the browser runs.
   fix-gen4-here.test.ts holds one worker for over 15 minutes; its cases side by side take 2.
+- Review: most time went to the acceptance check, which failed by its own race with the How to fly card; look at its failure picture
+  before running it again.
