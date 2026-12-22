@@ -163,6 +163,8 @@ export const course: Feature = {
                 // lane w1-anchor: the host's anchor too (in the course's id), so every racer's course grows from the same place
                 const { seed, anchor, ...asked } = c.request;
                 request = asked;
+                // lane m92-gen: the parts the host added follow in turn, as a link's do
+                linkAdds = [...(c.adds ?? [])];
                 return generate(seed >>> 0, 'request', { kind: 'named', anchor });
             }
             generate(c.seed >>> 0, 'legacy');
@@ -622,6 +624,7 @@ export const course: Feature = {
             // lane ux4a: a problem stays until the pilot closes it (or the next course line takes its place); gen4b: a null
             // text means the caller shows its own box
             if (text !== null) tell({ text, kind: 'problem', key: COURSE_LINE, from: 'course' });
+            if (text !== null && ed) sayWhole(text, true); // lane m92-gen: the edit view hides the note
             // lane onecourse fixes (review OC-1): a pilot by sound hears why no course came and what to press (the text names Shift+G)
             // lane quiet2 (review QW-2): with the narrator off one short falling sound says no course came (no gate is there to miss)
             if (spoken !== null) sayLine(spoken, { kind: 'wrong-side' });
@@ -637,7 +640,7 @@ export const course: Feature = {
             watchdog = null;
         };
         /** lane m92-gen: the press being made (its time, ask, the first course the worker sent); null: no press job */
-        let pressJob: { job: number; t0: number; at: string; add: boolean; early: { track: TrackFile; plan: PlanNote } | null } | null = null;
+        let pressJob: { job: number; t0: number; at: string; add: boolean; early: { track: TrackFile | null; plan: PlanNote } | null } | null = null;
         /** lane m92-gen: the press's entry in the generator's record (course/gen-record.ts) */
         const recordPress = (end: string, plan: PlanNote | null | undefined): void => {
             const p = pressJob;
@@ -848,6 +851,9 @@ export const course: Feature = {
                 presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
+                // lane m92-gen: the course is known by what lays it again, not by what was asked (a room's guest builds it)
+                if (laidAs) hook.request = laidAs;
+                hook.link = linkId;
                 history.replaceState(history.state, '', withCourse(location.href, linkId));
                 // a link's next Add here part is laid on this course before the course is announced
                 const next = linkAdds.shift();
@@ -865,6 +871,8 @@ export const course: Feature = {
                 // lane m92-gen: what the page changed from the ask and why, in one line before where the start is
                 if (adapted) tell({ text: `${adapted} ${hook.startLine}`, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
                 else tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // the edit view hides the flight's note: the editor's own line says it there
+                if (adapted && ed) sayWhole(adapted, false);
                 if (adapted) sayLine(adapted);
                 // lead's decision P2: the spoken line names the chord in words ("Shift and key T"), the written one keeps Shift+T
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);
@@ -1622,6 +1630,12 @@ export const course: Feature = {
             // review of ux4a: a refused key says what to press, it is no fault to send to the author (messages-logic.ts refusal)
             if (refused === 'key') tell(refusal(text, 'course-editor'));
             else if (refused === true) tell({ text, kind: 'problem', from: 'course-editor' });
+        };
+        /** lane m92-gen: the course's own line (what a press changed from the ask, why nothing came) while the editor is open */
+        const sayWhole = (text: string, refused: boolean): void => {
+            edHook.said = text;
+            panel?.say(text, refused);
+            top?.tellWhole(text, refused, START_LINE_MS);
         };
         /** train 3 H1: the gate a floor add put in, until the check's answer on it came */
         let addedId: string | null = null;
