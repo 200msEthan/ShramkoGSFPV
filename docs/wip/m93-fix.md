@@ -136,9 +136,24 @@ because the video export's size list in the menu made it a window with a field. 
   `course.gen.gapsNow.*`).
 - Branches on GitHub: lane/m93-fix, lane/ctl-m93-fix (the start with the walker; work copy U:/dev/gsfpv-m93-fix-ctl).
 
+## Review
+
+Independent check of ea1914bc, 2026-12-22: HOLD, one major. Full text: U:/Temp/gsfpv-train4/reviews/m93-fix.md. Runs 51090074826 and 51093920087;
+the probe is on branch lane/ctl-m93-fix-review (`tools/bench/scripts/r-m93-fix.mjs`).
+
+- MAJOR: with the mouse captured by a click in the scene, one Escape does not end a making started by Shift+B or Shift+T: Chrome keeps that
+  Escape, the mouse is freed and the making goes on; the second Escape ends it. `app/builtin/play.ts:162` does not let the mouse go for the
+  hold 'course' of `makeHere`. Seen only with keys of the system in a visible Chrome (job own-lock): Playwright's keys go past the browser.
+- minor, on the start too: Pause in the top row over the editor does nothing (`app/menu.ts:68`).
+- minor: the typecheck log was older than the last code commit; run again on the head, exit 0.
+- Holds: M3 with the mouse free, M4, one Escape one thing over every window walked, the keys behind windows, the acceptance 2 of 2 on
+  the head and FAIL in all 12 cases on the start, the gates, the a6 hash, the gitlink.
+
 ## Cost notes
 
 - S1: most replies went to reading course.ts, 2800 lines in one function; the replays cost one command and no wait.
   Cheaper: read app/key-owner.ts, app/escape.ts and the `presses` lines first; start Chrome there with WebGL only.
 - S2: the reading of the code took most of it, and four waits of 10 minutes for vitest. Cheaper: always `--exclude '**/fix-gen4-here.test.ts'`
   with `--reporter=verbose`, and run the tests that read source text (walls-first, int4-*) in the stage that changes course.ts.
+- Review: two cloud runs; the first counted the walls box, which is always on the page, as a window. Cheaper: print the windows of an idle
+  page before the first case, and test Escape with keys of the system from the start.
