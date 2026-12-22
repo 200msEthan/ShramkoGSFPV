@@ -269,6 +269,21 @@ Its own runs: 51118002724, 51119799478, 51124351900 (the head, 104 cases), 51119
 Seen repaired: the second check's 1 (the site's very gates in 8 of 8 same requests on three scans), 2 at place b (10 of 10), 4. Held: the link
 and the guest 23 of 23, Escape 4 of 4, Add here and the editor's add at six new places, the progress line in 104 cases.
 
+### Fourth check, head bc637cee: HOLD
+
+Its own runs: 51159439593, 51163234935 (the head), 51163234724 (c20c2d35), 51165396432 (the head with a repair tried), 51165389546 (79a57eff).
+
+- [ ] 1. Major: a scene changed during a build (key N, or the menu's "Choose a scan"): the course workers run on and the progress box stays on the new
+      scene, still there a minute later, 4 of 4 on the page. `apps/fly/src/app/builtin/course.ts:1736`: the 'session' handler ends no worker and does not
+      stop the progress. 79a57eff and c20c2d35 do it too. Tried on lane/r-m92-gen (83e1cc7f): `endJob();` before `job++;` there, 6 of 6 changes leave no
+      worker and no box. It needs a unit test.
+- [ ] 2. Minor: a place where nothing fits can take the whole 60 s.
+- [ ] 3. Minor: off the scan the same place gives "No gate your drone passes fits" or "The nearest place with room is 211 m away", by the seed.
+- [ ] 4. Minor: on a second press the progress box lies over the course's own lines at 1536x730.
+
+Seen repaired: the third check's 1, 2 and 3. 7a475d38's start: page 24 of 24, Node 48 of 48; 887f27aa at -96,1,47: Node 36 of 36; c20c2d35 with the same
+slowed worker refused 8 of 16. Held: Escape and Cancel after 20 s, the hard end, the words, one core, the six gates, gen-quality's quick set.
+
 ## Second fix
 
 The second review held f89701dd with a blocker, a major and a minor for this lane (its finding 3 is lane m94-save's work). Where this section
@@ -444,6 +459,8 @@ this one is right.
 
 ## Cost notes
 
+- Fourth check: a course worker made slow by its own clock brought long presses at once, without busy cores. Cheaper: start the unit gate alone at the
+  beginning (two gate runs in one second share a log folder), and try each way to leave a press (scene, menu, page) in the first page run.
 - Third fix S2: the first page run was already made by a run that was cut, found by the workflow's list, not by the status file. Cheaper: write a run's
   number into the checklist when it starts. Four busy loops in a job made the fault come in 16 of 24 presses, where a quiet machine showed 1 of 24.
 - Third check: the lane's gate on two scans it had not used (7a475d38, d10c5638) found the refusal; then 24 presses of one case on the page
