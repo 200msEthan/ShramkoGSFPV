@@ -1,0 +1,361 @@
+{
+ "what": "car 21, S2: the last lines of every page job on GitHub machines, as the logs have them",
+ "runs": {
+  "a": {
+   "run": 51172653648,
+   "commit": "807e5b4a",
+   "jobs": {
+    "fix-making": {
+     "last": "{\"pass\":false,\"steps\":72,\"failed\":2,\"failedCases\":[\"m3g\"],\"errors\":[],\"seconds\":276}",
+     "verdicts": [
+      "1 m3g | the box offers the level's distances FAIL {\"windows\":[],\"course\":\"generated\",\"on\":true,\"flying\":false,\"gates\":11,\"progress\":null,\"box\":null,\"editor\":false,\"paused\":false,\"size\":1,\"walls\":false,\"hudOff\":false,\"chip\":\"ANGLE\",\"pos\":\"6.28 24.1 -2.92\"}",
+      "2 m3g | the box offers the level's distances FAIL {\"windows\":[],\"course\":\"generated\",\"on\":true,\"flying\":false,\"gates\":11,\"progress\":null,\"box\":null,\"editor\":false,\"paused\":false,\"size\":1,\"walls\":false,\"hudOff\":false,\"chip\":\"ANGLE\",\"pos\":\"6.73 24.5 0.42\"}"
+     ]
+    },
+    "fix-top": {
+     "last": "{\"pass\":true,\"steps\":60,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":139}",
+     "verdicts": []
+    },
+    "fix-windows": {
+     "last": "{\"pass\":false,\"steps\":76,\"failed\":2,\"failedCases\":[\"n2\"],\"errors\":[],\"seconds\":236}",
+     "verdicts": [
+      "1 n2 | the box says why there is no course FAIL {\"windows\":[],\"course\":\"generated\",\"on\":true,\"flying\":false,\"gates\":11,\"progress\":null,\"box\":null,\"editor\":false,\"paused\":false,\"size\":1,\"walls\":false,\"hudOff\":false,\"chip\":\"ANGLE\",\"pos\":\"6.28 24.1 -2.94\"}",
+      "2 n2 | the box says why there is no course FAIL {\"windows\":[],\"course\":\"generated\",\"on\":true,\"flying\":false,\"gates\":13,\"progress\":null,\"box\":null,\"editor\":false,\"paused\":false,\"size\":1,\"walls\":false,\"hudOff\":false,\"chip\":\"ANGLE\",\"pos\":\"6.01 24.1 -2.27\"}"
+     ]
+    },
+    "gen-fix": {
+     "last": "{\"base\":\"http://localhost:8790/en\",\"pass\":true,\"passed\":11,\"of\":11}",
+     "verdicts": []
+    },
+    "gen-plain": {
+     "last": "{\"base\":\"http://localhost:8790/en\",\"pass\":true,\"passed\":6,\"of\":6}",
+     "verdicts": []
+    },
+    "gen-s1": {
+     "last": "{\"base\":\"http://localhost:8790/en\",\"pass\":true,\"passed\":7,\"of\":7}",
+     "verdicts": []
+    },
+    "keys-1": {
+     "last": "{\"pass\":true,\"steps\":82,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":143}",
+     "verdicts": []
+    },
+    "keys-2": {
+     "last": "{\"pass\":true,\"steps\":46,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":193}",
+     "verdicts": []
+    },
+    "keys-3": {
+     "last": "{\"pass\":false,\"steps\":34,\"failed\":2,\"failedCases\":[\"kbox\"],\"errors\":[\"keys: TypeError: Cannot read properties of undefined (reading 'sim')\\n    at http://localhost:8860/fly/assets/main-DCLU0afP.js:17934:160272\\n    at Object.timed (http://localhost:8860/fly/assets/prefs-BB5TvcC\",\"keys: TypeError: Cannot read properties of undefined (reading 'sim')\\n    at http://localhost:8860/fly/assets/main-DCLU0afP.js:17934:160272\\n    at Object.timed (http://localhost:8860/fly/assets/prefs-BB5TvcC\",\"keys: TypeError: Cannot read properties of undefined (reading 'sim')\\n    at http://localhost:8860/fly/asset",
+     "verdicts": [
+      "1 kbox | the box of no course is up and the mouse is free for it FAIL {\"windows\":[],\"making\":false,\"box\":null,\"course\":\"generated\",\"editor\":false,\"testFlight\":false,\"loading\":false,\"sceneSwitch\":null,\"paused\":false,\"lock\":false,\"says\":\"ground line\",\"full\":fals",
+      "2 kbox | the box of no course is up and the mouse is free for it FAIL {\"windows\":[],\"making\":false,\"box\":null,\"course\":\"generated\",\"editor\":false,\"testFlight\":false,\"loading\":false,\"sceneSwitch\":null,\"paused\":false,\"lock\":false,\"says\":\"ground line\",\"full\":fals"
+     ]
+    },
+    "start-1": {
+     "last": "{\"pass\":true,\"cases\":3,\"failed\":[],\"repeated\":[],\"seconds\":136}",
+     "verdicts": []
+    },
+    "type": {
+     "last": "{\"pass\":false,\"steps\":158,\"failed\":3,\"errors\":[],\"seconds\":72}",
+     "verdicts": [
+      "flight | key B: the text field has the focus and no b in it FAIL {\"lock\":false,\"text\":null,\"focus\":null}",
+      "flight | key B: text FAIL {\"error\":\"locator.scrollIntoViewIfNeeded: Timeout 10000ms exceeded.\"}",
+      "flight | key B: e-mail FAIL {\"error\":\"locator.scrollIntoViewIfNeeded: Timeout 10000ms exceeded.\"}"
+     ]
+    }
+   }
+  },
+  "b": {
+   "run": 51172714452,
+   "commit": "807e5b4a",
+   "jobs": {
+    "far-start": {
+     "last": "replay I5:far@edFly: 0/3",
+     "verdicts": []
+    },
+    "path-c20": {
+     "last": "{\"pass\":false,\"steps\":28,\"failed\":[\"menu: the pause menu opens the form\"],\"errors\":[],\"seconds\":78}",
+     "verdicts": [
+      "[  72s] FAIL menu: the pause menu opens the form {}"
+     ]
+    },
+    "save-1": {
+     "last": "{\"pass\":true,\"cases\":5,\"failed\":[]}",
+     "verdicts": []
+    },
+    "save-level": {
+     "last": "{\"pass\":true,\"cases\":7,\"failed\":[]}",
+     "verdicts": []
+    },
+    "save-question": {
+     "last": "replay I7:escape-does-nothing:editor@home: 0/3",
+     "verdicts": []
+    },
+    "save-room": {
+     "last": "{\"pass\":true,\"cases\":2,\"failed\":[]}",
+     "verdicts": []
+    },
+    "save-share": {
+     "last": "{\"pass\":true,\"cases\":4,\"failed\":[]}",
+     "verdicts": []
+    },
+    "scene-change": {
+     "last": "PASSED 0 of 2",
+     "verdicts": []
+    },
+    "site-lanes": {
+     "last": "LIVE CHECKS: FAIL",
+     "verdicts": [
+      "m93-fix FAIL (exit 1, see /home/runner/work/_temp/out/m93-fix.log)",
+      "m92-gen-accept PASS",
+      "m94-save PASS",
+      "LIVE CHECKS: FAIL"
+     ]
+    },
+    "site-quick": {
+     "last": "{\"gate\":\"paths-explore-quick\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"8 of 8\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":10,\"presses\":{\"action=pause.offerStart: switched off\":3,\"action=scale-reset: switched off\":1,\"action=pause.course.toggle: switched off\":1,\"action=pause.course.load: switched off\":1,\"action=pause.course.list: switched off\":1,\"action=pause.course.save: switched off\":1,\"action=pause.course.edit: switched off\":1,\"testid=fb-kind-bug: chosen already\":1}},\"steps\":96,\"pageLoads\":8,\"minutes\":5.1}",
+     "verdicts": []
+    }
+   }
+  },
+  "c": {
+   "run": 51178992110,
+   "commit": "70ebfcbc",
+   "jobs": {
+    "fix-making": {
+     "last": "{\"pass\":true,\"steps\":34,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":297}",
+     "verdicts": []
+    },
+    "fix-windows": {
+     "last": "{\"pass\":true,\"steps\":26,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":58}",
+     "verdicts": []
+    },
+    "keys-3": {
+     "last": "{\"pass\":true,\"steps\":27,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":68}",
+     "verdicts": []
+    },
+    "path-c20-1": {
+     "last": "{\"pass\":true,\"steps\":28,\"failed\":[],\"errors\":[],\"seconds\":86}",
+     "verdicts": []
+    },
+    "path-c20-2": {
+     "last": "{\"pass\":true,\"steps\":28,\"failed\":[],\"errors\":[],\"seconds\":74}",
+     "verdicts": []
+    },
+    "path-c20-3": {
+     "last": "{\"pass\":true,\"steps\":28,\"failed\":[],\"errors\":[],\"seconds\":59}",
+     "verdicts": []
+    },
+    "scene-change": {
+     "last": "PASSED 2 of 2",
+     "verdicts": []
+    },
+    "site-fix": {
+     "last": "LIVE CHECKS: PASS",
+     "verdicts": [
+      "m93-fix PASS",
+      "LIVE CHECKS: PASS"
+     ]
+    },
+    "site-type": {
+     "last": "LIVE CHECKS: PASS",
+     "verdicts": [
+      "m92-type PASS",
+      "int4-c20-path PASS",
+      "LIVE CHECKS: PASS"
+     ]
+    },
+    "start-2": {
+     "last": "{\"pass\":true,\"cases\":4,\"failed\":[],\"repeated\":[\"1:d752c7bd:crash: no crash in 4 dives: [[6.85,9.77,27.8,\\\"landed\\\"],[-25.26,17.26,6.41,\\\"landed\\\"],[-59.71,2.99,-16.39,\\\"landed\\\"],[-25.26,17.26,6.41,\\\"landed\\\"]]\"],\"seconds\":153}",
+     "verdicts": []
+    },
+    "type": {
+     "last": "{\"pass\":false,\"steps\":156,\"failed\":2,\"errors\":[],\"seconds\":100}",
+     "verdicts": [
+      "windows | pause.rooms opens FAIL {}",
+      "windows | fields were found FAIL {\"fields\":7}"
+     ]
+    }
+   }
+  },
+  "d": {
+   "run": 51181083852,
+   "commit": "70ebfcbc",
+   "jobs": {
+    "paths-block": {
+     "last": "LIVE CHECKS: PASS",
+     "verdicts": [
+      "22:03:28 B2 0/3 I2:circle@generate (a saved course, then Shift+G, pro, Add here, gaps 10 to 17); 6 of 6 steps done",
+      "22:03:53 B3 0/3 I6:text-lost@report (the editor, Feedback, type a sentence); 9 of 9 steps done",
+      "22:04:33 B4 0/3 I3:covered:button.panel-x@press (the editor, Space, key B, the form's cross; on 79a57eff B5 can come before it, then the cross is never reached); 15 of 15 steps done",
+      "22:07:06 B5 0/3 I1:Cannot read properties of null (reading 'systems') (the pause menu and back, then the editor; five rounds, for it hangs on a moment); 93 of 93 steps done",
+      "22:08:18 M1 0/3 I5:far@edFly (the steps of seed 7: the drone away from the course, a course loaded, off by Shift+T, the editor, a gate moved, Fly); 36 of 36 steps done",
+      "22:08:51 B1 0/3 I3:page-stands@grow|I3:page-crashed@grow (the steps of seed 1: gaps 12 to 13 at size 2.3, then the box's 'Build with the level's distances'); 9 of 12 steps done; not judged: key:Space: no known effect",
+      "22:09:54 B6 0/3 I3:nothing:pause.course.save@save (a course with two Add here parts of their own distances, then Save; comes on the repairs of train 7, on 79a57eff the walk ends before Save); 12 of 12 steps done",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"B1\"]}",
+      "accept-fly PASS",
+      "LIVE CHECKS: PASS"
+     ]
+    },
+    "paths-explore-full-1": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"9 of 9\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":4,\"presses\":{\"key:Space: no known effect\":1,\"button.ce-save-all: switched off\":1,\"button.ce-up: switched off\":1,\"button.ce-down: switched off\":1}},\"steps\":204,\"pageLoads\":20,\"minutes\":7.9}",
+     "verdicts": []
+    },
+    "paths-explore-full-2": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":false,\"blind\":false,\"cut\":false,\"walks\":\"9 of 9\",\"faults\":[\"I3:no-share-link@share\",\"I4:no-course@generate\"],\"known\":[],\"once\":[],\"where\":{\"I3:no-share-link@share\":\"seed 14, 887f27aa, step 17\",\"I4:no-course@generate\":\"seed 15, d10c5638, step 19\"},\"notJudged\":{\"count\":11,\"presses\":{\"button.ce-save-all: switched off\":2,\"button.ce-up: switched off\":2,\"button.ce-down: switched off\":2,\"action=feedback-lead-send: switched off\":2,\"key:Space: no known effect\":1,\"action=reset-group: switched off\":1,\"action=messages-more: gone before the press\":1}},\"steps\":208,\"pageLo",
+     "verdicts": [
+      "22:12:03 came again: I3:no-share-link@share (seed 14, 18 steps)",
+      "22:13:32 came again: I4:no-course@generate (seed 15, 20 steps)"
+     ]
+    },
+    "paths-explore-full-3": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"9 of 9\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":11,\"presses\":{\"button.ce-save-all: switched off\":3,\"button.ce-up: switched off\":3,\"button.ce-down: switched off\":3,\"testid=fb-kind-bug: chosen already\":1,\"top=fly: gone before the press\":1}},\"steps\":192,\"pageLoads\":21,\"minutes\":7.3}",
+     "verdicts": []
+    },
+    "paths-explore-full-4": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":false,\"blind\":false,\"cut\":false,\"walks\":\"9 of 9\",\"faults\":[\"I4:no-course@generate\",\"I3:nothing:add-click@addGate\"],\"known\":[],\"once\":[\"I3:nothing:Delete@nudge\"],\"where\":{\"I4:no-course@generate\":\"seed 28, d752c7bd, step 15\",\"I3:nothing:add-click@addGate\":\"seed 33, 887f27aa, step 23\"},\"notJudged\":{\"count\":10,\"presses\":{\"action=scale-reset: switched off\":2,\"action=pause.offerStart: switched off\":2,\"action=sound-toggle: gone before the press\":1,\"action=share-copy: its effect is outside the page\":1,\"action=voxel-legend-off: its effect needs the graphics card\":1,\"",
+     "verdicts": [
+      "22:12:55 came again: I4:no-course@generate (seed 28, 16 steps)",
+      "22:14:30 did not come again: I3:nothing:Delete@nudge (seed 30, 15 steps)",
+      "22:16:02 came again: I3:nothing:add-click@addGate (seed 33, 24 steps)"
+     ]
+    },
+    "paths-explore-full-5": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"8 of 8\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":20,\"presses\":{\"action=pause.offerStart: switched off\":3,\"action=pause.course.save: switched off\":3,\"key:KeyR: the drone stands at the start already\":2,\"action=pause.course.toggle: switched off\":2,\"action=pause.course.edit: switched off\":2,\"action=scale-reset: switched off\":2,\"action=reset-group: switched off\":1,\"action=pause.course.load: switched off\":1,\"action=pause.course.list: switched off\":1,\"button.ce-save-all: switched off\":1,\"button.ce-up: ",
+     "verdicts": []
+    },
+    "paths-explore-full-6": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"8 of 8\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":13,\"presses\":{\"key:Shift+KeyT: the scan has no walls yet\":3,\"key:Space: no known effect\":2,\"action=reset-group: switched off\":2,\"action=course-switch: the scan has no walls yet\":1,\"action=feedback-send: switched off\":1,\"action=pause.offerStart: switched off\":1,\"action=pause.course.toggle: switched off\":1,\"action=pause.course.save: switched off\":1,\"action=pause.course.edit: switched off\":1}},\"steps\":165,\"pageLoads\":15,\"minutes\":8.7}",
+     "verdicts": []
+    },
+    "paths-explore-full-7": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":false,\"blind\":false,\"cut\":false,\"walks\":\"8 of 8\",\"faults\":[\"I3:nothing:KeyM@hotkey\"],\"known\":[],\"once\":[],\"where\":{\"I3:nothing:KeyM@hotkey\":\"seed 55, 287fe02f, step 6\"},\"notJudged\":{\"count\":13,\"presses\":{\"action=scale-reset: switched off\":2,\"action=pause.offerStart: switched off\":2,\"action=pause.course.load: switched off\":2,\"action=pause.course.list: switched off\":2,\"testid=fb-kind-bug: chosen already\":1,\"key:Shift+KeyT: the scan has no walls yet\":1,\"button.ce-save-all: switched off\":1,\"button.ce-up: switched off\":1,\"button.ce-down: switched off\":1}},\"steps\"",
+     "verdicts": [
+      "22:16:11 came again: I3:nothing:KeyM@hotkey (seed 55, 7 steps)"
+     ]
+    },
+    "paths-explore-full-8": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"10 of 10\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":0,\"presses\":{}},\"steps\":193,\"pageLoads\":17,\"minutes\":13}",
+     "verdicts": []
+    },
+    "paths-explore-full-9": {
+     "last": "{\"gate\":\"paths-explore-full\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"10 of 10\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":0,\"presses\":{}},\"steps\":183,\"pageLoads\":19,\"minutes\":6.7}",
+     "verdicts": []
+    },
+    "paths-presses": {
+     "last": "LIVE CHECKS: PASS",
+     "verdicts": [
+      "22:02:08 T1 0/2 I3:nothing:Shift+T@toggle (Shift+T, no course shown); 2 of 2 steps done",
+      "22:02:28 T2 0/2 I3:nothing:Shift+T@toggle (a course, Shift+T at once); 4 of 4 steps done",
+      "22:03:08 T3 0/2 I3:nothing:Shift+T@toggle (a course, 12 s later Shift+T); 8 of 8 steps done",
+      "22:03:18 K1 0/2 I3:nothing:KeyK@hotkey (key K, the list of keys); 2 of 2 steps done",
+      "22:03:27 S1 0/2 I3:nothing:action=sound-toggle@press (the speaker in the top row); 2 of 2 steps done",
+      "22:03:44 C1 0/2 I3:nothing:action=course-switch@press (a course, its button in the top row); 4 of 4 steps done",
+      "22:03:53 KM 0/2 I3:nothing:KeyM@hotkey (key M with the game keys: a line says why not); 2 of 2 steps done",
+      "22:04:12 Q1 0/2 I3:nothing:bar=cube@press (a course made here, the editor, the cube of the gate bar); 4 of 6 steps done",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"Q1\"]}",
+      "22:04:25 R1 0/2 X:none (key 9, Join of a listed room); 2 of 4 steps done",
+      "22:05:26 R2 0/2 X:none (Shift+G, beginner, Save); 4 of 4 steps done; also I3:nothing:pause.course.save@save",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"R1\"]}",
+      "edit4b-course-life PASS",
+      "LIVE CHECKS: PASS",
+      "edit4b-course-life PASS",
+      "LIVE CHECKS: PASS",
+      "edit4b-course-life PASS",
+      "LIVE CHECKS: PASS"
+     ]
+    },
+    "paths-rest": {
+     "last": "{\"pass\":true,\"steps\":11,\"failed\":0,\"errors\":[],\"seconds\":42}",
+     "verdicts": [
+      "22:02:26 M2 0/2 I7:escape-does-nothing:feedback@escape (key B, a sentence, Escape); 4 of 4 steps done",
+      "22:02:38 M2b 0/2 I7:escape-does-nothing:settings@escape (the settings, Escape); 4 of 4 steps done",
+      "22:03:19 M4 0/2 I6:gap-field@generate (gaps 5 to 9 built, then 15 and 30 typed); 4 of 4 steps done",
+      "22:03:47 M5 0/2 I4:refused@generate (Shift+G, pro, gaps 10 to 17); 2 of 2 steps done",
+      "22:04:09 M6 0/2 I6:behind-window:Shift+KeyT@hotkey (Share open, Shift+T); 6 of 6 steps done",
+      "22:04:31 M6b 0/2 I6:behind-window:Shift+KeyB@hotkey (Share open, Shift+B); 6 of 6 steps done",
+      "22:04:50 M7 0/2 I3:nothing:editor-fly@edFly (motors on, the editor, Space); 8 of 8 steps done; not judged: key:Space: no known effect",
+      "22:05:01 N1 0/2 I7:cross-out-of-sight:feedback@escape (key B, a contact typed below, Escape); 4 of 4 steps done",
+      "22:05:20 N3 0/2 I7:editor-flight-not-left@edBack (the editor, Space, Escape); 8 of 8 steps done",
+      "22:05:31 N5 0/2 I3:nothing:action=share-top@press (Share pressed while its window is open); 2 of 4 steps done",
+      "22:05:46 N5b 0/2 I3:nothing:action=open-settings@press (Settings pressed while its window is open); 4 of 4 steps done; not judged: action=reset-group: switched off",
+      "22:05:59 N5c 0/2 I3:nothing:action=open-feedback@press (Feedback pressed while its window is open); 4 of 4 steps done",
+      "22:06:13 N5d 0/2 I3:nothing:action=messages-open@press (Messages pressed while its window is open); 4 of 4 steps done",
+      "22:07:02 M8 0/2 I8:reload- (Shift+G, pro; the scene made larger by Shift+]; the page loaded again); 6 of 6 steps done",
+      "22:07:36 M8b 0/2 I8:link- (the same, and the share link opened in a fresh browser); 6 of 6 steps done",
+      "22:08:42 M8c 0/2 I8:reload- (CONTROL, must be 0: Shift+G, pro, reload and share with no size change); 6 of 6 steps done",
+      "22:09:25 M3 0/2 I7:making-not-cancelled@edit (the steps of seed 76: a making the generate key did not start, Escape); 6 of 6 steps done",
+      "22:09:49 N6 0/2 I3:nothing:action=pause@press (the report form open, Pause pressed beside it); 4 of 4 steps done",
+      "22:10:29 N7 0/2 I4:no-course@level (a saved course, then another level in the pause menu); 4 of 4 steps done",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"N5\"]}"
+     ]
+    }
+   }
+  },
+  "e": {
+   "run": 51186103942,
+   "commit": "f01925ed",
+   "jobs": {
+    "editor-add": {
+     "last": "{\"pass\":true,\"steps\":12,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":141}",
+     "verdicts": []
+    },
+    "far-box": {
+     "last": "{\"pass\":true,\"steps\":14,\"failed\":0,\"failedCases\":[],\"errors\":[],\"seconds\":136}",
+     "verdicts": []
+    },
+    "held-paths": {
+     "last": "{\"pass\":false,\"red\":[\"A1\",\"K3\",\"K4\"],\"unfinished\":[]}",
+     "verdicts": [
+      "22:30:00 A1 1/3 I3:nothing:add-click@addGate (a course, the editor, Add gate, a click on the red arrow of the chosen START gate); 9 of 9 steps done",
+      "22:30:59 A2 0/3 I3:nothing:add-click@addGate (CONTROL, must be 0: the same, a click beside the arrows); 9 of 9 steps done",
+      "22:31:13 K2 0/3 I3:nothing:KeyM@hotkey (a scan without walls, key M with the game keys); 3 of 3 steps done",
+      "22:33:02 K3 3/3 I3:nothing:KeyM@hotkey (the same after Shift+T (the problem message about walls is up)); 6 of 6 steps done; not judged: key:Shift+KeyT: the scan has no walls yet",
+      "22:35:52 K4 3/3 I3:nothing:KeyM@hotkey (the same after a saved course was asked for); 6 of 6 steps done",
+      "{\"pass\":false,\"red\":[\"A1\",\"K3\",\"K4\"],\"unfinished\":[]}"
+     ]
+    },
+    "key-m": {
+     "last": "replay I3:nothing:KeyM@hotkey: 2/2",
+     "verdicts": []
+    },
+    "left-n5": {
+     "last": "{\"pass\":false,\"red\":[],\"unfinished\":[\"N5\"]}",
+     "verdicts": [
+      "22:28:50 N5 0/4 I3:nothing:action=share-top@press (Share pressed while its window is open); 5 of 8 steps done; not judged: action=share-top: gone before the press",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"N5\"]}"
+     ]
+    },
+    "left-q1": {
+     "last": "{\"pass\":false,\"red\":[],\"unfinished\":[\"Q1\"]}",
+     "verdicts": [
+      "22:28:54 Q1 0/4 I3:nothing:bar=cube@press (a course made here, the editor, the cube of the gate bar); 9 of 12 steps done",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"Q1\"]}"
+     ]
+    },
+    "readonly": {
+     "last": "reached the site besides reads: 0 (expected 0)",
+     "verdicts": [
+      "22:28:36 R1 0/2 X:none (key 9, Join of a listed room); 2 of 4 steps done",
+      "22:29:39 R2 0/2 X:none (Shift+G, beginner, Save); 4 of 4 steps done; also I3:nothing:pause.course.save@save",
+      "{\"pass\":false,\"red\":[],\"unfinished\":[\"R1\"]}"
+     ]
+    },
+    "share-slow": {
+     "last": "replay I3:no-share-link@share: 0/2",
+     "verdicts": []
+    },
+    "site-fix": {
+     "last": "LIVE CHECKS: PASS",
+     "verdicts": [
+      "m93-fix PASS",
+      "LIVE CHECKS: PASS"
+     ]
+    },
+    "site-quick": {
+     "last": "{\"gate\":\"paths-explore-quick\",\"pass\":true,\"blind\":false,\"cut\":false,\"walks\":\"8 of 8\",\"faults\":[],\"known\":[],\"once\":[],\"where\":{},\"notJudged\":{\"count\":10,\"presses\":{\"action=pause.offerStart: switched off\":3,\"action=scale-reset: switched off\":1,\"action=pause.course.toggle: switched off\":1,\"action=pause.course.load: switched off\":1,\"action=pause.course.list: switched off\":1,\"action=pause.course.save: switched off\":1,\"action=pause.course.edit: switched off\":1,\"testid=fb-kind-bug: chosen already\":1}},\"steps\":96,\"pageLoads\":8,\"minutes\":4.3}",
+     "verdicts": []
+    }
+   }
+  }
+ }
+}

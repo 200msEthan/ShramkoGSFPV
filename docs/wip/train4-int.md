@@ -1046,14 +1046,20 @@ Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, s
       files of the lanes and their neighbours after the last merge, 359 passed, 0 failed. gen-catalog --check up to date.
       f0630c5f: the small repairs the header gave to this car, 67 tests in 6 files, NEG OK as one set (four source files of
       HEAD~1 together: the tests fail; not run repair by repair).
-- [ ] S2 the seams and the one full check (run of 2026-12-22 22:14). Done, commits 807e5b4a and 70ebfcbc:
-      1. the seams joined by hand have tests (int4-c21-seams.test.ts: `flyAndBuild`, a course after a size change, the trail
-         while a scene loads); the four live checks of this car stand in deploy/live-checks.sh;
-      2. cloud runs 51172653648 (a) and 51172714452 (b) on 807e5b4a, 51178992110 (c) on 70ebfcbc: see Seams, Car 21 (S2);
-      3. the full vitest on 807e5b4a: 6948 passed, 1 failed (a test of m93-fix that wanted every listener in capture; f0630c5f's
-         blur listener is not); the package's tests rc 0.
-      Left: vitest on 70ebfcbc (U:/Temp/gsfpv-train4/int4/c21-gates2.log), gen-quality (c21-gq.log), the gate of 60 walks with accept-fly,
-      edit4b and the rooms window (run 51181083852, out folder c21-d), then the light gates and this file's parts.
+- [x] S2 the seams and the one full check (run of 2026-12-22 22:14; the page code is final at 70ebfcbc, after it only probes, tests,
+      evidence and this file). Cloud runs, 5 of 5 used, none is left for S3: a 51172653648 and b 51172714452 on 807e5b4a, c 51178992110 and
+      d 51181083852 on 70ebfcbc, e 51186103942 on f01925ed. Every job's last lines: evidence/2026-12-22/int4-car21/s2-page-runs.json.
+      1. The three seams have tests (int4-c21-seams.test.ts). One fault of the page repaired (the trail while a scene loads).
+      2. All gates PASS on the commit before this one's text (see "Gates of S2" below); a6-reference holds car 20's hash (its file, sim-core, the API, the rooms
+         and the sound package are not in the car's diff); the sound package's own tests rc 0.
+      3. Every lane's probe PASS: m93-fix-accept (all cases, the system's own keys too), m92-type, m92-gen (s1, fix, plain), m92-start (7
+         sources), m94-save (18 cases), int4-c20-path 4 of 4 alone, edit4b-course-life 3 of 3, accept-fly B6 B7 B9 to B16 10 of 10, the four new
+         live checks against the build served as a site.
+      4. The gate of 60 walks (and 20 walks round the start): no blocker and no major. The paths of m93-findings.md: none came again
+         (B1 to B6 and M1 3 times each, the others twice). The far start of seed 4062: 0 of 3. The save question of seed 7111: 0 of 3.
+         The gate itself is RED by its own rule for four minor faults, see "Held faults, car 21".
+      5. gen-quality, quick set, a press against 79a57eff: PASS, 0 breaks, 24 asks. m92-gen stays in.
+      S3 begins with `git fetch` and origin/main. If main brings page code, the probes need new runs: ask the lead, this lane's five are used.
 - [ ] S3 the hand-over (int4-car21.json, deploy/live-checks.sh, the parts of this file).
 
 ## Progress
@@ -1358,9 +1364,27 @@ Car 21 (S2; what the runs of the merged page found)
   B, and had left the form on the cooperation's tab. It asks now that his own text is there, the focus in it and no b added.
 - The first press in a pause menu that has just opened timed out twice on GitHub's machines (int4-c20-path 'the pause menu opens the
   form', 5 s, though the form was open a moment later; m92-type 'pause.rooms opens', beside four other pages). Alone the first passed
-  4 of 4. The second: see the gate run.
+  4 of 4. The second, alone, 3 of 3.
 - Two jobs of run b (accept-fly, edit4b) measured nothing: their lines had no GPU_LOCK and waited for a lock that cannot be made on
   Linux. Cancelled, run again beside the gate.
+
+Held faults, car 21 (found by the 60 walks, all minor, none new with this car: the code of each is as in car 20; for the next lane)
+
+- K: key M is not answered while a problem message is up. Shortest steps (3 of 3): scan 287fe02f (no walls, a computer without WebGPU), the game keys,
+  Shift+T (the message 'Building walls needs WebGPU' comes), key M: the line 'The game keys fly in angle mode' is not seen. Without the
+  message it is (0 of 3). By reading, not proved: ui/messages.ts render() folds every line under a tall problem box at 1536x730. It
+  would then hold for every short line, not only key M's.
+- A: a click for a new gate that falls on an arrow of the chosen gate does nothing. Shortest steps: Shift+G, Shift+B, Add gate, a click on
+  the red arrow of START (1 of 3 by the short path, 2 of 2 by the walk of seed 33); beside the arrows it works (0 of 3). The line
+  goes on asking for the place, so the next click helps. course/editor/view-mouse.ts: the handles take the press before `adding` is asked.
+- J: Add here where nothing can join the course says so and what to do ('Fly nearer to the course ... Or choose Here'): seeds 15, 28, 34. The
+  walker calls it no-course; it has a way on, but no button for it. The lead decides whether it goes into known.json.
+- D: Delete on the chosen gate right after a test flight said nothing, seed 30, once; not again on its replay.
+- The fourth name of the red gate, no-share-link (seed 14), was the walker's: the link stands in its picture, later than 6 s on a machine
+  without a card. It waits 18 s there now: 0 of 2.
+- Paths by the shortest steps: tools/bench/src/explore/car21.json (`--paths --list src/explore/car21.json`), faults 14, 55, 4062, 7111 beside the evidence.
+- Not walked to their end, so no proof by the walker: B1 (its last press is in a box that does not come any more, a course does), N5 (5 of 8
+  steps; the same thing passes in m93-fix-accept t1, 60 steps), Q1 (the cube of the gate bar, 9 of 12, no fault seen).
 
 Car 20 (S1, then S2)
 
@@ -3740,6 +3764,18 @@ For the answer to the pilots (Car 19; in plain words)
   list is on its way and then loads that course by itself.
 - If you join a room while the page is loading, you get the host's course and it stays.
 
+Car 21 (each path by a headless browser, the mouse at 1536x730 x1.25, on this car's release build with the live site's walls, its catalogue
+and saved courses and a LOCAL API, on GitHub's machines; again as a read-only live check after the release: S3 names them)
+
+- (a) A making stopped by Escape: nothing comes later and the drone answers. Shift+B and Shift+T: m93-fix-accept m3b, m3t (run a), with the
+  system's own Escape kmaket, kmakeb, kmakeg (run a, twice each). The button 'Build with the level's distances': m3g (run c, 2 of 2; the
+  refusal is played to the page). The button that flies to the nearest place: m3f (runs c and e, 2 of 2 each; the same). The editor's
+  Course, Generate, Add here: m3e (run e, 3 of 3): the editor stays open on the course as it was.
+- (b) Gaps typed 'from' first over a smaller 'to' are the gaps of the course: m4 (run a, 2 of 2), the walker's M4 0 of 2 (run d).
+- (c) One Escape a window, the topmost first: m6, n2, n3, t1 to t3, kwin, kedit, kbox, kload, kroom (runs a and c), M2, M2b, N3 0 of 2 (run d).
+- (d) Hotkeys behind messages, the key list, share and settings do nothing: m6 (run a, 2 of 2), M6, M6b 0 of 2 (run d).
+- (e) The 60 walks: run d, seeds 1 to 60, and 20 round the start; no blocker, no major, four minor names (Held faults, car 21).
+
 Car 20 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene, on
 GitHub's machines, undrawn, on a release build of this car with a copy of the live catalogue and d752c7bd's saved courses and a
 LOCAL API; runs 51073950867 to 51099475665, see Status; files in evidence/2026-12-22/int4-car20. No file of apps or
@@ -4044,6 +4080,13 @@ Car 11 (n-level2)
   a generated link may lay another course than before (route.ts asks the right walls now); at size 1 nothing changes. es, pl, ru
   texts were checked by the tests for keys, not read by a native speaker.
 
+Car 21 (S2):
+- No person, no phone, no real controller, no graphics card took part. The pictures of the drawn scan were not judged; three pictures of the
+  walker were looked at (U:/Temp/gsfpv-train4/shots/int4-car21-share.png, -add-gate.png, -key-m.png), all with the scan not drawn.
+- The refusal boxes of m3g, m3f, n2 and kbox are played to the page: today's generator seldom refuses.
+- The four new live checks passed against the build served as a site, not yet against the live site.
+- m92-start's crash case was carried out at its second try (no crash in 4 dives at the first).
+
 ## Cost notes
 
 - S1 (car 1): about 20 replies; the most went to deciding whether gen4b stands without gen4a (its status file and the
@@ -4181,3 +4224,6 @@ Car 11 (n-level2)
 - Car 21, S1: about 25 replies. The most went to the two lanes that repaired the same fault in the same lines (m93-fix, m94-save), read
   before their 'For the lead', which named the join. Cheaper: read every lane's 'For the lead' before its merge; print a probe's JSON
   by its failed steps only; neg_control.py needs npx.cmd on Windows, not npx.
+- Car 21, S2: about 50 replies. The most went to telling faults of the page from faults of the probes after the merge (one of the page, four of the
+  probes), and one cloud run lost two jobs to a missing GPU_LOCK. Cheaper: with-site.mjs should set GPU_LOCK itself; a lane that
+  changes what a page answers runs the probes of the lanes it merged; `gen-quality.ts --list` is no option, it starts a real run.
