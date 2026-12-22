@@ -15,6 +15,9 @@ type Flown = readonly [number, number, number, number];
 export const START_GUARD_M = 3;
 /** The drone counts as standing at its start this near to it, flown m: an arm in the air elsewhere is no start. */
 export const AT_START_M = 1;
+/** two starts nearer than this are one: a respawn for nothing would be one more record in the flight's log */
+const SAME_START_M = 0.01;
+const SAME_START_DEG = 0.1;
 /** the records kept, of each kind */
 export const RING_MAX = 20;
 
@@ -145,12 +148,15 @@ export class StartLog {
     private flights: StartFly[] = [];
     private n = { edits: 0, flights: 0, replaced: 0 };
     private ends: CourseEnds | null = null;
+    /** the start the drone waits at while its course is edited; null: put it there */
+    private waiting: StartPose | null = null;
 
     constructor(private readonly now: () => string = () => new Date().toISOString()) {}
 
     /** The editor opened on (or took) a course: its ends as they are, nothing recorded. */
     open(ends: CourseEnds): void {
         this.ends = ends;
+        this.waiting = null;
     }
 
     /** The edited course as it stands after a change: what moved of START and FINISH since the last call. */
@@ -166,8 +172,20 @@ export class StartLog {
     }
 
     /**
-     * A flight of the course begins (the arm). The editor's test flight always starts at the START gate as it stands now: an
-     * edit moves the gate, and the drone stood at the place the course was opened with, or flew on under the edit view. A
+     * The course is being edited: the drone waits at its START gate (a disarmed drone is held where a respawn put it), so it
+     * is there when the pilot presses fly. Put there again when a finished edit moved the start, or when it is not there.
+     */
+    wait(session: StartSession, at: CourseStart, drone: readonly number[]): void {
+        const w = this.waiting;
+        const moved = !w || dist(w.pos, at.pose.pos) > SAME_START_M || Math.abs(w.yawDeg - at.pose.yawDeg) > SAME_START_DEG;
+        if (!moved && dist(drone, session.spawn) <= AT_START_M) return;
+        this.waiting = at.pose;
+        session.placeAtStart(at.pose);
+    }
+
+    /**
+     * A flight of the course begins (the arm). The editor's test flight always starts at the START gate as it stands now: the
+     * drone waits there (wait), and one that does not (a gate still held by a drag) is put there. A
      * flight outside the editor starts where the drone stands: only a start that is not this course's is replaced
      * (guardStart), never the place of a drone armed again on its way.
      */
@@ -175,7 +193,8 @@ export class StartLog {
         const old = [...session.spawn];
         if (what.from === 'flight' && !(dist(what.drone, old) <= AT_START_M)) return;
         const replaced = guardStart(at, old, session.collision);
-        if (what.from === 'editor' || replaced) session.placeAtStart(at.pose);
+        if (what.from === 'editor') this.wait(session, at, what.drone);
+        else if (replaced) session.placeAtStart(at.pose);
         this.flew({ course: what.course, source: what.source, from: what.from, gate: at.gate.pos, wanted: at.pose, spawn: [...session.spawn], was: { spawn: old, drone: what.drone }, replaced });
     }
 

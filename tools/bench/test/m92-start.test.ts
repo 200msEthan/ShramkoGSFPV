@@ -131,6 +131,38 @@ describe('the guard', () => {
     });
 });
 
+describe('while the course is edited the drone waits at START', () => {
+    it('it is put there once, again after each edit that moves the start, and when it is not there', () => {
+        const log = new StartLog();
+        const a = base(), b = edited(a, WAYS.far!);
+        log.open(courseEnds(a, T));
+        const ses = fake([0, 0, 0, 0]);
+        log.wait(ses, start(a), [0, 0, 0]);
+        expectAtStart(asPose(ses.spawn), a);
+        log.wait(ses, start(a), ses.spawn);
+        expect(ses.placed).toBe(1);
+        log.wait(ses, start(b), ses.spawn);
+        expect(ses.placed).toBe(2);
+        expectAtStart(asPose(ses.spawn), b);
+        // the motors left on by a controller had taken it 175 m up
+        log.wait(ses, start(b), [ses.spawn[0]!, ses.spawn[1]! + 175, ses.spawn[2]!]);
+        expect(ses.placed).toBe(3);
+        // fly pressed: it stands there already, no second respawn (one with 'keep armed' off would stop the motors)
+        log.begin(ses, start(b), { course: b.id, source: 'server', from: 'editor', drone: ses.spawn });
+        expect(ses.placed).toBe(3);
+        expect(log.view().flights[0]).toMatchObject({ from: 'editor', replaced: null });
+    });
+
+    it('the editor stops the motors of a controller too, whenever they run under the edit view', () => {
+        const src = readFileSync(join(REPO, 'apps/fly/src/app/builtin/course.ts'), 'utf8');
+        const wait = src.slice(src.indexOf('const waitAtStart = '), src.indexOf('let wasArmed = false;'));
+        expect(wait).toMatch(/if \(ctx\.session\.sim\?\.armed\) \{\s*stopKeyboardArm\(\);\s*ctx\.input\.stopMotors\(\);/);
+        expect(src).toMatch(/if \(os\.respawn\) waitAtStart\(run\.track\);/);
+        expect(src).toMatch(/mode === 'edit' && st\.change === null && sim\?\.armed\) \{/);
+        expect(src).toMatch(/if \(!dragBase\) waitAtStart\(track\);/);
+    });
+});
+
 describe('the record for a bug report', () => {
     it('an edit of START keeps both poses in the scan and in the flown frame; the ring holds the last ones', () => {
         const log = new StartLog(() => 'now');

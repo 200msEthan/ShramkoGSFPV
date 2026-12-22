@@ -72,11 +72,11 @@ const STATE = `(() => {
     const gates = v && v.course ? v.course.gates : null;
     const flown = (p) => (tr && p ? [tr.s * p[0] + (tr.t[0] || 0), tr.s * p[1] + (tr.t[1] || 0), tr.s * p[2] + (tr.t[2] || 0)] : null);
     const look = (q) => { const [w, x, y, z] = q; return [-(2 * (x * z + w * y)), -(2 * (y * z - w * x)), -(1 - 2 * (x * x + y * y))]; };
-    const armed = g.controls && g.controls.gate ? !!g.controls.gate.armed : null;
+    const armed = g.controls && g.controls.gate ? !!g.controls.gate.armed : null; const block = g.controls ? g.controls.block ?? null : null;
     return { status: g.status ?? null, open: !!e.open, mode: v ? v.mode : null, selected: e.selected ?? null, said: String(e.said || '').slice(0, 160),
         n: gates ? gates.length : null, gate: gates && gates[0] ? { pos: flown(gates[0].pos), way: look(gates[0].quat) } : null,
         gate2: gates && gates[1] ? flown(gates[1].pos) : null, axes: v ? v.axes : null, stand: v && v.stand ? v.stand.screen : null,
-        drone: s ? [s[0], s[1], s[2]] : null, spawn: ses ? [...ses.spawn] : null, spawnFrom: ses ? ses.spawnFrom : null, armed, scale: tr ? tr.s : null,
+        drone: s ? [s[0], s[1], s[2]] : null, spawn: ses ? [...ses.spawn] : null, spawnFrom: ses ? ses.spawnFrom : null, armed, block, craft: g.controls ? g.controls.source : null, scale: tr ? tr.s : null,
         source: c.source ?? null, track: c.track ? c.track.id : null, serverTracks: c.serverTracks ?? null, saved: c.saved ?? null, gates: c.gates ?? 0,
         record: typeof c.starts === 'function' ? c.starts() : null, dialog: !!document.querySelector('[data-testid=gen-dialog]'), problem: c.problem ?? null };
 })()`;
@@ -143,6 +143,19 @@ async function runCase({ scan, tf }, source, run, box) {
     const clickSel = async (sel, after = 300) => { const b = await boxOf(sel); if (!b) return false; await click(b.x, b.y, after); return true; };
     const yes = async () => { for (let i = 0; i < 2; i++) if (!(await clickSel('.life-ask [data-ask="yes"]', 500))) break; };
 
+    // the pad in acro (its mode switch at M, buttons 0x90), the owner's way: the throttle rests in the centre, dipped to the
+    // bottom it starts the motors (play/centre-pilot.ts), and its start/stop button stops them. Held until the page has read it.
+    const pad = (throttle, press = false) => page.evaluate(([t, b]) => window.__pad.set([0, 0, t, 0, 0], b), [throttle, press ? 0x94 : 0x90]);
+    const armedNow = () => page.evaluate(() => !!window.__gsfpv.session.sim?.armed);
+    const padArm = async () => { await pad(0); await sleep(250); await pad(-1); const r = await until(armedNow, (v) => v, 4000, 30); return r.ok; };
+    const padStop = async () => {
+        const n = await page.evaluate(() => window.__gsfpv.controls.armPresses);
+        await pad(-1, true);
+        await until(() => page.evaluate(() => window.__gsfpv.controls.armPresses), (v) => v > n, 4000, 30);
+        await pad(-1);
+        return (await until(armedNow, (v) => !v, 2000, 30)).ok;
+    };
+
     async function open(course) {
         const q = `scene=${scan}&nowarn=1&set.course.level=pro${tf ? `&tf=${tf}` : ''}${RENDER ? '' : '&render=off'}${course ? `&course=${course}` : ''}`;
         await page.goto(`${base}/fly/?${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -153,9 +166,9 @@ async function runCase({ scan, tf }, source, run, box) {
         mark(`list ${lt.v.serverTracks}`);
         if (source === 'pad') {
             await page.waitForSelector('.screen.radio', { timeout: 15000 });
-            await page.evaluate(() => window.__pad.set([0, 0, 0.3, 0, 0], 0x50));
+            await page.evaluate(() => window.__pad.set([0, 0, 0.3, 0, 0], 0x90));
             await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 });
-            await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x50));
+            await page.evaluate(() => window.__pad.set([0, 0, 0, 0, 0], 0x90));
             await sleep(300);
             await page.locator('[data-action=wizard-done]').click();
             await page.waitForFunction(() => window.__gsfpv?.controls?.source === 'gamepad' && !document.querySelector('.screen.radio'), null, { timeout: 15000 });
@@ -316,16 +329,17 @@ async function runCase({ scan, tf }, source, run, box) {
     /** Fly the course (a pad: its arm button) and the drone's pose the moment the flight view is up */
     async function flyAndMeasure(way, before) {
         const g = await state();
-        if (source === 'pad') for (let i = 0; i < 3 && (await state()).mode !== 'fly'; i++) {
-            await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x54)); await sleep(150);
-            await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x50)); await sleep(500);
+        // a drone still armed under the edit view: the button stops its motors, the dipped stick starts them again
+        if (source === 'pad') {
+            if (g.armed) await padStop();
+            await padArm();
         } else await clickSel('.ce-topbar [data-top="fly"]', 0);
         const f = await until(state, (s) => s.mode === 'fly', 6000, 40);
         const nose = (await page.evaluate(NOSE))?.dir ?? null;
         const p = judgePose(f.v.drone, nose, g.gate);
         if (SHOT_NOW()) { await sleep(700); await page.screenshot({ path: env.SHOT }); shotDone = true; }
         judge(way, f.ok && p.ok && before.changed !== false, { flew: f.ok, ...p, moved: before.moved, ...before.more, gate: g.gate?.pos.map(r2), drone: f.v.drone?.map(r2), driftM: before.driftM });
-        if (source === 'pad') { await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x54)); await sleep(150); await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x50)); }
+        if (source === 'pad') await padStop();
         else await clickSel('.ce-topbar [data-top="fly"]', 0);
         await until(state, (s) => s.mode === 'edit', 6000);
         await sleep(300);
@@ -342,14 +356,14 @@ async function runCase({ scan, tf }, source, run, box) {
         if (source !== 'link') await generate();
         let drift = null;
         if (source === 'pad') {
-            // armed at throttle zero, up for a second and a half, the throttle a little over the hover: the editor opened in that flight
-            await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x54)); await sleep(150);
-            await page.evaluate(() => window.__pad.set([0, 0, -1, 0, 0], 0x50));
-            await until(state, (s) => s.armed, 5000);
-            await page.evaluate(() => window.__pad.set([0, 0, 0.1, 0, 0], 0x50));
-            await sleep(1200);
+            // armed, the stick let go to its rest (half the power in acro): the editor opened in that flight
+            const armed = await padArm();
+            mark(`armed ${armed}`);
+            await pad(0);
+            await sleep(600);
         }
         await openEditor();
+        if (source === 'pad') mark(`in the editor ${JSON.stringify(await state().then((s) => ({ armed: s.armed, block: s.block, mode: s.mode, drone: s.drone })))}`);
         if (source === 'hand') await handMade();
         if (source === 'loaded') await openRow(link);
         let last = null;

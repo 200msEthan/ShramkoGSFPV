@@ -400,8 +400,20 @@ export const course: Feature = {
         /** a flight of the course begins: StartLog.begin says where, and keeps the record */
         const flightStarts = (from: 'editor' | 'flight', track: TrackFile): void => {
             const at = startOf(track);
+            if (at) starts.begin(ctx.session, at, { course: track.id, source: startSource(), from, drone: droneAt() });
+        };
+        const droneAt = (): [number, number, number] => {
             const p = ctx.session.runner.sim.s;
-            if (at) starts.begin(ctx.session, at, { course: track.id, source: startSource(), from, drone: [p[S.px] ?? 0, p[S.py] ?? 0, p[S.pz] ?? 0] });
+            return [p[S.px] ?? 0, p[S.py] ?? 0, p[S.pz] ?? 0];
+        };
+        /** the edit view is up: the motors are off and the drone waits at START (StartLog.wait) */
+        const waitAtStart = (track: TrackFile): void => {
+            if (ctx.session.sim?.armed) {
+                stopKeyboardArm();
+                ctx.input.stopMotors();
+            }
+            const at = startOf(track);
+            if (at) starts.wait(ctx.session, at, droneAt());
         };
         let wasArmed = false;
         /** each frame of a flight outside the editor: the arm is where the flight begins */
@@ -1744,6 +1756,7 @@ export const course: Feature = {
             hook.on = true;
             // lane m92-start: a finished change of START or FINISH, before and after (a drag counts when it is let go)
             if (!dragBase) starts.edited(courseEnds(track, flownTransform()), { course: hook.saved ?? track.id, source: startSource(), by: editedBy });
+            if (!dragBase) waitAtStart(track);
             // review CU-10: the editor shows START / FINISH as the flight does, and no number plate on the selected gate
             const col = ctx.session.collision;
             const pathCourse = { track, craftRadiusM: craftOf(), walls: col ? { col, transform: flownTransform() } : null };
@@ -1858,9 +1871,8 @@ export const course: Feature = {
             // lane editfix E2: opened in the air, the mode shows the edit view, not the flight (fly-mode.ts openStep)
             const os = openStep(!!ctx.session.sim?.armed);
             crashHold = os.hold;
-            if (os.respawn) ctx.session.respawnStart();
-            // lane editfix E4: a keyboard pilot's motors stop too, so one Space test-flies (keyboard.ts stopKeyboardArm)
-            if (os.respawn) stopKeyboardArm();
+            // lane editfix E4: the motors stop, so one Space test-flies; lane m92-start: a controller's too, and the drone waits at START
+            if (os.respawn) waitAtStart(run.track);
             // lane editfix E4 (finding 2 of E3): a flight key the edit view swallows (P, Shift+T ...) says why and what to press
             // review 1: Shift+B (this editor's own key) repeats the editor's line instead (course/editor/keys.ts keyOffLine)
             unblock = ctx.keys.block(() => ed !== null && mode === 'edit', (a, e) => {
@@ -2201,6 +2213,10 @@ export const course: Feature = {
                 run?.reset();
                 shownNext = -2;
                 bus?.emit('mode', { mode: 'fly' });
+            } else if (mode === 'edit' && st.change === null && sim?.armed) {
+                // lane m92-start: armed under the edit view (the respawn after a crash keeps the arm): it must not fly off there
+                const now = trackNow();
+                if (now) waitAtStart(now);
             } else if (st.change === 'to-edit') {
                 mode = 'edit';
                 (edHook as { flying?: boolean }).flying = false;
