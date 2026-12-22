@@ -9,6 +9,7 @@ says in one line what it changed and why. Base 79a57eff.
       what really fits at six places measured
 - [x] S2 repair (what was done and measured: "S2, what was done")
 - [x] S3 proof (what was run and what it found: "S3, what was proven and repaired")
+- [x] The repairs of the review of 58caa18b ("Fix after review")
 
 ### S1: the four cases on 79a57eff
 
@@ -164,8 +165,85 @@ The error at 16:52:44 in the reports ('layers' at onDisable) is lane m92-start's
 To know: a course a press fitted is named by a "g5." link; the code of 79a57eff does not read that form (its REQUEST_RE takes g2 to
 g4), so such links need this page. What a page before it shows for one was not run.
 
+## Fix after review
+
+The review held 58caa18b with four findings and one seen once. Where this section and the parts above differ, this one is right.
+
+- [x] 1. No press ends with fewer gates than it had found (`packages/tracks/src/adapt.ts` lapBeats): the planner's lap takes the
+      grown course's place only when it has the level's least gates and no fewer than the grown one.
+      A search that finds nothing at the drone's place gives way after a share of the time (`grow.ts` `late`): one took 9 of 12 s.
+- [x] 2. The course editor says what was changed on its own line, whole, in as many rows as it needs, on small views too; it stays 8 s
+      at least, then to the next action (`top-bar.ts` tellWhole, `line-hold.ts`). Why nothing came is said there as well.
+- [x] 3. The look further off comes before the planner and has 30 % of the time for itself; off the scan the planner is not asked at
+      all. The page has the offer before the planner begins, for its watchdog (`onFar`).
+- [x] 4. A room names the course that was laid: `hook.request` is the fitted request once the course is shown, `hook.link` its link with
+      the Add here parts. A lap whose search the clock ended carries where it ended (`plan.ts` nextPart, `CourseRequest.cut`, the
+      link's last mark `.t<n>-<n>`), so its link and a guest lay that very lap without a clock; `rooms/race.ts` reads `g5.` and the parts, `hook.adopt` lays the parts in turn.
+- [x] 5. Add here: when no part of the asked size joins, a part of 4 gates by the kept course's last or first gate; when none joins
+      either, the line that says that (`course.addNone`), never "no gate fits" and never an offer that would replace the kept course.
+- [x] Found by the first cloud run: a press waited for the scan's mass map without a bound and took 21.1 s on a machine of 4 cores.
+      It now waits 7 s (`PRESS_MAP_MS`), then lays without the map (its link says `.n`); the watchdog ends at 16 s, not 17.
+
+### Claims after the review
+
+1. `m92-gen-accept.mjs`, three runs of all 51 cases on GitHub's machines (run 51068641163, commit bcaa1c44): 153 of 153 PASS, the
+   slowest press 15.5 s. The same probe on 58caa18b (run 51051897710): 1 of 12, the one being a plain Shift+G in a room whose lap was
+   not cut that time. evidence/2026-12-22/m92-gen/fix-accept.json. By finding, head against 58caa18b:
+   - place b, beginner, 6 presses: 10, 9, 11, 11, 11, 7 gates (1, 1, 4 and 1);
+   - the editor's line, 844x390 too: read on the screen by its size, nothing over it, nothing cut, still there 4.5 s and a click later
+     (0 x 0 in 3 of 3);
+   - [220, 40, 20] and [420, 40, 20]: the offer after 3.1 to 4.1 s, its button lays 8 to 11 gates in 13.9 to 15.4 s, 6 of 6 (no offer
+     at one, a course of 2 gates from the button at the other);
+   - the guest's course is the host's gate by gate, 15 of 15, a course with an Add here part included (3 of 4 differ).
+2. `npx vitest run packages/tracks/test/m92-fix.test.ts tools/bench/test/m92-gen-room.test.ts tools/bench/test/m92-gen-press.test.ts`:
+   all PASS. neg_control against 58caa18b: NEG OK, 14 of the 19 tests the first two files had then failed there; place b with the
+   planner's time pinned: 7 gates where 11 were found. A lap the clock ended is laid again gate by gate from its link, on the test
+   field and at place b; without the marks the same ask lays another (12 gates for 9).
+   One older test changed: `forbid.test.ts` asked a plan cut by its clock for a link ending in `.m2`; it now asks for `.m2.t...` and
+   that the link lays the same gates without a clock.
+3. The planner alone lays what 79a57eff lays: gen-quality quick on bcaa1c44, 36 of 36 courses equal, 0 breaks, PASS. The full set was
+   run before the `.t` marks were added: 33 breaks (79a57eff 34), the same kind by kind but one over-long plan that only 79a57eff had.
+4. gen-quality now asks a press too: `--versions press,press:58caa18b`, full set, 216 courses each: all 216 laid, none under 4 gates or
+   under what was found (58caa18b: 30 such presses, 2 without a course). No level worse than on 58caa18b by breaks: beginner 85
+   (87), medium 36 (38), pro 24 (32). evidence/2026-12-22/m92-gen/fix-gen-quality.json.
+5. Gates typecheck, vitest, api-unittest, architecture, i18n, b18: all PASS on the commit that holds this text. The flight's reference
+   hashes stand (`a6-reference.test.ts`); no flight, input or collision file changed.
+
+### Not verified after the review
+
+- No person, phone, real controller or graphics card took part: pictures of the drawn scan cannot be judged on those machines.
+  Two pictures of the editor's line were looked at (1536x730 and 844x390): the bar grows, the page's top row stands under it.
+- The room cases ask rooms/race.ts and `hook.adopt` with the page's own hook; no room service and no second pilot took part.
+- A press is not as good as the planner with its 120 s: 145 breaks on the full set where the planner alone has 33. Most are lengths and
+  numbers of gates outside the level's rules for a lap. On 39e63ce9 14 % of a press's gates stand on badly scanned ground (the planner:
+  none; 58caa18b: 15 %), because `grow.ts` MAP_STEPS goes from the full map straight to no map. Older than this repair, not repaired here.
+- No case in the cloud ended with a lap the clock had cut, so its `.t` link was proven in Node only, not on the page.
+- With little time a press may lay fewer gates than a longer search would (place b: 7 to 11; 20 gates asked at open1: 13 to 15). The
+  line names what this press found.
+- `fix-editor-bar-overlap.mjs` and the editor's other probes were not run again.
+
+### For the lead after the review
+
+- To decide: whether a press may stand on badly scanned ground when the well scanned part has no room (the first point above). The
+  planner's own steps (1, 0.5, 0.25, none) in `grow.ts` would keep more gates off it and cost search time; not tried.
+- Page only, as before: no API file, no rooms, no nginx, no sound package. No new text. The gitlink of packages/sonic-fpv is 9ac7876d.
+- The room service takes ids of up to 64 characters (`apps/rooms/protocol.py` COURSE_RE). A course with an Add here part laid with the
+  mass map has about 66: the room then keeps the course it had, and no guest is given another one under a wrong name (before, guests
+  got the added part alone). To carry such courses, raise the limit there and in `rooms/race.ts` together: a deploy of rooms.
+- Live check: the `s1` line above stands; the review's cases as a second line (11 cases, about 8 min, read only):
+
+      run m92-gen-fix locked env JOBS=1 node scripts/m92-gen-accept.mjs "$SITE/en" "$OUT/m92-gen-fix.json" fix
+
+- gen-quality has the versions `press` and `press:<sha>` (`tools/bench/src/gen-quality-press.ts`): what a press lays, under the same thresholds; a press
+  that ends with fewer gates than it had found counts as a crash.
+- The branch `lane/ctl-fix-m92-gen` on GitHub and the worktree U:/Temp/gsfpv-train7/fix-m92-gen/ctl are the negative control's.
+
 ## Cost notes
 
+- Fix after review: gen-quality took the most time (four runs, over an hour of waiting). Its press version found that the first
+  repair dropped 53 of 227 laps, which 153 of 153 page cases had not shown. Cheaper: ask it for the press on the quick set first.
+- The six gates take over 20 minutes (vitest alone 1050 s): start them in the background with a long limit; a first run was stopped at
+  the 20 minute limit without a result.
 - S3: the matrix (5 runs, 25 min) was run twice, because its first table showed faults no check asked about. Cheaper: read the
   numbers of one run (distances, places) before starting the other four, and measure in Node (`--lay`) before a build.
 
