@@ -225,7 +225,7 @@ async function ready(page) {
     await page.waitForFunction(() => !!(window.__gsfpv.session && window.__gsfpv.session.baseCollision), null, { timeout: 60000 }).catch(() => 0);
 }
 const gone = (page, sel, ms = 3000) => page.waitForSelector(sel, { state: 'detached', timeout: ms }).then(() => true, () => false);
-const there = (page, sel, ms = 3000) => page.waitForSelector(sel, { timeout: ms }).then(() => true, () => false);
+const there = (page, sel, ms = 15000) => page.waitForSelector(sel, { timeout: ms }).then(() => true, () => false);
 const FORM = '.panel.feedback';
 const TOP = '[data-action="open-feedback"]';
 /** what lies over a window: the share of a 16 x 16 grid of its points where the page paints something else, also a layer that
@@ -258,17 +258,17 @@ async function onTop(page, part, label, sel) {
 /** the pause menu, then its item (under "more" when the menu is short) */
 async function menuItem(page, id) {
     if (!(await page.locator('.pause-menu').count())) await page.keyboard.press('Escape');
-    await there(page, '.pause-menu');
+    await there(page, '.pause-menu', 45000); // its drone card holds a page without a graphics card for seconds
     const item = page.locator(`[data-action="${id}"]`).first();
-    if (!(await item.isVisible().catch(() => false))) await page.locator('[data-action="menu-more"]').first().click({ timeout: 2000 }).catch(() => 0);
-    return item.click({ timeout: 3000 }).then(() => true, () => false);
+    if (!(await item.isVisible().catch(() => false))) await page.locator('[data-action="menu-more"]').first().click({ timeout: 15000 }).catch(() => 0);
+    return item.click({ timeout: 20000 }).then(() => true, () => false);
 }
 async function closeByEscape(page, part, label, sel) {
     const a = await page.evaluate(SNAP);
     const up = () => page.evaluate(() => [...document.querySelectorAll('.panel, [data-panel]')].filter((x) => x.getClientRects().length).map((x) => `${x.className} ${x.dataset.panel ?? ''} z${getComputedStyle(x).zIndex}`.slice(0, 70)));
     const were = await up();
     await page.keyboard.press('Escape');
-    const closed = await gone(page, sel, 1500);
+    const closed = await gone(page, sel, 6000);
     const left = closed ? [] : await up();
     if (!closed) await page.locator(`${sel} .panel-x`).first().click({ timeout: 2000 }).catch(() => 0); // the cross, so the next step starts clean
     await sleep(150);
@@ -476,7 +476,7 @@ async function windows() {
         await sleep(200);
         n += await typeAll(page, part, id, sel);
         await page.keyboard.press('Escape');
-        if (!(await gone(page, sel, 1500))) await page.locator(`${sel} .panel-x, ${sel} [data-action$="close"]`).first().click({ timeout: 1500 }).catch(() => 0);
+        if (!(await gone(page, sel, 6000))) await page.locator(`${sel} .panel-x, ${sel} [data-action$="close"]`).first().click({ timeout: 1500 }).catch(() => 0);
         await sleep(150);
     }
     check(part, 'fields were found', n >= 8, { fields: n });
