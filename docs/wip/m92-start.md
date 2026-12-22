@@ -119,20 +119,23 @@ The generated course on ab5efa0e (6) and 2f1ddf5f (0.5), the six ways on 79a57ef
 
 ## Review
 
-Independent check of 35d41ac6, 2026-12-22, by an agent that did not write the lane: SHIP, with minors. The file:
-U:/Temp/gsfpv-train4/reviews/m92-start.md.
+Second independent check, 2026-12-22, of 8535909e (the code of 35d41ac6): HOLD. It replaces the first check's SHIP, which did not test Fly
+by Sound with a course on. The file: U:/Temp/gsfpv-train4/reviews/m92-start.md.
 
-- The far spawn on an own build of 79a57eff: 669 m off START after 50 s of editing with a controller's motors on. The causes agree.
-- Own ways of editing (fly pressed with the gate held, START deleted, redo, reorder, a half turn, key R, Exit > Save, Exit > Leave),
-  four course sources, saved and opened again: always on the START gate's line, facing through it, no console error.
-- m92-start-accept.mjs: 3 of 3 runs, 204 of 204 steps; it fails on 79a57eff, on an own build and on the live site.
-- Gates: typecheck, vitest, api-unittest, architecture, i18n, b18 PASS. vitest passed on its second run; the first had one hook over
-  its time limit (int4-car9-seams.test.ts) while the review's browser runs loaded the machine.
-- Minor 1, course.ts:420: the guard and the record look at the start of the motors only. Key R with the motors on, at a wrong start (forced
-  by the probe), is neither replaced nor recorded.
-- Minor 2, start-log.ts:205: a start that is not a number is not replaced outside the editor (forced by the probe).
-- Minor 3, start-log.ts:65: a start place off the scan is shortened with no reason in the record.
-- Minor 4, m92-start-accept.mjs:48: the loaded case takes 83 s of its 120 s limit; on a busy machine give CASE_MS=240000.
+- MAJOR, course.ts:420-424 (watchArm) with start-log.ts (begin, guardStart), a regression: with a course and Fly by Sound on, a crash and
+  then key R puts the drone at the course's START, not at the place sound mode sends it to (the last checkpoint or its own start). Head:
+  2 of 2 crashes at START, replaced 'far'. 79a57eff: 2 of 2 at sound mode's own place, 32 m from START. The respawn after a crash counts
+  as a new arm, and sonic/mode.ts place() leaves session.spawnFrom at 'course'.
+  Wanted: a named SpawnFrom for sound mode's start; the guard replaces only a course's start; a respawn after a crash is no begin of a
+  flight; a vitest and a case in m92-start-accept.mjs.
+- The owner's fault is repaired: every start measured after an edit of START was on the gate's line, facing through it. The run-up is
+  1.5 m on level Pro and 2.56 m on the page's own level.
+- m92-start-accept.mjs on a quiet machine: 2 of 3 runs PASS. In the third, two drags of the probe missed the arrow (moved 0); the drone
+  stood right. It fails on 79a57eff (4 of 7 steps). Minor: try a drag that moved nothing again.
+- Minors of the first check that stay: course.ts:420 (key R with the motors on, at a forced wrong start, is not recorded), start-log.ts:205
+  (not a number), start-log.ts:65 (no reason for a shortened start).
+- Gates: architecture, i18n, b18 PASS, and 37 of 37 of the lane's and the pinned tests. typecheck, api-unittest and the full vitest: the
+  first check's logs, the same code.
 
 ## Cost notes
 
@@ -140,3 +143,4 @@ U:/Temp/gsfpv-train4/reviews/m92-start.md.
 - S2, S3: the most replies went into the probe (the arm of a centred stick, drags that leave the view, a verdict its own detail
   overwrote). Read play/centre-pilot.ts before faking a DJI; fix-gen4-here.test.ts alone takes 19 minutes, run it apart.
 - Review: the most time went into vitest, run twice (15 and 19 minutes). Run it apart from browser probes from the start.
+- Second review: the most time went into browser runs beside a build; they failed for load alone. Build first, then run the probes.
