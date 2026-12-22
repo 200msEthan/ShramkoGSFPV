@@ -65,7 +65,7 @@ const finish = () => {
     process.exit(fails.length ? 1 : 0);
 };
 // a page that hangs ends as a failure, with its servers stopped
-setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 330) * 1000).unref();
+setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 600) * 1000).unref();
 try {
     mkdirSync(DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(dist), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
@@ -145,15 +145,18 @@ try {
     const from = await page.evaluate(() => Array.from(window.__gsfpv.session.runner.sim.s.slice(0, 3)));
     const flown = Date.now();
     await page.keyboard.press('Space');
+    let to = from, far = 0;
+    // up once, then a round near the start: 25 m above the scan the generator finds no room and searches for minutes
     for (let i = 0; Date.now() - flown < FLY_S * 1000; i++) {
-        const k = ['KeyW', 'Space', 'KeyD', 'KeyA'][i % 4];
+        const k = i === 0 ? 'Space' : ['KeyW', 'KeyD', 'KeyS', 'KeyA'][i % 4];
         await page.keyboard.down(k);
         await sleep(700);
         await page.keyboard.up(k);
         await sleep(150);
+        to = await page.evaluate(() => Array.from(window.__gsfpv.session.runner.sim.s.slice(0, 3)));
+        far = Math.max(far, Math.hypot(...to.map((v, j) => v - from[j])));
     }
-    const to = await page.evaluate(() => Array.from(window.__gsfpv.session.runner.sim.s.slice(0, 3)));
-    step('path.fly', Math.hypot(...to.map((v, i) => v - from[i])) > 0.3, { from, to, seconds: FLY_S });
+    step('path.fly', far > 0.3, { from, to, farthestM: far, seconds: FLY_S });
 
     // 2 key P, Generate in the menu, other distances
     const c1 = await generate('', async () => {

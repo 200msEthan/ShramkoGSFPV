@@ -5,7 +5,7 @@ Base: 79a57eff. The owner's messages 92 and 93: a report must hold what the lead
 ## Status
 
 - [x] S1 what is there: the table below
-- [ ] S2 the trail: core, page watcher, flight watcher, editor watcher, the report, the reader, texts
+- [x] S2 the trail: core, page watcher, flight watcher, editor watcher, the report, the reader, texts (14c5a43a, 36d05959, 3935b940)
 - [ ] S3 the proof: vitests, m92-log-accept.mjs 3 of 3, the three reports of the owner, gates
 
 ## What a report carries today (S1)
@@ -54,7 +54,9 @@ What the lead needs for each fault of message 92, and what the reports hold of i
 
 ## How a pilot uses it
 
-Written in S3.
+Nothing new to press. In the bug form (Report a bug) tick the technical details, as before, and send. The list under the box
+now also names "your steps of the last 15 minutes". The page never writes down what is typed: for a text field it keeps
+the field's name, how many keys were pressed in it and how many characters it holds. Without the tick nothing is sent.
 
 ## Claims
 
@@ -66,7 +68,29 @@ Written in S3.
 
 ## For the lead
 
-Written in S3.
+**Reading a report** (the hub's ordinary pull, then the reader; from the repository root, `<id>` as `R-20261221-0001`):
+
+```bash
+python tools/ideas/ideas.py pull && node tools/bench/scripts/report-read.mjs tools/ideas/inbox/reports/<id>.json
+```
+
+`--head` leaves the timeline out, `--poses` adds the pose of every second of the last 3 minutes, `--kind line,course,editor`
+keeps some kinds. A report of an older page prints "NO TRAIL in this report" and what little it has.
+
+**Release:** the page only. No file of `apps/api`, no nginx rule and no limit changed, so the API does not restart.
+The page keeps a report within the limits by itself: over 480 KB on the wire or 1900 KB unpacked it drops the flight log
+first, then the older half of the trail, again until it fits (`apps/fly/src/app/trail/fit.ts`).
+
+**Sibling lanes:** a module adds its own record with one call, `trail.section('generator', () => ring)` or
+`trail.section('start', () => record)` from `apps/fly/src/app/trail/trail.ts`; it becomes a field of the diagnostics with that
+name, is asked only when a report is made, and is printed by the reader as `SECTION generator`. No other file changes.
+
+**Shared files touched:** `apps/fly/src/app/diagnostics.ts`, `i18n.ts`, `app/keys.ts`, `app/features.ts`, `main.ts` (one import),
+`app/builtin/course.ts` (one import, one line), `tools/bench/scripts/serve-csp.mjs` (the local proxy now passes
+`Content-Encoding`, as nginx does: without it every gzipped report was answered 400 in a local check).
+
+**Live check after the release:** none can prove the trail read-only, because only a sent report shows it. The next real report
+does: the reader prints a TIMELINE. The bug form's list must name nine items (eight before).
 
 ## Cost notes
 
