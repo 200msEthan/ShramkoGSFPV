@@ -172,6 +172,16 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
     const flush = async (): Promise<void> => { for (const f of queue.splice(0)) await onFault?.(f, res, page, lines).catch((e) => log(`  could not save ${f.name}: ${String(e).slice(0, 120)}`)); };
     const page = ctx.pages()[0] ?? await ctx.newPage();
     page.setDefaultTimeout(8000);
+    // where a page that answers nothing stands: only an open debugger can stop code that runs without an end
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Debugger.enable');
+    const standsAt = async (): Promise<string[]> => {
+        const stop = new Promise<string[]>((ok) => cdp.once('Debugger.paused', (e) => ok(e.callFrames.slice(0, 12).map((c) => `${c.functionName || '(no name)'} ${c.url.split('/').pop()}:${c.location.lineNumber + 1}:${c.location.columnNumber ?? 0}`))));
+        void cdp.send('Debugger.pause').catch(() => undefined);
+        const at = await within(stop, 6000);
+        void cdp.send('Debugger.resume').catch(() => undefined);
+        return at ?? ['no code of the page runs: it waits for the browser'];
+    };
     // the machine's, not the page's: no sound device in a headless browser; a missing file is named by its request below
     const NOISE = /AudioContext|Failed to load resource|net::ERR_|WebGPU is experimental|Autofocus processing/;
     page.on('pageerror', (e) => { lines.push(`pageerror ${e.stack ?? e.message}`); add('I1', errorName(e.message), { message: e.message.slice(0, 300), stack: (e.stack ?? '').slice(0, 700) }); });
@@ -223,7 +233,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             let hung = false;
             const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => {
                 hung = true;
-                void within(page.evaluate(() => 1), 3000).then((alive) => { add('I3', alive ? 'step-hangs' : 'page-stands', { step: st, waitedMs: 90_000 }); ok(true); });
+                void within(page.evaluate(() => 1), 3000).then(async (alive) => { add('I3', alive ? 'step-hangs' : 'page-stands', { step: st, waitedMs: 90_000, ...(alive ? {} : { standsAt: await standsAt() }) }); ok(true); });
             }, 90_000); })]);
             clearTimeout(timer);
             if (ran !== false) res.done++;
