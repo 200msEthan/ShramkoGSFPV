@@ -149,6 +149,13 @@ the probe is on branch lane/ctl-m93-fix-review (`tools/bench/scripts/r-m93-fix.m
 - Holds: M3 with the mouse free, M4, one Escape one thing over every window walked, the keys behind windows, the acceptance 2 of 2 on
   the head and FAIL in all 12 cases on the start, the gates, the a6 hash, the gitlink.
 
+## Fix after review
+
+- [x] finding 1 and 2 repaired in the code, unit tests `tools/bench/test/m93-fix-lock.test.ts` (9)
+- [ ] the page check: k cases with the system's own keys (`m93-fix-keys.mjs`), t cases of the top row in `m93-fix-accept.mjs`
+- [ ] cloud runs: head PASS 3 runs a case, 9c48a53d FAIL; the review's own-lock PASS; the old cases PASS once
+- [ ] the table of Escape with a captured mouse; Claims; Not verified; For the lead; the gates
+
 ## Cost notes
 
 - S1: most replies went to reading course.ts, 2800 lines in one function; the replays cost one command and no wait.
