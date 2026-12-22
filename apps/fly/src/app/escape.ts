@@ -34,6 +34,9 @@ export class EscapeRule {
 
     /** when the page last heard an Escape (performance.now()) */
     private heardAt = -Infinity;
+    /** Escape is down now, and what waits for it to come up (afterPress) */
+    private down = false;
+    private waiting: (() => void)[] = [];
 
     constructor(private readonly above: () => boolean = () => ownUp() || windowOpen()) {}
 
@@ -61,19 +64,42 @@ export class EscapeRule {
         setTimeout(() => {
             if (!document.hasFocus()) return other();
             if (performance.now() - this.heardAt < SAME_PRESS_MS) return;
-            (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+            const at = document.activeElement ?? document.body;
+            for (const type of ['keydown', 'keyup']) at.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
         }, FOCUS_SETTLE_MS);
+    }
+
+    /**
+     * Runs `then` now, or when the Escape that is down has come up. The mouse is captured again this way after a window closed by
+     * Escape: a capture that lands while that key is still down is let go by the browser for the same press, and one press closed
+     * the window and opened the pause menu.
+     */
+    afterPress(then: () => void): void {
+        if (this.down) this.waiting.push(then);
+        else then();
     }
 
     attach(target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): () => void {
         const onKey = (ev: Event): void => {
             const e = ev as KeyboardEvent;
-            if (e.code === 'Escape') this.heardAt = performance.now();
+            if (e.code === 'Escape') {
+                this.heardAt = performance.now();
+                this.down = true;
+            }
             if (e.code !== 'Escape' || e.repeat || e.defaultPrevented || this.press() === null) return;
             e.preventDefault();
             e.stopImmediatePropagation();
         };
+        const onUp = (ev: Event): void => {
+            if ((ev as KeyboardEvent).code !== 'Escape') return;
+            this.down = false;
+            for (const then of this.waiting.splice(0)) then();
+        };
         target.addEventListener('keydown', onKey, true);
-        return () => target.removeEventListener('keydown', onKey, true);
+        target.addEventListener('keyup', onUp, true);
+        return () => {
+            target.removeEventListener('keydown', onKey, true);
+            target.removeEventListener('keyup', onUp, true);
+        };
     }
 }

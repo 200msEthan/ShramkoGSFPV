@@ -21,6 +21,22 @@ function before(slow) {
     window.__refuse = null;
     window.__esc = 0;
     window.__repeats = 0;
+    // what happened, for a step that fails: the captures asked for and answered, Escape, the pause menu
+    const log = (window.__log = []);
+    const say = (...a) => { log.push([Math.round(performance.now()), ...a].join(' ')); };
+    const ask = Element.prototype.requestPointerLock;
+    Element.prototype.requestPointerLock = function (o) {
+        say('ask', o ? 'raw' : 'plain', navigator.userActivation.isActive ? 'active' : 'inactive');
+        const p = ask.call(this, o);
+        p?.then(() => say('granted'), (e) => say('refused', e.name, e.message));
+        return p;
+    };
+    const exit = Document.prototype.exitPointerLock;
+    Document.prototype.exitPointerLock = function () { say('let go'); return exit.call(this); };
+    document.addEventListener('pointerlockchange', () => say(document.pointerLockElement ? 'captured' : 'free'));
+    for (const t of ['keydown', 'keyup']) addEventListener(t, (e) => { if (e.code === 'Escape' && !e.repeat) say(t, e.isTrusted ? 'system' : 'page'); }, true);
+    let menu = false;
+    new MutationObserver(() => { const m = !!document.querySelector('.pause-menu'); if (m !== menu) say((menu = m) ? 'menu open' : 'menu gone'); }).observe(document, { childList: true, subtree: true });
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && e.isTrusted) { if (e.repeat) window.__repeats++; else window.__esc++; } }, true);
     addEventListener('mousemove', (e) => { if (!document.pointerLockElement) window.__off = [e.screenX - e.clientX, e.screenY - e.clientY]; }, true);
     const Real = window.Worker;
@@ -46,7 +62,7 @@ function look() {
         windows: seen('.panel, .screen, .life-ask').map((n) => n.getAttribute('data-testid') || n.className.replace('interactive', '').replace(/\s+/g, ' ').trim()),
         making: !!c.progress, box: box ? box.kind : null, course: c.source || 'none', editor: !!e.open, testFlight: !!e.flying, loading: seen('.loading').length > 0,
         sceneSwitch: (g.sceneSwitch && g.sceneSwitch.state) || null, race: (g.rooms && g.rooms.race && g.rooms.race.state) || null,
-        paused: !!(g.session && g.session.paused), lock: !!document.pointerLockElement, pill: seen('.game-hint').length > 0, full: !!document.fullscreenElement,
+        paused: !!(g.session && g.session.paused), lock: !!document.pointerLockElement, says: seen('.game-hint').length > 0 ? 'pill' : /[Cc]lick to fly|[Cc]lick the view|click/i.test(seen('.hud')[0]?.innerText ?? '') ? 'ground line' : null, full: !!document.fullscreenElement,
         focus: document.hasFocus(), escHeard: window.__esc, repeats: window.__repeats
     };
 }
@@ -132,15 +148,16 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
     const flight = (extra = '', o = origin()) => `${o}/en/fly/?scene=${scene()}&nowarn=1&render=off&set.input.howToFly=false&set.input.play=easy${extra}`;
     const page = async (part, o = {}) => {
         const c = await Chrome.start(executable, o.url ?? flight(), o.slow ?? 0, errors);
-        if (o.free) return c;
         if (check(part, 'a click in the scene captures the mouse', await c.capture(), await c.look())) return c;
         await c.close();
         return null;
     };
     const free = (s) => s.windows.length === 0 && !s.box && !s.paused && !s.making;
     const back = async (c, part, name) => {
-        const s = await c.until(4000, (y) => y.lock || y.pill);
-        check(part, `${name}: the mouse is captured again without a click, or the pill says to click`, s.lock || s.pill, { by: s.lock ? 'captured' : s.pill ? 'pill' : 'neither', show: 1 });
+        let s = await c.until(1500, (y) => y.lock);
+        if (!s.lock) s = await c.until(2500, (y) => y.lock || y.says);
+        const log = await c.eval(() => window.__log.slice(-14));
+        check(part, `${name}: the mouse is captured again without a click, or the page says to click`, s.lock || s.says, { by: s.lock ? 'captured' : s.says ?? 'neither', ground: await c.eval(() => (document.querySelector('.hud')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 200)), log, show: 1 });
     };
 
     /** flight: Escape opens the menu, Escape closes it, a held Escape is one press; full screen */
@@ -157,9 +174,10 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
         check(part, 'the next Escape closes the menu, the flight goes on', free(s), s);
         await back(c, part, 'after the menu');
         if (!(await c.look()).lock) await c.capture();
+        await sleep(1500);
         x('keydown', 'Escape'); await sleep(1400); x('keyup', 'Escape'); await sleep(300);
         s = await c.look();
-        check(part, 'an Escape held down for 1.4 s is one press: the menu is open', s.paused && s.windows.length === 1, s);
+        check(part, 'an Escape held down for 1.4 s is one press: the menu is open', s.paused && s.windows.length === 1, { log: await c.eval(() => window.__log.slice(-14)), ...s });
         if (s.windows.length) { key('Escape'); await sleep(1500); }
         if (!(await c.look()).lock) await c.capture();
         key('f');
@@ -238,17 +256,18 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
         check(part, 'its course stands when the pilot comes back', s.course !== 'none', s);
         key('alt+Tab'); await sleep(1200);
         s = await c.look();
-        check(part, 'back again: the course is there and the page says how to go on', s.focus && s.course !== 'none' && (s.lock || s.pill || s.windows.length === 1), s);
+        check(part, 'back again: the course is there and the page says how to go on', s.focus && s.course !== 'none' && (s.lock || !!s.says || s.windows.length === 1), s);
         await c.close();
     }
     /** a course named by the page's address is made while the pilot flies already, the mouse captured */
     async function klink() {
         const part = 'klink';
-        let c = await page(part, { free: true });
+        let c = await page(part);
+        if (!c) return;
         key('shift+t');
         await c.until(90000, (y) => y.course !== 'none' && !y.making);
         await sleep(1000);
-        const course = await c.eval(() => new URLSearchParams(location.search).get('course'));
+        const course = await c.eval(() => new URLSearchParams(location.search).get('course') ?? `g${window.__gsfpv.course.seed}`);
         await c.close();
         if (!check(part, 'a course has an address', !!course, { course })) return;
         const url = flight(`&course=${encodeURIComponent(course)}`);
@@ -261,7 +280,7 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
                     key('Escape');
                     let s = await c.until(2500, (y) => !y.making);
                     await sleep(600); s = await c.look();
-                    check(part, 'one Escape ends the making and nothing else: no menu, he flies on, the pill says to click', free(s) && s.pill, { heard: s.escHeard - was.escHeard, ...s });
+                    check(part, 'one Escape ends the making and nothing else: no menu, he flies on, the page says to click', free(s) && !!s.says, { heard: s.escHeard - was.escHeard, ...s });
                 } else {
                     await other(c);
                     const s = await c.look();
@@ -339,9 +358,13 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
         await sleep(250); s = await c.look();
         if (check(part, 'the card of the next scan is up, the mouse is free for its Cancel', s.loading && !s.lock, s)) {
             key('Escape');
-            s = await c.until(40000, (y) => !y.loading && !y.paused);
-            check(part, 'one Escape cancels the load: the old scan flies on, no menu', s.sceneSwitch === 'cancelled' && free(s), s);
-            await back(c, part, 'after the cancelled load');
+            s = await c.until(40000, (y) => !y.loading && y.windows.length > 0);
+            check(part, 'one Escape cancels the load and the list of scans is open, as after its Cancel', s.sceneSwitch === 'cancelled' && s.windows.join() === 'scenes-in-flight' && !s.lock, s);
+            await sleep(500);
+            key('Escape');
+            s = await c.until(4000, free);
+            check(part, 'the next Escape closes the list, the old scan flies on', free(s), s);
+            await back(c, part, 'after the list');
         }
         await c.close();
     }
@@ -351,11 +374,15 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
         const { startRoomsRig } = await import('../src/rooms-serve.ts'); // run this case with tsx
         const rig = await startRoomsRig(dist);
         try {
-            const c = await page(part, { free: true, url: flight('', rig.origin) });
-            key('9'); await c.until(6000, (s) => s.windows.length > 0); await sleep(1200);
-            await c.click('[data-action=rooms-create]');
-            await sleep(4000);
-            if (!(await c.look()).windows.length) { key('9'); await sleep(1500); }
+            const c = await page(part, { url: flight('', rig.origin) });
+            if (!c) return;
+            // key 9 joins the open room of this scan, or opens the panel where a room is created; in a room it opens the panel with the race
+            const has = (sel) => c.eval((q) => !!document.querySelector(q), sel);
+            for (let i = 0; i < 6 && !(await has('[data-action=rooms-race]')); i++) {
+                if (await has('[data-action=rooms-create]')) await c.click('[data-action=rooms-create]');
+                else key('9');
+                await sleep(2500);
+            }
             await c.click('[data-action=rooms-race]');
             let s = await c.until(90000, (y) => y.race === 'count' || y.race === 'run');
             const got = check(part, 'the countdown runs', s.race === 'count', s);

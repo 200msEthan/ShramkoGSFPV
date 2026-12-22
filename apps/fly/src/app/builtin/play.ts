@@ -167,7 +167,7 @@ export const play: Feature = {
         // the cursor is let go for screens that need it; back when they are gone, if the browser lets us
         const offMousePause = ctx.events.on('pause', ({ on, reasons }) => {
             if (on) { if (reasons.some((r) => CURSOR_PAUSES.has(r))) mouse.unlock(); else mouse.sync(); }
-            else if (gameOn()) void mouse.lock().then(syncHint);
+            else if (gameOn()) ctx.escape.afterPress(() => { if (gameOn() && !ctx.session.paused) void mouse.lock().then(syncHint); });
             syncHint();
         });
 

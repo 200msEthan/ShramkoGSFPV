@@ -18,8 +18,8 @@ const source = (f: string): string => readFileSync(`${SRC}${f}`, 'utf8').replace
 
 describe('finding 1: the Escape the browser kept', () => {
     let focus = true;
-    const sent: { code: string; repeat: boolean }[] = [];
-    class Key { code: string; repeat = false; constructor(_t: string, o: { code: string }) { this.code = o.code; } }
+    const sent: { type: string; code: string }[] = [];
+    class Key { code: string; repeat = false; constructor(readonly type: string, o: { code: string }) { this.code = o.code; } }
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
         focus = true;
@@ -28,20 +28,20 @@ describe('finding 1: the Escape the browser kept', () => {
         vi.stubGlobal('document', { hasFocus: () => focus, activeElement: null, body: { dispatchEvent: (e: Key) => { sent.push(e); return true; } }, querySelector: () => null });
     });
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-    const rule = async (): Promise<{ lose: () => number[]; key: () => void }> => {
+    const rule = async (): Promise<{ lose: () => number[]; key: () => void; up: () => void; after: (f: () => void) => void }> => {
         const { EscapeRule } = await import('../../../apps/fly/src/app/escape');
         const r = new EscapeRule(() => false);
-        let on: (e: Event) => void = () => undefined;
-        r.attach({ addEventListener: (_t: string, f: (e: Event) => void) => { on = f; }, removeEventListener: () => undefined } as never);
+        const on: Record<string, (e: Event) => void> = {};
+        r.attach({ addEventListener: (type: string, f: (e: Event) => void) => { on[type] = f; }, removeEventListener: () => undefined } as never);
         const other: number[] = [];
-        return { lose: () => { r.lockLost(() => other.push(1)); return other; }, key: () => on({ code: 'Escape', repeat: false, defaultPrevented: false } as never) };
+        return { lose: () => { r.lockLost(() => other.push(1)); return other; }, key: () => on.keydown!({ code: 'Escape', repeat: false, defaultPrevented: false } as never), up: () => on.keyup!({ code: 'Escape' } as never), after: (f) => r.afterPress(f) };
     };
 
     it('the page has the focus: the press is played to the page once, nothing else happens', async () => {
         const { lose } = await rule();
         const other = lose();
         vi.advanceTimersByTime(1000);
-        expect(sent.map((e) => e.code)).toEqual(['Escape']);
+        expect(sent.map((e) => `${e.type} ${e.code}`)).toEqual(['keydown Escape', 'keyup Escape']);
         expect(other).toEqual([]);
     });
 
@@ -67,7 +67,20 @@ describe('finding 1: the Escape the browser kept', () => {
         vi.advanceTimersByTime(400);
         lose();
         vi.advanceTimersByTime(1000);
-        expect(sent).toHaveLength(1);
+        expect(sent).toHaveLength(2);
+    });
+
+    it('the mouse is asked for again only when the Escape that closed the window is up', async () => {
+        const { key, up, after } = await rule();
+        const asked: number[] = [];
+        after(() => asked.push(1));
+        expect(asked).toEqual([1]);
+        key();
+        after(() => asked.push(2));
+        expect(asked).toEqual([1]);
+        up();
+        expect(asked).toEqual([1, 2]);
+        expect(source('app/builtin/play.ts')).toMatch(/else if \(gameOn\(\)\) ctx\.escape\.afterPress\(/);
     });
 
     it('play.ts: a making and a scene being loaded let the mouse go, and a lost capture goes to the one order', () => {

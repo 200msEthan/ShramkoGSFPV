@@ -529,7 +529,7 @@ const tops = (page) => page.evaluate((all) => {
     return { up: up.map(([n]) => n).join(' '), seen: seen.map(([n]) => n).join(' ') };
 }, TOP);
 async function t1() {
-    const part = 't1', page = await open(part);
+    const part = 't1', page = await open(part, { play: 'pilot' }); // the scheme that captures no mouse
     for (const name of Object.keys(TOP)) {
         await press(page, name);
         const a = await tops(page);
@@ -563,9 +563,9 @@ async function t2() {
     await page.context().close();
 }
 async function t3() {
-    const part = 't3', page = await open(part);
+    const part = 't3', page = await open(part, { play: 'pilot' });
     const names = Object.keys(TOP);
-    for (const first of names.filter((n) => n !== 'pause')) for (const second of names.filter((n) => n !== first)) {
+    for (const first of names) for (const second of names.filter((n) => n !== first)) {
         await press(page, first);
         const a = await tops(page);
         const did = await press(page, second);
