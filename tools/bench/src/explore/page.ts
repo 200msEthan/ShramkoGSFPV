@@ -35,6 +35,8 @@ export function install(): void {
     };
     /** the windows over the flight; what stands on the flight screen all the time is no window */
     const STANDING = /walls-menu|voxpanel|course-hud|(^| )ce-(?!exit-ask)|cl-edge|course-editor|test-mode/;
+    /** a button behind an open window is not there for a pilot: no overlap to report, nothing to press */
+    const under = (e: Element, top: Element | null): boolean => { const p = top?.closest('.panel, .screen, [role=dialog], .life-ask'); return !!p && !p.contains(e) && !STANDING.test(p.className); };
     const windows = (): string[] => all('.panel, .screen, [role=dialog], .life-ask, .ce-exit-ask').filter((e) => !STANDING.test(e.className) && !e.closest('.course-editor'))
         .map((e) => e.dataset.testid || String(e.className).replace(/\b(interactive|panel|screen)\b/g, '').trim().split(/\s+/).join('.') || 'window');
     const drone = (): Pose | null => {
@@ -139,17 +141,18 @@ export function install(): void {
         /** the buttons a pilot can press now, topmost first; links out, files and downloads are not pressed */
         buttons(): string[] {
             const NO = /export|import|folder|download|bake|walls-clear|cinema|rec-|record|fullscreen|scene|open-link|share=|flyBySound|sonic|lesson|video|radio|language|reload|messages?-send|library/i;
-            return [...new Set(all('button, summary, [role=button]').filter((e) => !(e as HTMLButtonElement).disabled && !e.closest('a[href]') && !NO.test(nameOf(e))).map(nameOf))];
+            const seen = (e: HTMLElement): boolean => { const b = e.getBoundingClientRect(); return !under(e, document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); };
+            return [...new Set(all('button, summary, [role=button]').filter((e) => seen(e) && !(e as HTMLButtonElement).disabled && !e.closest('a[href]') && !NO.test(nameOf(e))).map(nameOf))];
         },
         /** the middle of a button by its name (scrolled into view), and what lies there */
-        at(name: string): { x: number; y: number; hit: string | null; covered: boolean } | null {
+        at(name: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null {
             const e = all('button, summary, [role=button], input, textarea, select').find((x) => nameOf(x) === name && !(x as HTMLButtonElement).disabled);
             if (!e) return null;
             e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             const b = e.getBoundingClientRect();
             const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
             const top = document.elementFromPoint(x, y) as HTMLElement | null;
-            return { x, y, hit: top ? nameOf((top.closest('button, summary, input, textarea, label') as HTMLElement) ?? top) : null, covered: !!top && !e.contains(top) && !top.contains(e) };
+            return { x, y, window: under(e, top), hit: top ? nameOf((top.closest('button, summary, input, textarea, label') as HTMLElement) ?? top) : null, covered: !!top && !e.contains(top) && !top.contains(e) };
         },
         /** the window's own cross, as a pilot closes it when Escape does nothing: the last one opened */
         cross(): { x: number; y: number } | null {

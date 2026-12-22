@@ -49,7 +49,18 @@ const scenesAll = copy.scenes;
 const sceneWeight = (s: string): number => (copy.courses.some((c) => c.scene === s) ? 3 : 1);
 const SCENES = opt('scenes') ? opt('scenes').split(',') : scenesAll;
 
-interface Worker { n: number; site: string; data: string | null; kids: ChildProcess[] }
+/** One address for every worker's page: a browser's data (the built walls of a profile) belongs to its address, port included. Each
+ *  worker's browser is told where that address is (--host-resolver-rules). */
+const PAGE_ORIGIN = 'http://localhost:8890';
+/** The size a pilot who flew here before comes back with: the one its saved courses were made at ([s, x, y, z]). */
+const sizes: Record<string, number[]> = {};
+for (const c of copy.courses as { scene: string; id: string; version: number }[]) {
+    const f = join(DATA, 'tracks', c.scene, c.id, `v${c.version}.json`);
+    const t = existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as { transform?: number[] }).transform : undefined;
+    if (t && t[0] !== 1) sizes[c.scene] = t;
+}
+
+interface Worker { n: number; site: string; map: string[]; data: string | null; kids: ChildProcess[] }
 interface Found extends Fault { step: number; name: string }
 interface Result { seed: number; scene: string; steps: Step[]; faults: Found[]; done: number; ms: number }
 interface FaultFile { name: string; seed: number; scene: string; steps: Step[]; fault: Found; build: string; shrunk?: { runs: number; done: boolean; replays: string } }
@@ -59,7 +70,7 @@ process.on('exit', () => { for (const k of live) k.kill(); });
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(2));
 
 async function startWorker(n: number): Promise<Worker> {
-    if (SITE) return { n, site: SITE, data: null, kids: [] };
+    if (SITE) return { n, site: SITE, map: [], data: null, kids: [] };
     const [web, api] = [PORT + n * 2, PORT + n * 2 + 1];
     const data = join(OUT, `data-${n}`);
     resetData(data);
@@ -69,9 +80,10 @@ async function startWorker(n: number): Promise<Worker> {
     ];
     for (const k of kids) live.add(k);
     const site = `http://localhost:${web}`;
+    const map = [`--host-resolver-rules=MAP ${new URL(PAGE_ORIGIN).host} localhost:${web}`];
     for (let i = 0; i < 240; i++) {
         if (kids.some((k) => k.exitCode !== null)) throw new Error(`a server of worker ${n} ended (port ${web} or ${api} taken?)`);
-        if (await fetch(`${site}/api/tracks?scene=${scenesAll[0]}`).then((r) => r.ok, () => false)) return { n, site, data, kids };
+        if (await fetch(`${site}/api/tracks?scene=${scenesAll[0]}`).then((r) => r.ok, () => false)) return { n, site: PAGE_ORIGIN, map, data, kids };
         await sleep(250);
     }
     throw new Error(`worker ${n}: no answer on ${site}`);
@@ -93,7 +105,7 @@ const GPU = has('gpu');
 /** I9: on Chrome's own renderer a frame of 100 to 300 ms may be the renderer's; only a freeze counts there */
 const FRAME_MS = GPU ? LIMITS.frameMs : 500;
 const SOFT = ['--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'];
-const LAUNCH = { ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...(GPU ? [] : SOFT)] };
+const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...(GPU ? [] : SOFT), ...w.map] });
 const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
 let copies = 0;
 
@@ -102,7 +114,7 @@ async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserCont
     const dir = join(OUT, 'run', `w${w.n}-${process.pid}-${copies++}`);
     const from = join(PROFILES, scene);
     if (!SITE && existsSync(from)) cpSync(from, dir, { recursive: true }); else mkdirSync(dir, { recursive: true });
-    const ctx = await chromium.launchPersistentContext(dir, { ...LAUNCH, ...VIEW });
+    const ctx = await chromium.launchPersistentContext(dir, { ...launchFor(w), ...VIEW });
     await ctx.addInitScript('globalThis.__name = (f) => f;'); // tsx names the functions it sends into the page
     await ctx.addInitScript(install);
     await ctx.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) || READ_ONLY, (route) => {
@@ -153,7 +165,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
     page.on('dialog', (d) => void d.accept().catch(() => undefined));
     const base = `${w.site}/en`;
     const ground: Walk = {
-        page, base, readOnly: READ_ONLY, scenes: SCENES, scene, fault: add,
+        page, base, readOnly: READ_ONLY, scenes: SCENES, scene, sizes, fault: add,
         settle: () => settle(page),
         openScene: async (id) => {
             await page.goto(`${base}/fly/?scene=${id}&${PARAMS}`, { waitUntil: 'load', timeout: 60_000 });
@@ -178,6 +190,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
         for (at = 0; at < n; at++) {
             const s = await read(page);
             const st: Step = given ? { ...given[at]! } : draw(r, s, ground);
+            // a pilot who flew here before: his own scene size is kept in his browser
+            if (!given && at === 0 && !READ_ONLY && r() < 0.4) Object.assign(st, { op: 'returning', size: sizes[scene] ?? [[0.5, 1.6, 2.3, 4][Math.floor(r() * 4)]!, 0, 0, 0] });
             // the browser's profile holds the walls of the first scene only; a way home closes every walk
             if (!given && at === n - 1) Object.assign(st, { op: 'home' });
             op = st.op;
@@ -185,7 +199,9 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             await page.evaluate(() => window.__walk.begin());
             const t1 = Date.now();
             const act = st.op === 'home' ? home : ACTS[st.op]!;
-            const ran = await Promise.race([act(ground, st, s), sleep(90_000).then(() => { add('I3', 'step-hangs', { step: st }); return true; })]);
+            let timer: NodeJS.Timeout | undefined;
+            const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => { add('I3', 'step-hangs', { step: st }); ok(true); }, 90_000); })]);
+            clearTimeout(timer);
             if (ran !== false) res.done++;
             if (has('verbose')) log(`  ${seed}#${at} ${s.kind} ${JSON.stringify({ ...st, draws: undefined }).slice(0, 130)} ${ran === false ? 'not done' : ''} ${Date.now() - t1} ms`);
             const p = await probe(page).catch(() => null);
@@ -294,7 +310,7 @@ async function prepare(workers: Worker[]): Promise<void> {
         for (let scene = queue.shift(); scene; scene = queue.shift()) {
             const t0 = Date.now();
             const dir = join(OUT, 'run', `prepare-${scene}`);
-            const ctx = await chromium.launchPersistentContext(dir, { ...LAUNCH, ...VIEW });
+            const ctx = await chromium.launchPersistentContext(dir, { ...launchFor(w), ...VIEW });
             const page = ctx.pages()[0] ?? await ctx.newPage();
             let note = '';
             try {

@@ -14,6 +14,8 @@ export interface Walk {
     readOnly: boolean;
     scenes: string[];
     scene: string;
+    /** a scene's own size in the browser of a pilot who flew there before: [s, x, y, z] */
+    sizes: Record<string, number[]>;
     fault(inv: string, code: string, detail: Record<string, unknown>): void;
     /** the same browser data in a second browser: the course a link shows there (scan frame), or why none */
     openFresh(url: string): Promise<{ scan: Pose[] | null; why: string | null }>;
@@ -21,7 +23,7 @@ export interface Walk {
     settle(): Promise<void>;
 }
 
-declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean } | null; cross(): { x: number; y: number } | null; place(d: number[][]): number[] | null } } }
+declare global { interface Window { __walk: { look(): string[]; read(): PageState; begin(): void; watchStart(): void; probe(): Probe; buttons(): string[]; at(n: string): { x: number; y: number; hit: string | null; covered: boolean; window: boolean } | null; cross(): { x: number; y: number } | null; place(d: number[][]): number[] | null } } }
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const read = (p: Page): Promise<PageState> => p.evaluate(() => window.__walk.read());
@@ -40,7 +42,7 @@ export async function until(p: Page, ms: number, ok: (s: PageState) => boolean, 
 async function click(w: Walk, name: string): Promise<boolean> {
     const at = await w.page.evaluate((n) => window.__walk.at(n), name);
     if (!at) return false;
-    if (at.covered) w.fault('I3', `covered:${name}`, { over: at.hit });
+    if (at.covered && !at.window) w.fault('I3', `covered:${name}`, { over: at.hit });
     await w.page.mouse.move(at.x, at.y);
     await w.page.mouse.click(at.x, at.y);
     return true;
@@ -227,6 +229,21 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
     place: async (w, st, s) => {
         if (s.kind !== 'flying') return false;
         return !!(await w.page.evaluate((d) => window.__walk.place(d), st.draws as number[][]));
+    },
+    returning: async (w, st) => {
+        // on a page of the same address that is not the simulator, so nothing writes over it
+        const [s, ...t] = st.size as number[];
+        await w.page.goto(`${w.base.replace(/\/en$/, '')}/api/health`);
+        await w.page.evaluate(([id, v]) => {
+            const doc = JSON.parse(localStorage.getItem('gsfpv.prefs.v1') ?? 'null') as { settings?: { scene?: Record<string, Record<string, unknown>> } } | null;
+            if (!doc?.settings) throw new Error('returning: no settings of the pilot in this browser');
+            const all = (doc.settings.scene ??= {});
+            (all[id] ??= {})['scene.transform'] = v;
+            localStorage.setItem('gsfpv.prefs.v1', JSON.stringify(doc));
+        }, [w.scene, { s, t }] as const);
+        await w.openScene(w.scene);
+        const e = await read(w.page);
+        if (Math.abs((e.size ?? 0) - s!) > 1e-3) w.fault('I10', 'size-not-kept', { stored: s, page: e.size });
     },
     look: async (w) => { await w.page.mouse.click(768, 440); await sleep(250); },
     hold: async (w, st, s) => {
@@ -492,7 +509,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
 };
 
 /** Steps that load a scene or build a course: their long frames are the load's (I9 leaves them out). */
-export const LOADS = new Set(['scene', 'reload', 'generate', 'level', 'edit', 'load', 'toggle', 'share', 'resize']);
+export const LOADS = new Set(['returning', 'scene', 'reload', 'generate', 'level', 'edit', 'load', 'toggle', 'share', 'resize']);
 const STORES = new Set(['save', 'edSave', 'send']);
 
 const GAPS: readonly (readonly [[number, number] | null, number])[] = [[null, 5], [[10, 17], 2], [[7, 17], 2], [[15, 30], 1], [[5, 9], 1], [[12, 13], 1]];
