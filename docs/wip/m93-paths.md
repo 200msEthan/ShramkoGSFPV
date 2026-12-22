@@ -9,14 +9,13 @@ shrinks each fault to its shortest steps. It repairs no product code.
 - [x] S1 the map: `docs/course-flows.md` (states, keys, buttons, flows, storage and frames, invariants I1-I10)
 - [x] S2 the walker `tools/bench/src/explore-paths.ts` with `explore/page.ts` (the eyes), `explore/steps.ts` (the steps),
   `explore/rules.ts` (judges, shrinker; `tools/bench/test/explore-rules.test.ts`). Negative control passed (Claims 2).
-- [ ] S3 the hunt. Running since 2026-12-22 06:15 local time: seeds 1-100, log `<out>/h1.log`, summary `<out>/h1.json` (written after
-  every walk). Left, in this order:
-  - when h1 ended (or stopped: `grep -c " seed " h1.log`), seeds up to 200 with `--name h2`: h1 runs without commit "the way home
-    presses the cross ...", so its I7 `no-way-back@home` over a form is the walker's own fault, not the page's
-  - `I3:page-stands` (seeds 1, 13, 16, 23, 24; three scenes): the page's thread stood for 90 s. NOT known to be the page's: the
-    walks draw on the processor. Replay one with `--gpu --pages 1` under C:/dev/.gpu-lock before it is called a fault
-  - the same doubt for every I9 (freeze, long-frame) and for I2 `long` that stands in one step (reading the scan)
-  - `--shrink-only <out>/h1.json` for each distinct fault (`--only <part of the name>` for one), then docs/wip/m93-findings.md
+- [ ] S3 the hunt. Done: seeds 1-100 (`<out>/h1.json`), the list docs/wip/m93-findings.md. Running since 2026-12-22 08:04 local
+  time, both on one page: seeds 101-200 (`h2.log`, `h2.json`), the shrinker over `s1.json` (`s1.log`, `shrunk.json` beside each
+  `fault.json`). Left:
+  - `grep -E "shrunk|not again" <out>/s1.log`: put the shortest steps and replays into the list, drop what does not come again
+  - new names of h2 that h1 has not: look at details and picture first (`node <out>/det.mjs <out>/h2.json "<name>"`), then shrink
+  - the kilometre: the walker has not met it. m92-start names a cause a walk never tries: motors left armed by a controller
+    while the edit view is open (the drone flew 175 m in 14 s). A step for it needs a fake controller
 - [ ] S4 `paths-explore-quick`, `paths-explore-full`, vitest of the shrinker and the invariant helpers, gates
 
 ### How to run it (from tools/bench, python and node on PATH)
@@ -46,8 +45,9 @@ shrinks each fault to its shortest steps. It repairs no product code.
 
 1. `docs/course-flows.md` names the flows, states, frames and invariants from the code of 79a57eff. Proof: reading only.
 2. The walker is not blind (negative control, 79a57eff's product code, seeds from 1 up, all catalogue scenes, no hint):
-   - far spawn after an edited start: seed 9, ba7aa29d at size 4: 988.85 m from gate 1, turned 143 degrees; seed 7,
-     887f27aa: 16.65 m, turned 41 degrees (the drone stands where it stood before the editor);
+   - wrong start after an edited start: seed 7, 887f27aa: 16.65 m from gate 1, turned 41 degrees, replayed 1 of 1 (the scan's own
+     start instead of the course's). The 988.85 m of seed 9 was the walker's mistake (read on the first frame) and is taken
+     back: the owner's 1.5 to 2 km is NOT reproduced;
    - typing leak: seed 9, report form over the editor: 'We was generating here, press P and G' became
      'gnrtng hr pr P n G', and the edit camera flew;
    - generator circle on d752c7bd with its saved courses: seed 28, level pro, add, gaps 10 to 17 m: 7 rounds of 'finding the free space' in 36 s;
@@ -59,8 +59,8 @@ shrinks each fault to its shortest steps. It repairs no product code.
 - Escape closes no window (report form, share, settings, rooms, course list): `apps/fly/src/ui/panel-head.ts:112` takes the
   hidden cross of the folded walls menu (`getClientRects` counts what a closed `details` hides) and presses that one.
   Proven by a click log on the page: three presses of Escape, three clicks on `voxpanel-close`.
-- The page stands for over 90 s after 'Build with the level's distances': seed 1, eb5f51dc at size 2.3, level pro. Twice, but with the picture drawn on the processor: to be
-  repeated on the graphics card before it counts (see S3).
+- The page stands for over 90 s after 'Build with the level's distances': seed 1, eb5f51dc at size 2.3, level pro. On the graphics card too; its
+  process fills 4.3 GB in 40 s.
 - The report form at 1536x730: scrolled to Send, its cross is out of sight.
 - Escape in the editor's test flight only brings the pause menu and takes it away; 'Back to editing' leads back (seed 8).
 - The gap fields: a 'from' over the present 'to' and the 'to' typed next is lost (15 to 30 became 15 to 16).
