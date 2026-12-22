@@ -457,6 +457,19 @@ this one is right.
 - Live check after the ship: `SCENE=7a475d38 node scripts/m92-gen-accept.mjs https://gsfpv.flyreelstudio.eu/en <out.json> 'tight-beginner#1,tight-beginner#2'`.
 - Control branch, not for the merge: ctl-fix3-m92-gen (pushed as lane/ctl-fix3-m92-gen); its work copy is under the temp folder.
 
+## Review, fifth check (32fe63dc): SHIP with minors
+
+Runs 51169375500 and 51171454635 (lane/ctl5-m92-gen, tools/bench/scripts/ctl5-scene.mjs). A scene changed during a plain press, Add here in flight and
+in the editor, a press that waits for the walls, and in a room: no worker, no box, no gate of the old scene 3 s later. Links 10 of 10, saved 4 of 4,
+shared 4 of 4, default course 3 of 3, the guest got the host's next course 4 of 4. Minors, all older than this lane unless said:
+
+- [ ] 1. The 'session' handler of course.ts does not clear `linkAdds`: an Add here part of the old scene's link is tried after the next press.
+- [ ] 2. Nor `reopenAfter`: after Shift+B and a scene change the next course opens the editor by itself.
+- [ ] 3. A course that comes while the next scene loads throws at course.ts:958 (the old session is let go); nothing is left behind.
+- [ ] 4. The old course's "Gates: 4 ..." line is still on the new scene 3 s after it came.
+- [ ] 5. (This fix) The unit test reads the source text, it does not run the handler.
+- [ ] 6. Key P opened no menu in 2 presses before take-off in one run; 7 of 7 in the next; not explained.
+
 ## Cost notes
 
 - Fourth check: a course worker made slow by its own clock brought long presses at once, without busy cores. Cheaper: start the unit gate alone at the
@@ -482,6 +495,7 @@ this one is right.
 - S1: reading plan.ts whole took the most; the table above names the lines, S2 needs only those. The page probe needs one browser
   a case (tabs of one headless browser starve each other) and live's walls from /walls/d752c7bd/v1/, not the CDN. A release build
   took minutes: start it in the background. The base build is kept in U:/Temp/gsfpv-train7/m92-gen/dist-base (walls inside).
+- Fifth check: about 20 tool calls; the first page run was mostly lost to the probe moving to a scan with no walls file. Keep the probe's catalogue to scans with walls.
 
 ## Fourth fix (lead, 2026-12-22 21:00 UTC)
 
