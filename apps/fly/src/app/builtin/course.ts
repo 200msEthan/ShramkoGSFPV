@@ -47,7 +47,7 @@ import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, storedTrack, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
 import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
@@ -275,7 +275,7 @@ export const course: Feature = {
         let checking: TrackFile | null = null;
         /** what a 'check' job is for: the server's row `index`, a course already shown that is re-proven (TR-5, `on`: shown or
          *  hidden by the pilot, kept), or a share record's course (lane m87-share) */
-        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean } | { kind: 'shared' } = { kind: 'server', index: 0 };
+        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean; saved: string | null } | { kind: 'shared' } = { kind: 'server', index: 0 };
         /** the walls the shown course was proven on (a new walls object: re-prove, lane review TR-5) */
         let provenOn: unknown = null;
         let watchdog: ReturnType<typeof setTimeout> | null = null;
@@ -384,6 +384,8 @@ export const course: Feature = {
         const drone = (): string => ctx.session.presetId;
         const tick = (): number => ctx.session.runner.sim.tick;
         const keyOf = (tr: TrackFile): string => bestKey(tr, drone());
+        /** lane m94-save: laid in another placement of the scene than the one flown now: its recipe lays another course here */
+        const resized = (tr: TrackFile): boolean => flownTransform().some((v, i) => v !== tr.transform[i]);
         /** the course= link names a course only until the scene changes or a served course is shown (lane review TR-14 b) */
         const dropLink = (): void => {
             if (new URLSearchParams(liveSearch()).has('course')) history.replaceState(history.state, '', withCourse(location.href, null));
@@ -813,6 +815,8 @@ export const course: Feature = {
                 const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
                 if (why.kind === 'again') {
                     setTrack(tr, why.source, why.seed);
+                    // lane m94-save: a course already saved stays saved at the new size (the gates are the same in the scan)
+                    hook.saved = why.saved;
                     // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls, and silent
                     if (!why.on) {
                         hook.on = false;
@@ -887,7 +891,8 @@ export const course: Feature = {
             keepFor = null;
             // lane m92-gen: a press's course is named by the request that lays it again (the fitted one, adapt.ts)
             const laidAs = m.plan && m.plan.ok ? m.plan.request : undefined;
-            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
+            // lane m94-save: nor when the kept part was laid at another scene size (one recipe is laid at one size)
+            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id && !resized(kept) ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
             const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
             hook.adapted = adapted;
             const show = (): void => {
@@ -1262,7 +1267,7 @@ export const course: Feature = {
             const tr = run?.track;
             const w = walls();
             if (!tr) return;
-            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on };
+            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on, saved: hook.saved };
             setTrack(null, 'none', null);
             if (!w) return;
             job++;
@@ -1318,7 +1323,11 @@ export const course: Feature = {
                 return fail(`save: ${r.problem.detail}`, t(w.key, w.args));
             }
             lastSaveProblem = null;
-            if (run?.track === tr) hook.saved = r.id;
+            if (run?.track === tr) {
+                hook.saved = r.id;
+                // lane m94-save: a course no recipe lays again is named by its saved id, so a reload opens it
+                if (hook.link === null || resized(tr)) history.replaceState(history.state, '', withCourse(location.href, `${r.id}.v${r.version}`));
+            }
             hook.problem = null;
             ctx.hud.flash(t('course.save.done'), 4000);
             void refresh(true);
@@ -1483,7 +1492,11 @@ export const course: Feature = {
             return earGates.gates;
         };
         // lane m87-share: what a Share carries of a course built or changed by hand (share/flight-link.ts courseOfFlight)
-        hook.shareTrack = () => (ed && edChanged ? toTrackV1(ed.course) : run?.track ?? null);
+        hook.shareTrack = () => {
+            const tr = ed && edChanged ? toTrackV1(ed.course) : run?.track;
+            return tr ? storedTrack(tr) : null;
+        };
+        hook.resized = () => !!run && resized(run.track);
         hook.sound = {
             inUse: () => (run && hook.on ? { track: run.track, next: hook.next, gates: gatesByEar(run) } : null),
             generate: () => generate(pressSeed())

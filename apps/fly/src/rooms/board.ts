@@ -14,6 +14,8 @@ export interface CourseLook {
     seed: number | null;
     laps: number;
     lastLapMs: number | null;
+    link?: string | null;
+    saved?: string | null;
 }
 
 export interface BoardRow { slot: number; nick: string; best: number; laps: number }
@@ -45,18 +47,23 @@ export class RoomBoard {
     adopting: string | null = null;
     private local: string | null = null;
     private seen = 0;
+    /** lane m94-save: the pilot flies a course of his own that has no name a room takes (too many parts, not saved yet) */
+    nameless = false;
 
     constructor(private readonly mySlot: () => number | null) {}
 
     /** A board message or the welcome's board. Returns the course to build here when the page flies another one. */
     onBoard(m: BoardMsg | null | undefined): CourseRef | null {
         if (!m) return null;
-        if (m.course !== this.course) this.adopting = null;
+        const same = m.course === this.course;
+        if (!same) this.adopting = null;
         this.course = m.course;
         this.rows = orderRows(m.rows ?? []);
         const me = this.mySlot();
         this.sent = this.rows.find((r) => r.slot === me)?.laps ?? 0;
         if (!m.course || m.course === this.local || m.course === this.adopting) return null;
+        // lane m94-save: a row changed, not the course: the pilot's unsaved course is not replaced by the room's old one
+        if (same && this.nameless) return null;
         const ref = parseCourse(m.course);
         if (ref) this.adopting = m.course;
         return ref;
@@ -76,6 +83,7 @@ export class RoomBoard {
     /** A member left: the service sends the board again; nothing to do here. One look at the course feature: */
     look(c: CourseLook | null | undefined): BoardStep {
         const id = courseId(c);
+        this.nameless = id === null && !!c?.on && !!c.track && c.source === 'generated';
         const laps = c?.laps ?? 0;
         if (id !== this.local) {
             this.local = id;

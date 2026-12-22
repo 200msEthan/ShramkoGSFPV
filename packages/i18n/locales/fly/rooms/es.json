@@ -38,6 +38,7 @@
   "rooms.say.lost": "Se perdió la conexión con la sala. Reintentando.",
   "rooms.say.problem": "No se pudo entrar en la sala ({code}).",
   "rooms.say.noRoom": "No estás en ninguna sala. Pulsa {panel} para volar con otros.",
+  "rooms.say.courseUnsaved": "Los demás de la sala aún no tienen este circuito: tiene demasiadas partes para enviarlo tal cual. Pulsa la tecla {pause}, luego \"{save}\", y lo recibirán.",
   "rooms.say.nobody": "Nadie más vuela aquí.",
   "rooms.say.who": "{nick}, {m} metros, {side}, {height}.",
   "rooms.say.near": "Cerca: {text}",

@@ -3,7 +3,7 @@
 // course, or the pause menu), and builtin/course.ts proves it on the pilot's own walls (checkTrack in the course worker)
 // before it shows it. "Save for everyone" posts the course the pilot generated. Nothing here touches the flight.
 import type { TrackFile } from '@shramko/sonic-fpv';
-import { SERVER_SCENE_ID, SERVER_TRACK_ID, validateServerTrack } from '@gsfpv/tracks';
+import { SERVER_SCENE_ID, SERVER_TRACK_ID, storedTrack, validateServerTrack } from '@gsfpv/tracks';
 
 export interface CourseRow {
     id: string;
@@ -136,7 +136,8 @@ export class CourseStore {
      * A pilot's course (author kind person): a new course or a fork (body `parent` = the source) without `token`, a new version
      * of the pilot's own course with the token the create answered (POST .../versions).
      */
-    async saveMine(track: TrackFile, token: string | null = null): Promise<SavedMine> {
+    async saveMine(course: TrackFile, token: string | null = null): Promise<SavedMine> {
+        const track = storedTrack(course);
         const v = validateServerTrack(JSON.parse(JSON.stringify(track)));
         if (!v.ok) return { ok: false, problem: invalidProblem(v.issues, null) };
         const url = token ? `${this.base}/${encodeURIComponent(track.id)}/versions` : this.base;
@@ -169,7 +170,8 @@ export class CourseStore {
         }
     }
 
-    async save(track: TrackFile): Promise<Saved> {
+    async save(course: TrackFile): Promise<Saved> {
+        const track = storedTrack(course);
         const v = validateServerTrack(JSON.parse(JSON.stringify(track)));
         if (!v.ok) return { ok: false, problem: invalidProblem(v.issues, null) };
         try {

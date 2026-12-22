@@ -3,13 +3,30 @@
 // packages/tracks/test/fixtures.test.ts and apps/api/tests/test_tracks.py both read). On top of the sound package's
 // validateTrack: author.kind 'generator', generator.name 'gsfpv-course', a title 'Course <seed36>', scene.kind 'scan' with a
 // hex scene id, version 1 without a parent (the server keeps no versions in train 1).
-import { validateTrack, type TrackFile } from '@shramko/sonic-fpv';
+import { TRACK_ID, sha256Hex, validateTrack, type TrackFile } from '@shramko/sonic-fpv';
 import { GENERATOR_NAME } from './generate';
 
 export const SERVER_TITLE = /^Course [0-9a-z-]{1,24}$/;
 export const SERVER_SCENE_ID = /^[0-9a-f]{6,32}$/;
 /** An id the server issued: `<sceneId>-<8 hex>` (tracks.py SERVER_ID). */
 export const SERVER_TRACK_ID = /^([0-9a-f]{6,32})-([0-9a-f]{8})$/;
+
+/**
+ * Lane m94-save (B6): the id a course is SENT under. On the page a generated course's id is its recipe (request.ts
+ * courseLinkId and addedLinkId: 28 to 100 characters a part, up to 1 + MAX_ADDS parts), and Add here, the level and the
+ * link are read from it there; a track file takes TRACK_ID alone, at most 80 characters. A longer recipe goes as
+ * 'gx.<40 hex of its sha256>': the same recipe, the same id, and no link (parseCourseLink reads null). The recipe does not
+ * travel with the file (the server refuses every generator.params key it does not know): a stored course is its gates.
+ */
+export function storedId(id: string): string {
+    return TRACK_ID.test(id) ? id : `gx.${sha256Hex(id).slice(0, 40)}`;
+}
+
+/** The track as it is sent (a save, a share record): the same gates, its id by storedId. */
+export function storedTrack<T extends { readonly id: string }>(track: T): T {
+    const id = storedId(track.id);
+    return id === track.id ? track : { ...track, id };
+}
 
 export type ServerCheck = { ok: true; track: TrackFile } | { ok: false; issues: string[] };
 
