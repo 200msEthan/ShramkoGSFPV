@@ -16,6 +16,8 @@ type Flown = readonly [number, number, number, number];
 export const START_GUARD_M = 3;
 /** The drone counts as standing at its start this near to it, flown m: an arm in the air elsewhere is no start. */
 export const AT_START_M = 1;
+/** lane m94-save: a drone turned farther than this from its start's attitude does not wait at START */
+const AT_START_DEG = 10;
 /** two starts nearer than this are one: a respawn for nothing would be one more record in the flight's log */
 const SAME_START_M = 0.01;
 const SAME_START_DEG = 0.1;
@@ -51,6 +53,8 @@ export interface StartSession {
     /** whose start it is: the guard replaces a course's only */
     readonly spawnFrom: SpawnFrom;
     readonly collision: VoxelCollision | null;
+    /** degrees between how the drone stands now and how its start puts it (upright, facing the start's yaw) */
+    readonly offStartDeg: number;
     placeAtStart(pose: StartPose): void;
 }
 
@@ -234,12 +238,13 @@ export class StartLog {
 
     /**
      * The course is being edited: the drone waits at its START gate (a disarmed drone is held where a respawn put it), so it
-     * is there when the pilot presses fly. Put there again when a finished edit moved the start, or when it is not there.
+     * is there when the pilot presses fly. Put there again when a finished edit moved the start, or when it is not there or
+     * does not stand as the start puts it (lane m94-save: a crash at START left it upside down on the right place).
      */
     wait(session: StartSession, at: CourseStart, drone: readonly number[]): void {
         const w = this.waiting;
         const moved = !w || dist(w.pos, at.pose.pos) > SAME_START_M || Math.abs(w.yawDeg - at.pose.yawDeg) > SAME_START_DEG;
-        if (!moved && session.spawnFrom === 'course' && dist(drone, session.spawn) <= AT_START_M) return;
+        if (!moved && session.spawnFrom === 'course' && dist(drone, session.spawn) <= AT_START_M && !(session.offStartDeg > AT_START_DEG)) return;
         this.waiting = at.pose;
         session.placeAtStart(at.pose);
     }

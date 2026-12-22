@@ -40,6 +40,8 @@ export interface CourseNow {
     request?: CourseRequest;
     /** lane m92-gen: the link id of the course on the screen, Add here parts with it; null: no link lays it; absent: as `request` */
     link?: string | null;
+    /** lane m94-save: the server's id of this course once the pilot saved it (its first version) */
+    saved?: string | null;
 }
 
 /** 'seed': the old generator ('g1.<seed>'); 'request': the asked course ('g2.' or 'g3.' link); 'saved': a course on the server */
@@ -58,12 +60,13 @@ export function adoptOf(ref: CourseRef): AdoptRef {
 const COURSE_RE = /^[0-9A-Za-z._-]{1,64}$/;
 
 /** The id a room knows the generated course on the screen by: the link that lays it again, gate for gate. Null: it has none, or
- *  the room service takes no id so long (COURSE_RE: a course of several Add here parts); the room then keeps its course, and
- *  never gets another one under this name. */
+ *  the room service takes no id so long (COURSE_RE: a course of several Add here parts): then its saved id once the pilot
+ *  saved it (lane m94-save), and until then the room keeps its course and never gets another one under this name. */
 export function generatedId(now: CourseNow): string | null {
     if (!now.request) return now.seed !== null ? `g1.${now.seed >>> 0}` : null;
     const id = now.link !== undefined ? now.link : courseLinkId(now.request);
-    return id !== null && COURSE_RE.test(id) ? id : null;
+    if (id !== null && COURSE_RE.test(id)) return id;
+    return now.saved ? `${now.saved}.v1` : null;
 }
 
 /**
@@ -79,6 +82,15 @@ export function courseFor(now: CourseNow | null | undefined, saved: readonly { i
     const s = saved[0];
     if (s && COURSE_RE.test(`${s.id}.v${s.version}`)) return `${s.id}.v${s.version}`;
     return `g1.${newSeed >>> 0}`;
+}
+
+/**
+ * Lane m94-save: the course a race is proposed on: courseFor's, but never another one than the pilot's own on the screen. Null:
+ * his course has no name a room takes yet (too many Add here parts, or built by hand, and not saved): he is told to save it.
+ */
+export function raceCourse(now: CourseNow | null | undefined, saved: readonly { id: string; version: number }[], newSeed: number): string | null {
+    const own = !!now?.on && !!now.track && now.source !== 'server' && now.source !== 'none';
+    return own && (now.source !== 'generated' || generatedId(now) === null) ? null : courseFor(now, saved, newSeed);
 }
 
 /** A course id back to what the page builds; null for one it does not know. */

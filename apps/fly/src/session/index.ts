@@ -947,6 +947,14 @@ export class FlightSession {
         this.respawnStart();
     }
 
+    /** Degrees between the drone's attitude now and the one a respawn at the start gives it: upright, facing the start's yaw. */
+    get offStartDeg(): number {
+        const s = this.sim.s;
+        const half = (this.spawn[3] * Math.PI) / 360;
+        const dot = Math.abs(s[S.qw] * Math.cos(half) - s[S.qy] * Math.sin(half));
+        return (2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+    }
+
     /** Sound mode ended: the start of before it (a course's, the pilot's, the scan's) is key R's again. The craft does not move. */
     endSoundStart(): void {
         const home = this.underSound;

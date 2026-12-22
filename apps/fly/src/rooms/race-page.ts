@@ -13,7 +13,7 @@ import { CourseStage } from '../course/view';
 import type { CourseGrid, CourseJob, FromCourseWorker } from '../course/worker';
 import { densityFootprint } from '@gsfpv/tracks/splat-density';
 import { sceneDensity, withMap } from '../course/density';
-import { Countdown, RaceLaps, courseFor, parseCourse, raceLine, secs } from './race';
+import { Countdown, RaceLaps, courseFor, parseCourse, raceCourse, raceLine, secs } from './race';
 import type { CourseNow, RaceMsg } from './race';
 import type { RaceHook } from './hook';
 import type { RoomSocket } from './socket';
@@ -47,7 +47,9 @@ export class RacePage {
     private wjob = 0;
     private readonly offs: (() => void)[] = [];
 
-    constructor(private readonly ctx: FlightContext, private readonly sock: RoomSocket, private readonly tell: Tell) {
+    constructor(private readonly ctx: FlightContext, private readonly sock: RoomSocket, private readonly tell: Tell,
+        /** lane m94-save: the keys and the menu row the 'save it first' lines name (app/builtin/rooms.ts saveWords) */
+        private readonly saveWords: () => Record<string, string> = () => ({})) {
         const tick = (): number => ctx.session.runner.sim.tick;
         this.offs.push(
             ctx.events.on('sim', (e) => {
@@ -63,11 +65,13 @@ export class RacePage {
         );
     }
 
-    /** The panel's "Race on a course": the course flown now, else the scan's newest saved course, else a new seed. */
+    /** The panel's "Race on a course": the course flown now (one with no name yet: a line says to save it first), else the scan's newest saved course, else a new seed. */
     async propose(): Promise<void> {
         const rows = await new CourseStore().list(this.ctx.scene.id);
         const now = (this.ctx.hook as { course?: CourseNow }).course ?? null;
-        this.sock.race(courseFor(now, rows, randomSeed()), RACE_LAPS);
+        const course = raceCourse(now, rows, randomSeed());
+        if (course !== null) return this.sock.race(course, RACE_LAPS);
+        this.tell('rooms.race.saveFirst', this.saveWords(), true);
     }
 
     /** A race message of the room (or the welcome's race). */
@@ -128,9 +132,14 @@ export class RacePage {
             else this.h.problem = got.problem;
         } else if (ref?.kind === 'seed') {
             track = await this.generate(ref.seed);
-        } else if (ref?.kind === 'request' && !ref.adds) {
+        } else if (ref?.kind === 'request') {
             // lane gap-gen S2: the asker's level and spread from the g2 link, never this pilot's own dialog choice
             track = await this.generate(ref.request.seed, ref.request);
+            // lane m94-save: then its Add here parts in order, each joined to the course so far, as the course feature lays them
+            for (const add of ref.adds ?? []) {
+                if (!track || mine !== this.job) break;
+                track = await this.generate(add.seed, add, track);
+            }
         } else this.h.problem = 'course';
         if (mine !== this.job || this.h.course !== course) return;
         // a page that cannot build the course says so once and keeps everyone's table (review RM-3); the service starts
@@ -154,7 +163,7 @@ export class RacePage {
 
     /** The course of a seed on the flown walls, built in the course worker as the course feature builds it. `request`: the
      *  asked course of a g2 link (planCourse lays it with the level's elements and the flown craft's size). */
-    private generate(seed: number, request?: CourseRequest): Promise<TrackFile | null> {
+    private generate(seed: number, request?: CourseRequest, keep?: TrackFile): Promise<TrackFile | null> {
         const s = this.ctx.session;
         const col = s.collision;
         if (!col) {
@@ -169,7 +178,8 @@ export class RacePage {
         const msg: CourseJob = {
             t: 'generate', job, grid, nodes, leaf, spawn: [s.spawn[0], s.spawn[1], s.spawn[2]], seed,
             scene: { id: s.scene.id, version: s.scene.version }, transform: [tr.s, tr.t[0] ?? 0, tr.t[1] ?? 0, tr.t[2] ?? 0], created: new Date().toISOString(),
-            ...(request ? { request: { ...request }, elements: true, craftRadiusM: s.params?.boundRadius } : {})
+            ...(request ? { request: { ...request }, elements: true, craftRadiusM: s.params?.boundRadius } : {}),
+            ...(keep ? { keep } : {})
         };
         // lane w1-forbid: the host's course laid with the scan's mass map is laid on the same map here (course/density.ts)
         const asked = msg.request;

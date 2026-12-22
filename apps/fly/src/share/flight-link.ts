@@ -179,6 +179,7 @@ export interface FlownCourse {
     readonly saved?: string | null;
     readonly editor?: { readonly changed: boolean };
     readonly shareTrack?: () => unknown;
+    readonly resized?: () => boolean;
 }
 
 /**
@@ -198,9 +199,9 @@ export function courseOfFlight(c: FlownCourse | null | undefined, search: string
     if (typeof c.saved === 'string' && c.saved.length > 0) return { kind: 'served', id: c.saved, version: 1 };
     const q = new URLSearchParams(search);
     const v = q.get('course');
-    // lane m93-fix (M8): the scene's size was changed after the course was made: its recipe would lay another course for whoever
-    // opens the link, so the course itself goes along
-    if (q.has(LAID_PARAM)) return unsaved();
+    // lanes m94-save (B6) and m93-fix (M8): laid at another scene size than the one flown now (the address says so with LAID_PARAM):
+    // its recipe would lay another course for whoever opens the link, so the course itself goes along
+    if (c.resized?.() === true || q.has(LAID_PARAM)) return unsaved();
     return v !== null && GENERATED.test(v) ? { kind: 'generated', link: v } : unsaved();
 }
 

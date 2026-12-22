@@ -49,7 +49,7 @@ import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck, storedTrack } from '@gsfpv/tracks';
 import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, LayAnswer, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf, carried, laidFrame, sameLaid } from '../../course/anchor';
 import type { AnchorFrom, LaidFrame } from '../../course/anchor';
@@ -283,7 +283,7 @@ export const course: Feature = {
         let checking: TrackFile | null = null;
         /** what a 'check' job is for: the server's row `index`, a course already shown that is re-proven (TR-5, `on`: shown or
          *  hidden by the pilot, kept), or a share record's course (lane m87-share) */
-        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean } | { kind: 'shared' } = { kind: 'server', index: 0 };
+        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean; saved: string | null } | { kind: 'shared' } = { kind: 'server', index: 0 };
         /** the walls the shown course was proven on (a new walls object: re-prove, lane review TR-5) */
         let provenOn: unknown = null;
         let watchdog: ReturnType<typeof setTimeout> | null = null;
@@ -392,6 +392,11 @@ export const course: Feature = {
         const drone = (): string => ctx.session.presetId;
         const tick = (): number => ctx.session.runner.sim.tick;
         const keyOf = (tr: TrackFile): string => bestKey(tr, drone());
+        /** lane m94-save: laid in another placement of the scene than the one flown now: its recipe lays another course here */
+        const resized = (tr: TrackFile): boolean => {
+            const laid = laidFrame(tr);
+            return laid !== null && !sameLaid(laid, flownTransform());
+        };
         /** the course= link names a course only until the scene changes or a served course is shown (lane review TR-14 b) */
         const dropLink = (): void => {
             if (new URLSearchParams(liveSearch()).has('course')) history.replaceState(history.state, '', withCourse(location.href, null));
@@ -399,8 +404,7 @@ export const course: Feature = {
 
         /** lane m93-fix (M8): the address names the generated course on the screen so that a reload lays this very course */
         const nameInAddress = (id: string | null, track: TrackFile): void => {
-            const laid = laidFrame(track);
-            history.replaceState(history.state, '', withCourse(location.href, id, laid && !sameLaid(laid, flownTransform()) ? laid : null));
+            history.replaceState(history.state, '', withCourse(location.href, id, resized(track) ? laidFrame(track) : null));
         };
 
         const sync = (): void => {
@@ -905,8 +909,11 @@ export const course: Feature = {
                 const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
                 if (why.kind === 'again') {
                     setTrack(tr, why.source, why.seed);
+                    // lane m94-save: a course already saved stays saved at the new size (the gates are the same in the scan)
+                    hook.saved = why.saved;
+                    // lane m93-fix (M8): a recipe in the address says where it was laid; a saved course's id needs no such word
                     const id = new URLSearchParams(liveSearch()).get('course');
-                    if (why.source === 'generated' && id !== null) nameInAddress(id, tr);
+                    if (why.source === 'generated' && id !== null && servedOfLink(liveSearch()) === null) nameInAddress(id, tr);
                     // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls, and silent
                     if (!why.on) {
                         hook.on = false;
@@ -1463,7 +1470,7 @@ export const course: Feature = {
             const tr = run?.track;
             const w = walls();
             if (!tr) return;
-            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on };
+            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on, saved: hook.saved };
             setTrack(null, 'none', null);
             if (!w) return;
             job++;
@@ -1519,7 +1526,11 @@ export const course: Feature = {
                 return fail(`save: ${r.problem.detail}`, t(w.key, w.args));
             }
             lastSaveProblem = null;
-            if (run?.track === tr) hook.saved = r.id;
+            if (run?.track === tr) {
+                hook.saved = r.id;
+                // lane m94-save: a course no recipe lays again is named by its saved id, so a reload opens it
+                if (hook.link === null || resized(tr)) history.replaceState(history.state, '', withCourse(location.href, `${r.id}.v${r.version}`));
+            }
             hook.problem = null;
             ctx.hud.flash(t('course.save.done'), 4000);
             void refresh(true);
@@ -1684,7 +1695,11 @@ export const course: Feature = {
             return earGates.gates;
         };
         // lane m87-share: what a Share carries of a course built or changed by hand (share/flight-link.ts courseOfFlight)
-        hook.shareTrack = () => (ed && edChanged ? toTrackV1(ed.course) : run?.track ?? null);
+        hook.shareTrack = () => {
+            const tr = ed && edChanged ? toTrackV1(ed.course) : run?.track;
+            return tr ? storedTrack(tr) : null;
+        };
+        hook.resized = () => !!run && resized(run.track);
         hook.sound = {
             inUse: () => (run && hook.on ? { track: run.track, next: hook.next, gates: gatesByEar(run) } : null),
             generate: () => generate(pressSeed())
@@ -1758,10 +1773,16 @@ export const course: Feature = {
         // course anew at that level from the pilot's place, as the dialog's Here does (a shown course keeps its own level, so a
         // new one is laid, never a redraw); when the course shown has a lap time, one confirm line comes first.
         const buildAtLevel = (level: CourseRequest['level']): void => {
+            // lane m94-save (N7): as the dialog's build does, the pick replaces a course that is only being loaded (it was
+            // dropped without a word); while the pilot's own course is being made that one goes on, and the line says so
+            if (!chosen('pilot')) {
+                if (ctx.menu.isOpen) ctx.menu.close();
+                return void ctx.hud.flash(t('course.generating'), 2500);
+            }
             ctx.prefs.set('course.level', level);
             // lane m90-gen: the place is the one the pilot paused at; the flight waits there until the course is laid
             const at = pressHere();
-            if (!busy) presses.hold();
+            presses.hold();
             if (ctx.menu.isOpen) ctx.menu.close();
             const only = remembered().anyQuality;
             request = courseAsk(level, only ? 'wide' : 'compact', only);
@@ -2688,6 +2709,9 @@ export const course: Feature = {
                 view.adding = false;
                 top?.adding(false);
             }
+            // lane m94-save: the press is the fresh arm the hold after a crash waits for (fly-mode.ts); on long frames it came before
+            // the frame that saw the drone disarmed, and the flight did not begin
+            if (on) crashHold = false;
             setKeyboardArm(on);
             // a controller that arms with its own switch does not follow the button: the line says what to flip
             window.setTimeout(() => {
