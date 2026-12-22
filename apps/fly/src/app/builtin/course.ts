@@ -32,7 +32,7 @@ import { courseElements, gateRole, gateRoles, lapEnd, lapSplashMode, noCourseSiz
 import { aimOf } from '../../course/guide';
 import type { GuideCamera } from '../../course/guide';
 import { coveredBy } from '../../course/cover';
-import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
+import { bestKey, courseOfLink, editOfLink, firstOffer, laidOfLink, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
 import { courseComing, editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
@@ -49,8 +49,8 @@ import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
 import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
 import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
-import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
-import type { AnchorFrom } from '../../course/anchor';
+import { CoursePress, FROM_PILOT, anchorOf, carried, laidFrame, sameLaid } from '../../course/anchor';
+import type { AnchorFrom, LaidFrame } from '../../course/anchor';
 import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
 import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
@@ -247,6 +247,10 @@ export const course: Feature = {
         let saving = false;
         // lane gen4b B2: 'g1.' rebuilds the old generator's course, 'g2.' the asked one (level and spread from the link)
         let linkCourse = courseOfLink(liveSearch());
+        /** lane m93-fix (M8): the scene's placement the link's course was laid in, when the size was changed after it */
+        const linkLaid = laidOfLink(liveSearch());
+        /** lane m93-fix (M8): the placement the job in the worker lays its course in */
+        let jobLaid: LaidFrame | null = null;
         /** lane w1-dialog: the Add here parts of the link's course still to lay, in order, each kept-and-joined to the last */
         let linkAdds: CourseRequest[] = [];
         /** lane w1-dialog: the course the job in the worker joins its gates to (Add here), null for a new course */
@@ -378,6 +382,12 @@ export const course: Feature = {
         /** the course= link names a course only until the scene changes or a served course is shown (lane review TR-14 b) */
         const dropLink = (): void => {
             if (new URLSearchParams(liveSearch()).has('course')) history.replaceState(history.state, '', withCourse(location.href, null));
+        };
+
+        /** lane m93-fix (M8): the address names the generated course on the screen so that a reload lays this very course */
+        const nameInAddress = (id: string | null, track: TrackFile): void => {
+            const laid = laidFrame(track);
+            history.replaceState(history.state, '', withCourse(location.href, id, laid && !sameLaid(laid, flownTransform()) ? laid : null));
         };
 
         const sync = (): void => {
@@ -779,6 +789,8 @@ export const course: Feature = {
                 const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
                 if (why.kind === 'again') {
                     setTrack(tr, why.source, why.seed);
+                    const id = new URLSearchParams(liveSearch()).get('course');
+                    if (why.source === 'generated' && id !== null) nameInAddress(id, tr);
                     // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls, and silent
                     if (!why.on) {
                         hook.on = false;
@@ -853,7 +865,9 @@ export const course: Feature = {
             keepFor = null;
             // lane m92-gen: a press's course is named by the request that lays it again (the fitted one, adapt.ts)
             const laidAs = m.plan && m.plan.ok ? m.plan.request : undefined;
-            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
+            // lane m93-fix (M8): a part added at another scene size than the kept course's: one address cannot name both sizes
+            const mixed = kept !== null && !sameLaid(laidFrame(kept), jobLaid);
+            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id && !mixed ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
             const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
             hook.adapted = adapted;
             const show = (): void => {
@@ -861,13 +875,14 @@ export const course: Feature = {
                 presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
-                history.replaceState(history.state, '', withCourse(location.href, linkId));
+                nameInAddress(linkId, tr);
                 // a link's next Add here part is laid on this course before the course is announced
                 const next = linkAdds.shift();
                 if (next) {
                     const { seed, anchor, ...asked } = next;
                     request = asked;
-                    return generate(seed, 'request', { kind: 'named', anchor }, tr);
+                    const frame = laidFrame(tr);
+                    return generate(seed, 'request', { kind: 'named', anchor, ...(frame ? { frame } : {}) }, tr);
                 }
                 // the end of G3: the line says where the start gate is from the craft; the guide arrow points at it. ux4a: it
                 // is the course's keyed line (it takes the place of a problem line); it stays the service's reading time, at least START_LINE_MS
@@ -912,8 +927,7 @@ export const course: Feature = {
         };
 
         /** A copy of the flown walls for the worker (its buffers are transferred). */
-        const walls = (): { grid: CourseGrid; nodes: Uint32Array; leaf: Uint32Array } | null => {
-            const col = ctx.session.collision;
+        const walls = (col = ctx.session.collision): { grid: CourseGrid; nodes: Uint32Array; leaf: Uint32Array } | null => {
             if (!col) return null;
             return {
                 grid: { flip: col.flipXY, min: [col.gridMinX, col.gridMinY, col.gridMinZ], res: col.voxelResolution, n: [col.numVoxelsX, col.numVoxelsY, col.numVoxelsZ], leafSize: col.leafSize, treeDepth: col.treeDepth },
@@ -1151,7 +1165,10 @@ export const course: Feature = {
                 return wait(0);
             }
             const s = ctx.session;
-            const w = walls();
+            // lane m93-fix (M8): a link's course is laid in the placement it was laid in first, then shown in the one flown now
+            const frame = from.kind === 'named' ? from.frame ?? null : null;
+            const col = frame ? s.wallsAt({ s: frame[0], t: [frame[1], frame[2], frame[3]] }) : s.collision;
+            const w = walls(col);
             if (!w) {
                 // lane fix-m90-gen (review finding 3): the walls are the first step of the making a pilot waits for: the
                 // course's box shows from the press on, and Esc or its Cancel ends the wait (cancelWait)
@@ -1181,17 +1198,19 @@ export const course: Feature = {
             hook.request = how === 'request' ? { seed, ...request, anchor, ...(forbid ? { forbid } : {}) } : undefined;
             const scan = s.scene;
             // the map covers the flown walls' footprint (tracks densityFootprint; the walls are there: w above)
-            const foot = ctx.session.collision ? densityFootprint(ctx.session.collision) : null;
+            const foot = col ? densityFootprint(col) : null;
             const map = hook.request?.forbid === 'mass' && foot ? densityNow(scan.contentUrl, foot) : undefined;
             const waitMap = hook.request?.forbid === 'mass' && map === undefined;
             startProgress(how === 'request', waitMap);
             hook.plan = null;
             keepFor = how === 'request' ? keep : null;
+            const laid: LaidFrame = frame ?? flownTransform();
+            jobLaid = laid;
             const msg: CourseJob = {
                 t: 'generate', job: ++job, ...w,
-                spawn: [s.spawn[0], s.spawn[1], s.spawn[2]],
+                spawn: frame ? carried(s.spawn, flownTransform(), frame) : [s.spawn[0], s.spawn[1], s.spawn[2]],
                 seed, scene: { id: s.scene.id, version: s.scene.version },
-                transform: flownTransform(),
+                transform: [...laid],
                 created: new Date().toISOString(),
                 // course4 review CU-1: Fly by Sound asks its course through this generate() too (lane onecourse); the ear
                 // pilot was measured on single upright gates only, so the competition elements are for the eyes' mode
@@ -1500,6 +1519,18 @@ export const course: Feature = {
             if (!presses.making && busyWith() !== 'make') return false;
             if (busyWith() !== 'load') cancelBuild();
             else cancelled(); // a load took the place of the making that waited: it goes on
+            return true;
+        });
+        // lane m93-fix (N2): the box that says why there is no course closes as its cross does
+        ctx.escape.add('answer', () => {
+            if (box.model()?.kind !== 'noRoom') return false;
+            box.close();
+            return true;
+        });
+        // lane m93-fix (N3): Escape in the editor's test flight is Back to editing; the pause menu stays on key P
+        ctx.escape.add('testFlight', () => {
+            if (!ed || mode !== 'fly') return false;
+            testFlight(false);
             return true;
         });
         hook.dialog = () => genDialog.model();
@@ -1885,6 +1916,8 @@ export const course: Feature = {
                 return makeHere(randomSeed());
             }
             if (!col || !run) return;
+            // lane m93-fix (M7): motors that were just being started (Space, then Shift+B at once) do not start under the editor
+            stopKeyboardArm();
             hook.editPress = 'opened';
             // review T2-1: a smaller course (K1.2) is edited at the margin it was laid with, as the worker proves it
             edMargin = marginOf(run.track);
@@ -2814,7 +2847,7 @@ export const course: Feature = {
             request = asked;
             // lane w1-dialog: the parts laid by Add here follow in turn, each joined to the course before it (show())
             linkAdds = [...link.adds];
-            generate(seed, 'request', { kind: 'named', anchor });
+            generate(seed, 'request', { kind: 'named', anchor, ...(linkLaid ? { frame: linkLaid } : {}) });
         };
         tryLink();
         if (ctx.session.scene) void refresh();

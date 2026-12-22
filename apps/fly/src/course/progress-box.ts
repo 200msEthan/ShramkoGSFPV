@@ -160,7 +160,7 @@ export class CourseBox {
         const close = (): void => this.close();
         return h('div', { class: 'gen-box gen-noroom interactive', role: 'alert', 'data-testid': 'gen-noroom' },
             h('div', { class: 'gen-box-head' }, h('p', { class: 'gen-noroom-text' }, m.text),
-                h('button', { class: 'panel-x', type: 'button', 'aria-label': m.close, title: m.close, 'data-action': 'gen-noroom-x', onclick: close }, '×')),
+                h('button', { class: 'panel-x', type: 'button', 'aria-label': m.close, title: `${m.close} (Esc)`, 'aria-keyshortcuts': 'Escape', 'data-action': 'gen-noroom-x', onclick: close }, '×')),
             h('div', { class: 'gen-box-foot' },
                 h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-noroom-close', onclick: close }, m.close),
                 h('button', { type: 'button', class: 'btn primary gen-box-btn', 'data-action': 'gen-noroom-grow', onclick: () => {

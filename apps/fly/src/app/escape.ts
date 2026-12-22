@@ -9,8 +9,10 @@
 // The listener is on the window in the capture phase and is made with the flight, before any feature's.
 import { windowOpen } from './key-owner';
 
-/** The things of step 3, topmost first. A new one is named here, so the order is read in one place. */
-export const ESCAPE_ORDER = ['making'] as const;
+/** The things of step 3, topmost first. A new one is named here, so the order is read in one place.
+ *  making: a course being made (it ends); answer: the course box that says why there is no course (it closes); testFlight: the
+ *  course editor's test flight (back to editing; the pause menu stays on key P). All three: app/builtin/course.ts */
+export const ESCAPE_ORDER = ['making', 'answer', 'testFlight'] as const;
 export type EscapeThing = (typeof ESCAPE_ORDER)[number];
 
 /** What closes itself on Escape and lies over everything else: the mode chip's menu, a tip, the recorder's folder menu, the walls

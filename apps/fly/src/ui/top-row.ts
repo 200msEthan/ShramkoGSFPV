@@ -85,6 +85,19 @@ export function clearTop(viewW: number, boxW: number, boxH: number, start: numbe
     return y;
 }
 
+/**
+ * Lane m93-fix (N4): the course's box (course/progress-box.ts) and the messages share the top centre, and the box lay over a
+ * message's cross. Where the messages stand at the left (.msg-side: a phone on its side) and the box fits beside them, its
+ * centre moves right (`centre`, px); else the messages go under the box (`under`) while it is up. Neither: they do not meet.
+ */
+export function boxAndMessages(viewW: number, boxW: number, note: { readonly left: number; readonly right: number } | null, side: boolean, gap = TOP_GAP): { centre: number | null; under: boolean } {
+    const apart = { centre: null, under: false };
+    if (boxW <= 0 || !note || note.right <= note.left) return apart;
+    if (Math.min(viewW / 2 + boxW / 2, note.right) - Math.max(viewW / 2 - boxW / 2, note.left) <= 0.5 - gap) return apart;
+    if (side && note.right + gap + boxW + gap <= viewW) return { centre: note.right + gap + boxW / 2, under: false };
+    return { centre: null, under: true };
+}
+
 function px(ui: HTMLElement, name: string, v: number): void {
     const s = `${Math.round(v)}px`;
     if (ui.style.getPropertyValue(name) !== s) ui.style.setProperty(name, s);
@@ -116,6 +129,14 @@ export function layoutTopRow(ui: HTMLElement): void {
         const start = Math.max(r && r.height > 0 ? r.bottom - u.top : 78, b && b.height > 0 ? b.bottom - u.top : 0) + TOP_GAP;
         px(ui, '--gen-top', clearTop(u.width, genW, gen ? gen.offsetHeight : 0, start, under));
     }
+    // lane m93-fix (N4): the messages and the course's box never lie over each other
+    const lines = ui.querySelector<HTMLElement>(':scope > .hud-note');
+    const lr = lines && !lines.hidden && lines.offsetParent !== null ? lines.getBoundingClientRect() : null;
+    const apart = boxAndMessages(u.width, genW, lr && { left: lr.left - u.left, right: lr.right - u.left }, !!lines?.classList.contains('msg-side'));
+    if (apart.centre !== null) px(ui, '--gen-centre', apart.centre);
+    else if (ui.style.getPropertyValue('--gen-centre')) ui.style.removeProperty('--gen-centre');
+    if (apart.under && gen) px(ui, '--gen-bottom', gen.getBoundingClientRect().bottom - u.top);
+    if (ui.classList.contains('note-under-box') !== apart.under) ui.classList.toggle('note-under-box', apart.under);
     // the short note a key leaves (H, C, V; ui/hud.ts flash) is centred at the top like the box: when
     // it would meet the row (a wide row: the speaker of v0.8, a long language), fly.css puts it under
     // the row and the box
@@ -150,6 +171,11 @@ export function watchTopRow(ui: HTMLElement): void {
         for (const el of ui.querySelectorAll(':scope > .top-actions, :scope > .bake-box, :scope > .hud-note, :scope > .gen-box, :scope > .attribution')) sizes.observe(el);
     };
     new MutationObserver(() => { observe(); again(); }).observe(ui, { childList: true });
+    // lane m93-fix (M7): a button of the row clicked with the mouse does not keep the focus: the next Space is the pilot's (it
+    // starts the editor's test flight), not a second press of the button. A press by the keyboard (detail 0) keeps it.
+    ui.addEventListener('click', (e) => {
+        if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>('.top-actions button')?.blur();
+    });
     addEventListener('resize', again);
     observe();
     again();

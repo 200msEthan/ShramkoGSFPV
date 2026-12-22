@@ -294,6 +294,9 @@ export class TopBar {
         this.isFlying = on;
         this.openMenu?.close();
         if (this.flyBtn) this.flyBtn.textContent = t(on ? 'course.edit.bar.back' : 'course.edit.bar.fly');
+        // lane m93-fix (N3): Escape leads back to editing (app/escape.ts testFlight)
+        if (on) this.flyBtn?.setAttribute('aria-keyshortcuts', 'Escape');
+        else this.flyBtn?.removeAttribute('aria-keyshortcuts');
         this.root.classList.toggle('flying', on);
         this.place();
         this.hold.reset();

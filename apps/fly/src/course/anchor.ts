@@ -19,6 +19,25 @@ export interface FlownFrame {
     readonly t: readonly number[];
 }
 
+/** The scene's placement a course was laid in: [scale, tx, ty, tz] (its track's `transform`). */
+export type LaidFrame = readonly [number, number, number, number];
+
+export function laidFrame(track: { readonly transform?: readonly number[] | null }): LaidFrame | null {
+    const f = track.transform;
+    return Array.isArray(f) && f.length === 4 ? [f[0], f[1], f[2], f[3]] : null;
+}
+
+/** Lane m93-fix (M8): the same placement; a course's recipe (its link) lays the same course again only there. */
+export function sameLaid(a: LaidFrame | null, b: LaidFrame | null): boolean {
+    return !!a && !!b && a.every((v, i) => v === b[i]);
+}
+
+/** A flown point carried from the placement `from` into `to`. */
+export function carried(p: ArrayLike<number>, from: LaidFrame, to: LaidFrame): [number, number, number] {
+    const rel = relativeTransform({ s: from[0], t: [from[1], from[2], from[3]] }, { s: to[0], t: [to[1], to[2], to[3]] });
+    return [rel.s * p[0]! + rel.t[0], rel.s * p[1]! + rel.t[1], rel.s * p[2]! + rel.t[2]];
+}
+
 /** The anchor of a course asked now: the spawn while the drone is parked on it, else the drone's place (whole flown m). */
 export function pilotAnchor(sim: ArrayLike<number>, spawn: ArrayLike<number>): CourseAnchor {
     return courseAnchor(pilotPlace(sim, spawn));
@@ -43,7 +62,8 @@ export interface PressedPlace {
 export type AnchorFrom =
     | { readonly kind: 'pilot' }
     | { readonly kind: 'pressed'; readonly place: PressedPlace }
-    | { readonly kind: 'named'; readonly anchor: CourseAnchor | null };
+    /** lane m93-fix (M8) `frame`: the scene's placement the named course was laid in; absent: the one flown now */
+    | { readonly kind: 'named'; readonly anchor: CourseAnchor | null; readonly frame?: LaidFrame };
 export const FROM_PILOT: AnchorFrom = { kind: 'pilot' };
 
 /**

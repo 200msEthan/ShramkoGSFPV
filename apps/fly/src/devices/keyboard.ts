@@ -354,9 +354,19 @@ export class KeyboardSource {
         this.emit(now);
     };
 
-    /** KB_ARM_STOP: the keyboard game pilot's motors stop and a held Space no longer climbs (the same call as the edit tap) */
+    /**
+     * KB_ARM_STOP: the keyboard pilot's motors stop, or do not start if they were about to, and a held Space no longer climbs.
+     * Lane m93-fix (M7): the pilot scheme's latch and throttle go down too; with the latch left on, the next Space only
+     * switched it off, and with the throttle left up the gate refused to arm: the editor's test flight did not start.
+     */
     private armStop = (): void => {
-        if (this.passive || !this.isGame) return;
+        if (this.passive) return;
+        if (!this.isGame) {
+            this.armed = false;
+            this.throttle = 0;
+            this.emit(performance.now());
+            return;
+        }
         this.game!.pilot.arm.stop();
         this.down.delete('Space');
         this.editSpaceAt = null;

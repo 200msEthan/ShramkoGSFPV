@@ -162,7 +162,7 @@
   "course.edit.placing": "Colocando la puerta...",
   "course.edit.bar.duplicate": "duplicar la puerta",
   "course.edit.flyHint": "Haz clic en una puerta para cambiarla. Volar el circuito (o la tecla Espacio, o el interruptor de armado del mando) lo vuela al momento",
-  "course.edit.flying": "Vuelas tu circuito con los cambios. Volver a editar (o un toque corto de la tecla Espacio, o el interruptor apagado) para editar de nuevo",
+  "course.edit.flying": "Vuelas tu circuito con los cambios. Volver a editar (o la tecla Esc, o un toque corto de la tecla Espacio, o el interruptor apagado) para editar de nuevo",
   "course.edit.selected": "Seleccionada",
   "course.edit.bar.save": "Guardar",
   "course.edit.bar.courses": "Circuitos",
