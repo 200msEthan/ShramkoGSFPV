@@ -18,14 +18,15 @@ head a9beefc0 with m92-gen (f89701dd) merged in.
 - [x] S2d a race is proposed on the course on the screen, or a line says to save it first (`race.ts` raceCourse; S1 had left
       `race-page.ts` on courseFor); a race lays a recipe's Add here parts too. RACE_ON decides whether a pilot sees races at all
 - [x] S2e the probe `tools/bench/scripts/m94-save-accept.mjs` (8e97779d) and its first cloud run STARTED, not judged: run 51100535965
-- [ ] S3a judge run 51100535965 (1 of at most 5): `cloud_pages.py wait --run 51100535965 --out U:/Temp/gsfpv-train7/m94-save/cloud1
-      --minutes 9`. The probe never ran before it: a fault of the probe itself is likely in the first run, look at `why` first.
-      Measure `level.shiftPx` (wanted: a few px; the reserved height 147 px was read off one picture)
-- [ ] S3b merge m92-gen again when its head moved past f89701dd; then runs 2 and 3: the 60 save cases in
-      U:/Temp/gsfpv-train7/m94-save/matrix.json (row k = run k, 20 cases, the way of saving turns with the run) and 3 of each other case
-- [ ] S3c the control: a worktree of a9beefc0 with the probe on branch ctl-m94-save (repairs 1, 2, 4 must fail there); the walker's
-      B6 and N7 on ctl-m94-save with m93-paths merged, 0 of 3 each
-- [ ] S3d the gates (vitest in the background with a log), For the lead (a line a repair, the live check), LANE-DONE
+- [x] S3a run 1 (51100535965) judged: all saves failed by the probe's own faults (the API refuses a request from another port as
+      cross-site; the editor asks for a name; a blind click under the notice); repairs 2 to 4 passed. Run 2 (51102605862): 20 of 20 saves
+- [x] S3b m92-gen merged again (5419d6ba, its head 857fa4cb); run 3 (51104244826): 40 saves, 12 share and size, 5 room, 11 of 12 others
+- [x] S3c the controls and the walker. Run 4 (51104346962), a9beefc0: repairs 2 and 4 fail there; its save cases proved nothing (the
+      generator before m92-gen found no room for the first part). Run 5 (51109465906) holds the valid control of repair 1, on 75da8516
+      (the generator merged, none of this lane's repairs), and the final code
+- [x] S3d two more faults, found by run 3 and repaired: a course closed over a leg the save refuses (repair 1b), a Fly press lost
+      right after a crash (repair 3b). Two unit tests the lane had broken are green again (rooms-race-page, int4-c20-seams)
+- [x] S3e the gates and For the lead. All 5 cloud runs of the lane are used
 
 ## Repair 1: who writes and who reads a course's id
 
@@ -59,45 +60,92 @@ The recipe cannot travel in the track's generator record: the server refuses eve
 text over 40 characters (`apps/api/tracks.py`, `packages/tracks/src/server.ts` PARAM_KEYS), and the server's check stays as it is.
 A stored course is its gates; nothing on the page needs its recipe again.
 
+## Repair 1b: a course that could not be saved for its length
+
+The walker met B6 again, 1 of 3, with the id repaired. Laid in Node on the same scan (ba7aa29d, 24 seeds, the press's own code), 1 course
+of 24 was refused by the save: "the leg to the next gate must be at most 60 m". Add here had joined a part flown in laps to a course that
+was open; the splice (`extend.ts` joinCourses) holds its two new legs only, so the way back from the last gate to the first one, 65 m,
+became a leg. planCourse asks `legsWithinServer` after its join, the press's join (`bridge.ts` joinPart, m92-gen) did not. It does now:
+such a course goes on to the part and is flown once. `joinCourses` is unchanged, so old links lay what they laid.
+
+## Repair 3b: a Fly press lost after a crash
+
+The case `upright` failed 1 of 2 in run 3: the second test flight did not begin. After a crash the editor holds the flight until a frame
+has seen the drone disarmed; on long frames the press came before that frame, and the editor stopped the motors. The press lifts the hold
+now (`course.ts` testFlight). That this was the cause is read from the code; after the repair the case passed 16 of 16.
+
 ## How a pilot uses it
 
 1. Key Shift+G, a level and distances, Build; key Shift+G again, Add here, as many as he likes (a link holds five parts).
-2. Key P, then "Course: save for everyone": the line says it is saved. In the editor the Save and the Fly buttons do the same.
+2. Key P, then "Course: save for everyone": the line says it is saved. In the editor the Save button does the same.
 3. Whoever opens the scene finds the course in the list; the Share link opens the same course, also after a change of the scene's size.
 4. In a room with a course too long for the room's name one line says to save it; after the save the others get it.
 
 ## Claims
 
 1. Every recipe up to five parts with every mark becomes a valid id, the same each time, and 10 000 random recipes give 10 000 ids:
-   `npx vitest run packages/tracks/test/m94-id.test.ts` (3 passed).
-2. The save, the editor's save, the share after a size change and the room's name of a three-part course:
-   `npx vitest run tools/bench/test/m94-save.test.ts` (5 passed). NEG OK: both files fail on a9beefc0's sources (neg_control.py).
-
-3. After a crash on frames of 34, 100 and 300 ms the editor's next test flight begins upright, at START:
-   `npx vitest run tools/bench/test/m94-start.test.ts` (15 passed). NEG OK with a9beefc0's start-log.ts.
-4. A note's time counts only while it is seen, the edit view hides the notes, the menu keeps the card's place:
-   `npx vitest run tools/bench/test/m94-notes.test.ts` (3 passed). NEG OK with a9beefc0's four files.
-5. A race never names another course than the one on the screen: `npx vitest run tools/bench/test/m94-save.test.ts` (5 passed).
+   `npx vitest run packages/tracks/test/m94-id.test.ts` (3 passed; NEG OK on a9beefc0).
+2. The save, the editor's save, the share after a size change, the room's name and the race of a three-part course:
+   `npx vitest run tools/bench/test/m94-save.test.ts` (5 passed; NEG OK on a9beefc0).
+3. A part added to an open course never makes one the save refuses: `npx vitest run packages/tracks/test/m94-join.test.ts` (3 passed;
+   NEG OK with bridge.ts of 35173563). On ba7aa29d 40 of 40 laid courses pass the save's check (1 of 24 refused before).
+4. After a crash the editor's next test flight begins, upright, at START: `npx vitest run tools/bench/test/m94-start.test.ts`
+   (NEG OK with a9beefc0's start-log.ts for the attitude; the lost press is held by the mode's steps and a look at the source).
+5. A note's time counts only while it is seen, the edit view hides the notes, the menu keeps the card's place:
+   `npx vitest run tools/bench/test/m94-notes.test.ts` (3 passed; NEG OK with a9beefc0's four files).
+6. In a page, mouse and keys at 1536x730 (`tools/bench/scripts/m94-save-accept.mjs`), runs 2, 3 and 5, every case at least 3 times:
+   saves 80 of 80 (1 to 5 parts, 10-17 and 12-13 m, d752c7bd and 70b50d42, from the menu, the editor, the editor after a test flight;
+   opened again in a fresh page, gates apart 0 m), notice 12 of 12, level 9 of 9. Share and size 16 of 16 in runs 3 and 5; their 4 in
+   run 2 failed by the probe's click (the mouse flew the view after a build; it presses key L now). Room 8 of 9; the FAIL of run 2 was the
+   probe's (it read the list of said lines as one text; the guest had the gates). Upright 18 of 19; the FAIL is repair 3b, after it
+   16 of 16. On the final code alone (run 5): saves 20 of 20, share and size 4 of 4, room 2 of 2, level and notice 3 of 3 each.
+7. The controls fail for the repairs' own reasons. On 75da8516: 3 of 3 saves ("must be a track id ... at most 80 characters"), `sent`,
+   and the size change 2 of 2 (the link opens another course). On a9beefc0: level 2 of 2 (the button moves 150 px, 3 to 4 px now),
+   notice 3 of 3 (it covers 732 to 969 of the points asked, 0 now). `upright` passes there: its control is claim 4's.
+8. The walker's short paths on the final code: B6 0 of 9, N7 0 of 3 (run 5, `explore-cloud.sh --paths B6,N7 --times 3`, then B6 6 times).
+9. Gates: typecheck, architecture, i18n and api-unittest pass; vitest on eea4b75b: 6841 passed, 91 skipped, 0 failed
+   (`npx vitest run --maxWorkers=4`, 23 minutes). b18: see Not verified; so gates.py as a whole ends with exit 1.
 
 ## Not verified
 
-- Nothing in a page yet: the first cloud run is started, not judged (S3a). That the late drone card is what N7 met is read from the
-  code and from the walker's saved state; the case `level:now` measures it, the control on a9beefc0 shows it.
-- The race's build of Add here parts (`race-page.ts`): typecheck only, no page ran a race.
+- No picture was judged: the machines have no graphics card. Where the notice stands was measured by points, not looked at.
+- A race flown to its end with an Add here course: typecheck and unit tests only; the probe asks which course a race would name.
+- Gate b18 fails on docs/wip/t6-lead.md alone, the base's file, unchanged by this lane.
+- `share` and `room` cases have no valid control: at one scene size a share link worked before too, and the old build made no first part.
 - The card's reserved height on a narrow view is the desktop's 147 px until the menu was opened once.
-- Gate b18 fails on docs/wip/t6-lead.md alone (the base's file, unchanged by this lane); architecture and i18n pass. typecheck of fly
-  and bench passed; the whole vitest and api-unittest are S3d's.
+- m92-gen moved on after the merge (9ad47762); that head is not in this branch and none of the numbers above were taken on it.
 - No person, phone or real controller took part.
 
 ## For the lead
 
+What a pilot sees now:
+1. Every course on his screen can be saved, however many parts it has; after a change of the scene's size the Share link opens the same
+   course; in a room or for a race a course with no name yet gets one line: save it first.
+2. Another level picked in the pause menu makes that level's course, also over a saved course and over one still loading.
+3. After a crash the editor's next test flight begins at the first press, upright, at START.
+4. While the editor is open the notice about the graphics card is away; it is back, with its text and its button, after Exit.
+
+- The brief says the editor's Fly saves first. It does not: it starts a test flight and sends nothing. The probe's `fly` way is Fly, back,
+  Save. An unsaved course stays a draft in this browser, as before.
+- The probe: `node tools/bench/scripts/m94-save-accept.mjs "$DIST" "$OUT/out.json" save:d752c7bd:10-17:3:menu,size:d752c7bd:10-17:3,room:d752c7bd:10-17:3,level:now,level:loading,upright,notice:1536x730`
+  (at most 10 saves a call; the head of the file lists every case).
+- For deploy/live-checks.sh, read-only: every request but GET and HEAD is answered inside the page's browser and never leaves it.
+  `run m94-save locked env SITE="$SITE" node scripts/m94-save-accept.mjs - "$OUT/m94-save.json" sent:d752c7bd:10-17:3,sent:70b50d42:12-13:3,level:now`
+  It passed against a build served as a site (run 5, job as-site), not against the live site. level:now fails on a9beefc0, `sent` on 75da8516.
+- Merge m92-gen's newest head before the car: one conflict, two import lines at the
+  top of `course.ts` (this side adds generatorRecord, that side ScanJob: keep both names). Its adapt.ts calls the repaired joinPart. The gates' numbers have to be taken again then.
 - Lane m93-fix (M8) repairs a neighbour of this fault: it lays a link's course in the size it was laid in (`laid=` in the address) and
   sends the course itself after a size change. This lane does the second half by `resized` and makes that send pass (the id was refused
   there too). Merging both: in `course.ts` keep m93-fix's `mixed` and `nameInAddress` in place of this lane's `!resized(kept)` in the
   link line; `resized`, `storedTrack` and `hook.saved = why.saved` stay; in `flight-link.ts` both conditions may stand.
+- Control branches, never to be merged: ctl-m94-save (the walker over this lane), ctl-m94-save-old (a9beefc0 with the probe).
+- Page only: no change of the API, the server's check or packages/sonic-fpv.
 
 ## Cost notes
 
+- S3: the first cloud run was lost to the probe's own faults; a probe's pieces (the API's cross-site rule, the name question, the pointer
+  lock after a build) could be read from the neighbours' probes before the run. Reading how a check refuses, in Node, found repair 1b in one
+  minute where the page only said "nothing".
 - S2: N7 was described as a fault of saved courses; reading the walker's state.json and page.png first would have saved six replies.
 - S1: finding every reader of the id (three modules, two servers' checks, the rooms) took the most replies; a table of who reads
   the course id in docs/agent-map.md would have saved most of them.
