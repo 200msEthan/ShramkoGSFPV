@@ -5,16 +5,18 @@
 //   npx tsx src/explore-paths.ts --build <dist> --seeds 1-200 [--shrink]      the hunt, on servers of its own (ports from --port 8890)
 //   npx tsx src/explore-paths.ts --build <dist> --replay <fault.json> [--times 3]
 //   npx tsx src/explore-paths.ts --build <dist> --paths [B5,M1] [--times 3]  the shortest path of each finding (src/explore/paths.json)
+//       --list <file> takes the paths from another file (src/explore/suspects.json), --shrink makes those that come again shorter
 //   npx tsx src/explore-paths.ts --build <dist> --shrink-only <summary.json>  shrinks the faults a hunt found
 //   npx tsx src/explore-paths.ts --build <dist> --replay-all <summary.json> [--times 2]  which faults of a hunt come again
 //   npx tsx src/explore-paths.ts --site https://... --read-only --seeds 1-8   any site; every POST is refused there
 //   npx tsx src/explore-paths.ts --site https://... --gate quick              paths-explore-quick: seeds 1-8, 12 steps, nothing stored
 //   npx tsx src/explore-paths.ts --build <dist> --gate full                   paths-explore-full: seeds 1-60 on a local API
 // A gate replays each fault it met (--confirm <most faults replayed>) and is red only for those that come again and are not in
-// src/explore/known.json; its last line is one JSON verdict (rules.ts verdict).
+// src/explore/known.json (or --known 'name|name'); its last line is one JSON verdict (rules.ts verdict).
 // Options: --steps 15-30, --pages 2, --scenes a,b, --minutes <cap of the hunt>, --out <folder>, --budget <replays a shrink may use>.
 // The local mode needs a data copy (scripts/explore-data.mjs) in .cache/m93/live; each worker walks on a copy of its own, set
 // back before every walk, so a walk never meets the courses another one saved.
+// WALK_SOFTWARE=1, or a GitHub machine: no graphics card, the pages draw on the processor and long frames (I9) are not judged.
 // Exit 0: no fault; 1: faults (named on the last line); 2: could not run, or a gate that saw too little.
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
@@ -51,6 +53,8 @@ const READ_ONLY = has('read-only') || GATE === 'quick' || (!!SITE && !/localhost
 const PORT = Number(opt('port', '8890'));
 const PAGES = Math.min(2, Number(opt('pages', '2')));
 const STEPS = range(opt('steps', plan.steps));
+/** GitHub's machines have no graphics card and nobody works on them; a frame's time there says nothing about a pilot's computer */
+const SOFTWARE = process.env.WALK_SOFTWARE === '1' || process.env.GITHUB_ACTIONS === 'true';
 const PARAMS = 'nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off';
 if (!BUILD && !SITE) { console.error('explore-paths: --build <dist> or --site <url>'); process.exit(2); }
 
@@ -122,7 +126,7 @@ function resetData(data: string): void {
 const pick = pickBrowser({ expected: chromium.executablePath() });
 // The pages run on the graphics card, never on Chrome's own renderer: one page with render=off takes 0.15 of a core on the card and
 // 4.95 on the processor (measured 2026-12-22), and two of those took the owner's computer from him.
-const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...w.map] });
+const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...(SOFTWARE ? ['--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'] : []), ...w.map] });
 const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
 let copies = 0;
 
@@ -287,7 +291,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             // a page whose own thread stands answers nothing: every question to it has an end
             const p = await within(probe(page), 5000);
             // `press` reads the whole page over and over: its frames would be the walker's own
-            if (p && p.frames.worst > LIMITS.frameMs && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
+            if (!SOFTWARE && p && p.frames.worst > LIMITS.frameMs && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
                 // a freeze is of a state, not of a step: one name for the editor, one for the flight, one for the windows
                 op = s.kind;
                 add('I9', p.frames.worst > 1000 ? 'freeze' : 'long-frame', { ms: p.frames.worst, step: st.op });
@@ -429,7 +433,7 @@ async function confirm(workers: Worker[], results: Result[], most: number): Prom
 /** The faults the lead has accepted for now, each with its reason: a gate names them and stays green. */
 function knownFaults(): string[] {
     const list = JSON.parse(readFileSync(fileURLToPath(new URL('./explore/known.json', import.meta.url)), 'utf8')) as { faults: { name: string; why: string }[] };
-    return [...list.faults.map((f) => f.name), ...opt('known').split(',').filter(Boolean)];
+    return [...list.faults.map((f) => f.name), ...opt('known').split('|').filter(Boolean)];
 }
 
 /** The walls of every scene, built once in the page as a pilot builds them, kept as a browser profile the walks copy. */
@@ -468,11 +472,11 @@ let code = 0;
 try {
     mkdirSync(join(OUT, 'faults'), { recursive: true });
     const workers = await Promise.all(Array.from({ length: PAGES }, (_, i) => startWorker(i)));
-    await needCard(workers[0]!);
+    if (SOFTWARE) log('drawn by the processor: long frames are not judged'); else await needCard(workers[0]!);
     if (has('prepare')) await prepare(workers);
     else if (has('paths')) {
         const only = opt('paths').startsWith('--') ? '' : opt('paths');
-        const all = (JSON.parse(readFileSync(fileURLToPath(new URL('./explore/paths.json', import.meta.url)), 'utf8')) as { paths: { id: string; name: string; scene: string; note: string; steps: Step[] }[] }).paths;
+        const all = (JSON.parse(readFileSync(opt('list') ? resolve(opt('list')) : fileURLToPath(new URL('./explore/paths.json', import.meta.url)), 'utf8')) as { paths: { id: string; name: string; scene: string; note: string; steps: Step[] }[] }).paths;
         const times = Number(opt('times', '3'));
         const tally = all.filter((x) => !only || only.split(',').includes(x.id)).map((x) => ({ x, left: times, again: 0, done: 0, other: new Set<string>() }));
         // run by run, not path by path: every page has work until the last run
@@ -489,6 +493,10 @@ try {
                 for (const f of r.faults) if (!it(f.name) && !f.name.startsWith('I9:')) other.add(f.name);
                 if (--t.left) continue;
                 if (t.again) red.push(x.id);
+                if (t.again && has('shrink')) {
+                    const s = await shrink(x.steps, async (steps) => (await walk(w, 9000, x.scene, steps.map((q) => ({ ...q })), 0)).faults.some((f) => it(f.name)), Number(opt('budget', '24')));
+                    log(`${x.id} shrunk ${x.steps.length} -> ${s.steps.length} in ${s.runs} runs${s.done ? '' : ' (budget used up)'}: ${JSON.stringify(s.steps.map((q) => ({ ...q, draws: undefined })))}`);
+                }
                 log(`${x.id} ${t.again}/${times} ${x.name} (${x.note}); ${t.done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}`);
             }
         }));
