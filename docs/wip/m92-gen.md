@@ -382,7 +382,7 @@ this one is right.
 - [x] S1.5 The vitests of both sides (neg_control against c20c2d35: NEG OK, 13 of 14 fail), the Node runs: 0 of 60 refused.
 - [x] S2.1 The page runs on GitHub's machines (3 of 3 used): 51140102029 and 51147763562 the head, 51147832552 the control on c20c2d35.
 - [x] S2.2 gen-quality, the quick set: exit 0, 0 breaks against 79a57eff.
-- [ ] S2.3 The six gates.
+- [x] S2.3 The six gates: all PASS (typecheck, vitest with 4 workers, api-unittest, architecture, i18n on 0a553f2d; b18 on the final tree).
 - [x] S2.4 Claims, numbers, "For the lead", the cost line.
 
 ### Claims of the third fix
@@ -416,7 +416,9 @@ this one is right.
    within 13 s: gates 257 -> 283, none on badly scanned ground. The rows of 79a57eff, times too, are the second fix's (its source is the same).
    evidence/2026-12-22/m92-gen/fix3-gen-quality.json.
 9. `npx vitest run packages/tracks/test/m92-fix3.test.ts tools/bench/test/m92-fix3.test.ts`: PASS; neg_control against c20c2d35: NEG OK, 13 of 14 fail there.
-@@GATES@@
+10. Add here is as on c20c2d35: 6 of 6 asks on 887f27aa, the two versions run side by side, lay the same number of gates with the first new one at
+   the same place (`--scans 887f27aa --anchors add --versions press,press:c20c2d35`).
+11. The six gates PASS (S2.3); after 0a553f2d only this file and evidence changed.
 
 ### Not verified after the third fix
 
@@ -425,7 +427,8 @@ this one is right.
   the fourth on the presses of one page took 5.5 to 11.6 s. The case that passed withholds the workers' courses to reach 25 s.
 - The hard end was reached by withholding too. No press of the 72 on the page or the 60 in Node came to it by itself; the longest took 47.4 s.
 - gen-quality's full set was not run again; the quick set has two scans. 7a475d38 was not compared with the site there.
-@@ADD@@
+- In the quick set two asks of Add here on 887f27aa (medium and pro, wide) break the set's own limit of 10 m for gate 1, as they did in the second
+  fix's run and as c20c2d35 does. The medium one was 23.0 m in one run and 10.2 m in the next: the clock decides which part is found.
 
 ### For the lead after the third fix
 
