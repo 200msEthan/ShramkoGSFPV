@@ -1038,6 +1038,37 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
 - [x] S3 the hand-over (run of 2026-12-22 16:00 UTC): origin/main is still 9041439d, already in this head, so nothing was
       merged or run again. Hand-over U:/Temp/gsfpv-train4/int4-car20.json: page only, 55 live checks, held m92-gen.
 
+Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, same work copy and branch, on car 20's head
+60d5c86fa1291b7e4f47dcd1b5721a5ec7e798e0, the sha of int4-car20.json; origin/main a383c912 is in the head, nothing new came in):
+
+- [x] S1 the merges (runs of 2026-12-22 20:55 and 21:10 UTC): m93-paths, m92-gen, m93-fix, m94-save (see Progress, Car 21);
+      all four are ancestors of the head. `pnpm -r typecheck` rc 0 after every merge and on f0630c5f (the last code). Tests: 46
+      files of the lanes and their neighbours after the last merge, 359 passed, 0 failed. gen-catalog --check up to date.
+      f0630c5f: the small repairs the header gave to this car, 67 tests in 6 files, NEG OK as one set (four source files of
+      HEAD~1 together: the tests fail; not run repair by repair).
+- [x] S2 the seams and the one full check (run of 2026-12-22 22:14; the page code is final at 70ebfcbc, after it only probes, tests,
+      evidence and this file). Cloud runs, 5 of 5 used, none is left for S3: a 51172653648 and b 51172714452 on 807e5b4a, c 51178992110 and
+      d 51181083852 on 70ebfcbc, e 51186103942 on f01925ed. Every job's last lines: evidence/2026-12-22/int4-car21/s2-page-runs.json.
+      1. The three seams have tests (int4-c21-seams.test.ts). One fault of the page repaired (the trail while a scene loads).
+      2. All eight gates PASS: typecheck, vitest, api-unittest, architecture, i18n, catalog, leaks on 6ac737e6; b18 there refused one
+         word of this file, PASS after its repair (only this file changed). a6-reference holds car 20's hash (its file, sim-core, the API, the rooms
+         and the sound package are not in the car's diff); the sound package's own tests rc 0.
+      3. Every lane's probe PASS: m93-fix-accept (all cases, the system's own keys too), m92-type, m92-gen (s1, fix, plain), m92-start (7
+         sources), m94-save (18 cases), int4-c20-path 4 of 4 alone, edit4b-course-life 3 of 3, accept-fly B6 B7 B9 to B16 10 of 10, the four new
+         live checks against the build served as a site.
+      4. The gate of 60 walks (and 20 walks round the start): no blocker and no major. The paths of m93-findings.md: none came again
+         (B1 to B6 and M1 3 times each, the others twice). The far start of seed 4062: 0 of 3. The save question of seed 7111: 0 of 3.
+         The gate itself is RED by its own rule for four minor faults, see "Held faults, car 21".
+      5. gen-quality, quick set, a press against 79a57eff: PASS, 0 breaks, 24 asks. m92-gen stays in.
+      S3 begins with `git fetch` and origin/main. If main brings page code, the probes need new runs: ask the lead, this lane's five are used.
+- [x] S3 the hand-over (run of 2026-12-22 23:58). origin/main brought nothing new. m92-gen's newer head 9a19742c (its fifth review: SHIP; a note
+      only) is merged, so all four lane heads are ancestors. No page code changed since 70ebfcbc, no page run was made (5 of 5 were used).
+      One release build here (57a93e36, 2620 files) for the admin page's hash: the pin in deploy/live-checks.sh moved to it, PASS on the
+      build, FAIL on the live site (car 20's page, the negative control). U:/Temp/gsfpv-train4/int4-car21.json written.
+      All eight gates again on b97205ad (only the b18 record and this file changed after it), PASS, vitest in two parts: the full run had 601
+      files passed and 6 failed, all 6 because the shell had no python on its PATH; with python those 6 and the other files that use it: 13 passed, 1
+      skipped, 0 failed. ship_handover.py --dry-run reads the hand-over: no flags, 59 live checks.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -1285,7 +1316,82 @@ Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
   section; packages/tracks/src/route.ts is changed by m92-start and by it.
 - origin/main (9041439d, the Sponsor button, .github/FUNDING.yml only): cd8c78b0, no conflict.
 
+Car 21 (one line a lane, in the order they were merged; car 20's head 60d5c86f)
+
+- origin/main (a383c912): in the head already, nothing came in.
+- m93-paths (dd77ef58, second review SHIP): 67a911ec, by the first run of this car.
+- m92-gen (32fe63dc): c0e4625e. Its newest review file says HOLD: the fourth check held bc637cee for one finding, repaired in
+  32fe63dc; the file of the fifth check said only 'in progress' at 21:12 UTC. Taken by the lead's decision of 21:10 UTC.
+  Conflicts: course.ts (imports), diagnostics.ts and the four feedback locales (trail and generator: both), hook.ts (both), route.ts
+  (the same repair twice, m92-start's RouteWalls kept).
+- m93-fix (d3522d5f, second review SHIP): f1834ea7. Conflicts: course.ts (imports, the link's state, the box's press, the address),
+  key-owner.ts (the same line twice), keys.ts (imports). See Seams.
+- m94-save (6c447eba, review SHIP): a6a31581. Conflicts: course.ts, diagnostics.ts, gen-record.ts, flight-link.ts. See Seams.
+- Held: no lane of the order. m92-gen and m94-save are both in, as the lead's order of 15:25 UTC asks.
+- f0630c5f, the header's small repairs:
+  - app/escape.ts forgets a held Escape when the window loses the focus (review of m93-fix, minor 1); what waited for its keyup is
+    dropped, a click in the scene captures the mouse again;
+  - the editor's save question of a course with warnings closes at the first Escape, as its cross: nothing is saved (warn.ts
+    escTarget 'save', panel.ts closeOffer). By unit test and by reading; the replay of seed 7111 is S2's;
+  - the walker's minors 1 to 3 (steps.ts `aim`: a press beside its button is made once more, then not judged; --paths ends with 2
+    when a path was not walked to its end; edSave answers the save question with Save as it is). Minor 4 is the gate itself (S2);
+  - edit4b-probe presses the graphics card notice until it is gone, at most 6 times, and records how often (`noticePresses`). Can the
+    page lose the press? By reading: the button is a plain click handler, and a failed run's record (out-live-3) has the notice still over the
+    floor after the one press. My reading is that the strip moved from under the mouse; no pointer log proves it. Since m94-save
+    the edit view hides the notice, so nothing was changed on the page.
+
 ## Seams
+
+Car 21 (S1; none of these has run in a page yet)
+
+- m92-gen x m92-log, BROKEN BY THE MERGE AND REPAIRED: the generator wrote its record as a field of its own into the report. It
+  is a section of the one registry now (course.ts trail.section('generator', generatorRecord); int4-c20-seams.test.ts asks for it).
+- m92-gen x m93-fix: m92-gen's `flyAndBuild` (the box's press that flies the drone to a place with room and builds there) began its
+  making only after 300 ms, so an Escape in between ended nothing. It begins with the press and looks at the cancel round, as
+  m93-fix's own press did; it goes through `makeHere`, so the drone is held. No test of its own yet.
+- m92-gen x m93-fix: the course is known by the request that lays it again (`laidAs`, `hook.link`) and the address goes through
+  `nameInAddress`, which adds `laid=` when the size was changed.
+- m93-fix x m94-save: both found 'laid at another scene size'. One predicate, `resized` by `sameLaid`; the link line keeps m93-fix's
+  `mixed`, as m94-save's 'For the lead' asks. A saved course's id in the address gets no `laid=`. No test of its own yet.
+- m92-type x m93-fix: the key rule has two questions now (a form, any window over the flight); int4-c20-seams.test.ts gives both.
+- m92-gen's end of a build at a scene change (endJob, endWorkers, stopProgress in the 'session' handler) stands after the merges.
+
+Car 21 (S2; what the runs of the merged page found)
+
+- m92-log x m92-gen, A FAULT OF THE PAGE, REPAIRED: while a scene loads the old session is gone, and the trail asked its drone for the
+  pose once a second: a TypeError in the page (no 'sim' to read) again and again until the next scene stood. It is on the
+  live site since car 20. app/trail/flight.ts asks for the runner first; test in int4-c21-seams.test.ts, NEG OK; on the page the scene
+  change during a making 0 of 2 before, 2 of 2 after, and kload without an error.
+- m92-gen x m93-fix's probe: a press has up to three workers now (the planner, the grown course, a spare planner heard only when the
+  map is late). The probe's played refusal answered the first one only, mostly the spare, so the press went on and laid a course: no
+  box to test (m3g, n2, kbox). Now every worker of the press refuses. This is the probe's stub, not the page: the checks are the same.
+- New case m3f: the box that offers to fly to the nearest place with room (the one a press shows since m92-gen): Escape ends what its
+  button started, also pressed at once, before the respawn.
+- m93-fix x m92-type's probe: the report form keeps what the pilot wrote and the tab he left. The probe asked for an empty text at key
+  B, and had left the form on the cooperation's tab. It asks now that his own text is there, the focus in it and no b added.
+- The first press in a pause menu that has just opened timed out twice on GitHub's machines (int4-c20-path 'the pause menu opens the
+  form', 5 s, though the form was open a moment later; m92-type 'pause.rooms opens', beside four other pages). Alone the first passed
+  4 of 4. The second, alone, 3 of 3.
+- Two jobs of run b (accept-fly, edit4b) measured nothing: their lines had no GPU_LOCK and waited for a lock that cannot be made on
+  Linux. Cancelled, run again beside the gate.
+
+Held faults, car 21 (found by the 60 walks, all minor, none new with this car: the code of each is as in car 20; for the next lane)
+
+- K: key M is not answered while a problem message is up. Shortest steps (3 of 3): scan 287fe02f (no walls, a computer without WebGPU), the game keys,
+  Shift+T (the message 'Building walls needs WebGPU' comes), key M: the line 'The game keys fly in angle mode' is not seen. Without the
+  message it is (0 of 3). By reading, not proved: ui/messages.ts render() folds every line under a tall problem box at 1536x730. It
+  would then hold for every short line, not only key M's.
+- A: a click for a new gate that falls on an arrow of the chosen gate does nothing. Shortest steps: Shift+G, Shift+B, Add gate, a click on
+  the red arrow of START (1 of 3 by the short path, 2 of 2 by the walk of seed 33); beside the arrows it works (0 of 3). The line
+  goes on asking for the place, so the next click helps. course/editor/view-mouse.ts: the handles take the press before `adding` is asked.
+- J: Add here where nothing can join the course says so and what to do ('Fly nearer to the course ... Or choose Here'): seeds 15, 28, 34. The
+  walker calls it no-course; it has a way on, but no button for it. The lead decides whether it goes into known.json.
+- D: Delete on the chosen gate right after a test flight said nothing, seed 30, once; not again on its replay.
+- The fourth name of the red gate, no-share-link (seed 14), was the walker's: the link stands in its picture, later than 6 s on a machine
+  without a card. It waits 18 s there now: 0 of 2.
+- Paths by the shortest steps: tools/bench/src/explore/car21.json (`--paths --list src/explore/car21.json`), faults 14, 55, 4062, 7111 beside the evidence.
+- Not walked to their end, so no proof by the walker: B1 (its last press is in a box that does not come any more, a course does), N5 (5 of 8
+  steps; the same thing passes in m93-fix-accept t1, 60 steps), Q1 (the cube of the gate bar, 9 of 12, no fault seen).
 
 Car 20 (S1, then S2)
 
@@ -2373,6 +2479,23 @@ This car does not change how a scan is drawn: the diff over packages/render-pc a
 Held: m92-gen (the lead, 2026-12-22 15:30 UTC: its link marks make a course's id longer and an id over 80 characters cannot
 be saved; lane m94-save repairs that, both go out with car 21). It is not in this head.
 
+Car 21 (what changed since car 20's release 60d5c86f, live: release.json {"sha":"60d5c86f","sonic":"9ac7876"} on 2026-12-22 23:00 UTC.
+The same `git diff --name-only` as for car 20, from 60d5c86f, gives deploy/live-checks.sh only)
+
+1. Walls: nothing to publish.
+2. The sound package: nothing. The pin stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live); package_sha is empty.
+3. The API: nothing (api []). 4. Rooms: no. 5. nginx: no.
+6. The page: one release of this head: m92-gen, m93-fix, m94-save, m93-paths (a tool and docs, nothing of it on the page) and this car's
+   repairs (app/escape.ts, course/editor/warn.ts and panel.ts, app/trail/flight.ts).
+   What proves the new page answers: ship.sh's checks, release.json naming this head (the `sha` of int4-car21.json, 8 characters), the
+   admin page by int4-c17-admin-file, pin f6e6eb62... (evidence/2026-12-22/int4-car21/dist-admin.sha256).
+7. After the page, on GitHub's machines: cloud_pages.py live with the live_only of int4-car21.json.
+Going back to car 20's page: links made by the new page with a fitted course (they begin with g5) are not read by the old one.
+Held: no lane. Open faults: "Held faults, car 21" under Seams (4 minor), and minors 1 to 3 of m92-gen's fifth review, all three older than
+this car and each with its repair named (U:/Temp/gsfpv-train4/reviews/m92-gen.md): on a scene change a link's Add here part (`linkAdds`) and
+"open the editor after" (`reopenAfter`) outlive the scene, and a course that comes while the next scene loads throws (course.ts:958).
+They were not repaired here: the page would have changed after its last page run.
+
 ## Live checks
 
 Car 1. After the release and the nginx reload: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the names
@@ -3000,6 +3123,19 @@ this car's build a9beefc0 (run 51095342372): m92-type 64 of 64 steps in 45 s, m9
   on live before the release every time (fix-c19-checks); int4-c17-admin-file must FAIL there, the pin is the new build's.
 - NOT JUDGED on those machines (no graphics card): lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gate-hitch.
 
+Car 21. After the page: the hand-over's live_only: car 20's names, then m93-fix, m92-gen-accept, m94-save, paths-explore-quick. The new ones are
+read only (every request but GET, HEAD and OPTIONS stays in the probe's browser; m94-save reads the course out of the request it holds back),
+undrawn, honour LIVE_ONLY through run() and exit 1 on a failure. Each passed as its own line of live-checks.sh on a GitHub machine against
+this car's build served as a site (s2-page-runs.json): m93-fix in runs c and e (FAIL in run b, before the probe's repair), m92-gen-accept
+and m94-save in run b, paths-explore-quick in runs b and e (8 of 8 walks, no fault).
+- paths-explore-quick is a random walk over 8 fixed seeds: the four minor faults held by this car are not on them. A red one names the fault
+  and its seed on its last line; exit 2 means it could not run or saw too little, not that the page is wrong.
+- Changed: int4-c17-admin-file has this build's pin. edit4b-course-life (red on the site after car 20) presses the graphics card notice until it is
+  gone; 3 of 3 in S2.
+- Negative controls: int4-c17-admin-file FAIL on the live site before the release (1a7a5057... live, f6e6eb62... wanted). m92-gen-accept is 0 of 7
+  on 79a57eff (its lane), and the walker found the faults of m93-findings.md there. The other new lines were not run on car 20's page as lines.
+- NOT JUDGED on those machines (no graphics card): lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gate-hitch.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -3503,6 +3639,21 @@ Car 20; nothing here is a step for the owner)
   of it is sent.
 - Fly by Sound: key K says the whole list of keys to its end; the lesson waits for it.
 
+Car 21 (a guide for the release note; every step ran in headless browsers, see Proved on the pilot's path, Car 21, and the lanes' probes;
+nothing here is a step for the owner)
+
+- Stop a course that is being made: key Esc. It stops whatever started it (Shift+B, Shift+T, the Generate window, the editor's Add here), no
+  course comes later, and you fly on.
+- Close windows: one key Esc a window, the one on top first. The cross of a long window stays in sight.
+- With messages, the key list, Share or Settings open the hotkeys do nothing behind them.
+- Shift+G, distances between gates: type "from" and "to" in any order. The course has the distances you typed; when a number had to be
+  changed, a line says which one and why.
+- Shift+G, "Gates": the number of gates you want. Where the place is too tight for what you asked, you get the course that fits and a line that
+  says what was changed. Where nothing fits near you, a button flies you to the nearest place with room and builds there.
+- Shift+B, Generate, Add here: add parts at other places. A course of several parts can be saved and shared.
+- Key P, another level: a new course of that level, also over a saved course.
+- In the editor key Space flies your course, key Esc leads back to editing. After a crash the next test flight begins upright at START.
+
 ## Proved on the pilot's path
 
 Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
@@ -3664,6 +3815,34 @@ For the answer to the pilots (Car 19; in plain words)
   That is repaired. The course generator (key Shift+G) opens at once. 'Fly the course saved for this scene' tells you the
   list is on its way and then loads that course by itself.
 - If you join a room while the page is loading, you get the host's course and it stays.
+
+Car 21 (each path by a headless browser, the mouse at 1536x730 x1.25, on this car's release build with the live site's walls, its catalogue
+and saved courses and a LOCAL API, on GitHub's machines; again as a read-only live check after the release: S3 names them)
+
+- (a) A making stopped by Escape: nothing comes later and the drone answers. Shift+B and Shift+T: m93-fix-accept m3b, m3t (run a), with the
+  system's own Escape kmaket, kmakeb, kmakeg (run a, twice each). The button 'Build with the level's distances': m3g (run c, 2 of 2; the
+  refusal is played to the page). The button that flies to the nearest place: m3f (runs c and e, 2 of 2 each; the same). The editor's
+  Course, Generate, Add here: m3e (run e, 3 of 3): the editor stays open on the course as it was.
+- (b) Gaps typed 'from' first over a smaller 'to' are the gaps of the course: m4 (run a, 2 of 2), the walker's M4 0 of 2 (run d).
+- (c) One Escape a window, the topmost first: m6, n2, n3, t1 to t3, kwin, kedit, kbox, kload, kroom (runs a and c), M2, M2b, N3 0 of 2 (run d).
+- (d) Hotkeys behind messages, the key list, share and settings do nothing: m6 (run a, 2 of 2), M6, M6b 0 of 2 (run d).
+- (e) The 60 walks: run d, seeds 1 to 60, and 20 round the start; no blocker, no major, four minor names (Held faults, car 21).
+
+After the release, read only, on the live site: (a) m93-fix (m3b, m3t, m3g, m3f, m3e); (b) m93-fix (m4) and m92-gen-accept; (c) and (d) m93-fix;
+(e) paths-explore-quick, 8 walks (the 60 walks are the gate on the build, not a live check). The system's own Escape (the k cases) runs on the
+build only.
+
+For the answer to the pilots (Car 21; in plain words)
+
+- Esc now really stops a course that is being made, however you started it. No course appears afterwards.
+- Esc closes one window at a time, the top one first. Keys no longer do things behind an open window.
+- The distances you type between gates are the distances you get. If a number cannot be used, the page tells you which one and why.
+- "No course fits here" with free space around you should be rare now: the page makes the course that fits and says what it changed, or offers
+  to fly you to the nearest place with room.
+- You can set the number of gates in the Generate window.
+- A course you put together from several places can be saved and shared.
+- Still open: with a problem message on the screen a short line, such as the one of key M, may not be seen; in the editor a click for a new gate that
+  lands on the arrows of the chosen gate does nothing, so click beside them.
 
 Car 20 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene, on
 GitHub's machines, undrawn, on a release build of this car with a copy of the live catalogue and d752c7bd's saved courses and a
@@ -3969,6 +4148,20 @@ Car 11 (n-level2)
   a generated link may lay another course than before (route.ts asks the right walls now); at size 1 nothing changes. es, pl, ru
   texts were checked by the tests for keys, not read by a native speaker.
 
+Car 21 (S2):
+- No person, no phone, no real controller, no graphics card took part. The pictures of the drawn scan were not judged; three pictures of the
+  walker were looked at (U:/Temp/gsfpv-train4/shots/int4-car21-share.png, -add-gate.png, -key-m.png), all with the scan not drawn.
+- The refusal boxes of m3g, m3f, n2 and kbox are played to the page: today's generator seldom refuses.
+- The four new live checks passed against the build served as a site, not yet against the live site.
+- m92-start's crash case was carried out at its second try (no crash in 4 dives at the first).
+
+Car 21 (S3):
+- The new page has not run on the live site yet: the live checks do that after the release. No page run was made in S3; the page code is the one S2 tested.
+- The admin page of this build was not opened: no file of apps/fly/src/admin changed, its hash moved with the shared chunk of texts. p-start-server-accept
+  and v1516-admin-copy did not run in this car.
+- Minors 1 to 3 of m92-gen's fifth review (Deploy order, Car 21) are on the page. A link with a g5 course was not opened on the older page.
+- es, pl, ru texts were checked by the tests for keys, not read by a native speaker.
+
 ## Cost notes
 
 - S1 (car 1): about 20 replies; the most went to deciding whether gen4b stands without gen4a (its status file and the
@@ -4103,3 +4296,12 @@ Car 11 (n-level2)
   pause menu waits 45 s for it from the start; a job a probe, not four checks behind each other in one job.
 - Car 20 S3: about 10 calls, no page run (origin/main brought nothing new); the most went to finding each section's place in a
   status file of 4000 lines. Cheaper: one status file a car.
+- Car 21, S1: about 25 replies. The most went to the two lanes that repaired the same fault in the same lines (m93-fix, m94-save), read
+  before their 'For the lead', which named the join. Cheaper: read every lane's 'For the lead' before its merge; print a probe's JSON
+  by its failed steps only; neg_control.py needs npx.cmd on Windows, not npx.
+- Car 21, S2: about 50 replies. The most went to telling faults of the page from faults of the probes after the merge (one of the page, four of the
+  probes), and one cloud run lost two jobs to a missing GPU_LOCK. Cheaper: with-site.mjs should set GPU_LOCK itself; a lane that
+  changes what a page answers runs the probes of the lanes it merged; `gen-quality.ts --list` is no option, it starts a real run.
+- Car 21, S3: about 15 replies, no page run. The most went to finding the parts in this file and to one release build that failed because the shell's
+  node is 20 (the simulator's build needs 22: put C:/Users/andri/node-v22 first in PATH).
+  The same shell had no python (Programs/Python/Python311 of the user): put both in PATH before the gates. Cheaper: cloud_pages.py brings back dist/admin's hash.

@@ -267,6 +267,8 @@ const STRAIGHT_SHARE = 1 / 3;
 const PUSH_ROUNDS = 6;
 /** The push overshoots a little so the next round finds the point free. */
 const PUSH_OVER = 1.1;
+/** A point of the route is never pushed further than this from its join (flown m, ESTIMATE: over the server's longest leg). */
+const PUSH_MAX_M = 100;
 /** The step of the polyline a join is pushed on (m): its curvature is read on these vertices. */
 const PUSH_STEP_M = 0.25;
 
@@ -421,6 +423,9 @@ function pushOff(pts: readonly Pt[], end: Vec3, air: AirTest, clearance: number,
         const most = Math.max(...field.map((v) => len(v)));
         if (gain * most > reach) gain = reach / most;
         for (let i = 1; i < n; i++) pos[i] = add(pos[i]!, mul(field[i]!, gain));
+        // lane m92-gen: a push that throws the route PUSH_MAX_M away is no route (a wall over a leg's fixed end: the gain has
+        // no bound; its points, one every half metre, filled the worker's memory high over d752c7bd)
+        for (let i = 1; i < n; i++) if (!(len(sub(pos[i]!, pts[i]!.pos)) <= PUSH_MAX_M)) return { pos: pts.map((p) => p.pos), clear: false };
         for (let i = 1; i < n; i++) tan[i] = unit(sub(i + 1 < n ? pos[i + 1]! : end, pos[i - 1]!)) ?? tan[i]!;
     }
     return { pos, clear: pos.every((p, i) => i === 0 || air(p, clearance) === null) };

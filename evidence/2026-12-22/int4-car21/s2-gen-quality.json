@@ -1,0 +1,8 @@
+{
+ "command": "gen-quality.ts --set quick --against ref:79a57eff --versions press --no-ledger",
+ "commit": "70ebfcbc",
+ "last": [
+  "GEN-QUALITY AGAINST ref:79a57eff PASS: press, 0 breaks, 24 asks the base ended within 13 s",
+  "rc 0"
+ ]
+}

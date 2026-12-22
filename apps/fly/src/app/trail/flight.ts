@@ -108,7 +108,9 @@ export const trailFlight: Feature = {
         let looks = 0;
         const timer = setInterval(() => trail.timed(() => {
             look();
-            if (looks++ % LOOKS_A_POSE === 0) trail.keepPose(ctx.session.runner.sim.s[S.armed] ? 1 : 0);
+            // while a scene loads the old session is let go already and has no flight: no pose to keep
+            const s = ctx.session.runner?.sim.s;
+            if (looks++ % LOOKS_A_POSE === 0 && s) trail.keepPose(s[S.armed] ? 1 : 0);
         }), LOOK_MS);
 
         offs.push(trail.section('course', () => ({ now: courseOf(ctx), asked: ask() })));

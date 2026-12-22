@@ -17,7 +17,7 @@ import { trail } from './trail/trail';
 import { fitReport } from './trail/fit';
 
 /** The items listed beside the consent box, in that order (fly feedback namespace: fb.diag.<item>). */
-export const DIAG_ITEMS = ['release', 'browser', 'scene', 'walls', 'settings', 'errors', 'frames', 'log', 'trail'] as const;
+export const DIAG_ITEMS = ['release', 'browser', 'scene', 'walls', 'settings', 'errors', 'frames', 'log', 'trail', 'generator'] as const;
 
 /** The flight log is left out above this (base64 records of a long life): the report must stay under 512 KB. */
 export const LOG_MAX_CHARS = 300_000;

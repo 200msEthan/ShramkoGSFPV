@@ -19,6 +19,25 @@ export interface FlownFrame {
     readonly t: readonly number[];
 }
 
+/** The scene's placement a course was laid in: [scale, tx, ty, tz] (its track's `transform`). */
+export type LaidFrame = readonly [number, number, number, number];
+
+export function laidFrame(track: { readonly transform?: readonly number[] | null }): LaidFrame | null {
+    const f = track.transform;
+    return Array.isArray(f) && f.length === 4 ? [f[0], f[1], f[2], f[3]] : null;
+}
+
+/** Lane m93-fix (M8): the same placement; a course's recipe (its link) lays the same course again only there. */
+export function sameLaid(a: LaidFrame | null, b: LaidFrame | null): boolean {
+    return !!a && !!b && a.every((v, i) => v === b[i]);
+}
+
+/** A flown point carried from the placement `from` into `to`. */
+export function carried(p: ArrayLike<number>, from: LaidFrame, to: LaidFrame): [number, number, number] {
+    const rel = relativeTransform({ s: from[0], t: [from[1], from[2], from[3]] }, { s: to[0], t: [to[1], to[2], to[3]] });
+    return [rel.s * p[0]! + rel.t[0], rel.s * p[1]! + rel.t[1], rel.s * p[2]! + rel.t[2]];
+}
+
 /** The anchor of a course asked now: the spawn while the drone is parked on it, else the drone's place (whole flown m). */
 export function pilotAnchor(sim: ArrayLike<number>, spawn: ArrayLike<number>): CourseAnchor {
     return courseAnchor(pilotPlace(sim, spawn));
@@ -43,7 +62,8 @@ export interface PressedPlace {
 export type AnchorFrom =
     | { readonly kind: 'pilot' }
     | { readonly kind: 'pressed'; readonly place: PressedPlace }
-    | { readonly kind: 'named'; readonly anchor: CourseAnchor | null };
+    /** lane m93-fix (M8) `frame`: the scene's placement the named course was laid in; absent: the one flown now */
+    | { readonly kind: 'named'; readonly anchor: CourseAnchor | null; readonly frame?: LaidFrame };
 export const FROM_PILOT: AnchorFrom = { kind: 'pilot' };
 
 /**
@@ -68,11 +88,15 @@ export interface MakingHold {
  * The presses that ask for a course. press() reads the place; hold() keeps the flight paused from a dialog's build until
  * laid() (the course is shown) or failed() (an answer without a course); cancel() (Esc, the progress box's Cancel) drops
  * every press made so far, so a job still waiting for the walls or the scene size builds nothing, and resumes the flight.
+ * Lane m93-fix (M3): a making that no press started (a link's, a room's, the box's) is one too: begin() says that a course is on
+ * its way, whatever asked for it, and `round` lets a job that waits see that it was cancelled meanwhile.
  */
 export class CoursePress {
     private last = 0;
     private cancelledTo = 0;
     private holding = false;
+    private going = false;
+    private cancels = 0;
 
     constructor(private readonly flight: MakingHold) {}
 
@@ -92,8 +116,23 @@ export class CoursePress {
         return this.holding;
     }
 
+    /** a job for a course is under way (it may still wait for the walls), until laid() or cancel() */
+    begin(): void {
+        this.going = true;
+    }
+
+    get making(): boolean {
+        return this.going || this.holding;
+    }
+
+    /** how often the pilot cancelled: a waiting job keeps the number it was asked in and gives it to live() */
+    get round(): number {
+        return this.cancels;
+    }
+
     /** the course is shown, or its making ended without one: the flight goes on */
     laid(): void {
+        this.going = false;
         if (!this.holding) return;
         this.holding = false;
         this.flight.resume();
@@ -102,11 +141,13 @@ export class CoursePress {
     /** Esc or Cancel: the presses so far build nothing; the flight goes on */
     cancel(): void {
         this.cancelledTo = this.last;
+        this.cancels++;
         this.laid();
     }
 
-    /** false for a press cancelled while its job waited (the walls, the scene size) */
-    live(from: AnchorFrom): boolean {
+    /** false for a job cancelled while it waited (the walls, the scene size): its press was, or it was asked in an older round */
+    live(from: AnchorFrom, round: number = this.cancels): boolean {
+        if (round !== this.cancels) return false;
         return from.kind !== 'pressed' || from.place.id > this.cancelledTo;
     }
 }

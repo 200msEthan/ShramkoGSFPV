@@ -65,6 +65,9 @@ body.touch-on .sum-keys { display: none; } /* flying with touch sticks: no keybo
     .panel.summary.has-stats .sum-menu { grid-area: menu; }
     .panel.summary.has-stats .sum-keys { grid-area: keys; }
 }
+/* lane m94-save: the drone card's place before its chunk is there (app/builtin/drone.ts), one text line each: 147 px measured at
+   1536x730; from the second opening on the menu knows the card's own height */
+.pause-menu .d3-waits { min-height: 147px; }
 @media (max-height: 500px) and (max-width: 760px) {
     .panel.summary.has-stats .sum-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "menu" "stats" "keys"; }
 }

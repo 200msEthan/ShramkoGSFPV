@@ -27,9 +27,9 @@ import { analyzeScan, scanTile } from './scan';
 import { massAt } from './splat-density';
 import type { SplatDensity } from './splat-density';
 import type { ScanAnalysis } from './scan';
-import { LEVELS, VOXEL_VIEW_GATES, addedLinkId, courseLinkId, gapsValid } from './request';
+import { CUT_NEVER, LEVELS, VOXEL_VIEW_GATES, addedLinkId, courseLinkId, gapsRange, gapsValid } from './request';
 import { addRoom, joinCourses, occupiedOf } from './extend';
-import type { CourseForbid, CourseGaps, CourseLevel, CourseRequest, LevelRules, PlanAnswer, PlanHooks, PlanInput, PlanStats, ScanKind } from './request';
+import type { CourseCut, CourseForbid, CourseGaps, CourseLevel, CourseRequest, LevelRules, PlanAnswer, PlanHooks, PlanInput, PlanStats, ScanKind } from './request';
 import type { Quat, SceneTransform, TrackFile, TrackGate, Vec3, VoxelCollision } from './types';
 
 /** a tile is well scanned from this share of the scan's best tenth (ESTIMATE, design section 3). Lane w1-forbid: read only
@@ -403,6 +403,7 @@ export function legsWithinServer(track: TrackFile): boolean {
  */
 export function gapsHold(track: TrackFile, gaps: CourseGaps | undefined): boolean {
     if (!gaps) return true;
+    const { minM, maxM } = gapsRange(gaps);
     const s = track.transform[0];
     const g = track.gates;
     const d = (a: number, b: number): number => {
@@ -410,9 +411,9 @@ export function gapsHold(track: TrackFile, gaps: CourseGaps | undefined): boolea
         const dx = p[0]! - q[0]!, dy = p[1]! - q[1]!, dz = p[2]! - q[2]!;
         return Math.sqrt(dx * dx + dy * dy + dz * dz) * s;
     };
-    for (let i = 0; i + 1 < g.length; i++) if (d(i, i + 1) > gaps.maxM) return false;
-    if ((track.laps ?? 1) > 1 && g.length > 2 && d(g.length - 1, 0) > gaps.maxM) return false;
-    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (d(i, j) < gaps.minM) return false;
+    for (let i = 0; i + 1 < g.length; i++) if (d(i, i + 1) > maxM) return false;
+    if ((track.laps ?? 1) > 1 && g.length > 2 && d(g.length - 1, 0) > maxM) return false;
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (d(i, j) < minM) return false;
     return true;
 }
 
@@ -437,7 +438,8 @@ export function gapScales(gates: readonly { readonly pos: readonly number[] }[],
             if (j === i + 1 || (!open && i === 0 && j === n - 1)) legMax = Math.max(legMax, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
     if (!(pairMin > 0 && legMax > 0)) return null;
-    const lo = (gaps.minM + slack) / pairMin, hi = (gaps.maxM - slack) / legMax;
+    const r = gapsRange(gaps);
+    const lo = (r.minM + slack) / pairMin, hi = (r.maxM - slack) / legMax;
     return lo <= hi ? { lo, hi } : null;
 }
 
@@ -513,7 +515,7 @@ function forbidShares(forbid: CourseForbid): readonly number[] {
 }
 
 /** lane w1-forbid: the zone filter of one share step (a share of 0 with the map forbids nothing) */
-function filterFor(input: PlanInput, a: ScanAnalysis, forbid: CourseForbid, share: number): ZoneFilter {
+export function filterFor(input: PlanInput, a: ScanAnalysis, forbid: CourseForbid, share: number): ZoneFilter {
     const { transform } = input;
     return forbid === 'rough' ? ROUGH_FILTER : forbid === 'mass' && share > 0 ? { by: 'mass', allowed: allowedTiles(a, input.density!, transform, share), share, density: input.density!, transform, min: share * input.density!.median } : NO_FILTER;
 }
@@ -569,7 +571,7 @@ export function routeGround(input: PlanInput, a: ScanAnalysis): RouteGround {
 }
 
 /** the version letters of a request (request.ts courseLinkId: 'g2.<seed>.<letters>') */
-function letters(r: CourseRequest): string {
+export function letters(r: CourseRequest): string {
     return courseLinkId(r).split('.')[2] ?? '';
 }
 
@@ -584,10 +586,51 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
      *  time before the deadline, so the last step, 'no map', always runs: on 70b50d42's poor anchor the first share walked
      *  the whole opening ladder to the 120 s deadline and the pilot got a refusal); after the ladder, the request's own */
     let stepAt = hooks.deadline?.at ?? Infinity;
+    /** the present part's own share of the time, and (lane fix3-m92-gen) whether the plan goes on past the deadline: FitDeadline.more, only
+     *  while no course is in hand */
+    let partAt = Infinity, longer = false;
     const begun = hooks.deadline ? hooks.deadline.now() : 0;
-    const late = (): boolean => !!hooks.deadline && hooks.deadline.now() + longest >= stepAt;
+    /** lane m92-gen: the end the parts' shares are cut from: a press's planner has the shares of the page's whole budget and is ended
+     *  by the press, so what is ready by then is the very course the whole budget lays (a share of 13 s ended laps of 5 s) */
+    const sharesOf = hooks.deadline?.sharesOf ?? hooks.deadline?.at ?? Infinity;
+    /** lane m92-gen: where the clock ended each part of the plan, counted in looks at it (CourseRequest.cut). A request that names
+     *  them is planned by them, without a clock: the same course as when they were counted, on any machine */
+    const replay = request.cut;
+    const cut: number[] = [];
+    let part = 0, looks = 0;
+    /** `has`: the caller has a course in hand that it answers with when the time is over */
+    const late = (has = false): boolean => {
+        const d = hooks.deadline;
+        let t = replay || !d ? 0 : d.now() + longest;
+        if (!replay && !longer && d?.more && !has && !best && t >= d.at) {
+            longer = true;
+            d.more.begin?.();
+            t = d.now() + longest;
+        }
+        const over = replay ? looks >= (replay[part] ?? CUT_NEVER) : !!d && t >= (has || best || !d.more ? stepAt : Math.min(partAt, d.more.at));
+        if (over && cut[part] === undefined) {
+            cut[part] = looks;
+            d?.onCut?.();
+        }
+        looks++;
+        return over;
+    };
+    /** the next part of the plan, its own deadline */
+    const nextPart = (at: number): void => {
+        cut[part] ??= CUT_NEVER;
+        stepAt = Math.min(at, hooks.deadline?.at ?? Infinity);
+        partAt = at;
+        part++;
+        looks = 0;
+    };
+    /** the marks of this plan for its request and its link (none: no part was ended by the clock) */
+    const marks = (): { cut?: CourseCut } => {
+        let n = cut.length;
+        while (n > 0 && (cut[n - 1] ?? CUT_NEVER) === CUT_NEVER) n--;
+        return n ? { cut: cut.slice(0, n) } : {};
+    };
     hooks.onStep?.('analyse', 0);
-    const a = analyzeScan(walls, transform);
+    const a = input.analysis ?? analyzeScan(walls, transform);
     // lane w1-forbid: what keeps the gates off the poorly scanned part. An old link keeps the roughness filter; a request with the
     // map forbids by it, its share relaxed step by step (FORBID_LADDER) while no course at all is laid; without the map nothing
     const forbid = forbidOf(input);
@@ -758,14 +801,14 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
         const overScan = request.spread === 'compact' && !request.anyQuality;
         const ground: RouteGround = here ? { anchor, filter, here } : { anchor, filter };
         // the route's own slice of the deadline (the share ladder below sets stepAt again for the walk)
-        stepAt = routeStepAt(begun, hooks.deadline?.at ?? Infinity, ROUTE_SHARE - OPEN_SHARE);
+        nextPart(routeStepAt(begun, sharesOf, ROUTE_SHARE - OPEN_SHARE));
         // lane fix-m90-gen: with the pilot's distances layByRoute lays a compact and a wide ask alike (GAP_SIZES, the box of
         // the wide ask, no compact pre-lay), so the over-scan ask would repeat the same search to the same nothing (2 of
         // the 5 layByRoute runs of a 'gaps' answer on 2f1ddf5f x1, 10-20 m): it is not run then
         let laid = layByRoute(input, a, craftR, late, ground) ?? (overScan && !gaps && !late() ? routeOverScan(input, a, craftR, late, ground) : null);
         // lane n-route2 S4: no closed lap of the level fits (a room, an object, a small yard): the level's open course,
         // grown from the anchor, before the walk (whose turns of 112-157 deg a beginner must never get)
-        stepAt = routeStepAt(begun, hooks.deadline?.at ?? Infinity);
+        nextPart(routeStepAt(begun, sharesOf));
         if (!laid && !late()) laid = layByRoute(input, a, craftR, late, ground, undefined, true);
         // lane n-route2 S4 run 2: then the open course at the map's looser steps (never its last, 'no map'), each with its
         // own anchor, as the walk steps down the shares: on the plant tray ab5efa0e the map's first step left the open
@@ -776,11 +819,11 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
             laid = layByRoute(input, a, craftR, late, here ? { ...g, here } : g, undefined, true);
         }
         if (laid) {
-            const named: CourseRequest = forbid === 'rough' ? request : { ...request, forbid };
+            const named: CourseRequest = { ...(forbid === 'rough' ? request : { ...request, forbid }), ...marks() };
             const track = startOnStraight({ ...laid.track, id: courseLinkId(named), title: courseTitle(request.seed) }, walls, transform, request.level, craftR, lapTurn);
             const start = flownStart(track, transform) ?? { pos: anchor, yawDeg: 0 };
             if (!gapsHold(track, gaps)) return { ok: false, reason: 'gaps', kind: a.kind, fitSize: null, gaps: gaps! };
-            return { ok: true, track, stats: placementStats(track, a, transform), start, shrunk: laid.opening < rules.openings[0]! - 1e-9, eased: false };
+            return { ok: true, track, stats: placementStats(track, a, transform), start, shrunk: laid.opening < rules.openings[0]! - 1e-9, eased: false, ...marks() };
         }
         // lane m90-gen: with the pilot's distances no loop fits: said so now, never walked (the walk laid 1 gate in the page's
         // whole 120 s at d752c7bd x1, 10-20 m); the box offers the level's own distances
@@ -790,7 +833,6 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
     // an ask already walked (a compact fallback's own whole-scan ask is the asked wide one) is not walked again
     const walked = new Set<string>();
     const keyOf = (x: FallbackAsk): string => `${x.req.spread}.${x.req.anyQuality}.${x.walk}`;
-    const deadlineAt = hooks.deadline?.at ?? Infinity;
     for (let si = 0; si < shares.length && !best; si++) {
         // lane w1-forbid: the next share of the ladder; the anchor moves with it (a tile allowed now may be nearer)
         if (si > 0) {
@@ -799,18 +841,15 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
             walked.clear();
         }
         // this step's slice: what is left but the reserve of the last step ('no map' alone may use it)
-        stepAt = shareStepAt(si, shares.length, begun, deadlineAt);
-        if (late()) {
-            if (hooks.deadline!.now() >= deadlineAt) break;
-            continue;
-        }
+        nextPart(shareStepAt(si, shares.length, begun, sharesOf));
+        if (late()) continue;
         for (let i = 0; i < chain.length && !best && !late(); i++) {
             const asks = asksOf(chain[i]!.req, chain[i]!.walk).filter((x) => !walked.has(keyOf(x)));
             for (const x of asks) walked.add(keyOf(x));
             if (asks.length) ladder(asks, need);
         }
     }
-    stepAt = deadlineAt;
+    nextPart(sharesOf);
     // a course under gatesMin is walked once more by the next harder walk (walkedBy) down the asked level's openings, in the
     // passes a course already laid skips too, but in no tier looser than the short course's own (G3: a short course in the
     // good part is kept over a full one beside it); it is kept only with more gates
@@ -831,13 +870,13 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
     // lane n-route: a new course starts on the level's straight before gate 1; a joined one keeps the kept course's start
     const track: TrackFile = keep
         ? { ...best.track, id: addedLinkId(keep.id, laid) ?? keep.id, title: keep.title }
-        : startOnStraight({ ...best.track, id: courseLinkId(laid), title: courseTitle(request.seed) }, walls, transform, request.level, craftR, lapTurn);
+        : startOnStraight({ ...best.track, id: courseLinkId({ ...laid, ...marks() }), title: courseTitle(request.seed) }, walls, transform, request.level, craftR, lapTurn);
     const start = flownStart(track, transform) ?? { pos: anchor, yawDeg: 0 };
     if (!keep && !gapsHold(track, gaps)) return { ok: false, reason: 'gaps', kind: a.kind, fitSize: null, gaps: gaps! };
     // eased: laid nearer the core than asked or by a sharper walk than the level's (fallbackAsks, the short course's walk)
     const b = best.ask;
     const eased = b.walk !== request.level || b.req.anyQuality !== request.anyQuality || (request.spread === 'wide' && b.req.spread === 'compact');
-    return { ok: true, track, stats: placementStats(track, a, transform), start, shrunk: best.opening < rules.openings[0]! - 1e-9, eased };
+    return { ok: true, track, stats: placementStats(track, a, transform), start, shrunk: best.opening < rules.openings[0]! - 1e-9, eased, ...marks() };
 }
 
 /** a gate's opening and its reach above and below its centre, flown m */
@@ -1387,7 +1426,7 @@ export function wallWithinReach(walls: VoxelCollision, q: Vec3, reachM: number):
 
 /** `known`: the compact course of the same link when the caller has laid it already (null: none placed); a 'whole scene'
  *  ask then does not lay it again (routeOverScan after a failed compact ask spent the page's time twice on 7a475d38) */
-export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, late: () => boolean, ground: RouteGround = routeGround(input, a), known?: { track: TrackFile; opening: number; spanM: number } | null, open = false): { track: TrackFile; opening: number; spanM: number } | null {
+export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, isLate: (has?: boolean) => boolean, ground: RouteGround = routeGround(input, a), known?: { track: TrackFile; opening: number; spanM: number } | null, open = false): { track: TrackFile; opening: number; spanM: number } | null {
     const { walls, transform, request } = input;
     const { anchor, filter } = ground;
     const level = request.level;
@@ -1413,6 +1452,9 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
     const gapRange = units.map((u) => (u && gaps ? gapScales(u.gates, open, gaps, gapSlackM(transform)) : null));
     let floorM = 0;
     let compact: { track: TrackFile; opening: number; spanM: number } | null = null;
+    let spare: SizedCourse | null = null;
+    /** the time is over; a lap in hand (notSmaller's) is the answer then */
+    const late = (has = false): boolean => isLate(has || !!(compact || spare));
     if (wide && !gaps) {
         compact = known !== undefined ? known : layByRoute({ ...input, request: { ...request, spread: 'compact', anyQuality: false } }, a, craftR, late, ground);
         const least = Math.min(...spans.filter((x) => x > 0));
@@ -1461,7 +1503,6 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
     // the next candidate, size, opening and the far laps are tried, and the spare is the answer only where none holds (so
     // never a refusal where a course came). At x1 the leaves stand lower than the smallest gate: no rule there (the audit's).
     const plantsAbove = a.kind === 'plants' && Math.abs(transform[0] - 1) > 1e-6;
-    let spare: SizedCourse | null = null;
     /** the clearance a size is laid with (shrunkLimits: it shrinks only under TINY_SCALE) */
     const needAt = (z: RouteSize): number => Math.max(z.kind === 'scale' ? shrunkLimits(limits, z.s).clearanceM : limits.clearanceM, 0);
     /** an anchored ask's far laps, one entry an opening (each keeps its opening's free space), tried after every near pass */
@@ -1518,18 +1559,27 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
         // the zone of each tier and its centres, nearest the anchor first (computed once per opening)
         const zones = tiers.map((tier) => {
             const zone = zoneAt(a, wideReq, R, opening, tier, anchor, filter);
-            const cells: { c: Vec3; d: number }[] = [];
+            // lane m92-gen: the cells as two number arrays, never an object a cell (high over d752c7bd's city there are
+            // millions: the worker ran out of memory and the page waited for an answer that never came)
+            let n = 0;
+            const index = new Uint32Array(free.room.length), far = new Float64Array(free.room.length);
             for (let i = 0; i < free.room.length; i++) {
                 if (free.room[i]! < 0 || clearanceM(free, i) < gateNeed) continue;
                 const c = cellCentre(free, i);
-                if (zone(c)) cells.push({ c, d: flat2(c, anchor) });
+                if (!zone(c)) continue;
+                index[n++] = i;
+                far[i] = flat2(c, anchor);
             }
-            cells.sort((x, y) => x.d - y.d);
-            const stride = Math.max(1, Math.ceil(cells.length / PLACE_CENTRES));
+            const cells = index.subarray(0, n).sort((x, y) => far[x]! - far[y]! || x - y);
+            const stride = Math.max(1, Math.ceil(n / PLACE_CENTRES));
+            const centres: Vec3[] = [];
+            for (let i = 0; i < n; i += stride) centres.push(cellCentre(free, cells[i]!));
             // lane n-route2: the gate cells a lap is grown from (one of its gates stands on one), the nearest the anchor in
             // space, within ANCHOR_GATE_M of it over the ground
-            const near = anchored ? nearestCells(cells.filter((x) => x.d <= ANCHOR_GATE_M * ANCHOR_GATE_M).map((x) => x.c), anchor) : [];
-            return { zone, centres: cells.filter((_, i) => i % stride === 0).map((x) => x.c), near };
+            const by: Vec3[] = [];
+            for (let i = 0; anchored && i < n && far[cells[i]!]! <= ANCHOR_GATE_M * ANCHOR_GATE_M; i++) by.push(cellCentre(free, cells[i]!));
+            const near = nearestCells(by, anchor);
+            return { zone, centres, near };
         });
         /** the placements of layout L whose gate j stands on cell q, at every yaw */
         const grownFrom = (L: RouteLayout, q: Vec3): { c: Vec3; r: number }[] => {
@@ -1647,7 +1697,7 @@ export function notSmallerThan<C extends { spanM: number }, W extends { spanM: n
 
 /** The compact ask of `input` laid over the whole scan (layByRoute of the same link as 'whole scene'), its version letters
  *  the asked ones; null when no loop fits there either. */
-export function routeOverScan(input: PlanInput, a: ScanAnalysis, craftR: number, late: () => boolean, ground: RouteGround = routeGround(input, a)): { track: TrackFile; opening: number; spanM: number } | null {
+export function routeOverScan(input: PlanInput, a: ScanAnalysis, craftR: number, late: (has?: boolean) => boolean, ground: RouteGround = routeGround(input, a)): { track: TrackFile; opening: number; spanM: number } | null {
     const asked = input.request;
     const wide: CourseRequest = { ...asked, spread: 'wide' };
     // called after the compact ask placed nothing: that compact course is not laid again inside the wide ask

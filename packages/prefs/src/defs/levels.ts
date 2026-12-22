@@ -61,6 +61,8 @@ export const LEVEL_TABLE: Readonly<Record<string, MenuLevel>> = {
     'course.spread': 'sim',
     // lane m90-gen: the distance between gates, set in the Generate dialog (planned like the level)
     'course.gaps': 'sim',
+    // lane m92-gen: the number of gates, set in the Generate window (planned like the distances)
+    'course.count': 'sim',
     // lane n-route: the light path and the arrows show the way on; a pilot who never flew meets them first
     'course.lightPath': 'first',
     'course.arrows': 'first',

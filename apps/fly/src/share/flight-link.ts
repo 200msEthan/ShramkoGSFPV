@@ -21,7 +21,7 @@ import { appendShared, flyDeepLink, parseSharedSettings, SCENE_ID_RE } from '@gs
 import type { SceneRender, SharedSettings } from '@gsfpv/scenes';
 import { COURSE_TOKEN, parseSonicLink, sonicLinkPath } from '@gsfpv/scenes/sonic-link';
 import type { SonicLinkSound } from '@gsfpv/scenes/sonic-link';
-import { servedOfLink } from '../course/link';
+import { LAID_PARAM, servedOfLink } from '../course/link';
 import type { PagePlace } from './links';
 
 /**
@@ -179,6 +179,7 @@ export interface FlownCourse {
     readonly saved?: string | null;
     readonly editor?: { readonly changed: boolean };
     readonly shareTrack?: () => unknown;
+    readonly resized?: () => boolean;
 }
 
 /**
@@ -196,7 +197,11 @@ export function courseOfFlight(c: FlownCourse | null | undefined, search: string
     if (c.source === 'new' || c.editor?.changed === true) return unsaved();
     if (c.source === 'server') return { kind: 'served', id: c.track.id, version: c.track.version };
     if (typeof c.saved === 'string' && c.saved.length > 0) return { kind: 'served', id: c.saved, version: 1 };
-    const v = new URLSearchParams(search).get('course');
+    const q = new URLSearchParams(search);
+    const v = q.get('course');
+    // lanes m94-save (B6) and m93-fix (M8): laid at another scene size than the one flown now (the address says so with LAID_PARAM):
+    // its recipe would lay another course for whoever opens the link, so the course itself goes along
+    if (c.resized?.() === true || q.has(LAID_PARAM)) return unsaved();
     return v !== null && GENERATED.test(v) ? { kind: 'generated', link: v } : unsaved();
 }
 

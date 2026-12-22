@@ -8,8 +8,8 @@
 // over the scan. One line says the course is laid where the drone is (fly there, pause, Shift+G: the owner's idea d).
 // S2 (idea c): Add here, offered only over a course: it keeps the course's gates and adds more round the drone
 // (packages/tracks extend.ts); the line beside it says that Here and Whole scan replace the course.
-import { GAPS_MAX_M, LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, courseAsk, craftScaleOf, fitGaps, gapsFloorM, gapsValid, levelGaps } from '@gsfpv/tracks';
-import type { CourseAsk, CourseGaps, CourseLevel, GapsFix, LevelRules, LevelTarget } from '@gsfpv/tracks';
+import { COUNT_MAX, COUNT_MIN, GAPS_MAX_M, LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, countValid, courseAsk, craftScaleOf, fitCount, fitGaps, gapsFloorM, gapsValid, levelGaps } from '@gsfpv/tracks';
+import type { CourseAsk, CourseGaps, CourseLevel, LevelRules, LevelTarget } from '@gsfpv/tracks';
 import { keysFor } from '@gsfpv/prefs';
 import { h } from '../ui/dom';
 import { levelName, levelSwitch } from './level-switch';
@@ -39,8 +39,10 @@ export interface DialogState {
     readonly gaps?: CourseGaps | null;
     /** the flown craft's bound radius (m): the level's distances and the least distance scale with it; absent: the 5 inch */
     readonly craftRadiusM?: number | null;
-    /** what the last typed distances had corrected (fitGaps); absent or empty: nothing */
-    readonly gapsFix?: readonly GapsFix[];
+    /** the distances as the pilot typed them, when the page had to change one (gapsSaid); absent or null: they stood */
+    readonly gapsTyped?: TypedGaps | null;
+    /** lane m92-gen (the owner's message 92): the pilot's own number of gates (prefs course.count); null: the level's own */
+    readonly count?: number | null;
 }
 
 export interface ChoiceButton<T> {
@@ -72,6 +74,8 @@ export interface DialogModel {
     readonly add: boolean;
     /** lane m90-gen S3: the row 'Distance between gates: from [ ] m to [ ] m'; null in the voxels-only view (the whole scene) */
     readonly gapsRow: GapsRow | null;
+    /** lane m92-gen: the row 'Gates: [ ]'; null in the voxels-only view */
+    readonly countRow: CountRow | null;
 }
 
 /** lane m90-gen S3 (the owner's message 90): the pilot's least and greatest distance between gates, under the level row */
@@ -128,10 +132,35 @@ export function dialogModel(s: DialogState, t: Words, rules: Readonly<Record<Cou
         lost: s.unsaved ? t('course.gen.lost') : null,
         main: t(add ? 'course.gen.add' : s.shownGates > 0 ? 'course.gen.replace' : 'course.gen.build'),
         cancel: t('course.gen.cancel'),
-        request: withGaps(courseAsk(s.level, wide ? 'wide' : 'compact', s.voxelsOnly), s.voxelsOnly ? null : s.gaps ?? null),
+        request: withCount(withGaps(courseAsk(s.level, wide ? 'wide' : 'compact', s.voxelsOnly), s.voxelsOnly ? null : s.gaps ?? null), s.voxelsOnly ? null : s.count ?? null),
         add,
-        gapsRow: s.voxelsOnly ? null : gapsRow(s, t)
+        gapsRow: s.voxelsOnly ? null : gapsRow(s, t),
+        countRow: s.voxelsOnly ? null : countRow(s, t)
     };
+}
+
+/** lane m92-gen (the owner's message 92: "let me set the number of gates myself"): the row 'Gates: [ ]  Reset' */
+export interface CountRow {
+    readonly title: string;
+    /** the value in the field: the pilot's own, else the level's least (the number a plain ask lays at the least) */
+    readonly value: number;
+    readonly min: number;
+    readonly max: number;
+    /** the pilot set his own number: Reset is shown */
+    readonly own: boolean;
+    readonly reset: string;
+    readonly resetTip: string;
+}
+
+export function countRow(s: DialogState, t: Words): CountRow {
+    const level = LEVEL_TABLE[s.level].gatesMin;
+    const own = countValid(s.count);
+    return { title: t('course.gen.countTitle'), value: own ? s.count! : level, min: COUNT_MIN, max: COUNT_MAX, own, reset: t('course.gen.gapsReset'), resetTip: t('course.gen.countResetTip', { n: level }) };
+}
+
+/** the ask with the pilot's number of gates; without it the ask stays the level's */
+function withCount(ask: CourseAsk, count: number | null): CourseAsk {
+    return countValid(count) ? { ...ask, count } : ask;
 }
 
 /** the ask with the pilot's distances; without them the ask stays exactly the level's (the course every link laid before) */
@@ -145,19 +174,35 @@ export function gapsRow(s: DialogState, t: Words): GapsRow {
     const floorM = gapsFloorM(s.level, s.craftRadiusM ?? undefined);
     const own = gapsValid(s.gaps);
     const gaps = own ? s.gaps! : level;
-    const fix = s.gapsFix ?? [];
     return {
         title: t('course.gen.gapsTitle'), from: t('course.gen.gapsFrom'), to: t('course.gen.gapsTo'), unit: t('course.gen.gapsUnit'),
         gaps, level, floorM, topM: GAPS_MAX_M, own,
         reset: t('course.gen.gapsReset'), resetTip: t('course.gen.gapsResetTip', { min: level.minM, max: level.maxM }),
-        fixed: fix.length ? t('course.gen.gapsFixed', { min: gaps.minM, max: gaps.maxM, floor: floorM, top: GAPS_MAX_M }) : null
+        fixed: s.gapsTyped ? gapsSaid(s.gapsTyped, gaps, floorM, t) : null
     };
 }
 
-/** lane m90-gen S3: the pilot's typed distances for the dialog's state: corrected to the bounds, with what was corrected */
-export function typedGaps(s: DialogState, asked: { readonly minM: number; readonly maxM: number }): { gaps: CourseGaps; gapsFix: GapsFix[] } {
+/** the two fields as typed; NaN: the field is empty */
+export interface TypedGaps {
+    readonly minM: number;
+    readonly maxM: number;
+}
+
+/** lane m93-fix (M4): what the page changed in the typed distances: the field by its name, its value now and why; null: nothing */
+export function gapsSaid(asked: TypedGaps, kept: CourseGaps, floorM: number, t: Words): string | null {
+    const from = t('course.gen.gapsFrom');
+    const to = t('course.gen.gapsTo');
+    const said: string[] = [];
+    const why = (v: number, below: string): string => (!Number.isFinite(v) ? 'course.gen.gapsNow.empty' : v > GAPS_MAX_M ? 'course.gen.gapsNow.top' : below);
+    if (asked.minM !== kept.minM) said.push(t(why(asked.minM, asked.minM < floorM ? 'course.gen.gapsNow.floor' : 'course.gen.gapsNow.whole'), { name: from, other: to, v: kept.minM }));
+    if (asked.maxM !== kept.maxM) said.push(t(why(asked.maxM, Math.round(asked.maxM) < kept.minM ? 'course.gen.gapsNow.order' : 'course.gen.gapsNow.whole'), { name: to, other: from, v: kept.maxM }));
+    return said.length ? said.join('. ') : null;
+}
+
+/** lane m90-gen S3: the pilot's typed distances for the dialog's state: corrected to the bounds; as typed beside them when one was */
+export function typedGaps(s: DialogState, asked: TypedGaps): { gaps: CourseGaps; gapsTyped: TypedGaps | null } {
     const r = fitGaps(asked, gapsFloorM(s.level, s.craftRadiusM ?? undefined));
-    return { gaps: r.gaps, gapsFix: r.fixed };
+    return { gaps: r.gaps, gapsTyped: r.fixed.length ? asked : null };
 }
 
 /** lane fix-gen3: the answer to Here when no course of the level fits round the drone (planCourse 'not-here'), shown in the
@@ -206,13 +251,15 @@ export interface DialogPick {
     readonly level?: CourseLevel;
     readonly where?: CourseWhere;
     readonly gaps?: CourseGaps | null;
+    /** lane m92-gen: the pilot's number of gates (null: Reset, the level's own again) */
+    readonly count?: number | null;
 }
 
 export interface DialogHandlers {
     /** the level was picked (the page remembers it); where is not remembered: the dialog opens on Here */
     readonly pick: (p: DialogPick) => void;
-    /** `add`: Add here (keep the course shown and join the new gates to it) */
-    readonly build: (request: CourseAsk, add: boolean) => void;
+    /** `add`: Add here (keep the course shown and join the new gates to it); `said`: what was changed in the typed distances */
+    readonly build: (request: CourseAsk, add: boolean, said: string | null) => void;
     readonly cancel: () => void;
 }
 
@@ -223,6 +270,10 @@ export class GenerateDialog {
     private onKey: ((e: KeyboardEvent) => void) | null = null;
     /** the distance row's fields, Reset and corrected line (null without the row) */
     private gapEls: { min: HTMLInputElement; max: HTMLInputElement; reset: HTMLButtonElement; fixed: HTMLElement } | null = null;
+    /** the mouse button (or a finger) is down in the window */
+    private pressing = false;
+    /** lane m92-gen: the number of gates field and its Reset (null without the row) */
+    private countEls: { field: HTMLInputElement; reset: HTMLButtonElement } | null = null;
 
     constructor(private readonly parent: HTMLElement, private readonly t: Words, private readonly on: DialogHandlers) {}
 
@@ -263,6 +314,7 @@ export class GenerateDialog {
         this.root = null;
         this.state = null;
         this.gapEls = null;
+        this.countEls = null;
     }
 
     /** the key's target is a button of this dialog other than the main one */
@@ -282,28 +334,94 @@ export class GenerateDialog {
         const m = this.model();
         if (!m) return;
         this.close();
-        this.on.build(m.request, m.add);
+        this.on.build(m.request, m.add, m.gapsRow?.fixed ?? null);
     }
 
     private pick(p: DialogPick): void {
+        // what stands in the fields is kept first (the press that left them), except what this press sets itself
+        if (p.count === undefined) this.typedCount();
+        const judged = p.gaps === undefined && this.typedPair();
         if (!this.state) return;
-        this.state = { ...this.state, ...p, gapsFix: [] };
+        this.state = { ...this.state, ...p, gapsTyped: judged ? this.state.gapsTyped : null };
         this.on.pick(p);
         this.paint();
     }
 
-    /** lane m90-gen S3: the two distance fields were changed (or Enter builds with what they hold): the values are corrected
-     *  to the bounds and remembered; the fields, Reset and the corrected line change in place, so the focus stays in them */
     private typed(): void {
-        if (!this.state || !this.gapEls) return;
+        this.typedCount();
+        this.typedPair();
+    }
+
+    /** lane m93-fix (M4): the focus went from a distance field. The pair is judged when the pilot has left both (or presses Build):
+     *  'from' typed over the present 'to' waits for the new 'to'. While the mouse button is down nothing on the window moves (the
+     *  line would push the button under the pointer away): the press is done first (pressed). */
+    private leftField(to: EventTarget | null): void {
+        const { min, max } = this.gapEls ?? {};
+        if (!min || !max || to === min || to === max) return;
+        // the browser's window lost the focus, not the field
+        if (to === null && (document.activeElement === min || document.activeElement === max)) return;
+        if (!this.pressing) this.typedPair();
+    }
+
+    /** the mouse button went down in the window: the pair is judged after the click it makes */
+    private pressed(): void {
+        this.pressing = true;
+        const up = (): void => {
+            removeEventListener('pointerup', up, true);
+            removeEventListener('pointercancel', up, true);
+            this.released();
+        };
+        addEventListener('pointerup', up, true);
+        addEventListener('pointercancel', up, true);
+    }
+
+    private released(): void {
+        this.pressing = false;
+        const { min, max } = this.gapEls ?? {};
+        const at = document.activeElement;
+        // after the click of this press (it may build, pick or close)
+        if (min && at !== min && at !== max) setTimeout(() => { if (this.gapEls?.min === min) this.typedPair(); }, 0);
+    }
+
+    /** lane m90-gen S3: the values of the two distance fields are corrected to the bounds and remembered; the fields, Reset and the
+     *  line that says what was changed follow in place. True: they were new. */
+    private typedPair(): boolean {
+        if (!this.state || !this.gapEls) return false;
         const { min, max } = this.gapEls;
         const asked = { minM: min.value.trim() === '' ? NaN : Number(min.value), maxM: max.value.trim() === '' ? NaN : Number(max.value) };
         const before = gapsRow(this.state, this.t).gaps;
-        if (asked.minM === before.minM && asked.maxM === before.maxM) return;
-        const { gaps, gapsFix } = typedGaps(this.state, asked);
-        this.state = { ...this.state, gaps, gapsFix };
-        this.on.pick({ gaps });
+        if (asked.minM === before.minM && asked.maxM === before.maxM) return false;
+        this.state = { ...this.state, ...typedGaps(this.state, asked) };
+        this.on.pick({ gaps: this.state.gaps });
         this.fillGaps();
+        return true;
+    }
+
+    /** lane m92-gen: the number of gates typed: a whole number within the bounds, remembered (empty: the level's own) */
+    private typedCount(): void {
+        if (!this.state || !this.countEls) return;
+        const { field, reset } = this.countEls;
+        const raw = field.value.trim();
+        const before = countRow(this.state, this.t);
+        const count = raw === '' ? null : fitCount(Number(raw));
+        // the level's own number shown and left as it is stays the level's (a plain ask, the course it always got)
+        if (count === null ? !before.own : count === before.value) return void (field.value = String(before.value));
+        this.state = { ...this.state, count };
+        this.on.pick({ count });
+        const row = countRow(this.state, this.t);
+        field.value = String(row.value);
+        reset.hidden = !row.own;
+    }
+
+    /** lane m92-gen: 'Gates: [ ]  Reset' */
+    private countNodes(row: CountRow | null): HTMLElement[] {
+        this.countEls = null;
+        if (!row) return [];
+        const field = h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(row.min), max: String(row.max), step: '1', value: String(row.value), 'aria-label': row.title, 'data-testid': 'gen-count', onchange: () => this.typedCount() });
+        const reset = h('button', { type: 'button', class: 'btn gen-gaps-reset', 'data-action': 'gen-count-reset', title: row.resetTip, 'aria-label': row.resetTip, onclick: () => this.pick({ count: null }) }, row.reset);
+        reset.hidden = !row.own;
+        this.countEls = { field, reset };
+        return [h('div', { class: 'gen-gaps', role: 'group', 'aria-label': row.title, 'data-testid': 'gen-count-row' }, h('span', { class: 'gen-gaps-title' }, `${row.title}:`), field, reset)];
     }
 
     /** the distance fields, Reset and the corrected line from the state */
@@ -323,7 +441,7 @@ export class GenerateDialog {
         this.gapEls = null;
         if (!row) return [];
         const field = (id: 'min' | 'max', v: number, label: string): HTMLInputElement =>
-            h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(id === 'min' ? row.floorM : row.floorM + 1), max: String(row.topM), step: '1', value: String(v), 'aria-label': `${row.title}: ${label}`, 'data-testid': `gen-gap-${id}`, onchange: () => this.typed() });
+            h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(row.floorM), max: String(row.topM), step: '1', value: String(v), 'aria-label': `${row.title}: ${label}`, 'data-testid': `gen-gap-${id}`, onfocusout: (e: Event) => this.leftField((e as FocusEvent).relatedTarget) });
         const min = field('min', row.gaps.minM, row.from);
         const max = field('max', row.gaps.maxM, row.to);
         const reset = h('button', { type: 'button', class: 'btn gen-gaps-reset', 'data-action': 'gen-gaps-reset', title: row.resetTip, 'aria-label': row.resetTip, onclick: () => this.pick({ gaps: null }) }, row.reset);
@@ -347,6 +465,7 @@ export class GenerateDialog {
             // as the pause menu's Course row; its buttons keep the dialog's gen-level-* actions
             levelSwitch({ level: this.state!.level, t: this.t, action: 'gen-level', pick: (level) => this.pick({ level }) }),
             h('p', { class: 'gen-line', 'data-testid': 'gen-level-line' }, m.levelLine),
+            ...this.countNodes(m.countRow),
             ...this.gapsNodes(m.gapsRow),
             m.wheres.length ? h('div', { class: 'gen-row', role: 'group', 'aria-label': this.t('course.gen.whereTitle') }, ...m.wheres.map((b) => choice(b, 'gen-where', () => this.pick({ where: b.id })))) : null,
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-line' }, m.whereLine),
@@ -359,6 +478,7 @@ export class GenerateDialog {
         // lane w1-dialog S3: a pick repaints the dialog; the focus stays on the button of the same action, so a pilot on keys
         // alone goes on with Tab from the choice made (the browser would else put the focus back at the page's start)
         const focused = this.root ? focusedAction(this.root) : null;
+        root.addEventListener('pointerdown', () => this.pressed());
         this.root?.remove();
         this.parent.append(root);
         this.root = root;
