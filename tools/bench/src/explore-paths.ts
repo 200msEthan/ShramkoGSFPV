@@ -4,6 +4,7 @@
 //   npx tsx src/explore-paths.ts --build <dist> --prepare                     walls of every catalogue scene into browser profiles, once
 //   npx tsx src/explore-paths.ts --build <dist> --seeds 1-200 [--shrink]      the hunt, on servers of its own (ports from --port 8890)
 //   npx tsx src/explore-paths.ts --build <dist> --replay <fault.json> [--times 3]
+//   npx tsx src/explore-paths.ts --build <dist> --paths [B5,M1] [--times 3]  the shortest path of each finding (src/explore/paths.json)
 //   npx tsx src/explore-paths.ts --build <dist> --shrink-only <summary.json>  shrinks the faults a hunt found
 //   npx tsx src/explore-paths.ts --site https://... --read-only --seeds 1-8   any site; every POST is refused there
 //   npx tsx src/explore-paths.ts --site https://... --gate quick              paths-explore-quick: seeds 1-8, 12 steps, nothing stored
@@ -446,7 +447,30 @@ try {
     mkdirSync(join(OUT, 'faults'), { recursive: true });
     const workers = await Promise.all(Array.from({ length: PAGES }, (_, i) => startWorker(i)));
     if (has('prepare')) await prepare(workers);
-    else if (has('replay')) {
+    else if (has('paths')) {
+        const only = opt('paths').startsWith('--') ? '' : opt('paths');
+        const all = (JSON.parse(readFileSync(fileURLToPath(new URL('./explore/paths.json', import.meta.url)), 'utf8')) as { paths: { id: string; name: string; scene: string; note: string; steps: Step[] }[] }).paths;
+        const queue = all.filter((x) => !only || only.split(',').includes(x.id));
+        const times = Number(opt('times', '3'));
+        const red: string[] = [];
+        await Promise.all(workers.map(async (w) => {
+            for (let x = queue.shift(); x; x = queue.shift()) {
+                let again = 0;
+                let done = 0;
+                const other = new Set<string>();
+                for (let i = 0; i < times; i++) {
+                    const r = await walk(w, 9000, x.scene, x.steps.map((q) => ({ ...q })), 0);
+                    if (r.faults.some((f) => f.name === x.name)) again++;
+                    done += r.done;
+                    for (const f of r.faults) if (f.name !== x.name && !f.name.startsWith('I9:')) other.add(f.name);
+                }
+                if (again) red.push(x.id);
+                log(`${x.id} ${again}/${times} ${x.name} (${x.note}); ${done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}`);
+            }
+        }));
+        console.log(JSON.stringify({ pass: red.length === 0, red: red.sort() }));
+        code = red.length ? 1 : 0;
+    } else if (has('replay')) {
         const f = JSON.parse(readFileSync(opt('replay'), 'utf8')) as FaultFile;
         const times = Number(opt('times', '1'));
         const runs: Result[] = [];
