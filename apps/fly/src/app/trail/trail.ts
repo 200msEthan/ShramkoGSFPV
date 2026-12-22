@@ -65,6 +65,8 @@ export interface TrailReport {
 const EMAIL = /[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[^\s@<>"'(),;:]{2,}/g;
 /** a text's arguments that name a person */
 const PERSON_ARGS = new Set(['nick', 'who', 'email', 'contact']);
+/** what the pilot does: the state he does it in is written down before it */
+const PILOT: ReadonlySet<TrailKind> = new Set<TrailKind>(['key', 'press', 'button']);
 const TYPED_KEPT = 100;
 const TYPED_MIN = 3;
 
@@ -80,6 +82,8 @@ export class Trail {
     private pose: (() => TrailPose | null) | null = null;
     private readonly makers = new Map<string, () => unknown>();
     private readonly flushers = new Set<() => void>();
+    private readonly lookers = new Set<() => void>();
+    private looking = false;
     /** what text fields hold or held, only to cut it out; the pattern is rebuilt when it changes */
     private readonly secrets = new Map<string, string>();
     private secretRe: RegExp | null = null;
@@ -93,6 +97,7 @@ export class Trail {
     }
 
     add(k: TrailKind, n: string, d?: TrailData): void {
+        if (PILOT.has(k)) this.look();
         const t = Math.round(this.now());
         const at = this.poseNow();
         this.ring.push({ t, k, n: this.scrubText(n), ...(at ? { at } : {}), ...(d ? { d: this.bounded(d) } : {}) });
@@ -140,6 +145,25 @@ export class Trail {
         this.worst = Math.max(this.worst, took);
     }
 
+    /**
+     * A state that is only looked at now and then (the course on screen, the walls): `f` writes down what changed. It also runs
+     * before every key and button and before the trail is read, so a course stands before the key pressed after it came.
+     */
+    watch(f: () => void): () => void {
+        this.lookers.add(f);
+        return () => { this.lookers.delete(f); };
+    }
+
+    private look(): void {
+        if (this.looking || this.lookers.size === 0) return;
+        this.looking = true;
+        try {
+            this.timed(() => { for (const f of this.lookers) f(); });
+        } finally {
+            this.looking = false;
+        }
+    }
+
     /** Called before the trail is read: a watcher writes down what it still counts. */
     beforeRead(f: () => void): () => void {
         this.flushers.add(f);
@@ -177,6 +201,7 @@ export class Trail {
     }
 
     report(): TrailReport {
+        this.look();
         for (const f of this.flushers) f();
         const nowMs = Math.round(this.now());
         this.trim(nowMs);

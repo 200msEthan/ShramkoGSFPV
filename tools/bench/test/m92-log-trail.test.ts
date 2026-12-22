@@ -49,6 +49,23 @@ describe('the ring', () => {
         expect(rep.poses.at(-1)).toEqual([1500 + (POSES_MAX + 5) * 1000, 1.23, -2, 1500.01, 90, -3, 4, 1]);
     });
 
+    it('writes a watched state down before the key or the button pressed after it changed, and before the trail is read', () => {
+        const t = new Trail(() => 1000, () => 0);
+        let course = 'none', was = 'none';
+        const off = t.watch(() => { if (course !== was) t.add('course', (was = course)); });
+        course = 'a';
+        t.add('key', 'course.edit');
+        course = 'b';
+        t.add('button', 'gen-build');
+        course = 'c';
+        t.add('line', 'said');
+        expect(t.report().events.map((e) => e.n)).toEqual(['a', 'course.edit', 'b', 'gen-build', 'said', 'c']);
+        off();
+        course = 'd';
+        t.add('key', 'pause');
+        expect(t.report().events.at(-1)?.n).toBe('pause');
+    });
+
     it('counts the same error instead of repeating it', () => {
         const { trail: r, go } = at();
         for (let i = 0; i < 40; i++) { go(5); r.error('console', 'layers of null'); }

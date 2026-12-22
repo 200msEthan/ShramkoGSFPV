@@ -103,9 +103,11 @@ export const trailFlight: Feature = {
             new Watched(() => ctx.controls.source, (v: string | null) => trail.add('input', 'source', { now: v }), null),
             new Watched(() => ctx.hook.sceneSwitch ?? null, (v: Record<string, unknown> | null) => { if (v) trail.add('scene', `switch.${String(v.state)}`, v); }, null)
         ];
+        const look = (): void => { for (const w of watched) w.look(); };
+        offs.push(trail.watch(look));
         let looks = 0;
         const timer = setInterval(() => trail.timed(() => {
-            for (const w of watched) w.look();
+            look();
             if (looks++ % LOOKS_A_POSE === 0) trail.keepPose(ctx.session.runner.sim.s[S.armed] ? 1 : 0);
         }), LOOK_MS);
 
