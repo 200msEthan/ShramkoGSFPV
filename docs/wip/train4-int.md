@@ -1046,16 +1046,14 @@ Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, s
       files of the lanes and their neighbours after the last merge, 359 passed, 0 failed. gen-catalog --check up to date.
       f0630c5f: the small repairs the header gave to this car, 67 tests in 6 files, NEG OK as one set (four source files of
       HEAD~1 together: the tests fail; not run repair by repair).
-- [ ] S2 the seams and the one full check. NOT run yet: all gates, a6-reference and the package's tests on the final tree, any page probe, any
-      build. Left, in this order:
-      1. tests for the two seams joined by hand (Seams, Car 21: `flyAndBuild`, a saved course after a size change);
-      2. gates once (vitest whole; split what can be split, at most 4 workers together);
-      3. the probes on GitHub's machines, at most 5 runs, 12 jobs a run: m93-fix-accept (the job with the system's own keys too),
-         m92-type-accept, m92-gen-accept, m92-start-accept, m94-save-accept, int4-c20-path with SECTIONS=start,generator,
-         edit4b-course-life with NO_CARD=1, accept-fly B6 to B16, the far start of seed 4062 three times;
-      4. the gate of this car: paths-explore-full (60 walks), and the replays of every blocker and major of m93-findings.md;
-         the save question's Escape by the replay of seed 7111 (a/out-walks-7110/faults/7111-15-I7-escape-does-nothing-editor-home);
-      5. gen-quality's quick set against 79a57eff for a plain press (docs/wip/m92-gen.md, "## Second fix").
+- [ ] S2 the seams and the one full check (run of 2026-12-22 22:14). Done, commits 807e5b4a and 70ebfcbc:
+      1. the seams joined by hand have tests (int4-c21-seams.test.ts: `flyAndBuild`, a course after a size change, the trail
+         while a scene loads); the four live checks of this car stand in deploy/live-checks.sh;
+      2. cloud runs 51172653648 (a) and 51172714452 (b) on 807e5b4a, 51178992110 (c) on 70ebfcbc: see Seams, Car 21 (S2);
+      3. the full vitest on 807e5b4a: 6948 passed, 1 failed (a test of m93-fix that wanted every listener in capture; f0630c5f's
+         blur listener is not); the package's tests rc 0.
+      Left: vitest on 70ebfcbc (U:/Temp/gsfpv-train4/int4/c21-gates2.log), gen-quality (c21-gq.log), the gate of 60 walks with accept-fly,
+      edit4b and the rooms window (run 51181083852, out folder c21-d), then the light gates and this file's parts.
 - [ ] S3 the hand-over (int4-car21.json, deploy/live-checks.sh, the parts of this file).
 
 ## Progress
@@ -1344,6 +1342,25 @@ Car 21 (S1; none of these has run in a page yet)
   `mixed`, as m94-save's 'For the lead' asks. A saved course's id in the address gets no `laid=`. No test of its own yet.
 - m92-type x m93-fix: the key rule has two questions now (a form, any window over the flight); int4-c20-seams.test.ts gives both.
 - m92-gen's end of a build at a scene change (endJob, endWorkers, stopProgress in the 'session' handler) stands after the merges.
+
+Car 21 (S2; what the runs of the merged page found)
+
+- m92-log x m92-gen, A FAULT OF THE PAGE, REPAIRED: while a scene loads the old session is gone, and the trail asked its drone for the
+  pose four times a second: 'Cannot read properties of undefined (reading 'sim')' in the page at the looks of every load. It is on the
+  live site since car 20. app/trail/flight.ts asks for the runner first; test in int4-c21-seams.test.ts, NEG OK; on the page the scene
+  change during a making 0 of 2 before, 2 of 2 after, and kload without an error.
+- m92-gen x m93-fix's probe: a press has up to three workers now (the planner, the grown course, a spare planner heard only when the
+  map is late). The probe's played refusal answered the first one only, mostly the spare, so the press went on and laid a course: no
+  box to test (m3g, n2, kbox). Now every worker of the press refuses. This is the probe's stub, not the page: the checks are the same.
+- New case m3f: the box that offers to fly to the nearest place with room (the one a press shows since m92-gen): Escape ends what its
+  button started, also pressed at once, before the respawn.
+- m93-fix x m92-type's probe: the report form keeps what the pilot wrote and the tab he left. The probe asked for an empty text at key
+  B, and had left the form on the cooperation's tab. It asks now that his own text is there, the focus in it and no b added.
+- The first press in a pause menu that has just opened timed out twice on GitHub's machines (int4-c20-path 'the pause menu opens the
+  form', 5 s, though the form was open a moment later; m92-type 'pause.rooms opens', beside four other pages). Alone the first passed
+  4 of 4. The second: see the gate run.
+- Two jobs of run b (accept-fly, edit4b) measured nothing: their lines had no GPU_LOCK and waited for a lock that cannot be made on
+  Linux. Cancelled, run again beside the gate.
 
 Car 20 (S1, then S2)
 
