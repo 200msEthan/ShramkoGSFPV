@@ -1,0 +1,207 @@
+{
+ "probe": "m93-fix-accept",
+ "where": "local build",
+ "live": false,
+ "scene": "d10c5638",
+ "viewport": "1536x730@1.25",
+ "date": "2026-12-22T11:49:50.746Z",
+ "runs": 3,
+ "steps": [
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "5 to 9 is kept",
+   "pass": true,
+   "at": 8,
+   "from": "5",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "'to' stands as it was while the pilot goes from 'from' to it",
+   "pass": true,
+   "at": 8,
+   "from": "15",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "15 to 30 is kept and nothing is said to be changed",
+   "pass": true,
+   "at": 8,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "the window opens with 15 to 30 again",
+   "pass": true,
+   "at": 8,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "'to' below 'from' is raised, and the page names it",
+   "pass": true,
+   "at": 8,
+   "from": "40",
+   "to": "40",
+   "line": "'to' is now 40 m: it cannot be less than 'from'"
+  },
+  {
+   "run": 1,
+   "part": "m4",
+   "name": "Build pressed straight from the field builds with 12 to 60 and says what it changed",
+   "pass": true,
+   "at": 8,
+   "gaps": {
+    "minM": 12,
+    "maxM": 60
+   },
+   "says": true,
+   "progress": "Course: reading where the scan holds the most detail, 0:00 on this step. Step 1 of 4, 0 %. 0:00 so far, about 0:35 left.",
+   "windows": []
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "5 to 9 is kept",
+   "pass": true,
+   "at": 12,
+   "from": "5",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "'to' stands as it was while the pilot goes from 'from' to it",
+   "pass": true,
+   "at": 12,
+   "from": "15",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "15 to 30 is kept and nothing is said to be changed",
+   "pass": true,
+   "at": 12,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "the window opens with 15 to 30 again",
+   "pass": true,
+   "at": 12,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "'to' below 'from' is raised, and the page names it",
+   "pass": true,
+   "at": 12,
+   "from": "40",
+   "to": "40",
+   "line": "'to' is now 40 m: it cannot be less than 'from'"
+  },
+  {
+   "run": 2,
+   "part": "m4",
+   "name": "Build pressed straight from the field builds with 12 to 60 and says what it changed",
+   "pass": true,
+   "at": 13,
+   "gaps": {
+    "minM": 12,
+    "maxM": 60
+   },
+   "says": true,
+   "progress": "Course: reading where the scan holds the most detail, 0:00 on this step. Step 1 of 4, 0 %. 0:00 so far, about 0:35 left.",
+   "windows": []
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "5 to 9 is kept",
+   "pass": true,
+   "at": 16,
+   "from": "5",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "'to' stands as it was while the pilot goes from 'from' to it",
+   "pass": true,
+   "at": 16,
+   "from": "15",
+   "to": "9",
+   "line": null
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "15 to 30 is kept and nothing is said to be changed",
+   "pass": true,
+   "at": 16,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "the window opens with 15 to 30 again",
+   "pass": true,
+   "at": 16,
+   "from": "15",
+   "to": "30",
+   "line": null
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "'to' below 'from' is raised, and the page names it",
+   "pass": true,
+   "at": 17,
+   "from": "40",
+   "to": "40",
+   "line": "'to' is now 40 m: it cannot be less than 'from'"
+  },
+  {
+   "run": 3,
+   "part": "m4",
+   "name": "Build pressed straight from the field builds with 12 to 60 and says what it changed",
+   "pass": true,
+   "at": 17,
+   "gaps": {
+    "minM": 12,
+    "maxM": 60
+   },
+   "says": true,
+   "progress": "Course: reading where the scan holds the most detail, 0:00 on this step. Step 1 of 4, 0 %. 0:00 so far, about 0:35 left.",
+   "windows": []
+  }
+ ],
+ "errors": [],
+ "failedCases": [],
+ "pass": true,
+ "seconds": 17
+}
