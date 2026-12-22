@@ -1,8 +1,11 @@
 name: pages
+run-name: pages ${{ inputs.ref }} ${{ inputs.release }}
 
 # Page probes on GitHub's machines (2026-12-22): run on the owner's own computer they took every core and hung his graphics
 # card. A lead or a lane starts it for a pushed branch: one release build with the live site's walls (read by GET), then every
 # named job on a machine of its own. No secrets, read-only token, nothing is written to the live site.
+# release: empty = build it; the id of an earlier run of the same commit = take that run's build; none = the jobs need no build
+# (read-only checks of the live site).
 # jobs: [{"name": "start-1", "run": "node tools/bench/scripts/x.mjs \"$DIST\" \"$OUT/x.json\""}]; what a job leaves in $OUT is its artifact.
 
 on:
@@ -16,12 +19,19 @@ on:
         description: 'JSON list of {name, run}'
         required: true
         type: string
+      release:
+        description: 'empty: build; a run id: reuse its build; none: no build'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
+  actions: read # the build of an earlier run
 
 jobs:
   build:
+    if: inputs.release == ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -57,11 +67,12 @@ jobs:
 
   probe:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.release != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 20
       matrix:
         include: ${{ fromJson(inputs.jobs) }}
     name: ${{ matrix.name }}
@@ -80,10 +91,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: inputs.release != 'none'
         with:
           name: release
           path: ${{ runner.temp }}
-      - run: tar -xzf "$RUNNER_TEMP/release.tgz" -C "$RUNNER_TEMP" && google-chrome --version && nproc
+          run-id: ${{ inputs.release || github.run_id }}
+          github-token: ${{ github.token }}
+      - if: inputs.release != 'none'
+        run: tar -xzf "$RUNNER_TEMP/release.tgz" -C "$RUNNER_TEMP"
       - name: Probe
         env:
           RUN: ${{ matrix.run }}
