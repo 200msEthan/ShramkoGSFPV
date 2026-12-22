@@ -1001,7 +1001,24 @@ int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main
       Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not
       verified written; U:/Temp/gsfpv-train4/int4-car19.json written for this head. dist deleted.
 
-Car 20 (on car 19's head 043980f6): run of 2026-12-21 18:35 CEST, nothing to release: m92-type, m92-start, m92-gen, m92-log, fix-c19-checks have no review file and no commit after 79a57eff; S1 not started, origin/main (8bb18555, 79a57eff) not merged yet.
+Car 20 (train 7, the faults of message 92; job int4-car20, same work copy and branch, on car 19's head 043980f6, the sha of
+int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lane ready):
+
+- [x] S1 the merges (run of 2026-12-22 13:39 UTC): origin/main 2b93b936 (the live checks on GitHub's machines: pages.yml,
+      live-checks.sh, probes, notes; no file of apps or packages), then m92-type, m92-start, m92-log, fix-c19-checks. All five
+      are ancestors of the head. `pnpm -r typecheck` rc 0 after the last merge; 13 test files of the lanes and their
+      neighbours, a6-reference among them: 159 of 160, the one failure was a seam (below), repaired, then 45 of 45 in its 4 files.
+- [ ] S2 the seams and the one full check. Left, exact:
+      1. key rule (m92-type) x Shift+B, P, Shift+G, Ctrl+Shift+G, K, B, H and x car 19's waiting actions; the report of m92-log
+         typed past the fields ('wasd hw' ran hud.toggle on its own build): must run nothing on this one.
+      2. m92-start's spawn x loaded, generated, link, room course and p-start-server's accepted start.
+      3. one report to the local API with trail and SECTION start (and SECTION generator when m92-gen is in).
+      4. check repairs before they become live checks: m92-type-accept arms again while the drone has not moved (its review,
+         finding 1); m92-log-accept presses Start flying when the card is up (its review, finding 1: the line is given there).
+      5. deploy/live-checks.sh: add m92-type and m92-start (lines in their 'For the lead'), proven on GitHub's machines.
+      6. m92-gen: point 2a of the header (train4.py status, r-m92-gen 'done', 60 minutes at most), then the full check ONCE.
+         At 13:50 UTC fix-m92-gen was running and r-m92-gen waited for it; the HOLD of 11:21 is the old one.
+- [ ] S3 the hand-over.
 
 ## Progress
 
@@ -1236,7 +1253,23 @@ Car 19 (one line a lane, in the merge order; car 18's head 1dc97357)
 - S2: seams hold (one way of waiting, the place at the press, the adopt); review minors 1 and 2 repaired (c500345a),
   int4-c19-seams 8/8 (NEG OK); every probe on the build 62910b4d PASS, gates rc 0; see Status.
 
+Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
+
+- origin/main (2b93b936): 5f3baabc, no conflict.
+- m92-type (7be5691b, review SHIP): bdb338b6, no conflict.
+- m92-start (0cd79ec4, review SHIP): 1ef4d504, no conflict.
+- m92-log (52b3f8c9, review SHIP): 6e1d180d, conflicts in course.ts (imports: both) and app/keys.ts (typing from key-owner.ts;
+  the trail notes an action after the window rule let it run, so a held-back hotkey is not in the report as if it ran).
+- fix-c19-checks (aaf57b1b, review SHIP): 48cd1ba6, no conflict. Typecheck rc 0.
+- m92-gen: not merged in S1, by the header's point 2a (its review of 11:21 is HOLD, the repair fix-m92-gen runs); S2 looks again.
+
 ## Seams
+
+Car 20 (S1; the rest is S2's)
+
+- m92-start x m92-log: one registry. The start record is `trail.section('start', ...)` in app/builtin/course.ts; the direct
+  field in app/diagnostics.ts is gone; hook.starts stays for the probes. m92-start.test.ts holds the wiring.
+- m92-type x m92-log: the trail's keydown listener (app/trail/page.ts) is in the list of m92-type.test.ts: it only reads.
 
 Car 19 (fix-early-keys x car 18's editor key, m90-gen, the room's adopt, the saved-course offer; c500345a)
 
@@ -3933,3 +3966,5 @@ Car 11 (n-level2)
 
 - Car 19 S3: three runs; the most went to waiting on the path probe (16 pages, 6 min) run in sequence with the others.
   Cheaper: one process a language at the same time, and a hold counted from the press from the start.
+
+- Car 20 S1: about 10 calls; the most went to reading the four reviews and notes. Cheaper: nothing much; the lanes named their seams.
