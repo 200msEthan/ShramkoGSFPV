@@ -64,6 +64,11 @@ const DIALOGS = WINDOWS;
  */
 export const EDIT_MODE = '.course-editor:not(.ce-flying)';
 
+/** The course editor is up and shows its edit view (no test flight). */
+export function editModeOpen(): boolean {
+    return typeof document !== 'undefined' && !!document.querySelector(EDIT_MODE);
+}
+
 /** editor3 G2: the course is flown inside the edit mode (course.ts editFrame sets ce-flying on the editor's window) */
 export const EDIT_FLYING = '.course-editor.ce-flying';
 
@@ -354,9 +359,19 @@ export class KeyboardSource {
         this.emit(now);
     };
 
-    /** KB_ARM_STOP: the keyboard game pilot's motors stop and a held Space no longer climbs (the same call as the edit tap) */
+    /**
+     * KB_ARM_STOP: the keyboard pilot's motors stop, or do not start if they were about to, and a held Space no longer climbs.
+     * Lane m93-fix (M7): the pilot scheme's latch and throttle go down too; with the latch left on, the next Space only
+     * switched it off, and with the throttle left up the gate refused to arm: the editor's test flight did not start.
+     */
     private armStop = (): void => {
-        if (this.passive || !this.isGame) return;
+        if (this.passive) return;
+        if (!this.isGame) {
+            this.armed = false;
+            this.throttle = 0;
+            this.emit(performance.now());
+            return;
+        }
         this.game!.pilot.arm.stop();
         this.down.delete('Space');
         this.editSpaceAt = null;

@@ -12,6 +12,7 @@ import type { VoxelController } from '../voxels';
 import type { Hud } from '../ui/hud';
 import type { ShowcaseScene } from '../ui/scenes';
 import type { WallsSwitch } from '../ui/voxels';
+import type { EscapeRule } from './escape';
 import type { KeyRouter } from './keys';
 import type { InputHost } from './input';
 import type { Quality } from './quality';
@@ -110,6 +111,8 @@ export interface FlightContext {
     readonly crash: CrashView;
     readonly hud: Hud;
     readonly keys: KeyRouter;
+    /** what Escape takes away, in one order (app/escape.ts); a feature adds its thing, never a listener */
+    readonly escape: EscapeRule;
     readonly menu: MenuRegistry;
     readonly events: Bus<AppEvents>;
     readonly hook: TestHook;

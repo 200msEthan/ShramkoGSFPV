@@ -7,7 +7,7 @@
 // through ?sonic= (the `sonic` option; v12-optin), else they are not on the page at all.
 import { KEYMAP, actionFor, bindingOf, keysFor, listensIn, pageBindings } from '@gsfpv/prefs';
 import type { ActionId, KeyBinding, KeyHint } from '@gsfpv/prefs';
-import { fieldWindowOpen, typing } from './key-owner';
+import { fieldWindowOpen, hotkeysTaken, typing } from './key-owner';
 import { trail } from './trail/trail';
 
 /** Where bindings listen now: 'crash' while the crash view is up. */
@@ -30,9 +30,9 @@ export type ActionHandler = (e: KeyboardEvent, source: ActionSource) => void;
 export interface HandlerOptions {
     when?: () => boolean;
     /**
-     * Lane m92-type: while a window with a field to fill is open no hotkey runs (app/key-owner.ts); a handler whose `own` says
-     * yes still takes its key there, the focus outside the fields: it closes the window it opened (Settings' O). Never for a
-     * window where that would lose what the pilot wrote.
+     * Lanes m92-type and m93-fix: while a window is over the flight no hotkey runs (app/key-owner.ts hotkeysTaken); a handler
+     * whose `own` says yes still takes its key there, the focus outside the fields: it closes the window it opened (Settings' O,
+     * Share's L). Never for a window where that would lose what the pilot wrote.
      */
     own?: () => boolean;
 }
@@ -63,6 +63,8 @@ export interface KeyRouterOptions {
     isText?: (target: EventTarget | null) => boolean;
     /** a window with a field to fill is open: the keys are its own (default: app/key-owner.ts fieldWindowOpen) */
     fieldWindow?: () => boolean;
+    /** a window is over the flight: no hotkey runs behind it (default: app/key-owner.ts hotkeysTaken) */
+    windowOver?: () => boolean;
     /** the page's state for the bindings' `when` */
     state?: () => KeyState;
     /**
@@ -87,6 +89,7 @@ export class KeyRouter {
     private readonly map: readonly KeyBinding[];
     private readonly isText: (target: EventTarget | null) => boolean;
     private readonly fieldWindow: () => boolean;
+    private readonly windowOver: () => boolean;
     private readonly state: () => KeyState;
     private readonly shiftIsFlying: () => boolean;
     private readonly sonic: () => boolean;
@@ -95,6 +98,7 @@ export class KeyRouter {
         this.map = o.map ?? KEYMAP;
         this.isText = o.isText ?? typing;
         this.fieldWindow = o.fieldWindow ?? fieldWindowOpen;
+        this.windowOver = o.windowOver ?? hotkeysTaken;
         this.state = o.state ?? (() => 'flight');
         this.shiftIsFlying = o.shiftIsFlying ?? (() => false);
         this.sonic = o.sonic ?? (() => false);
@@ -203,8 +207,8 @@ export class KeyRouter {
         }
         // a text field takes R and P as letters; Esc is never text, so it still closes the panel around it
         if (text && !THROUGH_TEXT.has(e.code)) return null;
-        // the focus elsewhere in a window with a field to fill: the keys are still the window's (app/key-owner.ts)
-        const windowed = !THROUGH_TEXT.has(e.code) && this.fieldWindow();
+        // the focus elsewhere in a window, or a window without a field: the keys are still the window's (app/key-owner.ts)
+        const windowed = !THROUGH_TEXT.has(e.code) && this.windowOver();
         if (!windowed) for (const b of this.blocks) if (b(e)) {
             this.refuse(b, e);
             return null;
@@ -248,12 +252,14 @@ export class KeyRouter {
     trigger(action: ActionId): ActionId | null {
         // a switch flipped while the pilot writes a report runs nothing behind it (lane m92-type)
         if (this.fieldWindow()) return null;
-        for (const b of this.blocks) if (b()) return null;
+        // over a window without a field a switch is a key like any other; the pause switch still closes it, as Escape does
+        const windowed = action !== 'pause.toggle' && this.windowOver();
+        if (!windowed) for (const b of this.blocks) if (b()) return null;
         const binding = bindingOf(action, this.map);
         if (!binding || !this.routes(action)) return null;
         if (!listensIn(binding, this.state())) return null;
         const k = binding.keys[0];
-        return this.run(action, makeKeyEvent(k.code, !!k.shift), 'switch') ? action : null;
+        return this.run(action, makeKeyEvent(k.code, !!k.shift), 'switch', windowed) ? action : null;
     }
 
     /** Listen on `target` (the window) until the returned function is called. */

@@ -28,6 +28,7 @@ import type { AppEvents, FlightContext, PauseReason, SceneRef, SceneSwitcher, Wa
 import { SceneHost } from './scene-host';
 import { PauseStack } from './pause-stack';
 import { KeyRouter } from './keys';
+import { EscapeRule } from './escape';
 import { PauseMenu } from './menu';
 import { prefsLevels } from './menu-levels';
 import { InputHost, expectResume, ownInput, resumeInput, release } from './input';
@@ -54,6 +55,7 @@ class Flight implements FlightContext {
     scene: SceneRef;
     readonly events = new Bus<AppEvents>();
     readonly keys: KeyRouter;
+    readonly escape = new EscapeRule();
     readonly controls: Controls;
     readonly crash: CrashView;
     readonly hud = new Hud();
@@ -88,6 +90,7 @@ class Flight implements FlightContext {
         // the sound mode's keys (T U I Z G) are on the page only when it was entered through ?sonic= (v12-optin)
         this.keys = new KeyRouter({ state: () => (this.crash.active ? 'crash' : 'flight'), shiftIsFlying: () => this.input.keyboard.shiftFlies(), sonic: () => sonicEntry() !== null });
         this.keys.block(() => !!document.querySelector('.screen.radio'));
+        this.escape.attach();
         this.menu = new PauseMenu(ui, this.keys, this, prefsLevels(prefs));
         this.input = new InputHost(this);
     }

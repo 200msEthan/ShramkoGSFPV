@@ -120,6 +120,8 @@ button.msg-more { border: 0; min-height: 44px; cursor: pointer; font: inherit; f
 /* panels & overlays (fade, never a full-screen flash) */
 .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; animation: fadein .4s ease both; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; }
+/* lane m93-fix (N1): a window longer than the page scrolls under its title and its cross; the shadow covers the padding above them */
+.panel > .panel-head { position: sticky; top: 0; z-index: 2; background: #0c0e12; box-shadow: 0 -24px 0 #0c0e12; }
 .panel-x { width: 44px; height: 44px; border: 0; background: transparent; color: var(--fg); font-size: 24px; cursor: pointer; }
 .set-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 /* PID: one grid, a letter over each column, every axis on one line (flight.ts settingsPanel) */
@@ -164,6 +166,9 @@ dl.measure { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; } dl
 /* wider, but the top buttons still reach the box (a narrow window, a long language, the REC dot): under them (ui/top-row.ts) */
 @media (min-width: 641px) { #ui.top-crowded > .bake-box { top: calc(var(--top-row-bottom, 78px) + 8px); } }
 /* a key's note that would meet the top row goes under the row and the walls box (ui/top-row.ts, v0.8) */
+/* lane m93-fix (N4): while the course's box is up the messages stand under it and the lap clock is away (ui/top-row.ts boxAndMessages) */
+#ui.note-under-box > .hud-note.hud-note.hud-note { top: calc(var(--gen-bottom, 240px) + 8px); }
+#ui:has(> .gen-box) > .course-hud { display: none; }
 @media (min-width: 641px) { #ui.note-crowded > .hud-note { top: calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px); } }
 .bake-status { font-size: 13px; color: #d1d5db; text-shadow: 0 1px 2px #000; text-align: center; }
 .bake-status:not(:empty) { background: rgba(0,0,0,.6); color: #fff; padding: 6px 12px; border-radius: 8px; }
@@ -410,7 +415,7 @@ body.cinema .rec-dot { display: none; }
 .gen-gaps-reset { min-height: 44px; font-size: 15px; } .gen-gaps-reset[hidden], .gen-warn[hidden] { display: none; }
 .gen-line { margin: 4px 0 8px; color: var(--muted); font-size: 15px; line-height: 1.35; } .gen-warn { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .5); font-size: 16px; }
 .gen-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .gen-actions .btn { min-width: 140px; font-size: 16px; }
-.gen-box { position: absolute; left: 50%; transform: translateX(-50%); top: var(--gen-top, calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px)); width: min(92vw, 460px); box-sizing: border-box; z-index: 12; background: rgba(12,14,18,.9); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 10px 14px; font-size: 16px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
+.gen-box { position: absolute; left: var(--gen-centre, 50%); transform: translateX(-50%); top: var(--gen-top, calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px)); width: min(92vw, 460px); box-sizing: border-box; z-index: 12; background: rgba(12,14,18,.9); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 10px 14px; font-size: 16px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
 .gen-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .gen-box-head strong { font-size: 17px; }
 .gen-box-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; } .gen-left { margin-right: auto; }
 .gen-box-btn { min-height: 44px; min-width: 96px; font-size: 16px; } .gen-noroom-text { margin: 0; font-size: 17px; }

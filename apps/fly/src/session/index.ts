@@ -1261,6 +1261,13 @@ export class FlightSession {
         this.world = isIdentity(this.transform) && walls === base ? this.baseWorld : new VoxelContactWorld(this.collision);
     }
 
+    /** Lane m93-fix (M8): the walls as they would be flown with the scene placed by `tr` (scaleWalls' own steps): a link's course is
+     *  laid again in the placement it was laid in, whatever the scene's size is now. Null: the scan has no walls yet. */
+    wallsAt(tr: SceneTransform): VoxelCollision | null {
+        const base = this.baseCollision;
+        return base ? scaledCollision(sceneWalls(base, this.floaterMinBlocks, this.ceilingM), tr) : null;
+    }
+
     /** The scene as a life header holds it: the transform, the floater filter with its walls' hash (G.3), the ceiling (v0.7). */
     private headerScene(): NonNullable<LifeHeader['scene']> {
         const sc: NonNullable<LifeHeader['scene']> = { id: this.scene.id, version: this.scene.version, transform: packed(this.transform), floaterMinBlocks: this.floaterMinBlocks };

@@ -3,7 +3,9 @@
 //  - focus in a field that takes text, a number or a choice: the key is the field's;
 //  - a window with such a field is open (the report form, Settings, Scenes, Rooms, the Generate dialog): the key is the window's,
 //    wherever its focus is. Escape closes the window. A window that nothing can be lost in may be closed by the key that opened
-//    it too (KeyRouter HandlerOptions.own).
+//    it too (KeyRouter HandlerOptions.own);
+//  - lane m93-fix (M6): any other window over the flight (messages, the key list, share, a slider's window, a picker): no hotkey of
+//    the simulator runs behind it either. The pause menu is no such window: it lists the hotkeys and its items run on them.
 // Readers: devices/keyboard.ts (flying), app/keys.ts (hotkeys and radio switches), course/editor/view-mouse.ts (the edit camera)
 // and app/builtin/course.ts (the editor's key table), the full-page key takers of the video export and Fly by Sound.
 // tools/bench/test/m92-type.test.ts lists every window keydown listener: a new one has to say how it keeps this rule.
@@ -39,6 +41,14 @@ const FIELD_IN_WINDOW = `:is(.panel:not(.pause-menu), .screen) :is(${FILLABLE})`
 /** A window with a field to fill is up: its keys are never a hotkey, wherever the focus is. */
 export function fieldWindowOpen(): boolean {
     return onPage(FIELD_IN_WINDOW);
+}
+
+/** The windows that keep the hotkeys off: every one but the pause menu. Fly by Sound's two take the page's keys themselves. */
+const OVER_FLIGHT = '.panel:not(.pause-menu), .screen.radio, .screen.drones, .screen.scenes';
+
+/** A window is over the flight: no hotkey runs behind it, but the one that opened the window may close it (KeyRouter own). */
+export function hotkeysTaken(): boolean {
+    return fieldWindowOpen() || onPage(OVER_FLIGHT);
 }
 
 /** The course editor's keys (its camera and its key table) stand aside: a field has the focus, or any window is over the editor. */
