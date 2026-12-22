@@ -377,12 +377,17 @@ export function keyCases({ check, origin, scene, executable, errors, dist }) {
             const c = await page(part, { url: flight('', rig.origin) });
             if (!c) return;
             // key 9 joins the open room of this scan, or opens the panel where a room is created; in a room it opens the panel with the race
-            const has = (sel) => c.eval((q) => !!document.querySelector(q), sel);
-            for (let i = 0; i < 6 && !(await has('[data-action=rooms-race]')); i++) {
-                if (await has('[data-action=rooms-create]')) await c.click('[data-action=rooms-create]');
-                else key('9');
+            const at = () => c.eval(() => ({ room: window.__gsfpv.rooms?.state ?? null, problem: window.__gsfpv.rooms?.problem ?? null, buttons: [...document.querySelectorAll('[data-testid=rooms-panel] [data-action]')].map((n) => n.dataset.action) }));
+            let r = await at();
+            const way = [];
+            for (let i = 0; i < 8 && !r.buttons.includes('rooms-race'); i++) {
+                if (r.buttons.includes('rooms-create') && r.room !== 'joined') await c.click('[data-action=rooms-create]');
+                else key(r.buttons.length ? 'Escape' : '9');
                 await sleep(2500);
+                r = await at();
+                way.push(`${r.room} ${r.buttons.join(',')}`);
             }
+            if (!check(part, 'the panel of the room offers the race', r.buttons.includes('rooms-race'), { ...r, way })) return void (await c.close());
             await c.click('[data-action=rooms-race]');
             let s = await c.until(90000, (y) => y.race === 'count' || y.race === 'run');
             const got = check(part, 'the countdown runs', s.race === 'count', s);
