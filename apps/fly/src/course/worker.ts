@@ -2,11 +2,13 @@
 // flown walls' octree, runs freeSpace and generateCourse of @gsfpv/tracks and answers the track. Measured in Node
 // (docs/wip/tracks.md, Findings): 0.7-1.4 s a course on Winter Garden, 21.5-23.9 s on 887f27aa, so never on the page's thread.
 import { VoxelCollision, FlippedVoxelCollision } from '@gsfpv/collision';
-import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, layCourse, layGrown, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
-import type { CourseAnchor, CourseChange, CourseGaps, CourseRequest, LayStep, LayTry, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
+import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, layCourse, layGrowing, layGrown, layPlan, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseChange, CourseGaps, CourseRequest, LaidCourse, LayAnswer, LayStep, LayTry, PlanStats, PressPart, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
 import type { TrackFile } from '@shramko/sonic-fpv';
 import { ANALYSE_MS, FREE_SPACE_MS, GROW_EST_MS, courseTryMs, layTries, planStepMs } from './progress';
 import { metadataOf } from './grid';
+import { pressAnswer } from './press-parts';
+import type { PressWork } from './press-parts';
 import { loadCheck, problemText } from './load-check';
 import type { FitVerdict } from './load-check';
 import type { CourseGrid } from './grid';
@@ -39,8 +41,9 @@ export interface CourseJob {
     density?: SplatDensity;
     /** lane m92-gen (the owner's message 92): a pilot's press (the key, the dialog, the editor's Add), not a link: the course is
      *  fitted to the place (adapt.ts layCourse) and answered by `limitMs` after the job came; the first course found is sent
-     *  at once ('early') so the page has one if the answer comes late */
-    press?: { limitMs: number };
+     *  at once ('early') so the page has one if the answer comes late. Lane fix2-m92-gen: `work`, what of the press this worker does
+     *  (press-parts.ts): all of it (absent), or the planner's or the grown part, answered as 'planned' or 'grew' */
+    press?: { limitMs: number; work?: PressWork };
 }
 
 /** lane gen4b B2: what planCourse said besides the track (the page's hook, the probes, the no-room box). Lane m92-gen: a
@@ -72,9 +75,12 @@ export type FromCourseWorker =
     /** stage G1-progress: a step starts ('free': the free space; 'lay': one try of the obstacles), with its expected ms */
     | { t: 'progress'; job: number; step: PlanStep; estMs: number }
     | { t: 'track'; job: number; track: TrackFile | null; short?: boolean; proven?: boolean; ms: number; plan?: PlanNote; late?: boolean }
-    /** lane m92-gen: a press's first course (and a better one later), before the answer; the answer replaces it. Track null: no
-     *  course within reach so far, `plan` names the nearest place that holds one */
-    | { t: 'early'; job: number; track: TrackFile | null; plan: PlanNote }
+    /** lane m92-gen: a press's first course (and a better one later), before the answer; the answer replaces it. Without a course: none
+     *  within reach so far, it names the nearest place that holds one */
+    | { t: 'early'; job: number; answer: LayAnswer }
+    /** lane fix2-m92-gen: one part of a press made by two workers (press-parts.ts PressParts joins them) */
+    | { t: 'planned'; job: number; part: PressPart }
+    | { t: 'grew'; job: number; answer: LayAnswer }
     | { t: 'checked'; job: number; verdict: FitVerdict; issues: string[]; ms: number }
     | { t: 'error'; job: number; message: string };
 
@@ -111,15 +117,20 @@ scope.onmessage = (e) => {
                 // lane m92-gen: what a pilot asks for is made, here and now: a course within the limit, or the one line
                 const at = t0 + m.press.limitMs;
                 const left = (): number => Math.max(500, at - performance.now());
-                const p = layCourse(input, {
-                    onStep: (step) => scope.postMessage({ t: 'progress', job: m.job, step: LAY_STEP[step], estMs: step === 'analyse' ? ANALYSE_MS : step === 'grow' ? Math.min(left(), GROW_EST_MS) : left() }),
-                    onCourse: (c) => scope.postMessage({ t: 'early', job: m.job, track: c.track, plan: { ok: true, stats: c.stats, shrunk: c.shrunk, request: c.request, changed: c.changed } }),
-                    onFar: (f) => scope.postMessage({ t: 'early', job: m.job, track: null, plan: { ok: false, kind: f.kind, fitSize: null, reason: 'far', near: f.near, nearM: f.nearM } }),
+                const work = m.press.work ?? 'whole';
+                const hooks = {
+                    // two workers, one progress line: the planner's part tells it
+                    onStep: work === 'grow' ? undefined : (step: LayStep) => scope.postMessage({ t: 'progress', job: m.job, step: LAY_STEP[step], estMs: step === 'analyse' ? ANALYSE_MS : step === 'grow' ? Math.min(left(), GROW_EST_MS) : left() }),
+                    onCourse: (c: LaidCourse) => scope.postMessage({ t: 'early', job: m.job, answer: { ...c, tries: [] } }),
+                    onFar: (f: LayAnswer) => scope.postMessage({ t: 'early', job: m.job, answer: f }),
                     deadline: { at, now: () => performance.now() }
-                });
-                const ms = Math.round(performance.now() - t0);
-                if (p.ok) scope.postMessage({ t: 'track', job: m.job, track: p.track, ms, plan: { ok: true, stats: p.stats, shrunk: p.shrunk, request: p.request, changed: p.changed, tries: p.tries } });
-                else scope.postMessage({ t: 'track', job: m.job, track: null, ms, plan: { ok: false, kind: p.kind, fitSize: null, reason: p.noJoin ? 'no-join' : 'far', near: p.near, nearM: p.nearM, tries: p.tries } });
+                };
+                if (work === 'plan') scope.postMessage({ t: 'planned', job: m.job, part: layPlan(input, hooks) });
+                else if (work === 'grow') scope.postMessage({ t: 'grew', job: m.job, answer: layGrowing(input, hooks) });
+                else {
+                    const p = layCourse(input, hooks);
+                    scope.postMessage(pressAnswer(m.job, p, Math.round(performance.now() - t0)));
+                }
                 return;
             }
             const deadline = { at: t0 + FIT_BUDGET_MS, now: () => performance.now() };

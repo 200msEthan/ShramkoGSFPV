@@ -41,14 +41,15 @@ import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote } from
 import { recordGeneration } from '../../course/gen-record';
 import { adaptLine } from '../../course/adapt-line';
 import { fitShown } from '../../course/load-check';
+import { PressParts, besideFits, pressAnswer } from '../../course/press-parts';
 import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, storedTrack, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
-import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck, storedTrack } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, LayAnswer, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
 import { askedForbid, densityNow, densityState, densitySteps, mapWithin, sceneDensity, withMap } from '../../course/density';
@@ -685,7 +686,18 @@ export const course: Feature = {
             watchdog = null;
         };
         /** lane m92-gen: the press being made (its time, ask, the first course the worker sent); null: no press job */
-        let pressJob: { job: number; t0: number; at: string; add: boolean; early: { track: TrackFile | null; plan: PlanNote } | null } | null = null;
+        let pressJob: { job: number; t0: number; at: string; add: boolean; early: LayAnswer | null; parts: PressParts | null } | null = null;
+        /** lane fix2-m92-gen: the second worker of a plain press, for the grown course (press-parts.ts); it ends with the press */
+        let sideWorker: Worker | null = null;
+        const endSide = (): void => {
+            sideWorker?.terminate();
+            sideWorker = null;
+        };
+        const endWorkers = (): void => {
+            worker?.terminate();
+            worker = null;
+            endSide();
+        };
         /** lane m92-gen: the press's entry in the generator's record (course/gen-record.ts) */
         const recordPress = (end: string, plan: PlanNote | null | undefined): void => {
             const p = pressJob;
@@ -701,14 +713,10 @@ export const course: Feature = {
             disarm();
             watchdog = setTimeout(() => {
                 watchdog = null;
-                worker?.terminate();
-                worker = null;
-                // lane m92-gen: a press that runs late ends with the first course found, never with nothing while one is there
-                const early = pressJob && pressJob.job === job ? pressJob.early : null;
-                if (early) {
-                    if (pressJob) pressJob.early = null;
-                    return onWorker({ data: { t: 'track', job, track: early.track, ms, plan: early.plan, late: true } } as MessageEvent<FromCourseWorker>);
-                }
+                endWorkers();
+                // lane m92-gen: a press that runs late ends with the best course found, never with nothing while one is there
+                const early = pressJob && pressJob.job === job ? pressJob.parts?.late() ?? pressJob.early : null;
+                if (early) return onMessage(pressAnswer(job, early, ms, true));
                 recordPress('timeout', null);
                 job++;
                 busy = false;
@@ -733,8 +741,7 @@ export const course: Feature = {
                 return;
             }
             disarm();
-            worker?.terminate();
-            worker = null;
+            endWorkers();
             job++;
             busy = false;
             stopProgress();
@@ -755,8 +762,7 @@ export const course: Feature = {
             checking = null;
             fetching = false;
             if (was !== 'make') return;
-            worker?.terminate();
-            worker = null;
+            endWorkers();
             stopProgress();
             presses.cancel();
         };
@@ -770,8 +776,12 @@ export const course: Feature = {
             return how !== 'wait';
         };
 
-        const onWorker = (e: MessageEvent<FromCourseWorker>): void => {
-            const m = e.data;
+        const onWorker = (e: MessageEvent<FromCourseWorker>): void => onMessage(e.data);
+        /** lane fix2-m92-gen: a part of the press is in: its answer once it is settled (null: the other part is waited for) */
+        const onPart = (a: LayAnswer | null): void => {
+            if (a && pressJob) onMessage(pressAnswer(job, a, Math.round(performance.now() - pressJob.t0)));
+        };
+        const onMessage = (m: FromCourseWorker): void => {
             if (m.job !== job) return;
             if (m.t === 'progress') {
                 prog?.enter(m.step, m.estMs);
@@ -780,9 +790,13 @@ export const course: Feature = {
             }
             if (m.t === 'early') {
                 // lane m92-gen: kept for the watchdog; the answer (or the limit) shows it
-                if (pressJob && pressJob.job === m.job) pressJob.early = { track: m.track, plan: m.plan };
+                if (pressJob?.parts) pressJob.parts.growing(m.answer);
+                else if (pressJob) pressJob.early = m.answer;
                 return;
             }
+            if (m.t === 'planned') return onPart(pressJob?.parts?.planned(m.part) ?? null);
+            if (m.t === 'grew') return onPart(pressJob?.parts?.grew(m.answer) ?? null);
+            endSide();
             if (m.t === 'track') hook.plan = m.plan ?? null;
             stopProgress();
             busy = false;
@@ -946,6 +960,16 @@ export const course: Feature = {
                     // (it waited for the 150 s watchdog before, the line saying "Shift+G builds another one")
                     worker?.terminate();
                     worker = null;
+                    // lane fix2-m92-gen: a press's other worker still lays its course
+                    const parts = pressJob?.parts;
+                    if (parts) {
+                        const a = parts.lost('plan');
+                        if (a || !parts.failed) {
+                            if (pressJob) arm(Math.max(1_000, PRESS_LIMIT_MS - (performance.now() - pressJob.t0)));
+                            return onPart(a);
+                        }
+                    }
+                    endSide();
                     job++;
                     busy = false;
                     checking = null;
@@ -953,6 +977,22 @@ export const course: Feature = {
                 };
             }
             return worker;
+        };
+
+        /** lane fix2-m92-gen: the worker of the grown part of a plain press; one that does not start leaves the press to the planner */
+        const startSide = (msg: CourseJob): void => {
+            endSide();
+            const side = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+            sideWorker = side;
+            side.onmessage = onWorker;
+            side.onerror = () => {
+                if (sideWorker !== side) return;
+                endSide();
+                const parts = pressJob?.job === msg.job ? pressJob.parts : null, a = parts?.lost('grow') ?? null;
+                if (a) return onPart(a);
+                if (parts?.failed) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+            };
+            side.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
         };
 
         /** A copy of the flown walls for the worker (its buffers are transferred). */
@@ -1243,12 +1283,19 @@ export const course: Feature = {
                 request: hook.request,
                 keep: keepFor ?? undefined
             };
-            pressJob = press ? { job: msg.job, t0: performance.now(), at: new Date().toISOString(), add: keepFor !== null, early: null } : null;
+            pressJob = press ? { job: msg.job, t0: performance.now(), at: new Date().toISOString(), add: keepFor !== null, early: null, parts: null } : null;
             const post = (got: SceneDensity | null): void => {
                 if (hook.request) hook.request = withMap(hook.request, got);
                 // lane m92-gen: a press's time counts from the press (the map's read included)
                 const spent = pressJob ? performance.now() - pressJob.t0 : 0;
-                ensureWorker().postMessage({ ...msg, request: hook.request, density: got?.density, ...(pressJob ? { press: { limitMs: Math.max(4_000, PRESS_WORK_MS - spent) } } : {}) }, [w.nodes.buffer, w.leaf.buffer]);
+                const limitMs = Math.max(4_000, PRESS_WORK_MS - spent);
+                // lane fix2-m92-gen: a plain ask is laid by the site's planner, the grown course beside it in a worker of its own
+                const plain = pressJob !== null && !!hook.request && !msg.keep && !hook.request.gaps && hook.request.count === undefined;
+                const w2 = plain && besideFits(navigator.hardwareConcurrency) ? walls() : null;
+                if (pressJob && w2) pressJob.parts = new PressParts(hook.request!);
+                const asked: CourseJob = { ...msg, request: hook.request, density: got?.density };
+                ensureWorker().postMessage({ ...asked, ...(pressJob ? { press: { limitMs, work: w2 ? 'plan' : 'whole' } } : {}) } satisfies CourseJob, [w.nodes.buffer, w.leaf.buffer]);
+                if (w2) startSide({ ...asked, ...w2, press: { limitMs, work: 'grow' } });
                 arm(pressJob ? Math.max(5_000, PRESS_LIMIT_MS - spent) : GENERATE_LIMIT_MS);
             };
             if (!waitMap) return post(map ?? null);
