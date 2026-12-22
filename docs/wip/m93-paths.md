@@ -10,7 +10,7 @@ shrinks each fault to its shortest steps. It repairs no product code.
 - [x] S2 the walker `tools/bench/src/explore-paths.ts` with `explore/page.ts` (the eyes), `explore/steps.ts` (the steps),
   `explore/rules.ts` (judges, shrinker; `tools/bench/test/explore-rules.test.ts`). Negative control passed (Claims 2).
 - [ ] S3 the hunt. Done: seeds 1-100 (`<out>/h1.json`), the list docs/wip/m93-findings.md. Running since 2026-12-22 08:04 local
-  time, both on one page: seeds 101-200 (`h2.log`, `h2.json`), the shrinker over `s1.json` (`s1.log`, `shrunk.json` beside each
+  time, each on one page: seeds 104-200 (`h2.log`, `h2.json`; 101-103 are in `h2a.json`), the shrinker over `s1.json` (`s1.log`, `shrunk.json` beside each
   `fault.json`). Left:
   - `grep -E "shrunk|not again" <out>/s1.log`: put the shortest steps and replays into the list, drop what does not come again
   - new names of h2 that h1 has not: look at details and picture first (`node <out>/det.mjs <out>/h2.json "<name>"`), then shrink
