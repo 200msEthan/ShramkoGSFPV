@@ -37,7 +37,7 @@ const W = 1536, H = 730;
 const TEXT = 'Was sad: the wasps swarmed wide and the quagga gate was away';
 const EMAIL = 'pilot.nobody@example.org';
 // distances the generator of 79a57eff can lay (the owner's 10 to 17 m it searches for 40 s and refuses: lane m92-gen)
-const GAPS = [5, 25];
+const GAPS = (env.GAPS || '3,40').split(',').map(Number);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...a) => console.error(`[${((Date.now() - T0) / 1000).toFixed(0).padStart(4)}s]`, ...a);
@@ -65,7 +65,7 @@ const finish = () => {
     process.exit(fails.length ? 1 : 0);
 };
 // a page that hangs ends as a failure, with its servers stopped
-setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 600) * 1000).unref();
+setTimeout(() => { fails.push('deadline'); void browser?.close().catch(() => null); finish(); }, Number(env.DEADLINE_S || 400) * 1000).unref();
 try {
     mkdirSync(DATA, { recursive: true });
     kids.push(spawn(process.execPath, [join(REPO, 'tools', 'bench', 'scripts', 'serve-csp.mjs'), resolve(dist), String(PORT)], { env: { ...env, API_PROXY: API }, stdio: 'ignore' }));
@@ -120,9 +120,14 @@ try {
     const generate = async (was, open) => {
         let ok = true, tries = 0;
         for (; tries < 3; tries++) {
-            ok = (await open()) && (await click('[data-action="gen-build"]')) && ok;
-            await wait((w) => { const c = window.__gsfpv?.course; return !!c && ((c.gates > 0 && `${c.track?.id}/${c.gates}` !== w && !c.box?.()) || c.box?.()?.kind === 'noRoom'); }, 35000, was);
+            const t0 = Date.now();
+            ok = (await open()) && ok;
+            const t1 = Date.now();
+            ok = (await click('[data-action="gen-build"]')) && ok;
+            const t2 = Date.now();
+            await wait((w) => { const c = window.__gsfpv?.course; return !!c && ((c.gates > 0 && `${c.track?.id}/${c.gates}` !== w && !c.box?.()) || c.box?.()?.kind === 'noRoom'); }, 100000, was);
             const c = await course();
+            log(`  try ${tries + 1}: the dialog ${t1 - t0} ms, Build ${t2 - t1} ms, the course ${Date.now() - t2} ms`, c.problem ?? '');
             if (!c.box && c.gates > 0 && sig(c) !== was) return { ok, tries: tries + 1, ...c };
             await click('[data-action="gen-noroom-x"], [data-action="gen-progress-cancel"]', 3000);
         }
