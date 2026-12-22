@@ -1065,6 +1065,9 @@ Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, s
       only) is merged, so all four lane heads are ancestors. No page code changed since 70ebfcbc, no page run was made (5 of 5 were used).
       One release build here (57a93e36, 2620 files) for the admin page's hash: the pin in deploy/live-checks.sh moved to it, PASS on the
       build, FAIL on the live site (car 20's page, the negative control). U:/Temp/gsfpv-train4/int4-car21.json written.
+      All eight gates again on b97205ad (only the b18 record and this file changed after it), PASS, vitest in two parts: the full run had 601
+      files passed and 6 failed, all 6 because the shell had no python on its PATH; with python those 6 and the other files that use it: 13 passed, 1
+      skipped, 0 failed. ship_handover.py --dry-run reads the hand-over: no flags, 59 live checks.
 
 ## Progress
 
@@ -4300,4 +4303,5 @@ Car 21 (S3):
   probes), and one cloud run lost two jobs to a missing GPU_LOCK. Cheaper: with-site.mjs should set GPU_LOCK itself; a lane that
   changes what a page answers runs the probes of the lanes it merged; `gen-quality.ts --list` is no option, it starts a real run.
 - Car 21, S3: about 15 replies, no page run. The most went to finding the parts in this file and to one release build that failed because the shell's
-  node is 20 (the simulator's build needs 22: put C:/Users/andri/node-v22 first in PATH). Cheaper: cloud_pages.py brings back dist/admin's hash.
+  node is 20 (the simulator's build needs 22: put C:/Users/andri/node-v22 first in PATH).
+  The same shell had no python (Programs/Python/Python311 of the user): put both in PATH before the gates. Cheaper: cloud_pages.py brings back dist/admin's hash.
