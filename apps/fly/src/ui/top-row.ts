@@ -130,7 +130,7 @@ export function layoutTopRow(ui: HTMLElement): void {
         px(ui, '--gen-top', clearTop(u.width, genW, gen ? gen.offsetHeight : 0, start, under));
     }
     // lane m93-fix (N4): the messages and the course's box never lie over each other
-    const lines = ui.querySelector<HTMLElement>(':scope > .hud-note');
+    const lines = genW > 0 ? ui.querySelector<HTMLElement>(':scope > .hud-note') : null;
     const lr = lines && !lines.hidden && lines.offsetParent !== null ? lines.getBoundingClientRect() : null;
     const apart = boxAndMessages(u.width, genW, lr && { left: lr.left - u.left, right: lr.right - u.left }, !!lines?.classList.contains('msg-side'));
     if (apart.centre !== null) px(ui, '--gen-centre', apart.centre);

@@ -7,6 +7,14 @@
 //        page in place of the worker's answer: the generator of today seldom refuses)
 //   m4   the distances typed are the distances kept; the page names the one it changed, also when Build is pressed from a field
 //   m6   behind every window (messages, key list, share, settings) no hotkey acts; Escape and its own key close it
+//   n1   the report form scrolled to its end (1536x730 and 390x844): its cross is in sight, takes the mouse and closes the form
+//   n2   the box that says why there is no course: one Escape closes it and no pause menu comes; the next one opens the menu
+//   n3   the editor's test flight: Escape leads back to editing, the next one leaves the editor; no pause menu on the way
+//   n4   (in n3's page) a message with a cross, the lap clock and that box: every cross takes the mouse, also at 844x390
+//   m7   Space in the editor starts the test flight: after motors that ran, motors only being started, a clicked Sound button;
+//   m7p  the same in the pilot scheme with the throttle up
+//   m8   a course made, the scene made larger, the page loaded again: the same course; and behind Share's link in a fresh browser
+//        (the link part only on a dist folder: it stores a share record in the probe's own server)
 // Usage: node tools/bench/scripts/m93-fix-accept.mjs <dist folder | https address> <out.json> [case,case]
 // With a dist folder the probe serves it (serve-csp.mjs, PORT or 8860) and starts apps/api/server.py (API_PORT or 8861) on an
 // empty DATA_DIR. With an address (the live site) it is READ ONLY: every request that is not a GET, HEAD or OPTIONS is aborted.
@@ -56,7 +64,7 @@ const SNAP = () => {
     const box = c.box ? c.box() : null;
     return {
         windows: [...document.querySelectorAll('.panel, .screen, .life-ask')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-testid') || x.className.replace('interactive', '').replace(/\s+/g, ' ').trim()),
-        course: c.source || 'none', on: !!c.on, progress: c.progress || null, box: box ? box.kind : null, editor: !!e.open,
+        course: c.source || 'none', on: !!c.on, flying: !!e.flying, gates: c.gates || 0, progress: c.progress || null, box: box ? box.kind : null, editor: !!e.open,
         paused: !!(g.session && g.session.paused), size: g.session && g.session.transform ? r(g.session.transform.s) : null,
         walls: g.walls ? !!g.walls.on : null, hudOff: ui ? ui.classList.contains('hud-off') : null,
         chip: (document.querySelector('.mc-mode') || {}).textContent || null, pos: s ? [s[0], s[1], s[2]].map(r).join(' ') : null
@@ -90,10 +98,11 @@ function installRefusal() {
 const pick = pickBrowser({ expected: chromium.executablePath() });
 const args = env.SOFTWARE === '1' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
 const browser = await chromium.launch({ ...pick.launch, headless: true, args: [...(pick.launch.args ?? []), ...args] });
-async function open(part) {
-    const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
+async function open(part, o = {}) {
+    const ctx = await browser.newContext({ viewport: o.view ?? { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
     await ctx.route('**/*', (route) => {
         const r = route.request();
+        if (o.share && LOCAL && r.method() === 'POST' && /\/api\/share$/.test(new URL(r.url()).pathname)) return route.continue();
         if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(r.url())) return route.abort();
         return route.continue();
     });
@@ -101,7 +110,8 @@ async function open(part) {
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => out.errors.push(`${run} ${part}: ${String(e.message).slice(0, 200)}`));
-    await page.goto(`${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1&render=off&set.input.howToFly=false&set.input.play=easy`, { waitUntil: 'load', timeout: 90000 });
+    const url = o.url ?? `${ORIGIN}/en/fly/?scene=${SCENE}&nowarn=1&render=off&set.input.howToFly=false&set.input.play=${o.play ?? 'easy'}`;
+    await page.goto(url, { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => ['ready', 'error'].includes(window.__gsfpv && window.__gsfpv.status), null, { timeout: 120000 });
     const radio = page.locator('.screen.radio [data-action=radio-keyboard]').first();
     if (await radio.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await radio.click();
@@ -253,8 +263,240 @@ async function m6() {
     await page.context().close();
 }
 
+// ------------------------------------------------------------------ N1
+async function n1() {
+    for (const view of [{ width: 1536, height: 730 }, { width: 390, height: 844 }]) {
+        const part = 'n1';
+        const name = `${view.width}x${view.height}`;
+        const page = await open(part, { view });
+        await page.keyboard.press('KeyB');
+        if (check(part, `${name}: the report form opens`, await visible(page, '.panel.feedback #fb-contact', 8000), await snap(page))) {
+            await page.locator('#fb-contact').click();
+            await page.keyboard.type('a pilot');
+            const box = await page.locator('.panel.feedback').boundingBox();
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+            await page.mouse.wheel(0, 3000);
+            await sleep(500);
+            const s = await page.evaluate(() => {
+                const p = document.querySelector('.panel.feedback');
+                const r = p.querySelector('.panel-x').getBoundingClientRect();
+                const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return { scrolled: Math.round(p.scrollTop), room: p.scrollHeight - p.clientHeight, x: r.x + r.width / 2, y: r.y + r.height / 2, own: !!top && !!top.closest('.panel.feedback .panel-x') };
+            });
+            check(part, `${name}: the form is longer than the page and scrolled to its end`, s.room > 20 && s.scrolled > 20, s);
+            check(part, `${name}: its cross is in sight and nothing lies over it`, s.own, s);
+            await page.mouse.click(s.x, s.y);
+            const e = await until(page, 2000, (x) => x.windows.length === 0);
+            check(part, `${name}: the cross closes the form`, e.windows.length === 0, e);
+        }
+        await page.context().close();
+    }
+}
+
+// ------------------------------------------------------------------ N2, N4: the box of no course
+/** Shift+G, Build; the course worker's answer is 'no course with these distances' */
+async function refused(page) {
+    await page.keyboard.press('Shift+KeyG');
+    await page.locator('[data-action=gen-build]').waitFor();
+    await page.evaluate(() => { window.__refuse = { ok: false, reason: 'gaps', gaps: { minM: 10, maxM: 12 }, fitSize: null, tries: [] }; });
+    await page.locator('[data-action=gen-build]').click();
+    return visible(page, '[data-testid=gen-noroom]', 30000);
+}
+async function n2() {
+    const part = 'n2';
+    const page = await open(part);
+    if (check(part, 'the box says why there is no course', await refused(page), await snap(page))) {
+        await sleep(300);
+        await page.keyboard.press('Escape');
+        let s = await until(page, 2000, (x) => !x.box);
+        await sleep(300);
+        s = await snap(page);
+        check(part, 'one Escape closes the box and nothing else happens', !s.box && !s.paused && s.windows.length === 0, s);
+        if (s.windows.length) await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        check(part, 'the next Escape opens the pause menu', await visible(page, '.pause-menu', 3000), await snap(page));
+    }
+    await page.context().close();
+}
+/** every cross in the top centre: is it the thing under the mouse there; and does the box lie over the messages */
+const crosses = (page) => page.evaluate(() => {
+    const seen = (e) => !!e && e.getClientRects().length > 0 && (!e.checkVisibility || e.checkVisibility());
+    const all = [...document.querySelectorAll('.msg-x, .gen-box .panel-x, .course-hud .course-hud-x')].filter(seen).map((e) => {
+        const r = e.getBoundingClientRect();
+        const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return { cross: e.dataset.action || e.className, own: t === e || e.contains(t), over: t && t !== e ? String(t.className).slice(0, 40) : null };
+    });
+    const b = document.querySelector('.gen-box').getBoundingClientRect();
+    const lines = [...document.querySelectorAll('.hud-note .msg')].filter(seen).map((e) => e.getBoundingClientRect());
+    const meet = lines.filter((r) => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1).length;
+    return { all, lines: lines.length, meet, message: all.some((x) => x.cross === 'message-close'), inPage: b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight };
+});
+
+// ------------------------------------------------------------------ N3, N4
+/** Shift+B with no course: a course is made and the editor opens on it (its edit view, not a flight) */
+async function editor(page, part) {
+    await page.keyboard.press('Shift+KeyB');
+    const s = await until(page, COURSE_MS, (x) => x.editor);
+    await sleep(1500);
+    return check(part, 'the editor is open on a course', s.editor && s.course !== 'none', s);
+}
+async function n3() {
+    const part = 'n3';
+    const page = await open(part);
+    if (await editor(page, part)) {
+        await page.keyboard.press('Space');
+        let s = await until(page, 6000, (x) => x.flying);
+        check(part, 'Space flies the course', s.flying, s);
+        await sleep(800);
+        await page.keyboard.press('Escape');
+        s = await until(page, 2500, (x) => !x.flying);
+        await sleep(300);
+        s = await snap(page);
+        check(part, 'Escape leads back to the editor, no menu comes', s.editor && !s.flying && !s.paused && s.windows.length === 0, s);
+        if (s.windows.length) { await page.keyboard.press('Escape'); await sleep(400); }
+        if ((await snap(page)).flying) { await page.locator('[data-top=fly]').click(); await until(page, 4000, (x) => !x.flying); }
+        await sleep(300);
+        await page.keyboard.press('Control+KeyZ'); // nothing to undo: a message with a cross stays after the editor
+        await sleep(300);
+        await page.keyboard.press('Escape');
+        s = await until(page, 3000, (x) => !x.editor);
+        check(part, 'the next Escape leaves the editor, no menu comes', !s.editor && !s.paused && s.windows.length === 0, s);
+        const four = 'n4';
+        if (check(four, 'the box of no course is up over a course', await refused(page), await snap(page))) {
+            for (const view of [{ width: 1536, height: 730 }, { width: 844, height: 390 }]) {
+                await page.setViewportSize(view);
+                await sleep(700);
+                const c = await crosses(page);
+                check(four, `${view.width}x${view.height}: a message with its cross is there too`, c.message, c);
+                check(four, `${view.width}x${view.height}: every cross takes the mouse, the box lies over no message`, c.all.length >= 2 && c.all.every((x) => x.own) && c.meet === 0 && c.inPage, c);
+            }
+            await page.setViewportSize({ width: 1536, height: 730 });
+            await sleep(500);
+            await page.locator('.msg-x').first().click({ timeout: 3000 }).catch(() => undefined);
+            await sleep(300);
+            const c = await crosses(page);
+            check(four, 'the message closes by its cross while the box stays', !c.message, c);
+        }
+    }
+    await page.context().close();
+}
+
+// ------------------------------------------------------------------ M7
+async function flies(page, part, name) {
+    await sleep(700);
+    const before = await snap(page);
+    check(part, `${name}: the editor shows the edit view`, before.editor && !before.flying, before);
+    await page.keyboard.press('Space');
+    const s = await until(page, 5000, (x) => x.flying);
+    check(part, `${name}: one Space flies the course`, s.flying && s.editor, s);
+    // out by the bar's own buttons, which every build has
+    if (s.flying) { await page.locator('[data-top=fly]').click(); await until(page, 4000, (x) => !x.flying); }
+    await sleep(400);
+}
+const leave = async (page) => { await page.locator('[data-top=exit]').click(); await until(page, 4000, (x) => !x.editor); await sleep(500); };
+async function m7() {
+    const part = 'm7';
+    const page = await open(part);
+    if (await editor(page, part)) {
+        await flies(page, part, 'from a drone at rest');
+        const sound = page.locator('[data-action=sound-toggle]').first();
+        await sound.click();
+        await flies(page, part, 'after a click on the Sound button');
+        await leave(page);
+        await page.keyboard.press('Space');
+        await sleep(1500);
+        await page.keyboard.press('Shift+KeyB');
+        await until(page, 8000, (x) => x.editor);
+        await flies(page, part, 'after motors that ran');
+        await leave(page);
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Shift+KeyB');
+        await until(page, 8000, (x) => x.editor);
+        await flies(page, part, 'after motors only being started');
+        await leave(page);
+        await sound.click();
+        await page.keyboard.press('Shift+KeyB');
+        await until(page, 8000, (x) => x.editor);
+        await flies(page, part, 'after Sound was clicked in the flight');
+    }
+    await page.context().close();
+}
+async function m7p() {
+    const part = 'm7p';
+    const page = await open(part, { play: 'pilot' });
+    if (await editor(page, part)) {
+        await leave(page);
+        await page.keyboard.press('Space');
+        await sleep(600);
+        await page.keyboard.down('KeyW');
+        await sleep(400);
+        await page.keyboard.up('KeyW');
+        await page.keyboard.press('Shift+KeyB');
+        await until(page, 8000, (x) => x.editor);
+        await flies(page, part, 'pilot scheme, after motors that ran');
+    }
+    await page.context().close();
+}
+
+// ------------------------------------------------------------------ M8
+/** the gates as the course holds them (the scan's own frame): the same whatever the scene's size is */
+const gatesOf = (page) => page.evaluate(() => {
+    const c = window.__gsfpv.course;
+    const k = c && c.shareTrack ? c.shareTrack() : null;
+    return k ? { n: k.gates.length, pos: k.gates.map((g) => [...g.pos]), size: window.__gsfpv.session.transform.s } : null;
+});
+function apart(a, b) {
+    if (!a || !b || a.n !== b.n) return { same: false, before: a && a.n, after: b && b.n };
+    const m = Math.max(...a.pos.map((p, i) => Math.hypot(p[0] - b.pos[i][0], p[1] - b.pos[i][1], p[2] - b.pos[i][2])));
+    return { same: m < 0.02, gates: a.n, farthest: Math.round(m * 1000) / 1000, sizes: [a.size, b.size] };
+}
+async function m8() {
+    const part = 'm8';
+    const page = await open(part, { share: true });
+    await page.keyboard.press('Shift+KeyG');
+    await page.locator('[data-action=gen-level-pro]').click();
+    await page.locator('[data-action=gen-build]').click();
+    let s = await until(page, COURSE_MS, (x) => x.course === 'generated' && !x.progress);
+    if (check(part, 'a course is made', s.course === 'generated', s)) {
+        const made = await gatesOf(page);
+        await page.keyboard.press('Shift+BracketRight');
+        await sleep(1500);
+        await page.keyboard.press('Shift+BracketRight');
+        await sleep(1500);
+        s = await until(page, 60000, (x) => x.course === 'generated' && !x.progress);
+        const larger = await gatesOf(page);
+        check(part, 'the scene is larger and the course is the same', !!larger && larger.size > made.size && apart(made, larger).same, apart(made, larger));
+        if (LOCAL) {
+            await page.keyboard.press('KeyL');
+            const field = page.locator('[data-testid=share-url]');
+            const link = await field.waitFor({ state: 'visible', timeout: 20000 }).then(() => sleep(1500)).then(() => field.inputValue(), () => null);
+            const html = link ? await fetch(link).then((r) => r.text(), () => '') : '';
+            const go = (/id="go" href="([^"]+)"/.exec(html)?.[1] ?? link ?? '').replace(/&amp;/g, '&');
+            if (check(part, "Share gives a link that names a course", /[?&]course=/.test(go), { link, go: go.slice(0, 200) })) {
+                const u = new URL(go, ORIGIN);
+                for (const [k, v] of [['nowarn', '1'], ['render', 'off'], ['set.input.howToFly', 'false']]) u.searchParams.set(k, v);
+                const other = await open(part, { url: u.toString() });
+                await until(other, COURSE_MS, (x) => x.course !== 'none' && !x.progress);
+                const got = await gatesOf(other);
+                check(part, "behind Share's link a fresh browser has the same course", apart(larger, got).same, { ...apart(larger, got), course: u.searchParams.get('course') });
+                await other.context().close();
+            }
+            await page.keyboard.press('Escape');
+            await sleep(400);
+        }
+        const address = page.url();
+        await page.reload({ waitUntil: 'load', timeout: 90000 });
+        await page.waitForFunction(() => window.__gsfpv && window.__gsfpv.status === 'ready', null, { timeout: 120000 });
+        s = await until(page, COURSE_MS, (x) => x.course !== 'none' && !x.progress);
+        await sleep(1500);
+        const again = await gatesOf(page);
+        check(part, 'the page loaded again has the same course at the larger size', apart(larger, again).same && Math.abs(again.size - larger.size) < 1e-6, { ...apart(larger, again), query: address.split('?')[1], course: s.course });
+    }
+    await page.context().close();
+}
+
 // ------------------------------------------------------------------ run
-const CASES = { m3b, m3t, m3g, m4, m6 };
+const CASES = { m3b, m3t, m3g, m4, m6, n1, n2, n3, m7, m7p, m8 };
 const CHOSEN = (caseArg ?? Object.keys(CASES).join(',')).split(',');
 for (const c of CHOSEN) if (!CASES[c]) { console.error(`no case ${c}: ${Object.keys(CASES).join(' ')}`); process.exit(2); }
 const kids = [];
