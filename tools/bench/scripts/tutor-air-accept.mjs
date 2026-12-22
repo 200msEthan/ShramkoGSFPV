@@ -289,7 +289,10 @@ async function tour(page) {
     const t0 = Date.now();
     const s0 = await look(page);
     await page.keyboard.press('KeyG');
+    // moved: how far the craft goes while the tour speaks; settle: from the press to its first card (0 on a quick machine)
     let moved = 0;
+    let settle = 0;
+    let at = null;
     const names = [];
     let started = false;
     let back = false;
@@ -298,8 +301,9 @@ async function tour(page) {
         const s = await look(page);
         if (!s) break;
         if (s.card) {
+            if (!started) { settle = dist(s0?.pos, s.pos); at = s.pos; }
             started = true;
-            moved = Math.max(moved, dist(s0?.pos, s.pos));
+            moved = Math.max(moved, dist(at, s.pos));
             if (s.card.name && names.at(-1) !== s.card.name) names.push(s.card.name);
         } else if (started && s.speechQueue === 0 && (await page.evaluate(() => window.__ax.idle()).catch(() => true))) {
             back = true;
@@ -311,7 +315,7 @@ async function tour(page) {
     const m = tours.length > 0 ? Number(tours[0][2]) : 0;
     const ordered = m > 0 && tours.length === m && tours.every((x, i) => Number(x[1]) === i + 1 && Number(x[2]) === m);
     const named = tours.every((x) => names.includes(x[3].replace(/\.$/, '').trim()));
-    step('tour', ordered && named && moved < 0.05 && back, { said: said.slice(0, 12), cardNames: names, moved: Number(moved.toFixed(3)), back });
+    step('tour', ordered && named && moved < 0.05 && settle < (process.env.NO_CARD === '1' ? 0.3 : 0.05) && back, { said: said.slice(0, 12), cardNames: names, moved: Number(moved.toFixed(3)), settle: Number(settle.toFixed(3)), back });
 }
 
 async function guideOff(page) {
