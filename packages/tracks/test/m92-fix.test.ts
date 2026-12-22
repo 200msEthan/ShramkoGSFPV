@@ -25,7 +25,7 @@ vi.mock('../src/bridge', async (original) => {
     const real = await original<typeof import('../src/bridge')>();
     return { ...real, joinPart: (...a: unknown[]) => (stand.join ? stand.join(real.joinPart, ...a) : (real.joinPart as (...x: unknown[]) => unknown)(...a)) };
 });
-import { COUNT_MIN, GROW_SHARE, NEAR_M, analyzeScan, courseLinkId, densityFromJson, growCourse, growWorld, layCourse, layGrowing, layGrown, layPlan, leastGates, parseCourseLink, pickLaid, plainAsk, planCourse } from '../src';
+import { COUNT_MIN, NEAR_M, analyzeScan, courseLinkId, densityFromJson, growCourse, growWorld, layCourse, layGrowing, layGrown, layPlan, leastGates, parseCourseLink, pickLaid, plainAsk, planCourse } from '../src';
 import { IDENTITY } from './worlds';
 import { FRINGE_MOVED, fringeField } from './scan-worlds';
 
@@ -184,8 +184,9 @@ describe('fix2-m92-gen 1: a plain ask gets the course the site lays whenever tha
         const i = input(field, ask(AT, { level, spread }), FRINGE_MOVED), clock = ticking(120_000);
         const site = planCourse(i, { deadline: clock }), needs = clock.now();
         if (!site.ok) throw new Error('the field has a course');
-        // by one worker alone the planner has what a short look for a grown course leaves, by one of its own all of it
-        const alone = layCourse(i, { deadline: ticking((1.5 * needs) / (1 - GROW_SHARE)) });
+        // by one worker alone the planner has what a short look for a grown course leaves (GROW_SHARE 0.3), by one of its own all of it
+        const alone = layCourse(i, { deadline: ticking((1.5 * needs) / 0.7) });
+        expect(laid(alone).track.gates.length).toBe(site.track.gates.length);
         expect(laid(alone).track.gates).toEqual(site.track.gates);
         const beside = layPlan(i, { deadline: ticking(1.5 * needs) });
         expect(beside.course?.track.gates).toEqual(site.track.gates);
