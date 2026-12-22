@@ -43,7 +43,14 @@ const PARAMS = 'nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off
 if (!BUILD && !SITE) { console.error('explore-paths: --build <dist> or --site <url>'); process.exit(2); }
 
 const log = (s: string): void => console.log(`${new Date().toISOString().slice(11, 19)} ${s}`);
-const copy = existsSync(join(DATA, 'explore-data.json')) ? JSON.parse(readFileSync(join(DATA, 'explore-data.json'), 'utf8')) as { scenes: string[]; courses: { scene: string }[] } : { scenes: [], courses: [] };
+/** what there is to walk on: the data copy, or a site's own catalogue (read by GET) where a check has no copy */
+const fromSite = async (): Promise<{ scenes: string[]; courses: { scene: string }[] }> => {
+    const c = await (await fetch(`${SITE}/api/catalog`)).json() as { scenes: { id: string }[] };
+    const scenes = c.scenes.map((s) => s.id);
+    const lists = await Promise.all(scenes.map(async (s) => ({ scene: s, n: ((await (await fetch(`${SITE}/api/tracks?scene=${s}`)).json()) as { tracks?: unknown[] }).tracks?.length ?? 0 })));
+    return { scenes, courses: lists.filter((x) => x.n > 0) };
+};
+const copy = SITE ? await fromSite() : existsSync(join(DATA, 'explore-data.json')) ? JSON.parse(readFileSync(join(DATA, 'explore-data.json'), 'utf8')) as { scenes: string[]; courses: { scene: string }[] } : { scenes: [], courses: [] };
 const scenesAll = copy.scenes;
 /** a scene with saved courses has more paths through it (list, load, a second course): it is walked three times as often */
 const sceneWeight = (s: string): number => (copy.courses.some((c) => c.scene === s) ? 3 : 1);
@@ -54,7 +61,7 @@ const SCENES = opt('scenes') ? opt('scenes').split(',') : scenesAll;
 const PAGE_ORIGIN = 'http://localhost:8890';
 /** The size a pilot who flew here before comes back with: the one its saved courses were made at ([s, x, y, z]). */
 const sizes: Record<string, number[]> = {};
-for (const c of copy.courses as { scene: string; id: string; version: number }[]) {
+for (const c of (SITE ? [] : copy.courses) as { scene: string; id: string; version: number }[]) {
     const f = join(DATA, 'tracks', c.scene, c.id, `v${c.version}.json`);
     const t = existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as { transform?: number[] }).transform : undefined;
     if (t && t[0] !== 1) sizes[c.scene] = t;
