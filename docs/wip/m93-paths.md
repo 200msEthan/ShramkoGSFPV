@@ -127,6 +127,7 @@ docs/wip/m93-findings.md, one line a fault with its shortest steps.
   own list of pressed buttons first (about 100 names, 20 of them make most presses).
 - Repair S2: most went on finding out which 'dead' button was the walker's own mistake, eight in all. Cheaper: the log line that says what a
   press was answered with (`--verbose`, since 92e0ab5d) from the first run on, and the pattern of the known far starts read before the weights.
+- Repair, last check: most went on a shell that finds Node 20 and no Python. Cheaper: put C:/Users/andri/node-v22 and C:/Python312 first in PATH.
 
 ## Fix after review
 
@@ -170,12 +171,14 @@ All 6 runs of this lane are used: 51123871111, 51123914864 (walker 1b5adcdd), 51
    about a start nobody has met yet, nor about the owner's 1.5 km, which needs a controller.
 8. On the repairs also: B2, B3, B4, B5, M1, M4, M8 0 of 3 each, all walked to their end. Seeds 4017-4024 there: N7 (4017, 4021);
    two mistakes of the walker (4019, 4024) and the start of Not verified 4 (4022), all three clean in run 51131098834; the others clean.
-9. The five gates by gates.py on 92e0ab5d: exit 0, all PASS (vitest 858 s).
+9. The five gates by gates.py on 820fa6cf: exit 0, all PASS (vitest 993 s). After it only a comment and this file changed; on 7afaf4c9 typecheck,
+   architecture, i18n, b18 and the walker's 34 unit tests passed again.
 
 ### Not verified
 
 1. The last edits after run 51131098834 ran on no page, types and unit tests only: `unfinished` on the last line of `--paths`, a focus walk ends
-   at once where there are no walls, the settings are read 1.2 s (3.6 s on GitHub) later before a reload.
+   at once where there are no walls, the settings are read 1.2 s (3.6 s on GitHub) later before a reload. That last one answers the only fault of the ten focus walks on the repairs, `I10:settings@reload` (seed
+   5005, once in 10): taken for the walker's haste, not walked again. If it comes in paths-explore-full-8, look at it as a real one.
 2. A gate really cut on a page (`--max-loads`, a stop from outside): the unit tests judge the verdict and the exit code only.
 3. The cube of the gate bar by its direct path (Q1): the press was made in 1 of 3 only (the bar was not in sight). It was pressed and answered in seed
    4020 on both builds.
