@@ -368,6 +368,20 @@ and the parts above differ, this one is right.
 - Control branches (pushed, not for the merge): ctl-fix2-m92-gen, ctl-fix2-late-m92-gen, ctl-fix2-map-m92-gen; work copies under the temp folder.
 - One step differs from the prompt: with one worker alone the grown course goes first, for 30 % of the time (S1.1 says why).
 
+## Third fix
+
+The third check held c20c2d35 for one major (its finding 1) and two minors for this lane. Where this section and the parts above differ,
+this one is right.
+
+- [x] S1.1 Major: a press without a course at its limit goes on instead of refusing (`FitDeadline.more`, `adapt.ts` moreRounds, `press-parts.ts`
+      longer): the planner is not ended while it has nothing, short searches with other seeds go on beside it, the first course of
+      either ends the press, the hard end is 60 s from the press. The same progress line says so, and that Escape stops it.
+- [x] S1.2 Major, the words: a refusal says whether the search was finished or the time ended it (`timeOut`); only the first is "no gate fits".
+- [x] S1.3 Minor: one worker: what a part leaves goes to the other, and the press goes on past its limit there too.
+- [x] S1.4 Minor: the lines gates and moved name what was built, not how much room there is; four languages.
+- [ ] S1.5 The vitests of the page's side, the Node runs (12 seeds a speed).
+- [ ] S2.1 The page runs on GitHub's machines. S2.2 gen-quality, the quick set. S2.3 The six gates. S2.4 Claims, numbers, "For the lead".
+
 ## Cost notes
 
 - Third check: the lane's gate on two scans it had not used (7a475d38, d10c5638) found the refusal; then 24 presses of one case on the page
