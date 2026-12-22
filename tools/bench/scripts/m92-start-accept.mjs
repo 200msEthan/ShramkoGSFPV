@@ -3,9 +3,10 @@
 // profile per case. In the course editor the START gate is edited in six ways, and after each one Fly the course is pressed:
 //   drag    a move arrow of the gate dragged along the floor          height  the up arrow dragged
 //   turn    a turn ring dragged                                       far     moved 25 m or more by several drags
-//   near    dragged beside gate 2                                     undo    a drag, then the top bar's Undo
+//   near    dragged beside gate 2 (4 m at most)       undo    a drag, then the top bar's Undo
 // PASS of a way: the drone stands on the edited START gate's own line (at most 1 m beside it), before the gate and at most
-// 2.5 m from it (level pro: the start straight is 1.5 m), and faces through it (at most 15 degrees off).
+// 2.5 m from it (level pro: the start straight is 1.5 m), and faces through it (at most 15 degrees off). Where the place before
+// the gate is inside a wall the page pushes the drone out of it (its record says so): then at most 3 m from the gate.
 // Course sources: gen (Shift+G, Build), hand (Course > New empty course, three gates by clicks), loaded (opened from the
 // list), link (course=<id>), pad (the DJI pad: armed in flight, the editor opened in that flight, the drone's throttle left
 // where it is for EDIT_MS while the start is edited, then the arm button). Local runs: `hand` is saved to the local API, the
@@ -96,6 +97,13 @@ function judgePose(drone, nose, gate) {
     return { ok: beside <= BESIDE_M && before > 0 && before <= BEFORE_M && (off === null || off <= FACING_DEG), far: r2(far), before: r2(before), beside: r2(beside), offDeg: r2(off) };
 }
 
+/** the page put the drone beside its start place because that place is inside a wall: near the gate and facing through it is right */
+function pushedOut(p, fly) {
+    const by = fly ? len(fly.wanted.pos, fly.spawn) : null;
+    if (p.ok || by === null || by < 0.05) return p;
+    return { ...p, pushedM: r2(by), ok: p.far <= 3 && (p.offDeg === null || p.offDeg <= FACING_DEG) };
+}
+
 const pick = pickBrowser({ expected: chromium.executablePath() });
 let browser = null;
 const kids = [];
@@ -108,7 +116,7 @@ async function runCase({ scan, tf }, source, run, box) {
     box.res = res;
     const c0 = Date.now();
     const mark = (what) => { if (env.TRACE) console.error(`${((Date.now() - c0) / 1000).toFixed(1)} ${source} ${what}`); };
-    const judge = (step, ok, why = {}) => { res.steps[step] = { ok: !!ok, ...why }; return ok; };
+    const judge = (step, ok, why = {}) => { res.steps[step] = { ...why, ok: !!ok }; return ok; };
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
     await ctx.route((u) => u.pathname.startsWith('/api/'), (route) => {
         const m = route.request().method();
@@ -264,17 +272,27 @@ async function runCase({ scan, tf }, source, run, box) {
         await sleep(80);
         await page.mouse.down();
         let x = p.x, y = p.y, moved = 0;
+        const px = m > 5 ? 30 : 14;
         for (let i = 0; i < 60 && moved < m; i++) {
-            x += sign * p.dir[0] * 14; y += sign * p.dir[1] * 14;
+            x += sign * p.dir[0] * px; y += sign * p.dir[1] * px;
             if (x < 8 || y < 70 || x > W - 8 || y > H - 8) break;
             await page.mouse.move(x, y);
             await sleep(25);
             moved = len(from, (await state()).gate?.pos) ?? 0;
         }
         await page.mouse.up();
+        mark(`drag ${ax} ${sign > 0 ? '+' : '-'} from ${Math.round(p.x)},${Math.round(p.y)} to ${Math.round(x)},${Math.round(y)}: ${r2(moved)} m of ${r2(m)}`);
         await sleep(250);
         await clickSel('[data-warn="keep"], .ce-warn [data-act="keep"]', 100);
         return len(from, (await state()).gate.pos);
+    }
+    /** the selected gate framed, then the wheel back a little: an arrow in this view reaches farther */
+    async function frameWide() {
+        await page.keyboard.press('KeyF');
+        await sleep(500);
+        await page.mouse.move(W / 2, H / 2);
+        for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 100); await sleep(40); }
+        await sleep(150);
     }
     /** the START gate dragged toward `to` (flown) along its floor arrows until it is `gap` metres near */
     async function dragTo(to, gap) {
@@ -282,10 +300,10 @@ async function runCase({ scan, tf }, source, run, box) {
             const s = await state();
             if (len(s.gate.pos, to) <= gap) break;
             const d = [to[0] - s.gate.pos[0], to[1] - s.gate.pos[1], to[2] - s.gate.pos[2]];
-            const way = s.gate.way;                          // local -z
+            const way = s.gate.way;                          // local -z, the page's own `axes.z`
             const side = [-way[2], 0, way[0]];               // local x of an upright gate
             const flat = Math.hypot(side[0], side[2]) || 1;
-            const parts = [['x', (d[0] * side[0] + d[2] * side[2]) / flat], ['z', -(d[0] * way[0] + d[1] * way[1] + d[2] * way[2])], ['y', d[1]]].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+            const parts = [['x', (d[0] * side[0] + d[2] * side[2]) / flat], ['z', d[0] * way[0] + d[1] * way[1] + d[2] * way[2]], ['y', d[1]]].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
             let did = 0;
             for (const [ax, k] of parts) {
                 if (Math.abs(k) < 0.3) continue;
@@ -293,8 +311,7 @@ async function runCase({ scan, tf }, source, run, box) {
                 if (did > 0.1) break;
             }
             if (!(did > 0.1)) break;
-            await page.keyboard.press('KeyF');
-            await sleep(500);
+            await frameWide();
         }
     }
     const edits = {
@@ -311,13 +328,27 @@ async function runCase({ scan, tf }, source, run, box) {
         },
         far: async () => {
             const from = (await state()).gate.pos;
-            for (let i = 0; i < 12 && len(from, (await state()).gate.pos) < 25; i++) {
-                if ((await dragArrow('x', 25)) < 0.5) await dragArrow('z', 25);
-                await page.keyboard.press('KeyF');
-                await sleep(500);
+            await frameWide();
+            // each floor arrow both ways once, then the one that takes the gate farthest in this view, until it is 25 m away
+            const ways = [['x', 1], ['x', -1], ['z', 1], ['z', -1]].map(([ax, sign]) => ({ ax, sign, m: Infinity }));
+            for (let i = 0; i < 16 && len(from, (await state()).gate.pos) < 25; i++) {
+                const w = ways.reduce((p, q) => (q.m > p.m ? q : p));
+                const at = len(from, (await state()).gate.pos);
+                await dragArrow(w.ax, 30, w.sign);
+                w.m = len(from, (await state()).gate.pos) - at;
+                await frameWide();
             }
         },
-        near: async () => { const s = await state(); if (s.gate2) await dragTo(s.gate2, 1.5); },
+        near: async () => {
+            // from where it was before the far move (the top bar's Undo): from out there the arrows leave the view too soon
+            const g = (await state()).gate.pos;
+            await clickSel('.ce-topbar [data-top="undo"]', 500);
+            if (len(g, (await state()).gate.pos) > 0.01) await frameWide();
+            const s = await state();
+            if (s.gate2) await dragTo(s.gate2, 1.5);
+            const e = await state();
+            return { toGate2: r2(len(e.gate.pos, e.gate2)) };
+        },
         undo: async () => {
             const was = (await state()).gate.pos;
             if (!(await dragArrow('x', 3))) await dragArrow('z', 3);
@@ -336,7 +367,7 @@ async function runCase({ scan, tf }, source, run, box) {
         } else await clickSel('.ce-topbar [data-top="fly"]', 0);
         const f = await until(state, (s) => s.mode === 'fly', 6000, 40);
         const nose = (await page.evaluate(NOSE))?.dir ?? null;
-        const p = judgePose(f.v.drone, nose, g.gate);
+        const p = pushedOut(judgePose(f.v.drone, nose, g.gate), f.v.record?.flights?.at(-1));
         if (SHOT_NOW()) { await sleep(700); await page.screenshot({ path: env.SHOT }); shotDone = true; }
         judge(way, f.ok && p.ok && before.changed !== false, { flew: f.ok, ...p, moved: before.moved, ...before.more, gate: g.gate?.pos.map(r2), drone: f.v.drone?.map(r2), driftM: before.driftM });
         if (source === 'pad') await padStop();
@@ -377,7 +408,7 @@ async function runCase({ scan, tf }, source, run, box) {
             if (source === 'pad') { const d0 = a.drone; await sleep(EDIT_MS); drift = len(d0, (await state()).drone); }
             const turned = b.gate && a.gate ? r2((Math.acos(Math.max(-1, Math.min(1, b.gate.way.reduce((s, v, i) => s + v * a.gate.way[i], 0)))) * 180) / Math.PI) : null;
             const moved = r2(len(b.gate?.pos, a.gate?.pos));
-            const changed = way === 'undo' ? more.undone : way === 'turn' ? turned > 2 : way === 'far' ? moved >= 25 : moved > 0.2;
+            const changed = way === 'undo' ? more.undone : way === 'turn' ? turned > 2 : way === 'far' ? moved >= 25 : way === 'near' ? moved > 0.2 && more.toGate2 <= 4 : moved > 0.2;
             last = await flyAndMeasure(way, { changed, moved, more: { ...more, turnedDeg: turned }, driftM: r2(drift) });
         }
         if (last) res.record = JSON.stringify(last).slice(0, 700);
@@ -399,13 +430,14 @@ async function runCase({ scan, tf }, source, run, box) {
             await until(async () => (res.posts.length ? 'post' : (await boxOf('[data-testid="save-as-is"]')) ? 'ask' : null), (v) => !!v, 10000);
             if (!res.posts.length) await clickSel('[data-testid="save-as-is"]', 300);
             await until(() => res.posts, (p) => p.includes(201), 15000);
+            const said = (await state()).said;
             const id = (await until(state, (s) => !!s.saved || /^[0-9a-f]+-[0-9a-f]{8}$/.test(s.track ?? ''), 5000)).v.track;
             if (id) savedIds.set(scan, id);
             await open(id);
             const s = await state();
             const nose = (await page.evaluate(NOSE))?.dir ?? null;
             const p = judgePose(s.drone, nose, g.gate);
-            judge('saved', res.posts.includes(201) && s.track === id && p.ok, { id, posts: res.posts.slice(0, 4), track: s.track, ...p });
+            judge('saved', res.posts.includes(201) && s.track === id && p.ok, { id, posts: res.posts.slice(0, 4), said, track: s.track, ...p });
         }
     } catch (e) {
         judge('run', false, { error: String(e?.message ?? e).slice(0, 300), state: await state().then((s) => ({ status: s.status, open: s.open, mode: s.mode, n: s.n, said: s.said, track: s.track, source: s.source })).catch(() => null) });

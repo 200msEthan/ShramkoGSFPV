@@ -1759,7 +1759,8 @@ export const course: Feature = {
             if (!dragBase) waitAtStart(track);
             // review CU-10: the editor shows START / FINISH as the flight does, and no number plate on the selected gate
             const col = ctx.session.collision;
-            const pathCourse = { track, craftRadiusM: craftOf(), walls: col ? { col, transform: flownTransform() } : null };
+            // lane m92-start: a gate held by a drag draws the path without the walls test (24 gates: 0.3 s a frame); let go, with it
+            const pathCourse = { track, craftRadiusM: craftOf(), walls: col && !dragBase ? { col, transform: flownTransform() } : null };
             stage.show(run.gates, gateRoles(run.gates.length, track.laps > 1), (role) => t(`course.gate.${role}`), (x, y, z) => col?.queryRay(x, y, z, 0, -1, 0, 80)?.y ?? null, pathCourse);
             stage.setNext(ed.selected, run.path, track.laps > 1, false);
             // stage F1-finish: the selected gate magenta, a failing gate red (tracks-plan 2.11)
