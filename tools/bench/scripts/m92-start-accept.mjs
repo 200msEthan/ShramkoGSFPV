@@ -47,7 +47,7 @@ const WAYS = env.WAYS ? env.WAYS.split(',') : ALL_WAYS;
 const SOURCES = (env.SOURCES || (LIVE ? 'gen,link,pad,menu,crash' : 'gen,hand,loaded,link,pad,menu,crash')).split(',');
 const RUNS = Number(env.RUNS || 1), EDIT_MS = Number(env.EDIT_MS || 12000), RENDER = env.RENDER === '1';
 const W = 1536, H = 730, DSF = 1.25;
-const CASE_MS = Number(env.CASE_MS || 120000);
+const CASE_MS = Number(env.CASE_MS || 240000);
 const BESIDE_M = 1, BEFORE_M = 2.5, FACING_DEG = 15;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const r2 = (v) => (v === null || v === undefined ? null : Math.round(v * 100) / 100);
@@ -431,8 +431,19 @@ async function runCase({ scan, tf }, source, run, box) {
         if (!son.ok) throw new Error('Fly by Sound did not start');
         await sleep(1000);
         const before = await now();
-        await stick([1, 1, -1, 0, 0]);
-        if (!(await until(now, (s) => s.crashed, 20000, 30)).ok) throw new Error('no crash');
+        // sound mode's pilot help sinks slowly and lands softly: a dive that met nothing on its way is no crash. Then up again and
+        // down another way, at most three times more (`dives` in the step)
+        const DIVES = [[1, 1], [-1, 1], [-1, -1], [1, -1]], ends = [];
+        let hit = false;
+        for (const [x, y] of DIVES) {
+            if (ends.length) { await stick([0, 0, 1, 0, 0]); await sleep(2500); }
+            await stick([x, y, -1, 0, 0]);
+            const e = await until(now, (s) => s.crashed || !s.armed, 12000, 30);
+            hit = e.v.crashed;
+            ends.push([...e.v.drone.map(r2), hit ? 'crash' : e.v.armed ? 'flying' : 'landed']);
+            if (hit) break;
+        }
+        if (!hit) throw new Error(`no crash in ${ends.length} dives: ${JSON.stringify(ends)}`);
         await stick([0, 0, -1, 0, 0]);
         // every start the page sets from here on; the first one after key R is the place sound mode chose
         await page.evaluate(() => { const s = window.__gsfpv.session; let v = s.spawn; window.__spawnSet = []; Object.defineProperty(s, 'spawn', { configurable: true, enumerable: true, get: () => v, set: (x) => { v = x; window.__spawnSet.push([...x].slice(0, 3)); } }); });
@@ -440,7 +451,7 @@ async function runCase({ scan, tf }, source, run, box) {
         await sleep(900);
         const e = await now(), own = e.set[0] ?? null;
         judge('crash', own !== null && len(own, START) > 5 && len(e.spawn, own) < 0.05 && len(e.drone, own) < 3 && len(e.drone, START) > 3 && e.replaced === before.replaced && e.on,
-            { sound: before.sound, ownOffStartM: r2(len(own, START)), droneOffOwnM: r2(len(e.drone, own)), droneOffStartM: r2(len(e.drone, START)), spawnOffStartM: r2(len(e.spawn, START)), from: e.from, sets: e.set.length, replaced: [before.replaced, e.replaced], armed: e.armed });
+            { sound: before.sound, dives: ends.length, ownOffStartM: r2(len(own, START)), droneOffOwnM: r2(len(e.drone, own)), droneOffStartM: r2(len(e.drone, START)), spawnOffStartM: r2(len(e.spawn, START)), from: e.from, sets: e.set.length, replaced: [before.replaced, e.replaced], armed: e.armed });
         await page.keyboard.press('Backslash');
         const quiet = await until(now, (s) => s.sound === null, 10000, 100);
         await page.keyboard.press('KeyR');
@@ -537,7 +548,7 @@ async function runCase({ scan, tf }, source, run, box) {
     await Promise.race([ctx.close(), sleep(5000)]);
     return res;
 }
-/** one case, ended after CASE_MS (default 120 s): its browser context closes with the browser */
+/** one case, ended after CASE_MS (default 240 s: `hand` takes 107 s alone on the big scan): its browser context closes with the browser */
 async function limited(s, source, run) {
     let timer;
     const box = {};
