@@ -83,6 +83,18 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
   time slow down (12.4 to 19.8 s against 12 s). Not repaired here: it is not one of the two checks of this lane.
 - The machine had 1543 git processes at 2026-12-21 19:00, none of them started by this lane; pages stalled for up to a minute.
 
+## Review
+
+Independent check of bc513ac1, 2026-12-22: HOLD. No blocker, no major, two minors.
+
+- Not met: tutor-say-start on live 0 of 2. Live still runs 79a57eff, whose page is at fault; it can pass only after the release.
+- actions-press-early on live, the committed check: 4 of its 10 actions run, 4 PASS with measured times (6 page loads allowed).
+- Own runs that pass: the local build (tutor-say-start whole, 24 of 24 lines; actions-press-early 10 of 10), NEG OK on 79a57eff, the five
+  gates exit 0.
+- Minor 1: actions-press-early.mjs:202 lets an action take up to 240 s while the page shows progress (before: 60 s).
+- Minor 2: speech-turns.ts:71, a very slow voice gets the rest of the queue at once (by reading only).
+- For the lead to decide: count the live condition after the release.
+
 ## Cost notes
 
 - S1 and S2 in one run. Most replies went to local runs that a loaded machine stalled. Cheaper: read which environment variables a check
@@ -90,3 +102,4 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
 - S2 again (2026-12-22): the first run had marked the proof and the vitest gate done without a passing log of either. Cheaper: read the
   last line of every proof log before a box is ticked; two runs at once are fine, six stalled the machine;
   the full vitest takes 20 min beside other lanes: give its command an hour at once.
+- Review (2026-12-22): most time went to the full vitest (21 min). Cheaper: ask for the live PASS of a page repair after the release.
