@@ -45,7 +45,7 @@ import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
 import type { CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
@@ -107,6 +107,8 @@ import { EDIT_ARROW_SHARE } from '../../course/editor/handle-look';
 import { readBests } from '../../course/link';
 import { AdminClient, ApiError, adminHinted } from '../../admin/api';
 import { startWithoutCourse } from './start-here';
+import { StartLog, courseEnds, courseStart } from '../../course/start-log';
+import type { StartSource } from '../../course/start-log';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
 /** Lane quiet (Q3): the course is ready, said with the narrator off by the short chime (sonic/quiet-cues.ts, the walls ready alike). */
@@ -239,6 +241,8 @@ export const course: Feature = {
         let saving = false;
         // lane gen4b B2: 'g1.' rebuilds the old generator's course, 'g2.' the asked one (level and spread from the link)
         let linkCourse = courseOfLink(liveSearch());
+        /** lane m92-start: who asked for the course in use, for the start's record: a link, a room, or null (this pilot) */
+        let askedBy: 'link' | 'room' | null = new URLSearchParams(liveSearch()).has('course') ? 'link' : null;
         /** lane w1-dialog: the Add here parts of the link's course still to lay, in order, each kept-and-joined to the last */
         let linkAdds: CourseRequest[] = [];
         /** lane w1-dialog: the course the job in the worker joins its gates to (Add here), null for a new course */
@@ -332,6 +336,8 @@ export const course: Feature = {
         /** the course the editing started from or was last saved as (the base of a fork or of a new version) */
         let edSource: TrackFile | null = null;
         let edChanged = false;
+        /** lane m92-start: what made the last change, for the start's record */
+        let editedBy: string = 'open';
         /** lane edit4s (E6): the drafts of the edited course in this browser (course/editor/parts/keep.ts) */
         let keeper: DraftKeeper | null = null;
         let keepHook: Record<string, unknown> = {};
@@ -346,6 +352,7 @@ export const course: Feature = {
          */
         const markChanged = (by: ChangeBy, { draft = true }: { draft?: boolean } = {}): void => {
             edChanged = true;
+            editedBy = by;
             if (draft) keeper?.changed(by);
             // lane edit4s (E7), n-save: the Save dialog and the line after Fix all, made for the course before this change, go
             if (by !== 'fix') {
@@ -384,6 +391,27 @@ export const course: Feature = {
             hook.beaconPoints = run?.path.length ?? 0;
         };
 
+        // lane m92-start: where a flight of the course starts, and its record for bug reports (course/start-log.ts)
+        const starts = new StartLog();
+        hook.starts = () => starts.view();
+        const startOf = (track: TrackFile): ReturnType<typeof courseStart> => courseStart(track, flownTransform(), ctx.prefs.get('course.level'), craftOf(), ctx.session.collision);
+        /** where the course in use came from, for the record: a room's and a link's name themselves (askedBy) */
+        const startSource = (): StartSource => (hook.source === 'none' ? 'none' : (askedBy ?? hook.source));
+        /** a flight of the course begins: StartLog.begin says where, and keeps the record */
+        const flightStarts = (from: 'editor' | 'flight', track: TrackFile): void => {
+            const at = startOf(track);
+            const p = ctx.session.runner.sim.s;
+            if (at) starts.begin(ctx.session, at, { course: track.id, source: startSource(), from, drone: [p[S.px] ?? 0, p[S.py] ?? 0, p[S.pz] ?? 0] });
+        };
+        let wasArmed = false;
+        /** each frame of a flight outside the editor: the arm is where the flight begins */
+        const watchArm = (): void => {
+            const sim = ctx.session.sim;
+            const armed = !!sim?.armed && !sim.crashed;
+            if (armed && !wasArmed && run && hook.on) flightStarts('flight', run.track);
+            wasArmed = armed;
+        };
+
         const draw = (): void => {
             if (!run || !hook.on) {
                 stage.hide();
@@ -402,8 +430,8 @@ export const course: Feature = {
             const pathCourse = { track: run.track, craftRadiusM: ctx.session.params?.boundRadius, walls: col ? { col, transform: flown } : null };
             stage.show(run.gates, gateRoles(run.gates.length, run.track.laps > 1), (role) => t(`course.gate.${role}`), (x, y, z) => col?.queryRay(x, y, z, 0, -1, 0, 80)?.y ?? null, pathCourse);
             // lane n-route (t7 Decision 6): the craft starts the level's straight before gate 1, facing it
-            const start = courseStartPose(run.track, flown, ctx.prefs.get('course.level'), ctx.session.params?.boundRadius, col);
-            if (start) ctx.session.placeAtStart(start);
+            const start = startOf(run.track);
+            if (start) ctx.session.placeAtStart(start.pose);
             shownNext = -2;
             frame();
         };
@@ -680,6 +708,7 @@ export const course: Feature = {
         /** lane fix-early-keys: the pilot or the room asks for a course: a load in progress gives way (overLoad), and the link's
          *  or the default course is not laid over it later. False: the pilot's own making goes on (its progress answers). */
         const chosen = (who: CourseAsker): boolean => {
+            askedBy = who === 'room' ? 'room' : null;
             pilotChose = true;
             const how = overLoad(busyWith(), who);
             if (how === 'replace') endJob();
@@ -1486,6 +1515,7 @@ export const course: Feature = {
             }
             // TR-5: the scale feature (session.setTransform) and the walls switch fire no 'session' event
             if (run && !busy && (run.stale(ctx.session.transform) || ctx.session.collision !== provenOn)) return proveAgain();
+            watchArm();
             frame();
         });
         // stage G3-respawn (message 51): a crash no longer ends the attempt; the new life decides (course/run.ts courseLife)
@@ -1540,7 +1570,10 @@ export const course: Feature = {
             // lane m87-share: a share record's course belongs to the scene the page opened with
             if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
             if (linkCourse !== null || linkShared !== null) tryLink();
-            else dropLink();
+            else {
+                askedBy = null;
+                dropLink();
+            }
         });
         // ---------------- the editor (T3-editor-ui)
         const scale = (): number => ctx.session.transform.s;
@@ -1709,6 +1742,8 @@ export const course: Feature = {
             run = new CourseRun(track, ctx.session.transform, null);
             provenOn = ctx.session.collision;
             hook.on = true;
+            // lane m92-start: a finished change of START or FINISH, before and after (a drag counts when it is let go)
+            if (!dragBase) starts.edited(courseEnds(track, flownTransform()), { course: hook.saved ?? track.id, source: startSource(), by: editedBy });
             // review CU-10: the editor shows START / FINISH as the flight does, and no number plate on the selected gate
             const col = ctx.session.collision;
             const pathCourse = { track, craftRadiusM: craftOf(), walls: col ? { col, transform: flownTransform() } : null };
@@ -1804,13 +1839,16 @@ export const course: Feature = {
             // review T2-1: a smaller course (K1.2) is edited at the margin it was laid with, as the worker proves it
             edMargin = marginOf(run.track);
             const q = checksOn(col);
-            const fc = flownCollision(col, flownTransform());
+            // lane m92-start: session.collision is the walls as flown already; put through the transform again, a click and the
+            // camera met walls that are not there on a scan at another size than 1
             camRay = (o, d, max) => {
-                const h = fc.queryRay(o[0], o[1], o[2], d[0], d[1], d[2], max);
+                const h = col.queryRay(o[0], o[1], o[2], d[0], d[1], d[2], max);
                 return h ? Math.hypot(h.x - o[0], h.y - o[1], h.z - o[2]) : null;
             };
             edSource = run.track;
             ed = openEditor(upgradeTrack(run.track), keepProblems, 0);
+            editedBy = 'open';
+            starts.open(courseEnds(run.track, flownTransform()));
             q?.ask(ed.course, flownTransform(), edMargin);
             edChanged = false;
             askedFor = null;
@@ -2145,6 +2183,10 @@ export const course: Feature = {
             }
             if (st.change === 'to-fly') {
                 mode = 'fly';
+                // lane m92-start: the flight starts at the START gate as the pilot left it (a gate still held by a drag too)
+                const now = trackNow();
+                if (now && dragBase) run = new CourseRun(now, ctx.session.transform, null);
+                if (now) flightStarts('editor', now);
                 (edHook as { flying?: boolean }).flying = true;
                 // review ED-2: devices/keyboard.ts gives the flying keys back to the flight (EDIT_MODE)
                 panel?.root.classList.add('ce-flying');
@@ -2423,10 +2465,7 @@ export const course: Feature = {
             flown: () => flownTransform(),
             scale: () => scale(),
             sceneId: () => edSource?.scene.id ?? run?.track.scene.id ?? '',
-            walls: () => {
-                const col = ctx.session.collision;
-                return col ? flownCollision(col, flownTransform()) : null;
-            },
+            walls: () => ctx.session.collision,
             ray: (o, d, max) => (camRay ? camRay(o, d, max) : null),
             project,
             apply: (a, by) => applyEdit(a, by),

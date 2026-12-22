@@ -1,0 +1,203 @@
+// Lane m92-start (message 92, the owner: "I edited the start gate, pressed fly and the drone appeared 1.5 km from the scan"):
+// where a flight of a course starts. Three things, no DOM and no engine here:
+//   guardStart   the place a flight may start from: the course's own start before gate 1, or a place it replaces
+//   courseEnds   the START and FINISH gates of a course, in the scan's and in the flown frame
+//   StartLog     the record for bug reports: every edit of those gates and every start of a flight, the last RING_MAX of each
+import { courseStartPose, gridDistance, routeGates, START_FLOOR_M, START_MIN_M } from '@gsfpv/tracks';
+import type { StartPose } from '@gsfpv/tracks';
+import type { VoxelCollision } from '@gsfpv/collision';
+import type { TrackFile } from '@shramko/sonic-fpv';
+
+type V3 = readonly [number, number, number];
+type Flown = readonly [number, number, number, number];
+
+/** A start farther than this from the course's own start place is replaced by it, flown m (the brief's 3 m). */
+export const START_GUARD_M = 3;
+/** The drone counts as standing at its start this near to it, flown m: an arm in the air elsewhere is no start. */
+export const AT_START_M = 1;
+/** the records kept, of each kind */
+export const RING_MAX = 20;
+
+const dist = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+const finite = (p: readonly number[]): boolean => p.every((v) => Number.isFinite(v));
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
+
+/** Why a start was replaced: too far from the course's start place, off the scan, or not a place at all. */
+export type GuardWhy = 'far' | 'outside' | 'not-a-number';
+
+/** The START gate as a flight sees it: its centre, flown m. */
+export interface StartGate {
+    readonly pos: V3;
+}
+
+export interface CourseStart {
+    readonly gate: StartGate;
+    readonly pose: StartPose;
+}
+
+/** The flight's side of a start (FlightSession; a fake in the tests). */
+export interface StartSession {
+    readonly spawn: readonly number[];
+    readonly collision: VoxelCollision | null;
+    placeAtStart(pose: StartPose): void;
+}
+
+/** The course's start place now: before gate 1 against its normal (courseStartPose), with the gate; null without a gate. */
+export function courseStart(track: TrackFile, tr: Flown, level: unknown, craftRadiusM: number | null | undefined, col: VoxelCollision | null): CourseStart | null {
+    const pose = courseStartPose(track, tr, level, craftRadiusM, col);
+    const g = routeGates(track, tr)[0];
+    if (!pose || !g) return null;
+    const gate = { pos: g.pos };
+    // the level's straight may reach past the edge of a small scan while the gate stands on it: the shortest straight then
+    const off = offScan(col, pose.pos, gate.pos);
+    if (!off && finite(pose.pos)) return { gate, pose };
+    const d = dist(pose.pos, g.pos);
+    const back = finite(pose.pos) && d > START_MIN_M ? START_MIN_M : START_FLOOR_M;
+    const n = g.normal, L = Math.hypot(n[0], n[1], n[2]);
+    const u = L > 1e-9 ? [n[0] / L, n[1] / L, n[2] / L] : [0, 0, -1];
+    return { gate, pose: { pos: [g.pos[0] - u[0]! * back, g.pos[1] - u[1]! * back, g.pos[2] - u[2]! * back], yawDeg: Number.isFinite(pose.yawDeg) ? pose.yawDeg : 0 } };
+}
+
+/** `p` more than START_GUARD_M outside the scan's walls grid while the START gate is not farther out than that itself */
+function offScan(col: VoxelCollision | null, p: readonly number[], gate: V3): boolean {
+    if (!col) return false;
+    const out = gridDistance(col, [p[0]!, p[1]!, p[2]!]);
+    return out > START_GUARD_M && gridDistance(col, [gate[0], gate[1], gate[2]]) <= START_GUARD_M;
+}
+
+/** Is `spawn` a place a flight of this course may start from? null: yes; else why the course's start place replaces it. */
+export function guardStart(at: CourseStart, spawn: readonly number[], col: VoxelCollision | null): GuardWhy | null {
+    if (!finite(spawn)) return 'not-a-number';
+    if (offScan(col, spawn, at.gate.pos)) return 'outside';
+    return dist(spawn, at.pose.pos) > START_GUARD_M ? 'far' : null;
+}
+
+/** One gate's place in both frames: the scan's own (as the course file keeps it) and the flown world. */
+export interface EndPose {
+    readonly gate: number;
+    readonly scan: { readonly pos: readonly number[]; readonly quat: readonly number[] };
+    readonly world: { readonly pos: readonly number[] };
+}
+
+export interface CourseEnds {
+    readonly start: EndPose | null;
+    /** the FINISH gate of an open course; null when START is the finish too (laps) or there is one gate */
+    readonly finish: EndPose | null;
+}
+
+export function courseEnds(track: Pick<TrackFile, 'gates' | 'laps'>, tr: Flown): CourseEnds {
+    const end = (i: number): EndPose | null => {
+        const g = track.gates[i];
+        if (!g) return null;
+        return {
+            gate: i + 1,
+            scan: { pos: g.pos.map(r4), quat: g.quat.map(r4) },
+            world: { pos: [0, 1, 2].map((k) => r2(tr[0] * g.pos[k]! + tr[k + 1]!)) }
+        };
+    };
+    const n = track.gates.length;
+    return { start: end(0), finish: track.laps > 1 || n < 2 ? null : end(n - 1) };
+}
+
+/** Where the course came from: made here, the pilot's edit or new one, the server's list, a link, a room. */
+export type StartSource = 'generated' | 'new' | 'server' | 'link' | 'room' | 'none';
+
+export interface StartEdit {
+    readonly at: string;
+    readonly course: string | null;
+    readonly source: StartSource;
+    readonly by: string;
+    readonly end: 'start' | 'finish';
+    readonly before: EndPose | null;
+    readonly after: EndPose | null;
+}
+
+export interface StartFly {
+    readonly at: string;
+    readonly course: string | null;
+    readonly source: StartSource;
+    /** the editor's test flight, or a flight of the course */
+    readonly from: 'editor' | 'flight';
+    /** the START gate, flown m, and the way the start faces */
+    readonly gate: readonly number[];
+    readonly wanted: { readonly pos: readonly number[]; readonly yawDeg: number };
+    /** where the drone starts: x, y, z, yaw */
+    readonly spawn: readonly number[];
+    /** the start before this press, and where the drone was then (the editor lets it stand or fly on under the edit view) */
+    readonly was: { readonly spawn: readonly number[]; readonly drone: readonly number[] };
+    readonly spawnToGateM: number;
+    /** why the start of before was replaced here; null when it was the course's own */
+    readonly replaced: GuardWhy | null;
+}
+
+export interface StartView {
+    readonly edits: readonly StartEdit[];
+    readonly flights: readonly StartFly[];
+    /** how many of each there were on this page (the lists hold the last RING_MAX) */
+    readonly count: { readonly edits: number; readonly flights: number; readonly replaced: number };
+}
+
+const same = (a: EndPose | null, b: EndPose | null): boolean => (!a || !b ? a === b : JSON.stringify([a.scan, a.world]) === JSON.stringify([b.scan, b.world]));
+
+export class StartLog {
+    private edits: StartEdit[] = [];
+    private flights: StartFly[] = [];
+    private n = { edits: 0, flights: 0, replaced: 0 };
+    private ends: CourseEnds | null = null;
+
+    constructor(private readonly now: () => string = () => new Date().toISOString()) {}
+
+    /** The editor opened on (or took) a course: its ends as they are, nothing recorded. */
+    open(ends: CourseEnds): void {
+        this.ends = ends;
+    }
+
+    /** The edited course as it stands after a change: what moved of START and FINISH since the last call. */
+    edited(ends: CourseEnds, what: { course: string | null; source: StartSource; by: string }): void {
+        const old = this.ends;
+        this.ends = ends;
+        if (!old) return;
+        for (const end of ['start', 'finish'] as const) {
+            if (same(old[end], ends[end])) continue;
+            this.n.edits++;
+            this.edits = [...this.edits, { at: this.now(), ...what, end, before: old[end], after: ends[end] }].slice(-RING_MAX);
+        }
+    }
+
+    /**
+     * A flight of the course begins (the arm). The editor's test flight always starts at the START gate as it stands now: an
+     * edit moves the gate, and the drone stood at the place the course was opened with, or flew on under the edit view. A
+     * flight outside the editor starts where the drone stands: only a start that is not this course's is replaced
+     * (guardStart), never the place of a drone armed again on its way.
+     */
+    begin(session: StartSession, at: CourseStart, what: { course: string | null; source: StartSource; from: 'editor' | 'flight'; drone: readonly number[] }): void {
+        const old = [...session.spawn];
+        if (what.from === 'flight' && !(dist(what.drone, old) <= AT_START_M)) return;
+        const replaced = guardStart(at, old, session.collision);
+        if (what.from === 'editor' || replaced) session.placeAtStart(at.pose);
+        this.flew({ course: what.course, source: what.source, from: what.from, gate: at.gate.pos, wanted: at.pose, spawn: [...session.spawn], was: { spawn: old, drone: what.drone }, replaced });
+    }
+
+    private flew(f: Omit<StartFly, 'at' | 'spawnToGateM'>): void {
+        this.n.flights++;
+        if (f.replaced) this.n.replaced++;
+        const round = (p: readonly number[]): number[] => p.map(r2);
+        this.flights = [
+            ...this.flights,
+            {
+                ...f,
+                at: this.now(),
+                gate: round(f.gate),
+                wanted: { pos: round(f.wanted.pos), yawDeg: r2(f.wanted.yawDeg) },
+                spawn: round(f.spawn),
+                was: { spawn: round(f.was.spawn), drone: round(f.was.drone) },
+                spawnToGateM: r2(dist(f.spawn, f.gate))
+            }
+        ].slice(-RING_MAX);
+    }
+
+    view(): StartView {
+        return { edits: this.edits, flights: this.flights, count: { ...this.n } };
+    }
+}

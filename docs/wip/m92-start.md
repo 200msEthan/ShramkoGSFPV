@@ -7,7 +7,7 @@ scan. Rule: a pilot who edits the start and presses fly starts at that start, fa
 
 - [x] S1 diagnosis: reproduced on a local release build of 79a57eff with live's walls and courses of d752c7bd; table and causes below
 - [ ] S1 rest: two other scans at a size far from 1, and a controller left armed with the throttle up while he edits
-- [ ] S2 repair
+- [x] S2 repair: the editor flight begins at START (StartLog.begin), the guard, the record in the report (`start`), the route through the walls as flown, the handles made only in the flight app; tools/bench/test/m92-start.test.ts 13 tests
 - [ ] S3 proof
 
 ### S1: where the drone starts after an edit of START (79a57eff, d752c7bd at 2.297, by the mouse at 1536x730)
