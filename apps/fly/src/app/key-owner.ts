@@ -32,7 +32,9 @@ export function windowOpen(): boolean {
 /** A field a person can fill (not a read-only link, not a honeypot, not a hidden file input), as a selector. */
 const FILLABLE = `textarea:not([readonly], [tabindex="-1"]), select:not([tabindex="-1"]), input:not([readonly], [tabindex="-1"], [type="file"], [type="hidden"], ${NOT_TEXT.map((t) => `[type="${t}"]`).join(', ')})`;
 /** Fly by Sound's start screen and lesson menu are left out: they take the page's keys themselves (sonic/start-screen.ts). */
-const FIELD_IN_WINDOW = `:is(.panel, .screen) :is(${FILLABLE})`;
+/** The pause menu is no form, though it holds the video's size (a select): a key shown beside one of its items
+ *  is that item (app/menu.ts), P goes on flying. With the focus in that select the key is the select's (typing). */
+const FIELD_IN_WINDOW = `:is(.panel:not(.pause-menu), .screen) :is(${FILLABLE})`;
 
 /** A window with a field to fill is up: its keys are never a hotkey, wherever the focus is. */
 export function fieldWindowOpen(): boolean {

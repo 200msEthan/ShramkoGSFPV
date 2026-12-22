@@ -8,7 +8,8 @@
 //   link    in that editor the START gate dragged by its arrow, Fly the course: the drone at START, facing through it
 //   loaded  back to the editor, another saved course opened from its list: the same
 //   made    the editor left by its Exit, key Shift+G and Build, Shift+B: the same with a generated course
-//   menu    in that flight key P, the menu's Feedback: a sentence typed; the cross; the drone stood
+//   menu    in that flight key P (the menu holds the video's size, a field), key P again: the flight goes on; Shift+G
+//           with the menu up: the Generate window; then key P, the menu's Feedback: a sentence typed; the cross; the drone stood
 //   top     the page's Feedback button: a sentence typed. A LOCAL site: the details ticked, Send
 //   report  (local) the stored report, read as report-read.mjs prints it: every step above in order, the sections `start` (three
 //           edits, three flights) and, with SECTIONS=start,generator, the generator's; no typed word in the file
@@ -70,7 +71,7 @@ const STATE = `(() => {
     const look = (q) => { const [w, x, y, z] = q; return [-(2 * (x * z + w * y)), -(2 * (y * z - w * x)), -(1 - 2 * (x * x + y * y))]; };
     const shown = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length);
     return { status: g.status ?? null, lock: !!document.pointerLockElement, drone: s ? [s[0], s[1], s[2]] : null, nose: s ? look([s[6], s[7], s[8], s[9]]) : null,
-        open: !!e.open, mode: v ? v.mode : null, selected: e.selected ?? null, n: gates ? gates.length : null, press: c.editPress ?? null, list: c.serverTracks ?? null,
+        open: !!e.open, mode: v ? v.mode : null, selected: e.selected ?? null, n: gates ? gates.length : null, press: c.editPress ?? null, said: String(e.said || '').slice(0, 120), list: c.serverTracks ?? null,
         gate: gates && gates[0] ? { pos: flown(gates[0].pos), way: look(gates[0].quat) } : null,
         poses: gates ? JSON.stringify(gates.map((x) => [x.pos, x.quat])) : null, cam: v && v.cam ? JSON.stringify([v.cam.pos, v.cam.yaw, v.cam.pitch]) : null,
         track: c.track ? c.track.id : null, gates: c.gates ?? 0, source: c.source ?? null, starts: typeof c.starts === 'function' ? c.starts() : null,
@@ -259,7 +260,7 @@ try {
     const first = await until((s) => s.track === OTHER, 4000);
     if (!first.ok) await click(row);
     const other = await until((s) => s.open && s.track === OTHER && (s.n ?? 0) > 0, 60000);
-    step('loaded: another saved course opens from the list', pressedRow && other.ok && (first.ok || first.s.lines.length > 0), { track: other.s.track, asked: first.ok ? null : first.s.lines });
+    step('loaded: another saved course opens from the list', pressedRow && other.ok && (first.ok || first.s.said !== ''), { track: other.s.track, asked: first.ok ? null : first.s.said });
     await flyFromStart('loaded', (s) => s.track === OTHER);
 
     await backToEdit();
@@ -280,8 +281,19 @@ try {
     await flyFromStart('made', (s) => s.source === 'generated');
 
     // ---------------------------------------------------------------- the form by the menu and by the top button
+    // the drone card of the menu holds the page for seconds on a machine without a graphics card
+    const menuUp = async () => { await page.keyboard.press('KeyP'); return there('.pause-menu', 45000); };
+    const up = await menuUp();
+    const size = await page.locator('.pause-menu [data-testid=video-export-size]').count();
     await page.keyboard.press('KeyP');
-    await there('.pause-menu', 45000); // its drone card holds the page for seconds on a machine without a graphics card
+    step('menu: with the video size in it key P opens the menu and key P goes on flying', up && size === 1 && (await gone('.pause-menu', 20000)), { size });
+    if (await page.locator('.pause-menu').count()) await click('.pause-menu .panel-x');
+    await menuUp();
+    await page.keyboard.press('Shift+KeyG');
+    step('menu: key Shift+G beside its item opens the Generate window', await there('[data-testid=gen-dialog]', 20000));
+    await page.keyboard.press('Escape');
+    await gone('[data-testid=gen-dialog]');
+    await menuUp();
     const item = page.locator('[data-action="pause.feedback"]').first();
     if (!(await item.isVisible().catch(() => false))) await click('[data-action="menu-more"]', 3000);
     const byMenu = await item.click({ timeout: 5000 }).then(() => true, () => false);
@@ -327,7 +339,7 @@ try {
         // a hotkey typed into the form must not be in the trail as an action that ran: B and Shift+B once and twice, Shift+G once
         const ran = (n) => events.filter(is('key', n)).length;
         const ids = [...new Set(events.filter((e) => e.k === 'key').map((e) => e.n))];
-        step('report: no key typed into the form ran', ran('course.edit') === 2 && ran('feedback.open') === 1 && ran('course.generate') === 1 && !ids.some((n) => /hud|voice|sonic|reset|respawn|course\.toggle|quick/i.test(n)), { keys: ids, edit: ran('course.edit'), generate: ran('course.generate') });
+        step('report: no key typed into the form ran', ran('course.edit') === 2 && ran('feedback.open') === 1 && ran('course.generate') === 2 && !ids.some((n) => /hud|voice|sonic|reset|respawn|course\.toggle|quick/i.test(n)), { keys: ids, edit: ran('course.edit'), generate: ran('course.generate') });
         const start = stored.diagnostics?.start ?? null;
         const flights = start?.flights ?? [];
         step('report: SECTION start holds the three edits and the three flights', start?.count?.edits >= 3 && flights.length >= 3 && flights.every((f) => f.spawnToGateM <= 2.7) && /\nSECTION start\n/.test(text), {

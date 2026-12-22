@@ -7,7 +7,8 @@
 // The browser half: tools/bench/scripts/int4-c20-path.mjs.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fieldWindowOpen } from '../../../apps/fly/src/app/key-owner';
 import { KeyRouter } from '../../../apps/fly/src/app/keys';
 import { trail } from '../../../apps/fly/src/app/trail/trail';
 import { KEYMAP } from '../../../packages/prefs/src/keymap';
@@ -54,6 +55,19 @@ describe('every hotkey, the report form and the trail', () => {
         press(BINDINGS.find((b) => b.action === 'course.toggle')!.keys[0]!);
         expect([ran, refused]).toEqual([[], ['course.toggle']]);
         expect(keysInTrail()).toHaveLength(before);
+    });
+});
+
+describe('the pause menu is no form (found by m92-start-accept on the merge: Shift+B over the menu ran nothing)', () => {
+    // the menu holds the video's size, a select; app/menu.ts gives each key beside an item to that item
+    it('its field does not take the keys of its items; the report form and Settings do', () => {
+        const asked: string[] = [];
+        vi.stubGlobal('document', { querySelector: (s: string) => { asked.push(s); return null; } });
+        fieldWindowOpen();
+        vi.unstubAllGlobals();
+        expect(asked).toHaveLength(1);
+        expect(asked[0]).toMatch(/^:is\(\.panel:not\(\.pause-menu\), \.screen\) :is\(textarea/);
+        expect(src('ui/pause.ts')).toContain("p.root.classList.add('pause-menu'");
     });
 });
 
