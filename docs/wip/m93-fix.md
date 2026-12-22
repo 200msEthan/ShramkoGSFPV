@@ -236,6 +236,18 @@ Each row was tried with xdotool in a visible Chrome with the mouse captured firs
 - Live check after the release, read only: `RUNS=1 node tools/bench/scripts/m93-fix-accept.mjs https://gsfpv.flyreelstudio.eu <out.json> t1,t2,t3`.
   The k cases need a dist folder or an address and an X display; kroom needs the dist folder.
 
+## Review of the repair
+
+Independent check of c689e853, 2026-12-22: SHIP, no blocker, no major. Full text: U:/Temp/gsfpv-train4/reviews/m93-fix.md. Runs 51117263817,
+51118899415, 51119305463 and 51120624494; the probe is on branch lane/ctl-m93-fix-review (`tools/bench/scripts/r2-m93-fix.mjs`).
+
+- Holds: with the mouse captured one Escape ends a making begun in any of five ways, and closes one window; he flies on with keys and mouse;
+  Alt+Tab, the test flight, a simulated controller: 114 of 114 steps of its own. The acceptance: head 386 of 386, the start fails.
+- minor: `app/escape.ts:87` and `:95`: a keyup of Escape lost to another window keeps the page from asking for the mouse until the next Escape;
+  a click still captures it. Read from the code.
+- minor, older: in flight the Settings window covers the gear, so its second press cannot be made there.
+- minor, older: a page exception in the engine's addComponent, seen once; the full screen button did not hear the mouse in flight (key F works).
+
 ## Cost notes
 
 - S1: most replies went to reading course.ts, 2800 lines in one function; the replays cost one command and no wait.
@@ -246,3 +258,5 @@ Each row was tried with xdotool in a visible Chrome with the mouse captured firs
   page before the first case, and test Escape with keys of the system from the start.
 - Fix after review: four cloud runs, two of them to learn how Chrome gives a captured mouse back. Cheaper: put a log of the captures
   asked for and refused into the page from the first run, and give the setup of a machine (apt-get) a time limit.
+- Review of the repair: four cloud runs, two of them for clicks of its own probe that missed a moving top row. Cheaper: read back what each
+  click of the system hit from the first run, and give the top row its own job a button.
