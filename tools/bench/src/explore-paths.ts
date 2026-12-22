@@ -116,12 +116,23 @@ const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, hea
 const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
 let copies = 0;
 
+/** A computer that stands for some minutes (other lanes' work) starts no browser: one failed start must not end a hunt of hours. */
+async function launch(w: Worker, dir: string): Promise<BrowserContext> {
+    for (let i = 1; ; i++) {
+        try { return await chromium.launchPersistentContext(dir, { ...launchFor(w), ...VIEW }); } catch (e) {
+            if (i === 4) throw e;
+            log(`  the browser did not start (${i} of 4): ${String((e as Error).message).slice(0, 80)}`);
+            await sleep(30_000 * i);
+        }
+    }
+}
+
 /** A browser as a returning pilot has it: the scene's built walls and nothing else (no profile yet: a first visit). */
 async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserContext; close: () => Promise<void> }> {
     const dir = join(OUT, 'run', `w${w.n}-${process.pid}-${copies++}`);
     const from = join(PROFILES, scene);
     if (!SITE && existsSync(from)) cpSync(from, dir, { recursive: true }); else mkdirSync(dir, { recursive: true });
-    const ctx = await chromium.launchPersistentContext(dir, { ...launchFor(w), ...VIEW });
+    const ctx = await launch(w, dir);
     await ctx.addInitScript('globalThis.__name = (f) => f;'); // tsx names the functions it sends into the page
     await ctx.addInitScript(install);
     await ctx.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) || READ_ONLY, (route) => {
@@ -215,7 +226,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
         }
     };
     try {
-        await ground.openScene(scene);
+        // a page that is not ready in 90 s is opened once more: twice in a row is the page's fault, once may be the computer's
+        await ground.openScene(scene).catch(async (e: Error) => { lines.push(`walker: opened again after ${e.message.slice(0, 120)}`); await sleep(10_000); await ground.openScene(scene); });
         const n = given ? given.length : count;
         for (at = 0; at < n; at++) {
             const s = await within(read(page), 60_000);
