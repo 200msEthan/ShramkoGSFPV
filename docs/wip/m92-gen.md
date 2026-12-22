@@ -7,8 +7,8 @@ says in one line what it changed and why. Base 79a57eff.
 
 - [x] S1 diagnosis: all four cases reproduced on a local release build of 79a57eff, by keys and mouse at 1536x730; causes below;
       what really fits at six places measured
-- [x] S2 repair (what was done and measured: "S2, what was done"; two items are left for S3: under "S3, the exact left list")
-- [ ] S3 proof
+- [x] S2 repair (what was done and measured: "S2, what was done")
+- [x] S3 proof (what was run and what it found: "S3, what was proven and repaired")
 
 ### S1: the four cases on 79a57eff
 
@@ -77,22 +77,38 @@ a free ball of the opening at each gate and the level's clearance along each leg
   failed by the probe (it focused the Here button, so Enter pressed that button: fixed in the probe).
 - Not done: one memo of the free spaces for a plan (left list item 1 of S1's plan; time only, the press is bounded without it).
 
-### S3, the exact left list
+### S3, what was proven and repaired
 
-1. Build once; `m92-gen-accept.mjs` matrix (6 places x key, 10-17, 7-17, 3-8, 20 gates; Add at open1, open4, savedB) 5 runs all
-   PASS; `s1` cases on dist-base FAIL (negative control); once read-only on live before the release (at most 15 loads).
-2. Vitests failing on 79a57eff: the bounded circle (a stubbed never-free place: layCourse ends by its deadline with a course or
-   the far answer), the adaptation order (gapSteps, leastGates, the ladder), the count field and `.c<n>` links, adaptLine.
-3. gen-quality (references/gen-quality.md) no level worse than 79a57eff; the a6 hash unchanged.
-4. The picture U:/Temp/gsfpv-train7/shots/m92-gen.png; gates.py exit 0; For the lead (live check line, one line per case).
+The first matrix run passed, but its table showed three faults the probe did not ask about. Repaired, each with a test:
+- "Room here for 14" was said at open1 and open4 where 24 gates have room: one search ended early. When the pilot's own number is
+  not reached, up to 8 other searches (seeds) look at the same place and distances; when the first finds some gates but under the
+  level's least, 3 others look before the distances change (`adapt.ts` MORE_SEEDS, RETRY_SEEDS). Node, 20 gates at 10-17 m: all 20
+  in 7 of 12 asks (medium and pro at six places), at open1 pro 15; the two low tight places get closer gates.
+- At open3 the course was laid on the roof 30 m over the drone and no line said so: "here" was the distance over the ground.
+  Now it counts the height (`grow.ts` HERE_M 12 m, `adapt.ts` awayOf, near places sorted by it), and a planner's lap that is not by
+  the drone does not replace a grown course that is. This one rule also changes a plain ask: where the planner's lap stood over
+  12 m from the drone and a course by the drone exists, the pilot gets the one by the drone.
+- The page's watchdog ended at 19 s, too near 20 on a busy machine: now 17 s (the worker 13 s).
+The probe now measures the distances between gates, gate 1's way from the drone (the height counted) and the kept gates itself, and
+a page that freezes ends its case instead of the probe's wait. The five runs were made again from zero on the last code.
 
 ## Claims
 
-1. The owner's four cases reproduce on 79a57eff. `WATCH_S=60 node tools/bench/scripts/m92-gen-accept.mjs
-   http://localhost:<port>/en <out.json>` on that build: 0 of the 7 cases on d752c7bd PASS (several runs, a case each; with the 4 on two other scans in
-   evidence/2026-12-21/m92-gen/s1-base.json).
-2. The refusal of 10-17 m is not for lack of room. `npx tsx tools/bench/scripts/m92-gen-fit.ts <out.jsonl> --most`: 24 gates at
-   savedA where the page answers "no course".
+1. The owner's four cases reproduce on 79a57eff and are gone here. `node tools/bench/scripts/m92-gen-accept.mjs
+   http://localhost:<port>/en <out.json> s1`: 7 of 7 PASS on this branch (4.1 to 16.4 s); 0 of 7 on live (79a57eff, 7 page loads,
+   read only, 2026-12-22); 0 of 7 on a local build of 79a57eff (S1).
+2. Every press ends within 20 s with a course on the screen and, when it was changed, the line. The same command without `s1` (6
+   places x key, 10-17, 7-17, 3-8 m, 20 gates; the editor's Add here at 3 other places), 5 runs: 165 of 165 PASS, the slowest 17.6
+   s, no progress line went back, gate 1 at most 11.6 m from the drone where no line says otherwise. On 79a57eff's page: 3 of 33.
+   evidence/2026-12-21/m92-gen/s3-accept.json.
+3. The bounded press, the order (fewer gates, other distances, a near place), the height, the number of gates, the links, the line
+   in four languages, the record: `npx vitest run packages/tracks/test/m92-adapt.test.ts tools/bench/test/m92-gen-press.test.ts`,
+   17 PASS. neg_control against 79a57eff: NEG OK (the old worker needs 18.2 s where 11 are allowed and has no fitted answer); the
+   height rule against the commit before it: NEG OK.
+4. The generator's quality is no worse than on 79a57eff. @@GENQ@@
+5. The refusal of 10-17 m was not for lack of room. `npx tsx tools/bench/scripts/m92-gen-fit.ts <out.jsonl> --most`: 24 gates at
+   savedA where the old page answers "no course".
+6. The live check of lane m90-gen still passes on this page: `m90-gen-accept.mjs`, 6 of 6 steps.
 
 ## How a pilot uses it
 
@@ -105,14 +121,43 @@ flies the drone there and builds.
 ## Not verified
 
 - No person, phone or real controller took part. His exact places are not in the reports, so six places of the scan stand in.
-- Times were taken with several pages or processes at once.
+- Times were taken with 3 pages at once on this machine; a much slower computer was not tried. There the watchdog shows the first
+  course found at 17 s; if none was found by then the press still ends with the
+  old line that the course could not be made (text `course.failed`): not met in any run here.
+- The same seed can end at another course on a slower machine (the clock decides how many searches are made). The link always
+  names the course that was laid, and lays that one.
+- The flight reference is 9cb46a35... (sim-core 0.3.0 and later); the 1d01ca5b... of the lane's brief is the 0.2.0 value, kept in
+  the same test. Neither was touched: no flight, input or collision file changed.
+- The picture was taken in the case "20 gates at open2" only: gate 2 stands by the drone, the course line runs through it, the
+  arrow says START 3 m, the line over it says "Asked 20 gates: room here for 8, built 8 ..."; nothing lies over another thing.
 
 ## For the lead
 
-Written with S3. Nothing outside the lane's own scripts is changed so far.
-On this machine about 1540 git processes were running (16.8 GB) during S1; not started by this lane, left alone.
+Page only: no API file, no rooms, no nginx, no sound package. Pictures: U:/Temp/gsfpv-train7/shots/m92-gen.png.
+
+The live check to add to deploy/live-checks.sh, after m90-gen-accept (7 cases, about 2 min, read only: every request but GET, HEAD
+and OPTIONS is aborted and listed, no save button is pressed; on 79a57eff it is 0 of 7):
+
+    run m92-gen-accept locked env JOBS=2 node scripts/m92-gen-accept.mjs "$SITE/en" "$OUT/m92-gen-accept.json" s1
+
+What the pilot now sees, by case:
+1. Distances 10 to 17 m: a course at 10 to 17 m (12 gates by the saved course, 10 s).
+2. Shift+G at another place over somebody's saved course: a course, or his part added, in 5 to 10 s; the steps go forward only.
+3. The editor, Generate, Add here at another place: the part is added in 4 to 7 s, the kept gates stay where they were; the line
+   says that the course is now flown once.
+4. "No course of this level fits" with room around: a course in 14 s, and the line says which distances the place has room for.
+
+Files other lanes may touch too: `apps/fly/src/app/diagnostics.ts` (one field `generator` and its import; lane m92-log),
+`packages/prefs/src/defs/course.ts` and `packages/prefs/test/defs.test.ts` (the 97th setting, `course.count`: a lane that adds a
+setting too changes the same count), `packages/i18n/locales/fly/course/*.json`, `packages/i18n/locales/fly/feedback/*.json`.
+The error at 16:52:44 in the reports ('layers' at onDisable) is lane m92-start's; not met in any run here.
+To know: a course a press fitted is named by a "g5." link; the code of 79a57eff does not read that form (its REQUEST_RE takes g2 to
+g4), so such links need this page. What a page before it shows for one was not run.
 
 ## Cost notes
+
+- S3: the matrix (5 runs, 25 min) was run twice, because its first table showed faults no check asked about. Cheaper: read the
+  numbers of one run (distances, places) before starting the other four, and measure in Node (`--lay`) before a build.
 
 - S2: the page wiring was the most calls; one build a stage means the last adapt changes were measured in Node only.
 - S1: reading plan.ts whole took the most; the table above names the lines, S2 needs only those. The page probe needs one browser

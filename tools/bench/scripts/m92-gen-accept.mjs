@@ -22,6 +22,8 @@ const SHOT = process.env.SHOT || '';
 const JOBS = Number(process.env.JOBS ?? 3);
 const LIMIT_S = 20;
 const WATCH_S = Number(process.env.WATCH_S ?? 45);
+/** a case's hard end: the load, the course that was there, the watch */
+const CASE_S = 150 + WATCH_S;
 const SCENE = process.env.SCENE || 'd752c7bd';
 const FIX = process.env.FIXTURES || '.cache/m92';
 const LOCAL = /localhost|127\.0\.0\.1/.test(base);
@@ -114,10 +116,14 @@ const type = async (page, id, v) => {
 
 /** each case has its own browser: tabs of one headless browser share the frames and starve each other */
 async function runCase(name) {
+    let bound = null;
     const browser = await chromium.launch({ ...pickBrowser({ expected: chromium.executablePath() }).launch, headless: true });
     const C = CASES[name], res = { name, ...C, pass: false, why: [], errors: [] };
     const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
     try {
+        // a page that stops answering (79a57eff ran out of memory in Add here) ends the case, never the probe's wait
+        const frozen = new Promise((_, no) => { bound = setTimeout(() => no(new Error(`the page stopped answering: no end after ${CASE_S} s`)), CASE_S * 1000); });
+        await Promise.race([frozen, (async () => {
         await ctx.route('**/*', (route) => {
             const r = route.request(), u = new URL(r.url());
             if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(u.host)) {
@@ -203,10 +209,12 @@ async function runCase(name) {
         const has = new Set(s.poses.map((q) => q.join()));
         if (res.course && C.add && !before.poses.every((q) => has.has(q.join()))) res.why.push('a kept gate moved');
         if (SHOT && name === wanted[0]) await page.screenshot({ path: SHOT });
+        })()]);
     } catch (e) {
         res.why.push(String((e && e.message) || e).slice(0, 200));
     } finally {
-        await browser.close();
+        clearTimeout(bound);
+        await Promise.race([browser.close().catch(() => undefined), sleep(10000)]);
     }
     res.pass = res.why.length === 0;
     out.cases.push(res);
