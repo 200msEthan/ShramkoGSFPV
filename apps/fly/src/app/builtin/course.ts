@@ -1749,7 +1749,11 @@ export const course: Feature = {
                 closeList = null;
                 ctx.resume('panel');
             }
-            job++;
+            // lane m92-gen (fourth check, finding 1): the course being made was for the scene that went: its workers end and its box
+            // goes, also of a press that still waited for the walls (it stood on the new scene for good, its Cancel did nothing)
+            endJob();
+            endWorkers();
+            stopProgress();
             // course5 review CV-3, CV-4: a 'no course fits' size belongs to the scene it was said in
             resizeTo = null;
             noCourseAt.clear();

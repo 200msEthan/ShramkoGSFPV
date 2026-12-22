@@ -1,6 +1,7 @@
 // Lane fix3-m92-gen (the third check of m92-gen): the page's side of a press that has no course at its limit: it goes on, the first
 // course of either worker ends it, and the box after the hard end never says that nothing fits when only the time ended.
 // NEG: on c20c2d35 the watchdog's refusal was the answer, with the box "No gate your drone passes fits".
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { CourseRequest, LayAnswer, PressPart } from '@gsfpv/tracks';
 import { PressParts, nothingInTime, pressAnswer } from '../../../apps/fly/src/course/press-parts';
@@ -109,5 +110,19 @@ describe('fix3-m92-gen: the words', () => {
         expect(noCourseInTimeModel(60, null, null, t).text).not.toMatch(/fits|no room/i);
         // the third check's finding 2: the lines name what was built and claim no room
         expect(`${t('course.adapt.gates', { asked: 5, made: 4 })} ${t('course.adapt.moved', { m: 20 })}`).toBe('Asked 5 gates: built 4. Built 20 m from the drone.');
+    });
+});
+
+describe('m92-gen, fourth check: the scene changes while a course is being made', () => {
+    // the page's proof is tools/bench/scripts/m92-long-press.mjs (do=next, do=menu); here: the handler ends the making before it clears
+    // `busy`, which endJob and Cancel read. NEG: on bc637cee the handler only counted `job` up: both workers and the box stayed.
+    it('ends the workers and the progress box before anything of the old scene is cleared', () => {
+        const src = readFileSync(new URL('../../../apps/fly/src/app/builtin/course.ts', import.meta.url), 'utf8');
+        const from = src.indexOf("ctx.events.on('session', () => {");
+        const handler = src.slice(from, src.indexOf("setTrack(null, 'none', null);", from));
+        const at = ['endJob();', 'endWorkers();', 'stopProgress();', 'busy = false;'].map((x) => handler.indexOf(x));
+        expect(from).toBeGreaterThan(0);
+        expect(at.every((x) => x > 0)).toBe(true);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
     });
 });

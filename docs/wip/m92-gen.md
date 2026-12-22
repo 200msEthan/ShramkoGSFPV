@@ -482,3 +482,8 @@ this one is right.
 - S1: reading plan.ts whole took the most; the table above names the lines, S2 needs only those. The page probe needs one browser
   a case (tabs of one headless browser starve each other) and live's walls from /walls/d752c7bd/v1/, not the CDN. A release build
   took minutes: start it in the background. The base build is kept in U:/Temp/gsfpv-train7/m92-gen/dist-base (walls inside).
+
+## Fourth fix (lead, 2026-12-22 21:00 UTC)
+
+- [x] finding 1 of the fourth check: the 'session' handler of apps/fly/src/app/builtin/course.ts ends the making (endJob, endWorkers, stopProgress) before it clears `busy`; the reviewer had tried endJob there, 6 of 6. Test in tools/bench/test/m92-fix3.test.ts (red on bc637cee), page probe tools/bench/scripts/m92-long-press.mjs (the reviewer's ctl4-page.mjs), do=next and do=menu.
+- [ ] page runs on this head: U:/Temp/gsfpv-train7/fix4-m92-gen.
