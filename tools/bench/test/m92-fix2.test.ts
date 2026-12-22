@@ -3,7 +3,7 @@
 // NEG: on f89701dd one worker laid both in turn, neither file was there.
 import { describe, expect, it } from 'vitest';
 import type { CourseRequest, LayAnswer, PressPart } from '@gsfpv/tracks';
-import { PressParts, besideFits, pressAnswer } from '../../../apps/fly/src/course/press-parts';
+import { PressParts, SparePlan, besideFits, pressAnswer } from '../../../apps/fly/src/course/press-parts';
 import { FEWER_SHARE, judgeAgainst } from '../src/gen-quality-against';
 
 const asked: CourseRequest = { seed: 5, level: 'beginner', spread: 'compact', anyQuality: false, generation: 4, anchor: [1, 2, 3], forbid: 'mass' };
@@ -58,6 +58,18 @@ describe('fix2-m92-gen: a plain press made by two workers', () => {
         expect(c.lost('grow')).toBeNull();
         expect(c.planned(lap(0))).toBeNull();
         expect([c.lost('plan'), c.failed]).toEqual([null, true]);
+    });
+
+    it('the course planned without the map is heard only once the map is given up, then at once and in order', () => {
+        const heard: string[] = [], a = new SparePlan((m) => heard.push(m.t));
+        a.hear({ t: 'progress', job: 1, step: 'lay' as never, estMs: 9 });
+        a.hear({ t: 'planned', job: 1, part: lap(11) });
+        expect([heard, a.taken]).toEqual([[], false]);
+        a.take();
+        expect([heard, a.taken]).toEqual([['progress', 'planned'], true]);
+        a.hear({ t: 'progress', job: 1, step: 'lay' as never, estMs: 9 });
+        a.take();
+        expect(heard).toEqual(['progress', 'planned', 'progress']);
     });
 
     it('two workers from two cores on; a refusal names its place', () => {

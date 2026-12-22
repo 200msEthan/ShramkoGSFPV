@@ -26,6 +26,29 @@ export function pressAnswer(job: number, a: LayAnswer, ms: number, late = false)
     return { t: 'track', job, track: null, ms, ...said, plan: { ok: false, kind: a.kind, fitSize: null, reason: a.noJoin ? 'no-join' : 'far', near: a.near, nearM: a.nearM, tries: a.tries } };
 }
 
+/** The planner's part laid without the map while the press still waits for it: what its worker says is kept until the map is given up
+ *  (take), then told as if it had been the planner's worker all along. A map that comes in time ends it unheard. */
+export class SparePlan {
+    private kept: FromCourseWorker[] | null = [];
+
+    constructor(private readonly say: (m: FromCourseWorker) => void) {}
+
+    hear(m: FromCourseWorker): void {
+        if (this.kept) this.kept.push(m);
+        else this.say(m);
+    }
+
+    get taken(): boolean {
+        return this.kept === null;
+    }
+
+    take(): void {
+        const kept = this.kept ?? [];
+        this.kept = null;
+        for (const m of kept) this.say(m);
+    }
+}
+
 /** The two parts of one press. Each method answers the press's answer, or null while the page has to wait for the other part. */
 export class PressParts {
     private plan: PressPart | null | undefined;

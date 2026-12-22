@@ -41,9 +41,9 @@ import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote, ScanJ
 import { recordGeneration } from '../../course/gen-record';
 import { adaptLine } from '../../course/adapt-line';
 import { fitShown } from '../../course/load-check';
-import { PressParts, besideFits, pressAnswer, sinceOrigin } from '../../course/press-parts';
+import { PressParts, SparePlan, besideFits, pressAnswer, sinceOrigin } from '../../course/press-parts';
 import type { PressWork } from '../../course/press-parts';
-import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_SPARE_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
@@ -645,9 +645,21 @@ export const course: Feature = {
         let pressJob: { job: number; t0: number; at: string; add: boolean; early: LayAnswer | null; parts: PressParts | null } | null = null;
         /** lane fix2-m92-gen: the second worker of a plain press, for the grown course (press-parts.ts); it ends with the press */
         let sideWorker: Worker | null = null;
-        const endSide = (): void => {
+        /** lane fix2-m92-gen: a plain press that waits for the mass map, planned without it meanwhile; `timer`: it starts PRESS_SPARE_MS on */
+        let spare: { timer: number; worker: Worker | null; plan: SparePlan } | null = null;
+        const endSpare = (): void => {
+            if (spare) window.clearTimeout(spare.timer);
+            spare?.worker?.terminate();
+            spare = null;
+        };
+        const endGrown = (): void => {
             sideWorker?.terminate();
             sideWorker = null;
+        };
+        /** the workers a press has beside the page's own */
+        const endSide = (): void => {
+            endGrown();
+            endSpare();
         };
         const endWorkers = (): void => {
             worker?.terminate();
@@ -938,12 +950,12 @@ export const course: Feature = {
 
         /** lane fix2-m92-gen: the worker of the grown part of a plain press; one that does not start leaves the press to the planner */
         const startSide = (msg: CourseJob | ScanJob): void => {
-            endSide();
+            endGrown();
             const side = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
             sideWorker = side;
             const lost = (): void => {
                 if (sideWorker !== side) return;
-                endSide();
+                endGrown();
                 const parts = pressJob?.job === msg.job ? pressJob.parts : null, a = parts?.lost('grow') ?? null;
                 if (a) return onPart(a);
                 if (parts?.failed) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
@@ -951,6 +963,28 @@ export const course: Feature = {
             side.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : onWorker(e));
             side.onerror = lost;
             side.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+        };
+
+        /** lane fix2-m92-gen: the planner without the map, while the press waits for that (`jobOf`: null when there is nothing to lay).
+         *  One that ends without a word before the map is given up leaves the press to the planner's own worker */
+        const startSpare = (jobOf: () => CourseJob | null): void => {
+            endSpare();
+            const mine = { timer: 0, worker: null as Worker | null, plan: new SparePlan((m) => onMessage(m)) };
+            spare = mine;
+            mine.timer = window.setTimeout(() => {
+                const msg = jobOf();
+                if (!msg) return endSpare();
+                const w = mine.worker = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+                const lost = (): void => {
+                    if (spare !== mine) return;
+                    const taken = mine.plan.taken;
+                    endSpare();
+                    if (taken) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+                };
+                w.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : mine.plan.hear(e.data));
+                w.onerror = lost;
+                w.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+            }, PRESS_SPARE_MS);
         };
 
         /** A copy of the flown walls for the worker (its buffers are transferred). */
@@ -1251,6 +1285,11 @@ export const course: Feature = {
                 const scanOf = (x: typeof w): ScanJob => ({ t: 'scan', job: msg.job, ...x, transform: msg.transform });
                 ensureWorker().postMessage(scanOf(w), [w.nodes.buffer, w.leaf.buffer]);
                 if (w2) startSide(scanOf(w2));
+                if (w2) startSpare(() => {
+                    const own = walls(), t0 = pressJob?.t0;
+                    if (!own || t0 === undefined || !hook.request) return null;
+                    return { ...msg, ...own, request: withMap(hook.request, null), press: { limitMs: PRESS_WORK_MS - (performance.now() - t0), work: 'plan', postedAt: sinceOrigin() } };
+                });
             }
             const post = (got: SceneDensity | null): void => {
                 if (hook.request) hook.request = withMap(hook.request, got);
@@ -1260,15 +1299,20 @@ export const course: Feature = {
                 const part = (work: PressWork): Pick<CourseJob, 'press'> => (pressJob ? { press: { limitMs: Math.max(4_000, PRESS_WORK_MS - spent), work, postedAt: sinceOrigin() } } : {});
                 const parts = pressJob?.parts ?? null;
                 if (parts && hook.request) parts.asked = hook.request;
+                // the map did not come: the course planned without it since the press began is the planner's part
+                const begun = !got && spare?.worker ? spare : null;
+                if (!begun) endSpare();
                 // a worker that ended while the scan was read has said so (PressParts.lost)
                 if (!read) ensureWorker();
-                worker?.postMessage({ ...asked, ...part(parts ? 'plan' : 'whole') } satisfies CourseJob, [asked.nodes.buffer, asked.leaf.buffer]);
+                if (!begun) worker?.postMessage({ ...asked, ...part(parts ? 'plan' : 'whole') } satisfies CourseJob, [asked.nodes.buffer, asked.leaf.buffer]);
                 if (parts && w2) {
                     const side: CourseJob = { ...asked, ...(read ? { nodes: new Uint32Array(0), leaf: new Uint32Array(0) } : w2), ...part('grow') };
                     if (read) sideWorker?.postMessage(side);
                     else startSide(side);
                 }
                 arm(pressJob ? Math.max(5_000, PRESS_LIMIT_MS - spent) : GENERATE_LIMIT_MS);
+                // last: a course that is ready already ends the press here
+                if (begun) begun.plan.take();
             };
             if (!waitMap) return post(map ?? null);
             // the map is read once a scene (its own progress step); Cancel ends the wait, the read goes on for the next course
