@@ -67,6 +67,7 @@ U:/Temp/gsfpv-train7/m93-paths; a second run beside the first needs `--port 8894
 8. The quick gate on the live site, reading only: 8 walks, 95 steps, 10 page loads, 11.9 minutes, red. By itself it named the typing
    leak, the generator's circle, the refused gaps and the Escape that closes nothing. Job live-quick of run 51071988231.
 9. B6 without a browser: the id of a course is 28, 54, 81, 108 characters for 1 to 4 parts on both builds; the check allows 80.
+10. `gates.py --repo U:/dev/gsfpv-m93-paths --only typecheck,vitest,architecture,i18n,b18` on 5b1fab11: exit 0, all five PASS.
 
 ## Findings
 
@@ -84,8 +85,6 @@ docs/wip/m93-findings.md, one line a fault with its shortest steps.
 5. The owner's start 1.5 to 2 km away was not reproduced (the walker's farthest is 80 m): it needs a controller. No person, phone, radio
    or gamepad took part; a fault that needs one is outside the walker.
 6. m92-log is not in the merged build of claim 6: it conflicts with m93-fix in 7 files (see For the lead).
-7. The whole unit suite ran once, before the last edits: 6701 passed, 1 failed (`chrome.test.ts`: the walker's two launches did not say
-   headless in the call). That is repaired; `chrome.test.ts` and `explore-rules.test.ts` were run again, 29 of 29, not the whole suite.
 
 ## For the lead
 
