@@ -10,6 +10,7 @@ import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { analyticCollision, openVoxelCollision, transformCollision } from '@gsfpv/collision';
 import type { VoxelMetadata } from '@gsfpv/collision';
+import { compileParams } from '../../sim-core/src';
 import type { CourseRequest, LaidCourse, LayAnswer, PlanAnswer, PlanInput, TrackFile, VoxelCollision } from '../src';
 import type { GrowWorld } from '../src/grow';
 
@@ -149,14 +150,19 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SCAN = join(ROOT, '.cache/scenes/d752c7bd'), MAP = join(ROOT, '.cache/m92/forbid-v2-d752c7bd.json');
 const ready = existsSync(join(SCAN, 'scene.voxel.bin')) && existsSync(MAP);
 describe.skipIf(!ready)('fix-m92-gen 1: the review\'s place b [-23.3, 27.8, 109], beginner', () => {
-    it.each(['ta96rf'])('seed %s: 4 gates or more, as many as were found', (seed36) => {
+    it.each(['uy1g80'])('seed %s: 4 gates or more, as many as were found', (seed36) => {
         let bin: Uint8Array = readFileSync(join(SCAN, 'scene.voxel.bin'));
         if (bin[0] === 0x1f && bin[1] === 0x8b) bin = gunzipSync(bin);
         // the page's own frame (its walls are not shifted): the place the review's presses named in their links
         const s = 2.297, o: [number, number, number] = [0, 0, 0], at: [number, number, number] = [13, 31, 113];
         const walls = transformCollision(openVoxelCollision(JSON.parse(readFileSync(join(SCAN, 'scene.voxel.json'), 'utf8')) as VoxelMetadata, bin), s, o);
         const density = densityFromJson((JSON.parse(readFileSync(MAP, 'utf8')) as { density: Parameters<typeof densityFromJson>[0] }).density);
-        const r = layCourse({ ...input(walls, ask(at, { seed: parseInt(seed36, 36), forbid: 'mass' })), transform: [s, ...o], density }, { deadline: { at: performance.now() + 12_000, now: () => performance.now() } });
+        const craftRadiusM = compileParams(JSON.parse(readFileSync(join(ROOT, 'packages/sim-core/presets/pavo20pro-3s.json'), 'utf8')) as never).boundRadius;
+        let ahead = 0;
+        const r = layCourse({ ...input(walls, ask(at, { seed: parseInt(seed36, 36), forbid: 'mass' })), transform: [s, ...o], density, craftRadiusM }, {
+            // the planner begins with 6.5 s left, whatever this machine took before it: there it hands over a lap of 1 gate
+            deadline: { at: 1e6, now: () => performance.now() + ahead }, onStep: (step) => { if (step === 'plan') ahead = 1e6 - 6500 - performance.now(); }
+        });
         expect(laid(r).track.gates.length, JSON.stringify(r.tries.map((x) => [x.how, x.got, x.ms]))).toBeGreaterThanOrEqual(Math.max(COUNT_MIN, most(r)));
         expect(leastGates(ask(at))).toBeGreaterThanOrEqual(COUNT_MIN);
     }, 60_000);
