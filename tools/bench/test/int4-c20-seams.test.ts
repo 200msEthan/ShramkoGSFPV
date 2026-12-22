@@ -88,3 +88,12 @@ describe('the sections of a report', () => {
         expect(trail.sections()).toEqual({});
     });
 });
+
+describe('the live check accept-fly', () => {
+    // it exited 0 with B6, B10, B11, B14 and B15 failed: the live check said PASS over them (found by reading its log, car 20)
+    it('ends with an error when an item failed, and does not ask a machine without a card for WebGPU', () => {
+        const bench = readFileSync(join(__dirname, '../src/accept-fly.ts'), 'utf8');
+        expect(bench.trimEnd().endsWith('process.exit(Object.values(summary).every((v) => v === true) ? 0 : 1);')).toBe(true);
+        expect(bench).toContain("const RENDER_OFF = process.env.ACCEPT_RENDER === 'off' || NO_CARD;");
+    });
+});
