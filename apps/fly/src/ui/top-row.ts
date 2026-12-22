@@ -174,7 +174,10 @@ export function watchTopRow(ui: HTMLElement): void {
     // lane m93-fix (M7): a button of the row clicked with the mouse does not keep the focus: the next Space is the pilot's (it
     // starts the editor's test flight), not a second press of the button. A press by the keyboard (detail 0) keeps it.
     ui.addEventListener('click', (e) => {
-        if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>('.top-actions button')?.blur();
+        if (e.detail === 0) return;
+        // the path, not the target: the Sound button draws its icon anew on the click, and the clicked piece is on the page no more
+        const at = e.composedPath().find((x): x is HTMLButtonElement => x instanceof HTMLButtonElement);
+        if (at?.closest('.top-actions')) at.blur();
     });
     addEventListener('resize', again);
     observe();
