@@ -174,7 +174,7 @@ async function typeText(w: Walk, field: string | null): Promise<void> {
         const f = w.page.locator(field);
         if (!(await f.count())) return;
         await f.first().scrollIntoViewIfNeeded().catch(() => undefined);
-        const b = await f.first().boundingBox();
+        const b = await f.first().boundingBox({ timeout: 1000 }).catch(() => null); // the form may close under the walker (its thanks after a send)
         if (!b) return;
         await w.page.mouse.click(b.x + b.width / 2, b.y + Math.min(b.height / 2, 20));
         await sleep(120);

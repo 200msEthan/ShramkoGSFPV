@@ -6,6 +6,7 @@
 //   npx tsx src/explore-paths.ts --build <dist> --replay <fault.json> [--times 3]
 //   npx tsx src/explore-paths.ts --build <dist> --paths [B5,M1] [--times 3]  the shortest path of each finding (src/explore/paths.json)
 //   npx tsx src/explore-paths.ts --build <dist> --shrink-only <summary.json>  shrinks the faults a hunt found
+//   npx tsx src/explore-paths.ts --build <dist> --replay-all <summary.json> [--times 2]  which faults of a hunt come again
 //   npx tsx src/explore-paths.ts --site https://... --read-only --seeds 1-8   any site; every POST is refused there
 //   npx tsx src/explore-paths.ts --site https://... --gate quick              paths-explore-quick: seeds 1-8, 12 steps, nothing stored
 //   npx tsx src/explore-paths.ts --build <dist> --gate full                   paths-explore-full: seeds 1-60 on a local API
@@ -503,6 +504,19 @@ try {
         for (const x of runs[0]!.faults) console.log(`step ${x.step} ${x.name} ${JSON.stringify(x.detail).slice(0, 700)}`);
         console.log(`replay ${f.name}: ${again}/${times}`);
         code = again ? 1 : 0;
+    } else if (opt('replay-all')) {
+        // run by run over both pages: what comes again is worth a shrink, the rest was chance or the computer
+        const times = Number(opt('times', '2'));
+        const all = Object.values((JSON.parse(readFileSync(opt('replay-all'), 'utf8')) as { files: Record<string, string> }).files).map((path) => ({ f: JSON.parse(readFileSync(path, 'utf8')) as FaultFile, path, left: times, again: 0, said: '' }));
+        const queue = all.flatMap((t) => Array.from({ length: times }, () => t));
+        await Promise.all(workers.map(async (w) => {
+            for (let t = queue.shift(); t; t = queue.shift()) {
+                const x = (await walk(w, t.f.seed, t.f.scene, t.f.steps, 0)).faults.find((y) => y.name === t!.f.name);
+                if (x) { t.again++; t.said = JSON.stringify(x.detail).slice(0, 300); }
+                if (--t.left === 0) log(`${t.again}/${times} ${t.f.name} seed ${t.f.seed} ${t.f.steps.length} steps ${t.path.split(/[\\/]/).slice(-2).join("/")} ${t.said}`);
+            }
+        }));
+        code = all.some((t) => t.again) ? 1 : 0;
     } else if (opt('shrink-only')) {
         const only = opt('only');
         await shrinkAll(workers, Object.entries((JSON.parse(readFileSync(opt('shrink-only'), 'utf8')) as { files: Record<string, string> }).files).filter(([n]) => !only || n.includes(only)).map(([, f]) => f));
