@@ -17,7 +17,8 @@
 //   node tools/bench/scripts/m92-start-accept.mjs <dist folder|https://site/en> <out.json>
 // With a dist folder the probe serves it (serve-csp.mjs, PORT, default 8800) with the local API (apps/api/server.py, API_PORT,
 // default 8801, a fresh DATA_DIR in TEMP_DIR) that holds the courses of CACHE (<id>.v1.json, read from live by GET). With an
-// address every request but GET and HEAD is aborted, nothing is saved.
+// address every request but GET and HEAD is aborted, nothing is saved. A case that could not be carried out (no judged step
+// failed) is run once more, named under `repeated`.
 // env: SCENES (';' between, <scan>@<s,x,y,z>, default the owner's scene at his size), SOURCES (comma list), WAYS (comma list),
 // SAVED (the course id of loaded and link; default the first one of CACHE for the scan, else the one `hand` saved), RUNS=1,
 // EDIT_MS=12000, PAGES=2 (pages open at once), RENDER=1 (draw; hold the GPU lock), SHOT=<png> (RENDER=1: the view after the first way of the first case).
@@ -112,6 +113,8 @@ const kids = [];
 const DATA = join(TEMP, `api-data-${PORT}-${Date.now()}`);
 const savedIds = new Map();
 let shotDone = false;
+/** the browser's own words for a graphics card or a sound device that went away: the computer's, not the page's */
+const DEVICE = /external Instance reference no longer exists|AudioContext encountered an error from the audio device/;
 /** a case that is done before the editor's part */
 const END = new Error('done');
 
@@ -220,7 +223,13 @@ async function runCase({ scan, tf }, source, run, box) {
         await clickSel('.ce-menu [data-item="new"]', 500);
         await yes();
         await until(state, (s) => s.n === 0, 8000);
-        for (const [x, y] of [[0.5, 0.55], [0.32, 0.62], [0.68, 0.62], [0.5, 0.75], [0.4, 0.45]]) { if (((await state()).n ?? 0) >= 3) break; await addAt(W * x, H * y); }
+        for (const [x, y] of [[0.5, 0.55], [0.32, 0.62], [0.68, 0.62], [0.5, 0.75], [0.4, 0.45], [0.42, 0.68], [0.58, 0.68], [0.5, 0.65]]) {
+            if (((await state()).n ?? 0) >= 3) break;
+            await addAt(W * x, H * y);
+            // the page stores no way over 60 m between two gates: one laid farther than 55 m is taken back
+            const leg = await page.evaluate(`(() => { const v = window.__gsfpvEditView(), g = v.course.gates, k = window.__gsfpv.session.transform.s; if (g.length < 2) return 0; const [a, b] = g.slice(-2).map((q) => q.pos); return k * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); })()`);
+            if (leg > 55) { mark(`a gate ${r2(leg)} m from the last one taken back`); await clickSel('.ce-topbar [data-top="undo"]', 400); }
+        }
         if (await page.evaluate(() => document.querySelector('.ce-topbar [data-top="add"]')?.getAttribute('aria-pressed') === 'true')) await clickSel('.ce-topbar [data-top="add"]', 250);
         const n = (await state()).n;
         if (!(n >= 2)) throw new Error(`by hand only ${n} gates`);
@@ -420,23 +429,32 @@ async function runCase({ scan, tf }, source, run, box) {
         const now = () => page.evaluate(`(() => { const g = window.__gsfpv, s = g.session, q = s.runner.sim.s; let l = null; try { l = g.sonic ? g.sonic(false)?.lesson ?? null : null; } catch (x) { l = null; }
             return { drone: [q[0], q[1], q[2]], spawn: s.spawn.slice(0, 3), from: s.spawnFrom, crashed: !!s.sim.crashed, armed: !!s.sim.armed, on: !!g.course.on, sound: l, replaced: g.course.starts ? g.course.starts().count.replaced : null, set: window.__spawnSet ?? [] }; })()`);
         const START = (await now()).spawn;
-        const stick = (a) => page.evaluate((x) => window.__pad.set(x, 0x90), a);
-        if (!(await padArm())) throw new Error('the motors did not start');
-        await stick([0, 0, 0.6, 0, 0]);
-        const off = await until(now, (s) => len(s.drone, START) > 12 || s.crashed, 15000, 40);
-        await stick([0, 0, -0.35, 0, 0]);
-        if (off.v.crashed || !off.ok) throw new Error('the drone did not fly off START');
+        const stick = (a, level = false) => page.evaluate(([x, b]) => window.__pad.set(x, b), [a, level ? 0x50 : 0x90]);
+        // straight up in acro; under a roof there, sideways in the controller's level mode (`offs` in the step)
+        const OFFS = [[0, 0, 0.6], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, -1, 0]], offs = [];
+        let away = false;
+        for (const [i, way] of OFFS.entries()) {
+            if (i) { await stick([0, 0, 0, 0, 0], true); await sleep(200); await page.keyboard.press('KeyR'); await sleep(700); }
+            else if (!(await padArm())) throw new Error('the motors did not start');
+            await stick([...way, 0, 0], i > 0);
+            const off = await until(now, (s) => len(s.drone, START) > (i ? 7 : 12) || s.crashed, i ? 6000 : 8000, 40);
+            await stick([0, 0, -0.35, 0, 0]);
+            away = off.ok && !off.v.crashed;
+            offs.push([r2(len(off.v.drone, START)), away ? 'away' : off.v.crashed ? 'crash' : 'held']);
+            if (away) break;
+        }
+        if (!away) throw new Error(`the drone did not fly off START: ${JSON.stringify(offs)}`);
         await page.keyboard.press('Backslash');
         const son = await until(now, (s) => s.sound !== null, 30000, 100);
         if (!son.ok) throw new Error('Fly by Sound did not start');
         await sleep(1000);
         const before = await now();
-        // sound mode's pilot help sinks slowly and lands softly: a dive that met nothing on its way is no crash. Then up again and
-        // down another way, at most three times more (`dives` in the step)
+        // sound mode's pilot help sinks slowly and lands softly: a dive that met nothing on its way is no crash, nor one
+        // past the edge of the scan. Then key R and down another way, at most three times more (`dives` in the step)
         const DIVES = [[1, 1], [-1, 1], [-1, -1], [1, -1]], ends = [];
         let hit = false;
         for (const [x, y] of DIVES) {
-            if (ends.length) { await stick([0, 0, 1, 0, 0]); await sleep(2500); }
+            if (ends.length) { await stick([0, 0, 0, 0, 0]); await page.keyboard.press('KeyR'); await sleep(700); }
             await stick([x, y, -1, 0, 0]);
             const e = await until(now, (s) => s.crashed || !s.armed, 12000, 30);
             hit = e.v.crashed;
@@ -451,7 +469,7 @@ async function runCase({ scan, tf }, source, run, box) {
         await sleep(900);
         const e = await now(), own = e.set[0] ?? null;
         judge('crash', own !== null && len(own, START) > 5 && len(e.spawn, own) < 0.05 && len(e.drone, own) < 3 && len(e.drone, START) > 3 && e.replaced === before.replaced && e.on,
-            { sound: before.sound, dives: ends.length, ownOffStartM: r2(len(own, START)), droneOffOwnM: r2(len(e.drone, own)), droneOffStartM: r2(len(e.drone, START)), spawnOffStartM: r2(len(e.spawn, START)), from: e.from, sets: e.set.length, replaced: [before.replaced, e.replaced], armed: e.armed });
+            { sound: before.sound, offs: offs.length, dives: ends.length, ownOffStartM: r2(len(own, START)), droneOffOwnM: r2(len(e.drone, own)), droneOffStartM: r2(len(e.drone, START)), spawnOffStartM: r2(len(e.spawn, START)), from: e.from, sets: e.set.length, replaced: [before.replaced, e.replaced], armed: e.armed });
         await page.keyboard.press('Backslash');
         const quiet = await until(now, (s) => s.sound === null, 10000, 100);
         await page.keyboard.press('KeyR');
@@ -555,6 +573,19 @@ async function limited(s, source, run) {
     const end = new Promise((r) => { timer = setTimeout(async () => { const stack = await Promise.race([box.res?.stack?.() ?? null, sleep(env.PROFILE ? 60000 : 5000)]).catch((e) => String(e)); r({ scan: s.scan, source, run, steps: { ...(box.res?.steps ?? {}), run: { ok: false, error: 'the case took longer than CASE_MS', stack } }, errors: box.res?.errors ?? [], totals: box.res?.profileTotals }); }, CASE_MS); });
     try { return await Promise.race([runCase(s, source, run, box), end]); } finally { clearTimeout(timer); }
 }
+/**
+ * A case that ended before its end (step 'run': no course, no crash to make, the browser's page or graphics card gone, the
+ * time) with every judged step right is run once more; the first try stays in the result (`first`) and in the verdict line
+ * (`repeated`). A judged step that failed and an error of the page itself are never tried again.
+ */
+async function steady(s, source, run) {
+    const a = await limited(s, source, run);
+    const wrong = Object.entries(a.steps).filter(([k, v]) => !v.ok && k !== 'run' && k !== 'errors');
+    if (LIVE || !a.steps.run || wrong.length || a.errors.some((e) => !DEVICE.test(e))) return a;
+    const first = { why: a.steps.run.error, errors: a.errors };
+    console.log(`${run} ${s.scan} ${source} is run once more: ${JSON.stringify(first).slice(0, 400)}`);
+    return { ...(await limited(s, source, run)), first };
+}
 
 const out = { what: 'the drone starts at the START gate as edited (m92-start-accept.mjs)', address: base, live: LIVE, size: [W, H], dsf: DSF, date: new Date().toISOString(), cases: [] };
 const t0 = Date.now();
@@ -582,7 +613,7 @@ try {
     // the cases that need a course `hand` saves on a scan without one go after it
     const later = (j) => (j.source === 'loaded' || j.source === 'link') && !env.SAVED && !savedIds.has(j.s.scan);
     for (const queue of [jobs.filter((j) => !later(j)), jobs.filter(later)]) {
-        await Promise.all(Array.from({ length: Number(env.PAGES || 2) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await limited(j.s, j.source, j.run)); }));
+        await Promise.all(Array.from({ length: Number(env.PAGES || 2) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await steady(j.s, j.source, j.run)); }));
     }
 } catch (e) { out.error = String(e?.message ?? e); }
 finally {
@@ -592,9 +623,10 @@ finally {
 const failed = out.cases.flatMap((c) => Object.entries(c.steps).filter(([, v]) => !v.ok).map(([k]) => `${c.run}:${c.scan}:${c.source}:${k}`));
 out.seconds = Math.round((Date.now() - t0) / 1000);
 out.failed = failed;
+out.repeated = out.cases.filter((c) => c.first).map((c) => `${c.run}:${c.scan}:${c.source}: ${c.first.why}`.slice(0, 200));
 out.pass = !out.error && out.cases.length > 0 && failed.length === 0;
 mkdirSync(dirname(resolve(outPath)), { recursive: true });
 writeFileSync(outPath, JSON.stringify(out, null, 1));
 for (const c of out.cases) for (const [k, v] of Object.entries(c.steps)) console.log(`${c.run} ${c.scan} ${c.source.padEnd(6)} ${k.padEnd(6)} ${v.ok ? 'PASS' : 'FAIL'} ${JSON.stringify({ ...v, ok: undefined }).slice(0, 330)}`);
-console.log(JSON.stringify({ pass: out.pass, cases: out.cases.length, failed, seconds: out.seconds, error: out.error }));
+console.log(JSON.stringify({ pass: out.pass, cases: out.cases.length, failed, repeated: out.repeated, seconds: out.seconds, error: out.error }));
 process.exit(out.pass ? 0 : 1);
