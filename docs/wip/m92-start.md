@@ -176,7 +176,8 @@ F4c. The three jobs of 51045766884 that failed were the probe's fault and are no
    notice about it lies over the middle of the view, so the clicks for a gate by hand never reached the scene; the small scan has no saved
    course on live, so `loaded` and `link` there need `hand` in the same job. The probe now clicks free points only and names what lay over
    the others.
-F5c. Gates: GATES_LINE
+F5c. Gates: gates.py typecheck, vitest (6718 passed, 89 skipped, 1218 s with 4 workers), api-unittest, architecture, i18n, b18, leaks: all
+   PASS, exit 0. The flight hash of a6-reference.test.ts is unchanged (the file too), packages/sonic-fpv stays 9ac7876d.
 
 ### Not verified (fix)
 
