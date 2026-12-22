@@ -12,11 +12,10 @@ Two live checks failed after car 19's release (79a57eff): tutor-say-start step a
         the run, `measured: n of 10` in the verdict; it waits while the page shows progress (Finding 3)
 - [ ] S2 proof (evidence/2026-12-21/fix-c19-checks/summary.json)
   - [x] local release build of cf8421b5: tutor-say-start 5 of 5 PASS
-  - [ ] the same build: actions-press-early 5 of 5 with the committed check (3fbd875c). So far: the check before it 3 PASS, 1 FAIL
-        (Finding 3), 1 run stopped; the committed check has no PASS yet (2026-12-21 19:14, the loaded machine: pages never ready)
+  - [x] the same build, the committed check (3fbd875c): actions-press-early 5 of 5 PASS, 10 of 10 measured in each (2026-12-22)
   - [x] live, read-only, 12 of 12 page loads used: actions-press-early 1 run 10 of 10 PASS; tutor-say-start askK 2 of 2 FAIL, as it
         must before this page is released
-  - [ ] gates: typecheck, architecture, i18n, b18 passed; the full vitest never ran (gates.py stopped at its start)
+  - [ ] gates: typecheck, architecture, i18n (2026-12-21), b18 (2026-12-22) passed; the full vitest is still to pass
 
 Asked and not reached on live (both follow from the brief's own limits): tutor-say-start '3 of 3 PASS on live' cannot be true
 before the release, because the page is at fault; actions-press-early '2 of 2' needs 20 page loads and the lane may make 12.
@@ -51,7 +50,8 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
    79a57eff 5 of 5 FAIL after 7 lines (3 local, 2 live).
 2. A queue of lines is over when its last line was said; a line that interrupts is said at once; a voice that reports no ends holds
    nothing for minutes: `npx vitest run tools/bench/test/sonic-speech-turns.test.ts` 3 of 3; NEG OK on 79a57eff (audio.ts swapped).
-3. actions-press-early measures every action whatever LANG is: with LANG=en_US.UTF-8 live 10 of 10 PASS, local 5 of 5 runs PASS.
+3. actions-press-early measures every action whatever LANG is: with LANG=en_US.UTF-8 live 10 of 10 PASS, local 5 of 5 runs PASS
+   (the slowest action done 35 to 39 s after the press: the page makes the walls first).
 4. The other sound checks on this branch's build: gap-sound-accept, tutor-air-accept, fix-sonic-mouse-probe PASS; the first wall cue of
    sonic-quick-walk alone on the machine: Chromium 7.6 s, Firefox 8.1 s (79a57eff: 7.7 s and 8.3 s; the limit is 12 s).
 
@@ -61,6 +61,11 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
   sonic-quick-walk used the real Windows voice.
 - A browser with no voice installed: only by the unit test (Claims 2), not in a real browser.
 - tutor-say-start on live with the repaired page: only after the release.
+- actions-press-early on live in its committed form: the live run (2026-12-21 18:58) used the check before 3fbd875c, which only made the
+  wait for a result longer while the page shows progress; the 12 page loads were used up.
+- actions-press-early on an overloaded machine: on 2026-12-21 from 19:14 six runs at once (5 new build, 1 old) got pages that stayed
+  'loading' for 300 s, on both builds; the check says FAIL 'page status loading' and `measured: 0 of 10`. The page never came up, so
+  nothing was judged. The cause of that stall was not found; the five runs of 2026-12-22 did not meet it.
 
 ## For the lead
 
@@ -73,8 +78,8 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
   release tutor-say-start FAILS on live every time: that is the fault, not chance.
 - The sound package (its own repository) should start the timer of a line in `u.onstart` (src/audio/speech.ts, `speak`). When it does,
   apps/fly/src/sonic/speech-turns.ts can go.
-- tools/bench/src/sonic-quick-walk.ts (live check sound6-quick-walk) opens the page with a 30 s limit and failed once here on the OLD
-  build with 'page.goto: Timeout 30000ms' while the machine was loaded, and it uses the real Windows voice, which other runs at the same
+- tools/bench/src/sonic-quick-walk.ts (live check sound6-quick-walk) opens the page with a 30 s limit and failed here once on the
+  old and once on the new build with 'page.goto: Timeout 30000ms' while the machine was loaded, and it uses the real Windows voice, which other runs at the same
   time slow down (12.4 to 19.8 s against 12 s). Not repaired here: it is not one of the two checks of this lane.
 - The machine had 1543 git processes at 2026-12-21 19:00, none of them started by this lane; pages stalled for up to a minute.
 
@@ -82,3 +87,5 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
 
 - S1 and S2 in one run. Most replies went to local runs that a loaded machine stalled. Cheaper: read which environment variables a check
   takes before anything else, and run the final proof only when the check's file is final.
+- S2 again (2026-12-22): the first run had marked the proof and the vitest gate done without a passing log of either. Cheaper: read the
+  last line of every proof log before a box is ticked; two runs at once are fine, six stalled the machine.
