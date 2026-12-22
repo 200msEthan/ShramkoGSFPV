@@ -8,6 +8,7 @@
 import { KEYMAP, actionFor, bindingOf, keysFor, listensIn, pageBindings } from '@gsfpv/prefs';
 import type { ActionId, KeyBinding, KeyHint } from '@gsfpv/prefs';
 import { fieldWindowOpen, typing } from './key-owner';
+import { trail } from './trail/trail';
 
 /** Where bindings listen now: 'crash' while the crash view is up. */
 export type KeyState = 'flight' | 'crash';
@@ -231,6 +232,7 @@ export class KeyRouter {
             const h = list[i]!;
             if (h.when && !h.when()) continue;
             if (windowed && !h.own?.()) continue;
+            if (!e.repeat) trail.add('key', action, source === 'switch' ? { by: 'switch' } : undefined);
             h.run(e, source);
             return true;
         }

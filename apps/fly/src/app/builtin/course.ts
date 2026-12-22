@@ -110,6 +110,7 @@ import { AdminClient, ApiError, adminHinted } from '../../admin/api';
 import { startWithoutCourse } from './start-here';
 import { ArmWatch, StartLog, courseEnds, courseStart } from '../../course/start-log';
 import type { StartSource } from '../../course/start-log';
+import { trailEditor } from '../trail/editor';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
 /** Lane quiet (Q3): the course is ready, said with the narrator off by the short chime (sonic/quiet-cues.ts, the walls ready alike). */
@@ -1930,6 +1931,7 @@ export const course: Feature = {
             bus.provide('frameAll', () => frameAllGates());
             bus.provide('testFlight', (on) => testFlight(on));
             bus.provide('saveFlow', async () => command('save-mine'));
+            trailEditor(makeSeam(bus), gateFlownPose);
             partsOff = installParts(makeSeam(bus));
             chooser = new AddChooser(ctx.ui, {
                 choose: (what) => chooseAdd(what),
