@@ -10,7 +10,9 @@
 // Course sources: gen (Shift+G, Build), hand (Course > New empty course, three gates by clicks), loaded (opened from the
 // list), link (course=<id>), pad (the DJI pad: armed in flight, the editor opened in that flight, the drone's throttle left
 // where it is for EDIT_MS while the start is edited, then the arm button), menu (the editor opened over the pause menu and its
-// drone card, the 'layers' errors of the reports). Local runs: `hand` is saved to the local API, the
+// drone card, the 'layers' errors of the reports), crash (the second review's finding 1: the same pad flies off START, Fly by
+// Sound by its key Backslash, a crash, key R: the drone stands at the place sound mode chose, not at START; then sound mode off
+// and key R: START again). A drag that moved nothing is tried again, at most twice (`again` in the step). Local runs: `hand` is saved to the local API, the
 // page loaded again on it and flown: the same check (step 'saved'). A console error or a page error fails the case.
 //   node tools/bench/scripts/m92-start-accept.mjs <dist folder|https://site/en> <out.json>
 // With a dist folder the probe serves it (serve-csp.mjs, PORT, default 8800) with the local API (apps/api/server.py, API_PORT,
@@ -42,7 +44,7 @@ const API = `http://127.0.0.1:${API_PORT}`;
 const SCENES = (env.SCENES || 'd752c7bd@2.297,-36.425,-3.163,-3.751').split(';').map((x) => { const [scan, tf] = x.split('@'); return { scan, tf: tf || null }; });
 const ALL_WAYS = ['drag', 'height', 'turn', 'far', 'near', 'undo'];
 const WAYS = env.WAYS ? env.WAYS.split(',') : ALL_WAYS;
-const SOURCES = (env.SOURCES || (LIVE ? 'gen,link,pad,menu' : 'gen,hand,loaded,link,pad,menu')).split(',');
+const SOURCES = (env.SOURCES || (LIVE ? 'gen,link,pad,menu,crash' : 'gen,hand,loaded,link,pad,menu,crash')).split(',');
 const RUNS = Number(env.RUNS || 1), EDIT_MS = Number(env.EDIT_MS || 12000), RENDER = env.RENDER === '1';
 const W = 1536, H = 730, DSF = 1.25;
 const CASE_MS = Number(env.CASE_MS || 120000);
@@ -110,6 +112,8 @@ const kids = [];
 const DATA = join(TEMP, `api-data-${PORT}-${Date.now()}`);
 const savedIds = new Map();
 let shotDone = false;
+/** a case that is done before the editor's part */
+const END = new Error('done');
 
 async function runCase({ scan, tf }, source, run, box) {
     const res = { scan, source, run, steps: {}, errors: [], posts: [] };
@@ -141,7 +145,8 @@ async function runCase({ scan, tf }, source, run, box) {
         await cdp.send('Debugger.enable'); await cdp.send('Debugger.pause');
         return Promise.race([got, sleep(3000).then(() => ['the page is idle'])]);
     };
-    if (source === 'pad') await page.addInitScript(installPad);
+    const padded = source === 'pad' || source === 'crash';
+    if (padded) await page.addInitScript(installPad);
     page.on('pageerror', (e) => res.errors.push(`pageerror: ${e.message}`.slice(0, 240)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|Content Security Policy|Content-Security-Policy/.test(m.text())) res.errors.push(`console: ${m.text()}`.slice(0, 240)); });
     page.on('response', (r) => { if (r.request().method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/tracks')) res.posts.push(r.status()); });
@@ -172,7 +177,7 @@ async function runCase({ scan, tf }, source, run, box) {
         mark('ready');
         const lt = await until(state, (s) => s.serverTracks !== null && s.serverTracks >= 0, 20000);
         mark(`list ${lt.v.serverTracks}`);
-        if (source === 'pad') {
+        if (padded) {
             await page.waitForSelector('.screen.radio', { timeout: 15000 });
             await page.evaluate(() => window.__pad.set([0, 0, 0.3, 0, 0], 0x90));
             await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 });
@@ -326,10 +331,23 @@ async function runCase({ scan, tf }, source, run, box) {
             }
         }
     }
+    /** a drag that did not take hold of its handle (the gate as it was) is made again from a fresh view, at most twice */
+    let again = 0;
+    const holding = async (grab) => {
+        for (let i = 0; ; i++) {
+            const g0 = (await state()).gate;
+            await grab();
+            const g1 = (await state()).gate;
+            if (i === 2 || len(g0.pos, g1.pos) > 0.01 || len(g0.way, g1.way) > 0.01) return;
+            again++;
+            mark(`the drag moved nothing, again ${again}`);
+            await takeStart();
+        }
+    };
     const edits = {
-        drag: async () => { if (!(await dragArrow('x', 2)) ) await dragArrow('z', 2); },
-        height: async () => { await dragArrow('y', 1); },
-        turn: async () => {
+        drag: () => holding(async () => { if (!(await dragArrow('x', 2))) await dragArrow('z', 2); }),
+        height: () => holding(() => dragArrow('y', 1)),
+        turn: () => holding(async () => {
             const p = await handleAt('turn', null);
             if (!p) return;
             await page.mouse.move(p.x, p.y, { steps: 2 });
@@ -337,7 +355,7 @@ async function runCase({ scan, tf }, source, run, box) {
             for (let i = 1; i <= 12; i++) { await page.mouse.move(p.x + i * 5 * Math.sign(p.x - p.stand[0] || 1), p.y + i * 5); await sleep(20); }
             await page.mouse.up();
             await sleep(250);
-        },
+        }),
         far: async () => {
             const from = (await state()).gate.pos;
             await frameWide();
@@ -363,7 +381,7 @@ async function runCase({ scan, tf }, source, run, box) {
         },
         undo: async () => {
             const was = (await state()).gate.pos;
-            if (!(await dragArrow('x', 3))) await dragArrow('z', 3);
+            await holding(async () => { if (!(await dragArrow('x', 3))) await dragArrow('z', 3); });
             const mid = (await state()).gate.pos;
             await clickSel('.ce-topbar [data-top="undo"]', 500);
             return { undone: len(was, (await state()).gate.pos) < 0.01 && len(was, mid) > 0.3 };
@@ -389,6 +407,46 @@ async function runCase({ scan, tf }, source, run, box) {
         await sleep(300);
         mark(`flown ${way}`);
         return f.v.record;
+    }
+    /** the editor opened in a flight with the motors on: how far from its start the drone still goes, and where it rests after 3 s */
+    async function hopWatch() {
+        await until(state, (s) => s.open, 120000, 30);
+        const t0 = Date.now(), seen = [];
+        while (Date.now() - t0 < 3000) { const s = await state(); seen.push([Date.now() - t0, r2(len(s.drone, s.spawn))]); await sleep(40); }
+        return { restM: seen.at(-1)[1], hopM: Math.max(...seen.map((x) => x[1])), offUntilMs: seen.filter((x) => x[1] > 0.05).at(-1)?.[0] ?? 0, seen: seen.filter((_, i) => i % 4 === 0).map((x) => x.join(':')).join(' ') };
+    }
+    /** finding 1 of the second review: key R after a crash in sound mode, and key R once sound mode is off */
+    async function crashInSound() {
+        const now = () => page.evaluate(`(() => { const g = window.__gsfpv, s = g.session, q = s.runner.sim.s; let l = null; try { l = g.sonic ? g.sonic(false)?.lesson ?? null : null; } catch (x) { l = null; }
+            return { drone: [q[0], q[1], q[2]], spawn: s.spawn.slice(0, 3), from: s.spawnFrom, crashed: !!s.sim.crashed, armed: !!s.sim.armed, on: !!g.course.on, sound: l, replaced: g.course.starts ? g.course.starts().count.replaced : null, set: window.__spawnSet ?? [] }; })()`);
+        const START = (await now()).spawn;
+        const stick = (a) => page.evaluate((x) => window.__pad.set(x, 0x90), a);
+        if (!(await padArm())) throw new Error('the motors did not start');
+        await stick([0, 0, 0.6, 0, 0]);
+        const off = await until(now, (s) => len(s.drone, START) > 12 || s.crashed, 15000, 40);
+        await stick([0, 0, -0.35, 0, 0]);
+        if (off.v.crashed || !off.ok) throw new Error('the drone did not fly off START');
+        await page.keyboard.press('Backslash');
+        const son = await until(now, (s) => s.sound !== null, 30000, 100);
+        if (!son.ok) throw new Error('Fly by Sound did not start');
+        await sleep(1000);
+        const before = await now();
+        await stick([1, 1, -1, 0, 0]);
+        if (!(await until(now, (s) => s.crashed, 20000, 30)).ok) throw new Error('no crash');
+        await stick([0, 0, -1, 0, 0]);
+        // every start the page sets from here on; the first one after key R is the place sound mode chose
+        await page.evaluate(() => { const s = window.__gsfpv.session; let v = s.spawn; window.__spawnSet = []; Object.defineProperty(s, 'spawn', { configurable: true, enumerable: true, get: () => v, set: (x) => { v = x; window.__spawnSet.push([...x].slice(0, 3)); } }); });
+        await page.keyboard.press('KeyR');
+        await sleep(900);
+        const e = await now(), own = e.set[0] ?? null;
+        judge('crash', own !== null && len(own, START) > 5 && len(e.spawn, own) < 0.05 && len(e.drone, own) < 3 && len(e.drone, START) > 3 && e.replaced === before.replaced && e.on,
+            { sound: before.sound, ownOffStartM: r2(len(own, START)), droneOffOwnM: r2(len(e.drone, own)), droneOffStartM: r2(len(e.drone, START)), spawnOffStartM: r2(len(e.spawn, START)), from: e.from, sets: e.set.length, replaced: [before.replaced, e.replaced], armed: e.armed });
+        await page.keyboard.press('Backslash');
+        const quiet = await until(now, (s) => s.sound === null, 10000, 100);
+        await page.keyboard.press('KeyR');
+        await sleep(300);
+        const h = await now();
+        judge('soundoff', quiet.ok && h.on && len(h.spawn, START) < 0.05 && len(h.drone, START) < 1.5, { off: quiet.ok, from: h.from, spawnOffStartM: r2(len(h.spawn, START)), droneOffStartM: r2(len(h.drone, START)) });
     }
     const SHOT_NOW = () => RENDER && env.SHOT && !shotDone;
 
@@ -421,7 +479,10 @@ async function runCase({ scan, tf }, source, run, box) {
             }
             judge('cards', cards === 5, { cards });
         }
+        if (source === 'crash') { await crashInSound(); throw END; }
+        const rest = source === 'pad' ? hopWatch() : null;
         await openEditor();
+        if (rest) judge('stopped', (await rest).restM <= 0.05, await rest);
         if (source === 'pad') mark(`in the editor ${JSON.stringify(await state().then((s) => ({ armed: s.armed, block: s.block, mode: s.mode, drone: s.drone })))}`);
         if (source === 'hand') await handMade();
         if (source === 'loaded') await openRow(link);
@@ -430,6 +491,7 @@ async function runCase({ scan, tf }, source, run, box) {
             await takeStart();
             const b = await state();
             mark(`start selected for ${way}`);
+            again = 0;
             const more = (await edits[way]()) ?? {};
             mark(`edited ${way}`);
             const a = await state();
@@ -437,7 +499,7 @@ async function runCase({ scan, tf }, source, run, box) {
             const turned = b.gate && a.gate ? r2((Math.acos(Math.max(-1, Math.min(1, b.gate.way.reduce((s, v, i) => s + v * a.gate.way[i], 0)))) * 180) / Math.PI) : null;
             const moved = r2(len(b.gate?.pos, a.gate?.pos));
             const changed = way === 'undo' ? more.undone : way === 'turn' ? turned > 2 : way === 'far' ? moved >= 25 : way === 'near' ? moved > 0.2 && more.toGate2 <= 4 : moved > 0.2;
-            last = await flyAndMeasure(way, { changed, moved, more: { ...more, turnedDeg: turned }, driftM: r2(drift) });
+            last = await flyAndMeasure(way, { changed, moved, more: { ...more, turnedDeg: turned, again }, driftM: r2(drift) });
         }
         if (last) res.record = JSON.stringify(last).slice(0, 700);
         if (source === 'hand' && !LIVE) {
@@ -468,7 +530,7 @@ async function runCase({ scan, tf }, source, run, box) {
             judge('saved', res.posts.includes(201) && s.track === id && p.ok, { id, posts: res.posts.slice(0, 4), said, track: s.track, ...p });
         }
     } catch (e) {
-        judge('run', false, { error: String(e?.message ?? e).slice(0, 300), state: await state().then((s) => ({ status: s.status, open: s.open, mode: s.mode, n: s.n, said: s.said, track: s.track, source: s.source })).catch(() => null) });
+        if (e !== END) judge('run', false, { error: String(e?.message ?? e).slice(0, 300), state: await state().then((s) => ({ status: s.status, open: s.open, mode: s.mode, n: s.n, said: s.said, track: s.track, source: s.source })).catch(() => null) });
     }
     judge('errors', res.errors.length === 0, { first: res.errors[0] ?? null, n: res.errors.length });
     delete res.stack;

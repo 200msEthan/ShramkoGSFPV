@@ -47,7 +47,7 @@ const expectAtStart = (at: { pos: readonly number[]; yawDeg: number }, track: Tr
     expect(s.before).toBeLessThanOrEqual(2.5);
     expect(s.off).toBeLessThan(1);
 };
-const fake = (spawn: readonly number[]) => ({ spawn, collision: walls, placed: 0, placeAtStart(p: { pos: readonly number[]; yawDeg: number }): void { this.spawn = [...p.pos, p.yawDeg]; this.placed++; } });
+const fake = (spawn: readonly number[]) => ({ spawn, spawnFrom: 'course' as const, collision: walls, placed: 0, placeAtStart(p: { pos: readonly number[]; yawDeg: number }): void { this.spawn = [...p.pos, p.yawDeg]; this.placed++; } });
 const asPose = (s: readonly number[]) => ({ pos: s.slice(0, 3), yawDeg: s[3]! });
 const start = (t: TrackFile): CourseStart => courseStart(t, T, 'pro', R, walls)!;
 
@@ -125,12 +125,12 @@ describe('the guard', () => {
     const at = start(base());
     const p = at.pose.pos;
     it('3 m off is replaced, less is not; off the scan and no number are replaced', () => {
-        expect(guardStart(at, [p[0] + 2.9, p[1], p[2]], walls)).toBeNull();
-        expect(guardStart(at, [p[0] + 3.1, p[1], p[2]], walls)).toBe('far');
+        expect(guardStart(at, [p[0] + 2.9, p[1], p[2]], 'course', walls)).toBeNull();
+        expect(guardStart(at, [p[0] + 3.1, p[1], p[2]], 'course', walls)).toBe('far');
         const off = flown([-3, 2, 10]);
         expect(gridDistance(walls, off as [number, number, number])).toBeGreaterThan(3);
-        expect(guardStart(at, off, walls)).toBe('outside');
-        expect(guardStart(at, [Number.NaN, 0, 0], walls)).toBe('not-a-number');
+        expect(guardStart(at, off, 'course', walls)).toBe('outside');
+        expect(guardStart(at, [Number.NaN, 0, 0], 'course', walls)).toBe('not-a-number');
     });
 
     it('a replaced start is recorded with its reason; a good one stands, a drone armed on its way stays', () => {
@@ -174,7 +174,7 @@ describe('while the course is edited the drone waits at START', () => {
 
     it('the editor stops the motors of a controller too, whenever they run under the edit view', () => {
         const src = readFileSync(join(REPO, 'apps/fly/src/app/builtin/course.ts'), 'utf8');
-        const wait = src.slice(src.indexOf('const waitAtStart = '), src.indexOf('let wasArmed = false;'));
+        const wait = src.slice(src.indexOf('const waitAtStart = '), src.indexOf('const arms = new ArmWatch();'));
         expect(wait).toMatch(/if \(ctx\.session\.sim\?\.armed\) \{\s*stopKeyboardArm\(\);\s*ctx\.input\.stopMotors\(\);/);
         expect(src).toMatch(/if \(os\.respawn\) waitAtStart\(run\.track\);/);
         expect(src).toMatch(/mode === 'edit' && st\.change === null && sim\?\.armed\) \{/);

@@ -107,7 +107,7 @@ import { EDIT_ARROW_SHARE } from '../../course/editor/handle-look';
 import { readBests } from '../../course/link';
 import { AdminClient, ApiError, adminHinted } from '../../admin/api';
 import { startWithoutCourse } from './start-here';
-import { StartLog, courseEnds, courseStart } from '../../course/start-log';
+import { ArmWatch, StartLog, courseEnds, courseStart } from '../../course/start-log';
 import type { StartSource } from '../../course/start-log';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
@@ -398,9 +398,9 @@ export const course: Feature = {
         /** where the course in use came from, for the record: a room's and a link's name themselves (askedBy) */
         const startSource = (): StartSource => (hook.source === 'none' ? 'none' : (askedBy ?? hook.source));
         /** a flight of the course begins: StartLog.begin says where, and keeps the record */
-        const flightStarts = (from: 'editor' | 'flight', track: TrackFile): void => {
+        const flightStarts = (from: 'editor' | 'flight', track: TrackFile, how: 'begin' | 'respawned' = 'begin'): void => {
             const at = startOf(track);
-            if (at) starts.begin(ctx.session, at, { course: track.id, source: startSource(), from, drone: droneAt() });
+            if (at) starts[how](ctx.session, at, { course: track.id, source: startSource(), from, drone: droneAt() });
         };
         const droneAt = (): [number, number, number] => {
             const p = ctx.session.runner.sim.s;
@@ -415,13 +415,12 @@ export const course: Feature = {
             const at = startOf(track);
             if (at) starts.wait(ctx.session, at, droneAt());
         };
-        let wasArmed = false;
-        /** each frame of a flight outside the editor: the arm is where the flight begins */
+        const arms = new ArmWatch();
+        /** each frame of a flight outside the editor: the arm is where the flight begins, a respawn's start is looked at too */
         const watchArm = (): void => {
             const sim = ctx.session.sim;
-            const armed = !!sim?.armed && !sim.crashed;
-            if (armed && !wasArmed && run && hook.on) flightStarts('flight', run.track);
-            wasArmed = armed;
+            const now = arms.frame(!!sim?.armed && !sim.crashed);
+            if (now && run && hook.on) flightStarts('flight', run.track, now === 'arm' ? 'begin' : 'respawned');
         };
 
         const draw = (): void => {
@@ -1532,6 +1531,7 @@ export const course: Feature = {
         });
         // stage G3-respawn (message 51): a crash no longer ends the attempt; the new life decides (course/run.ts courseLife)
         ctx.events.on('life', (l) => {
+            arms.life();
             if (!run) return;
             const now = tick();
             run.afterLife(courseLife(l.reason, ctx.session.director?.last ?? null, now), now);

@@ -7,6 +7,7 @@ import { FIVE_INCH_RADIUS_M, courseStartPose, gridDistance, routeGates, START_FL
 import type { StartPose } from '@gsfpv/tracks';
 import type { VoxelCollision } from '@gsfpv/collision';
 import type { TrackFile } from '@shramko/sonic-fpv';
+import type { SpawnFrom } from '../session';
 
 type V3 = readonly [number, number, number];
 type Flown = readonly [number, number, number, number];
@@ -34,14 +35,21 @@ export interface StartGate {
     readonly pos: V3;
 }
 
+/** Why a start stands nearer its gate than the level's straight: a wall in the way, off the scan, or not a place at all. */
+export type ShortWhy = 'wall' | 'outside' | 'not-a-number';
+
 export interface CourseStart {
     readonly gate: StartGate;
     readonly pose: StartPose;
+    /** null: the level's own straight */
+    readonly shortened: ShortWhy | null;
 }
 
 /** The flight's side of a start (FlightSession; a fake in the tests). */
 export interface StartSession {
     readonly spawn: readonly number[];
+    /** whose start it is: the guard replaces a course's only */
+    readonly spawnFrom: SpawnFrom;
     readonly collision: VoxelCollision | null;
     placeAtStart(pose: StartPose): void;
 }
@@ -52,7 +60,8 @@ export function courseStart(track: TrackFile, tr: Flown, level: unknown, craftRa
     const g = routeGates(track, tr)[0];
     if (!pose || !g) return null;
     const gate = { pos: g.pos };
-    if (standable(col, pose.pos, gate.pos, craftRadiusM)) return { gate, pose };
+    if (standable(col, pose.pos, gate.pos, craftRadiusM)) return { gate, pose, shortened: null };
+    const shortened: ShortWhy = !finite(pose.pos) ? 'not-a-number' : offScan(col, pose.pos, gate.pos) ? 'outside' : 'wall';
     // the level's straight ends in a wall, or past the edge of a small scan while the gate stands on it: the longest shorter
     // one that ends in the air. None (the gate itself is in a wall): the place as it was, and the session pushes it out
     const n = g.normal, L = Math.hypot(n[0], n[1], n[2]);
@@ -61,8 +70,8 @@ export function courseStart(track: TrackFile, tr: Flown, level: unknown, craftRa
     const at = (back: number): StartPose => ({ pos: [g.pos[0] - u[0]! * back, g.pos[1] - u[1]! * back, g.pos[2] - u[2]! * back], yawDeg });
     const d = finite(pose.pos) ? dist(pose.pos, g.pos) : START_MIN_M;
     for (let back = Math.min(d, START_MIN_M); back >= START_FLOOR_M - 1e-9; back -= START_STEP_M)
-        if (standable(col, at(back).pos, gate.pos, craftRadiusM)) return { gate, pose: at(back) };
-    return { gate, pose: finite(pose.pos) && !offScan(col, pose.pos, gate.pos) ? pose : at(START_FLOOR_M) };
+        if (standable(col, at(back).pos, gate.pos, craftRadiusM)) return { gate, pose: at(back), shortened };
+    return shortened === 'wall' ? { gate, pose, shortened: null } : { gate, pose: at(START_FLOOR_M), shortened };
 }
 
 /** a drone can stand at `p`: a number, on the scan, touching no wall (the session's own room for a start: the craft and 3 cm) */
@@ -80,9 +89,14 @@ function offScan(col: VoxelCollision | null, p: readonly number[], gate: V3): bo
     return out > START_GUARD_M && gridDistance(col, [gate[0], gate[1], gate[2]]) <= START_GUARD_M;
 }
 
-/** Is `spawn` a place a flight of this course may start from? null: yes; else why the course's start place replaces it. */
-export function guardStart(at: CourseStart, spawn: readonly number[], col: VoxelCollision | null): GuardWhy | null {
+/**
+ * Is `spawn` a place a flight of this course may start from? null: yes; else why the course's start place replaces it. Only a
+ * start that says it is the course's (`from`) is judged by its place: sound mode's, the pilot's own were set on purpose.
+ * One that is not a number is no place, whoever set it.
+ */
+export function guardStart(at: CourseStart, spawn: readonly number[], from: SpawnFrom, col: VoxelCollision | null): GuardWhy | null {
     if (!finite(spawn)) return 'not-a-number';
+    if (from !== 'course') return null;
     if (offScan(col, spawn, at.gate.pos)) return 'outside';
     return dist(spawn, at.pose.pos) > START_GUARD_M ? 'far' : null;
 }
@@ -138,9 +152,11 @@ export interface StartFly {
     readonly wanted: { readonly pos: readonly number[]; readonly yawDeg: number };
     /** where the drone starts: x, y, z, yaw */
     readonly spawn: readonly number[];
-    /** the start before this press, and where the drone was then (the editor lets it stand or fly on under the edit view) */
-    readonly was: { readonly spawn: readonly number[]; readonly drone: readonly number[] };
+    /** the start before this press, whose it was, and where the drone was then (the editor lets it fly on under the edit view) */
+    readonly was: { readonly spawn: readonly number[]; readonly from: SpawnFrom; readonly drone: readonly number[] };
     readonly spawnToGateM: number;
+    /** why the course's start stands nearer the gate than the level's straight; null when it does not */
+    readonly shortened: ShortWhy | null;
     /** why the start of before was replaced here; null when it was the course's own */
     readonly replaced: GuardWhy | null;
 }
@@ -154,6 +170,38 @@ export interface StartView {
 
 const same = (a: EndPose | null, b: EndPose | null): boolean => (!a || !b ? a === b : JSON.stringify([a.scan, a.world]) === JSON.stringify([b.scan, b.world]));
 
+/** What a flight that begins is recorded with. */
+export interface StartWhat {
+    readonly course: string | null;
+    readonly source: StartSource;
+    readonly from: 'editor' | 'flight';
+    /** where the drone is now, flown m */
+    readonly drone: readonly number[];
+}
+
+/**
+ * When a flight begins, one step a frame: 'arm' when the pilot starts the motors, 'respawn' when a new life (key R, the
+ * automatic one after a crash) has them running. A crash stops the motors and a respawn that keeps them on starts them
+ * again: that is the flight going on, no arm.
+ */
+export class ArmWatch {
+    private was = false;
+    private lived = false;
+
+    /** a new life began (AppEvents 'life') */
+    life(): void {
+        this.lived = true;
+    }
+
+    frame(armed: boolean): 'arm' | 'respawn' | null {
+        const { was, lived } = this;
+        this.was = armed;
+        this.lived = false;
+        if (!armed) return null;
+        return lived ? 'respawn' : was ? null : 'arm';
+    }
+}
+
 export class StartLog {
     private edits: StartEdit[] = [];
     private flights: StartFly[] = [];
@@ -161,6 +209,8 @@ export class StartLog {
     private ends: CourseEnds | null = null;
     /** the start the drone waits at while its course is edited; null: put it there */
     private waiting: StartPose | null = null;
+    /** the last start replaced: where the session put it. Walls may push it out farther than the guard allows, and it stands */
+    private put: { readonly want: readonly number[]; readonly spawn: readonly number[] } | null = null;
 
     constructor(private readonly now: () => string = () => new Date().toISOString()) {}
 
@@ -189,7 +239,7 @@ export class StartLog {
     wait(session: StartSession, at: CourseStart, drone: readonly number[]): void {
         const w = this.waiting;
         const moved = !w || dist(w.pos, at.pose.pos) > SAME_START_M || Math.abs(w.yawDeg - at.pose.yawDeg) > SAME_START_DEG;
-        if (!moved && dist(drone, session.spawn) <= AT_START_M) return;
+        if (!moved && session.spawnFrom === 'course' && dist(drone, session.spawn) <= AT_START_M) return;
         this.waiting = at.pose;
         session.placeAtStart(at.pose);
     }
@@ -197,16 +247,33 @@ export class StartLog {
     /**
      * A flight of the course begins (the arm). The editor's test flight always starts at the START gate as it stands now: the
      * drone waits there (wait), and one that does not (a gate still held by a drag) is put there. A
-     * flight outside the editor starts where the drone stands: only a start that is not this course's is replaced
-     * (guardStart), never the place of a drone armed again on its way.
+     * flight outside the editor starts where the drone stands: only a course's start that is not this course's is replaced
+     * (guardStart), never the place of a drone armed again on its way; a start that is not a number is replaced anywhere.
      */
-    begin(session: StartSession, at: CourseStart, what: { course: string | null; source: StartSource; from: 'editor' | 'flight'; drone: readonly number[] }): void {
+    begin(session: StartSession, at: CourseStart, what: StartWhat): void {
         const old = [...session.spawn];
-        if (what.from === 'flight' && !(dist(what.drone, old) <= AT_START_M)) return;
-        const replaced = guardStart(at, old, session.collision);
+        if (what.from === 'flight' && finite(old) && !(dist(what.drone, old) <= AT_START_M)) return;
+        this.start(session, at, what, this.wrong(session, at));
+    }
+
+    /** A respawn with the motors on (ArmWatch 'respawn'): no flight begins, but one to a wrong start is replaced and recorded. */
+    respawned(session: StartSession, at: CourseStart, what: StartWhat): void {
+        const why = this.wrong(session, at);
+        if (why && (why === 'not-a-number' || dist(what.drone, session.spawn) <= AT_START_M)) this.start(session, at, what, why);
+    }
+
+    private wrong(session: StartSession, at: CourseStart): GuardWhy | null {
+        const p = this.put;
+        if (p && dist(p.want, at.pose.pos) <= SAME_START_M && dist(p.spawn, session.spawn) <= SAME_START_M) return null;
+        return guardStart(at, session.spawn, session.spawnFrom, session.collision);
+    }
+
+    private start(session: StartSession, at: CourseStart, what: StartWhat, replaced: GuardWhy | null): void {
+        const was = { spawn: [...session.spawn], from: session.spawnFrom, drone: what.drone };
         if (what.from === 'editor') this.wait(session, at, what.drone);
         else if (replaced) session.placeAtStart(at.pose);
-        this.flew({ course: what.course, source: what.source, from: what.from, gate: at.gate.pos, wanted: at.pose, spawn: [...session.spawn], was: { spawn: old, drone: what.drone }, replaced });
+        if (replaced) this.put = { want: at.pose.pos, spawn: [...session.spawn] };
+        this.flew({ course: what.course, source: what.source, from: what.from, gate: at.gate.pos, wanted: at.pose, spawn: [...session.spawn], was, shortened: at.shortened, replaced });
     }
 
     private flew(f: Omit<StartFly, 'at' | 'spawnToGateM'>): void {
@@ -221,7 +288,7 @@ export class StartLog {
                 gate: round(f.gate),
                 wanted: { pos: round(f.wanted.pos), yawDeg: r2(f.wanted.yawDeg) },
                 spawn: round(f.spawn),
-                was: { spawn: round(f.was.spawn), drone: round(f.was.drone) },
+                was: { spawn: round(f.was.spawn), from: f.was.from, drone: round(f.was.drone) },
                 spawnToGateM: r2(dist(f.spawn, f.gate))
             }
         ].slice(-RING_MAX);

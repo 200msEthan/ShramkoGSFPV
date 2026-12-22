@@ -137,6 +137,15 @@ by Sound with a course on. The file: U:/Temp/gsfpv-train4/reviews/m92-start.md.
 - Gates: architecture, i18n, b18 PASS, and 37 of 37 of the lane's and the pinned tests. typecheck, api-unittest and the full vitest: the
   first check's logs, the same code.
 
+## Fix after review
+
+The second review's findings 1-6 (U:/Temp/gsfpv-train7/r-m92-start/third/second-run-review.md), on e23cd724.
+
+- [x] F1 finding 1: sound mode's start is its own (SpawnFrom 'sound'), the guard judges a course's start only, a respawn is no arm
+- [x] F2 findings 2, 3, 4: key R with the motors on, a start that is not a number, the reason of a shortened start
+- [x] F3 finding 5: the probe tries a drag that moved nothing again (at most twice), its cases `crash` and `soundoff`, step `stopped`
+- [ ] F4 affected tests, the negative control, one release build, the probe 3 of 3, the crash case on the build of e23cd724, the gates
+
 ## Cost notes
 
 - S1: the old page's freezes (cause 2) made one probe run last 8 minutes; run sources apart and give the frozen ones a short limit.
