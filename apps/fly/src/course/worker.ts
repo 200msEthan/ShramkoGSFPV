@@ -43,7 +43,7 @@ export interface CourseJob {
      *  fitted to the place (adapt.ts layCourse) and answered by `limitMs` after the job came; the first course found is sent
      *  at once ('early') so the page has one if the answer comes late. Lane fix2-m92-gen: `work`, what of the press this worker does
      *  (press-parts.ts): all of it (absent), or the planner's or the grown part, answered as 'planned' or 'grew' */
-    press?: { limitMs: number; /** lane fix3-m92-gen: how long it goes on without a course, from the same moment */ moreMs: number; work?: PressWork; /** sinceOrigin() when the job was posted: the time it waited for this worker counts */ postedAt?: number };
+    press?: { limitMs: number; /** lane fix3-m92-gen: how long it goes on without a course, from the same moment (absent: it does not) */ moreMs?: number; work?: PressWork; /** sinceOrigin() when the job was posted: the time it waited for this worker counts */ postedAt?: number };
     /** lane fix2-m92-gen: the walls came before by a ScanJob of the same job (`nodes` and `leaf` are empty) */
     read?: true;
 }
@@ -157,7 +157,7 @@ scope.onmessage = (e) => {
                     onCourse: (c: LaidCourse) => scope.postMessage({ t: 'early', job: m.job, answer: { ...c, tries: [] } }),
                     onFar: (f: LayAnswer) => scope.postMessage({ t: 'early', job: m.job, answer: f }),
                     onRounds: (f: LayAnswer) => scope.postMessage({ t: 'grew', job: m.job, answer: f, rounds: true }),
-                    deadline: { at, now: () => performance.now(), more: { at: from + m.press.moreMs, begin: work === 'plan' ? () => scope.postMessage({ t: 'planning', job: m.job }) : undefined } }
+                    deadline: { at, now: () => performance.now(), ...(m.press.moreMs === undefined ? {} : { more: { at: from + m.press.moreMs, begin: work === 'plan' ? () => scope.postMessage({ t: 'planning', job: m.job }) : undefined } }) }
                 };
                 if (work === 'plan') scope.postMessage({ t: 'planned', job: m.job, part: layPlan(input, hooks) });
                 else if (work === 'grow') scope.postMessage({ t: 'grew', job: m.job, answer: layGrowing(input, hooks) });

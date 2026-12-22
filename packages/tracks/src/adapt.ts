@@ -81,8 +81,9 @@ const MAP_ROUNDS_SHARE = 0.55;
 const ROUND_SEEDS = 11;
 /** the whole ladder is made once more when this share of the press's time is left before its limit (ESTIMATE) */
 const AGAIN_LEAST_SHARE = 0.15;
-/** one worker alone goes on in turn: the planner until this share of the time past the limit, then the rounds */
-const PLAN_ON_SHARE = 0.55;
+/** one worker alone goes on in turn: the planner stands still at the limit while the rounds have this share of the time past it, then it goes on
+ *  from where it stood. MEASURED (m92-gen-tight.ts 'one', a machine twice as slow): with the planner first, 3 of 12 presses had no course */
+const ROUNDS_FIRST_SHARE = 0.8;
 /** Add here, no number asked: a part of the level's least gates is made larger until this share of the time (ESTIMATE) */
 const ADD_SHARE = 0.5;
 const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
@@ -392,10 +393,26 @@ export function joinParts(asked: CourseRequest, plan: PressPart | null, grown: L
 export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const { deadline } = hooks, { more, ...limit } = deadline;
     const fit = beginFit(input, hooks), begun = deadline.now();
-    /** the planner after the ladder: with the time past the limit too while there is no course, a share of it kept for the rounds */
-    const planAfter = (g: LayAnswer): PressPart => layPlan(input, { ...hooks, deadline: g.ok || !more ? limit : { ...limit, more: { ...more, at: deadline.at + PLAN_ON_SHARE * (more.at - deadline.at) } } }, fit);
-    /** neither part has a course and the time ended one of them: the time that is left goes back to the ladder */
-    const goOn = (a: LayAnswer): LayAnswer => (a.ok || !a.timeOut ? a : moreRounds(input, hooks, fit, a, deadline.at - begun));
+    /** what the rounds made while the planner stood at the limit */
+    let rounds: LayAnswer | null = null;
+    /** the planner after the ladder; while there is no course it has the time past the limit too, the rounds first (ROUNDS_FIRST_SHARE) */
+    const planAfter = (g: LayAnswer): PressPart => {
+        if (g.ok || !more) return layPlan(input, { ...hooks, deadline: limit }, fit);
+        let end = more.at;
+        const begin = (): void => {
+            rounds = moreRounds(input, { ...hooks, deadline: { ...limit, more: { at: deadline.at + ROUNDS_FIRST_SHARE * (more.at - deadline.at) } } }, fit, g, deadline.at - begun);
+            if (rounds.ok) end = -Infinity;
+        };
+        return layPlan(input, { ...hooks, deadline: { ...limit, more: { get at() { return end; }, begin } } }, fit);
+    };
+    /** the course of the rounds; neither part has one and the time ended one of them: the time that is left goes back to the searches */
+    const goOn = (a: LayAnswer): LayAnswer => {
+        const r = rounds;
+        if (a.ok) return a;
+        if (r?.ok) return { ...r, tries: [...r.tries, ...a.tries.filter((t) => t.how === 'plan')] };
+        const none = r ? { ...a, tries: [...r.tries, ...a.tries.filter((t) => t.how === 'plan')] } : a;
+        return none.timeOut ? moreRounds(input, hooks, fit, none, deadline.at - begun, r ? 1 : 0) : none;
+    };
     if (plainAsk(input)) {
         hooks.onStep?.('grow');
         const grown = growing(input, { ...hooks, deadline: { at: begun + GROW_SHARE * (deadline.at - begun), now: deadline.now } }, fit, false);
@@ -434,12 +451,13 @@ export function layGrowing(input: PlanInput, hooks: LayHooks, fit: Fit = beginFi
 
 /** A press whose ladder has no course goes on: with time left before its limit the whole ladder once more with another seed, then rounds of
  *  short searches (growing's `rounds`) until one has a course or `deadline.more` is over. The first course found is the answer: the pilot
- *  has waited long enough. */
-function moreRounds(input: PlanInput, hooks: LayHooks, fit: Fit, none: LayRefusal, limitMs: number): LayAnswer {
+ *  has waited long enough. `turn`: rounds made before, so none is made twice. */
+function moreRounds(input: PlanInput, hooks: LayHooks, fit: Fit, none: LayRefusal, limitMs: number, turn = 0): LayAnswer {
     const { deadline } = hooks, { now } = deadline, end = deadline.more?.at ?? deadline.at;
     let last = none;
+    if (now() >= end) return last;
     for (const rounds of now() < deadline.at - AGAIN_LEAST_SHARE * limitMs ? [false, true] : [true]) {
-        const asked = { ...fit.asked, seed: seedOf(fit.asked.seed, ROUND_SEEDS) };
+        const asked = { ...fit.asked, seed: seedOf(fit.asked.seed, ROUND_SEEDS + turn * MORE_ROUNDS) };
         const g = growing(input, { ...hooks, deadline: { at: rounds ? end : deadline.at, now } }, { ...fit, asked }, false, rounds), tries = [...last.tries, ...g.tries];
         if (g.ok) return { ...g, tries };
         // a search that looked to its end is one, whatever the clock did to the others

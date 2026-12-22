@@ -52,7 +52,24 @@ describe('fix3-m92-gen 1: a press without a course at the limit goes on', () => 
         expect(r.ok && r.track.gates).toEqual(siteGates);
     });
 
-    it('one worker: what the planner leaves goes back to the ladder, with other seeds', () => {
+    it('one worker past its limit: the short searches have a course while the planner stands, and that ends it', () => {
+        const c = ticking(0.6 * needs, 400 * needs);
+        let n = 0, over = 0;
+        stand.grow = (real, w, req, ...rest) => {
+            const late = c.now() > c.at, r = req as CourseRequest;
+            if (!late || ++n < 4) return null;
+            over ||= r.count!;
+            return real(w, req, ...rest.slice(0, 2));
+        };
+        const r = layCourse(plain, { deadline: c });
+        expect(r.ok && r.request.generation).toBe(5);
+        expect(over).toBe(COUNT_MIN);
+        if (!r.ok) return;
+        stand.grow = null;
+        expect(layGrown({ ...plain, request: r.request })).toMatchObject({ ok: true, track: { gates: r.track.gates } });
+    });
+
+    it('the grown part alone: other seeds follow a ladder without a course', () => {
         // no lap fits (the planner looks to its end or the clock ends it); the ladder finds a course on its 40th search only (the ladder makes fewer)
         const pocket = input(field, ask(AT), FRINGE_MOVED);
         const c = ticking(4000, 60_000), seeds = new Set<number>();

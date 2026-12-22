@@ -600,15 +600,17 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
     let part = 0, looks = 0;
     /** `has`: the caller has a course in hand that it answers with when the time is over */
     const late = (has = false): boolean => {
-        const d = hooks.deadline, t = replay || !d ? 0 : d.now() + longest;
+        const d = hooks.deadline;
+        let t = replay || !d ? 0 : d.now() + longest;
+        if (!replay && !longer && d?.more && !has && !best && t >= d.at) {
+            longer = true;
+            d.more.begin?.();
+            t = d.now() + longest;
+        }
         const over = replay ? looks >= (replay[part] ?? CUT_NEVER) : !!d && t >= (has || best || !d.more ? stepAt : Math.min(partAt, d.more.at));
         if (over && cut[part] === undefined) {
             cut[part] = looks;
             d?.onCut?.();
-        }
-        if (!over && !longer && d?.more && t >= d.at) {
-            longer = true;
-            d.more.begin?.();
         }
         looks++;
         return over;
