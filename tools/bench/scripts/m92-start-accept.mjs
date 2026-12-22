@@ -20,7 +20,7 @@
 // address every request but GET and HEAD is aborted, nothing is saved.
 // env: SCENES (';' between, <scan>@<s,x,y,z>, default the owner's scene at his size), SOURCES (comma list), WAYS (comma list),
 // SAVED (the course id of loaded and link; default the first one of CACHE for the scan, else the one `hand` saved), RUNS=1,
-// EDIT_MS=12000, RENDER=1 (draw; hold the GPU lock), SHOT=<png> (RENDER=1: the view after the first way of the first case).
+// EDIT_MS=12000, PAGES=2 (pages open at once), RENDER=1 (draw; hold the GPU lock), SHOT=<png> (RENDER=1: the view after the first way of the first case).
 // Prints one JSON verdict line; exit 1 when a step fails.
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -571,7 +571,7 @@ try {
     // the cases that need a course `hand` saves on a scan without one go after it
     const later = (j) => (j.source === 'loaded' || j.source === 'link') && !env.SAVED && !savedIds.has(j.s.scan);
     for (const queue of [jobs.filter((j) => !later(j)), jobs.filter(later)]) {
-        await Promise.all(Array.from({ length: Number(env.PAGES || 4) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await limited(j.s, j.source, j.run)); }));
+        await Promise.all(Array.from({ length: Number(env.PAGES || 2) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) out.cases.push(await limited(j.s, j.source, j.run)); }));
     }
 } catch (e) { out.error = String(e?.message ?? e); }
 finally {
