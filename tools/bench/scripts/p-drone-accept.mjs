@@ -97,7 +97,8 @@ async function capture(page) {
 async function openDrones(page) {
     const cap = await capture(page);
     await page.keyboard.press('Escape');
-    let menu = await page.waitForSelector('.pause-menu', { timeout: 3000, state: 'visible' }).then(() => true, () => false);
+    // the menu's drone card holds a page without a graphics card for seconds: a second Escape at 3 s closed the menu again
+    let menu = await page.waitForSelector('.pause-menu', { timeout: 45000, state: 'visible' }).then(() => true, () => false);
     if (!menu) {
         await page.keyboard.press('Escape');
         menu = await page.waitForSelector('.pause-menu', { timeout: 3000, state: 'visible' }).then(() => true, () => false);

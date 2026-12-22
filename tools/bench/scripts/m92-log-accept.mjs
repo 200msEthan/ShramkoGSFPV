@@ -116,8 +116,8 @@ try {
     };
     /** a row of the pause menu, folded under More when it is not in the first list */
     const menuRow = async (sel) => {
-        if (!(await page.locator(sel).first().isVisible().catch(() => false))) await click('[data-action="menu-more"]', 3000);
-        return click(sel);
+        if (!(await page.locator(sel).first().isVisible().catch(() => false))) await click('[data-action="menu-more"]', 30000);
+        return click(sel, 30000);
     };
     const course = () => page.evaluate(() => { const c = window.__gsfpv?.course; return c ? { id: c.track?.id ?? null, gates: c.gates, open: !!c.editor?.open, flying: !!c.editor?.flying, box: !!c.box?.(), problem: c.problem } : null; });
     /**
@@ -176,8 +176,9 @@ try {
     await page.keyboard.press('KeyR');
     await sleep(800);
     const c1 = await generate('', async () => {
-        await page.keyboard.press('KeyP');
-        await page.waitForSelector('.pause-menu', { timeout: 5000 }).catch(() => null);
+        // its drone card holds a page without a graphics card for seconds; on another try the menu may be up already
+        if (!(await page.locator('.pause-menu').count())) await page.keyboard.press('KeyP');
+        await page.waitForSelector('.pause-menu', { timeout: 45000 }).catch(() => null);
         const opened = await menuRow('[data-action="pause.course"]');
         const gaps = page.locator('[data-testid=gen-dialog] input[type=number]');
         if (await gaps.count()) { await gaps.nth(0).fill(String(GAPS[0])); await gaps.nth(1).fill(String(GAPS[1])); }
