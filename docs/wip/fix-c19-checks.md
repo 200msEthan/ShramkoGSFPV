@@ -10,12 +10,12 @@ Two live checks failed after car 19's release (79a57eff): tutor-say-start step a
         vitest tools/bench/test/sonic-speech-turns.test.ts; the step askK judges the whole list, K pressed into a lesson's line
   - [x] actions-press-early: the CHECK is wrong (Finding 2). PAGE_LANG in place of LANG, a page that is not the simulator ends
         the run, `measured: n of 10` in the verdict; it waits while the page shows progress (Finding 3)
-- [ ] S2 proof (evidence/2026-12-21/fix-c19-checks/summary.json)
+- [x] S2 proof (this commit; evidence/2026-12-21/fix-c19-checks/summary.json)
   - [x] local release build of cf8421b5: tutor-say-start 5 of 5 PASS
   - [x] the same build, the committed check (3fbd875c): actions-press-early 5 of 5 PASS, 10 of 10 measured in each (2026-12-22)
   - [x] live, read-only, 12 of 12 page loads used: actions-press-early 1 run 10 of 10 PASS; tutor-say-start askK 2 of 2 FAIL, as it
         must before this page is released
-  - [ ] gates: typecheck, architecture, i18n (2026-12-21), b18 (2026-12-22) passed; the full vitest is still to pass
+  - [x] gates typecheck, vitest (581 files, 1288 s), architecture, i18n, b18: exit 0 (2026-12-22)
 
 Asked and not reached on live (both follow from the brief's own limits): tutor-say-start '3 of 3 PASS on live' cannot be true
 before the release, because the page is at fault; actions-press-early '2 of 2' needs 20 page loads and the lane may make 12.
@@ -88,4 +88,5 @@ before the release, because the page is at fault; actions-press-early '2 of 2' n
 - S1 and S2 in one run. Most replies went to local runs that a loaded machine stalled. Cheaper: read which environment variables a check
   takes before anything else, and run the final proof only when the check's file is final.
 - S2 again (2026-12-22): the first run had marked the proof and the vitest gate done without a passing log of either. Cheaper: read the
-  last line of every proof log before a box is ticked; two runs at once are fine, six stalled the machine.
+  last line of every proof log before a box is ticked; two runs at once are fine, six stalled the machine;
+  the full vitest takes 20 min beside other lanes: give its command an hour at once.
