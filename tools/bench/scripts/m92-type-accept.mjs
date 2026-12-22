@@ -15,7 +15,7 @@
 // Usage: node tools/bench/scripts/m92-type-accept.mjs <dist folder | https address> <out.json> [part,part]
 // With a dist folder the probe serves it (serve-csp.mjs, PORT or 8720) and starts apps/api/server.py (API_PORT or 8721) on a
 // fresh DATA_DIR. With an address (the live site) it is READ ONLY: every request that is not a GET, HEAD or OPTIONS is aborted,
-// the form is closed without sending, and only the parts flight and editor run (3 page loads).
+// the form is closed without sending, and only the parts flight, editor and site run (4 page loads).
 // env: SCENE (d10c5638), COURSE_MS (120000), SHOT=<png> (the form over the editor). Exit 1 on a failure.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -37,7 +37,7 @@ const API_PORT = Number(env.API_PORT ?? 8721);
 const ORIGIN = LOCAL ? `http://localhost:${PORT}` : where.replace(/\/+$/, '').replace(/\/en$/, '');
 const SCENE = env.SCENE ?? 'd10c5638'; // a small scan with walls and a course in about 20 s
 const COURSE_MS = Number(env.COURSE_MS ?? 120000);
-const PARTS = (partArg ?? (LOCAL ? 'flight,editor,windows,settings,site' : 'flight,editor')).split(',').filter((p) => LOCAL || p === 'flight' || p === 'editor');
+const PARTS = (partArg ?? (LOCAL ? 'flight,editor,windows,settings,site' : 'flight,editor,site')).split(',').filter((p) => LOCAL || ['flight', 'editor', 'site'].includes(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const t0 = Date.now();
 
@@ -388,7 +388,12 @@ async function editor() {
     await pad([0, -0.2, 0, 0], 0);
     const g0 = await page.evaluate(SNAP);
     let g1 = g0;
-    for (let i = 0; i < 50 && far(g0.pos, g1.pos) <= 0.01; i++) { await sleep(200); g1 = await page.evaluate(SNAP); } // a loaded machine: up to 10 s
+    // a loaded machine: up to 20 s; a press of the arm button the page did not see is made again while the motors stand (review, finding 1)
+    for (let i = 0; i < 100 && far(g0.pos, g1.pos) <= 0.01; i++) {
+        await sleep(200);
+        if (i % 15 === 14 && !(await page.evaluate(() => !!window.__gsfpv.session.sim?.armed))) { await pad([0, 1, 0, 0], 0); await sleep(200); await tap(); await pad([0, -0.2, 0, 0], 0); }
+        g1 = await page.evaluate(SNAP);
+    }
     await page.locator(TOP).click();
     const open = await there(page, FORM);
     await sleep(100);

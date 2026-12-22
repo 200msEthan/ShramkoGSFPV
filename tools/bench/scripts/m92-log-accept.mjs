@@ -152,6 +152,8 @@ try {
     if (await page.waitForSelector('[data-action=radio-keyboard]', { timeout: 6000 }).then(() => true, () => false)) await click('[data-action=radio-keyboard]');
     await wait(() => !document.querySelector('.screen.radio') && !!window.__gsfpv?.session?.collision && !!window.__gsfpv?.course, 60000);
     step('path.open', card && ready, { status: await page.evaluate(() => window.__gsfpv?.status) });
+    // the How to fly card takes every key while it is up: its Start flying is the pilot's press before the flight (review, finding 1)
+    if (await page.waitForSelector('[data-action="htf-start"]', { timeout: 4000 }).then(() => true, () => false)) await click('[data-action="htf-start"]');
     await page.mouse.click(W / 2, 520);
     await sleep(500);
     const from = await page.evaluate(() => Array.from(window.__gsfpv.session.runner.sim.s.slice(0, 3)));

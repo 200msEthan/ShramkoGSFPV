@@ -679,6 +679,19 @@ run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=6000
 # stays. Read-only (every request but GET, HEAD and OPTIONS aborted; Build makes a course in the page, nothing is saved).
 # Before the lane (live 1dc97357, 2026-12-21): FAIL (the negative control, see docs/wip/train4-int.md, Live checks, Car 19).
 run int4-c19-path env LANGS=en,es,pl,ru LIST_DELAY_MS=8000 WAIT_MS=60000 REQUIRE_LOCK=1 node scripts/int4-c19-path.mjs "$SITE" "$OUT/int4-c19-path.json"
+# Train 7 car 20 (the owner's message 92), all three read-only: every request but GET, HEAD and OPTIONS is aborted, no report
+# is sent, nothing is saved; render off, no GPU lock.
+# m92-type: the report form by the top button, by key B in the air (pointer locked, W held), by the pause menu, over the course
+# editor with a stubbed gamepad, and the site's own Feedback form: a sentence with every letter, digit and hotkey lands in the
+# text, the drone, the edit camera, the gates and the windows stay as they were. Before the lane: FAIL.
+run m92-type env node scripts/m92-type-accept.mjs "$SITE" "$OUT/m92-type.json"
+# m92-start: on the owner's scan d752c7bd the START gate edited by the mouse, then Fly: the drone at START, facing through it,
+# for a generated, a link and a controller's course, over the pause menu's drone card, and after a crash in Fly by Sound.
+run m92-start env PAGES=1 CASE_MS=600000 node scripts/m92-start-accept.mjs "$SITE/en" "$OUT/m92-start.json"
+# int4-c20-path: one pilot, one page on d752c7bd: key Shift+B while the course list is held in the browser, key B and a sentence
+# typed while the editor opens behind the form, then START dragged and flown on the link's, a loaded and a generated course, the
+# form again by the menu and by the button, closed without sending.
+run int4-c20-path node scripts/int4-c20-path.mjs "$SITE" "$OUT/int4-c20-path.json"
 # Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
 # scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
 # the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
