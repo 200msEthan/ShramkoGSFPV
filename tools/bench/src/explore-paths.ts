@@ -21,7 +21,7 @@ import { pickBrowser } from './chrome.mjs';
 import { install } from './explore/page';
 import { errorName, faultName, LIMITS, rng, shrink, weighted } from './explore/rules';
 import type { Fault, Step } from './explore/rules';
-import { ACTS, byCross, draw, LOADS, probe, read, sleep, until } from './explore/steps';
+import { ACTS, byCross, draw, LOADS, looks, probe, read, sleep, until } from './explore/steps';
 import type { Walk } from './explore/steps';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -200,7 +200,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             const t1 = Date.now();
             const act = st.op === 'home' ? home : ACTS[st.op]!;
             let timer: NodeJS.Timeout | undefined;
-            const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => { add('I3', 'step-hangs', { step: st }); ok(true); }, 90_000); })]);
+            let hung = false;
+            const ran = await Promise.race([act(ground, st, s), new Promise<boolean>((ok) => { timer = setTimeout(() => { hung = true; add('I3', 'step-hangs', { step: st }); ok(true); }, 90_000); })]);
             clearTimeout(timer);
             if (ran !== false) res.done++;
             if (has('verbose')) log(`  ${seed}#${at} ${s.kind} ${JSON.stringify({ ...st, draws: undefined }).slice(0, 130)} ${ran === false ? 'not done' : ''} ${Date.now() - t1} ms`);
@@ -213,7 +214,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
                 op = st.op;
             }
             await flush();
-            if (Date.now() - t0 > 330_000) break;
+            if (hung || Date.now() - t0 > 330_000) break; // a hung step still runs: what comes after it would be judged with it
         }
     } catch (e) {
         const m = String((e as Error).message ?? e);
@@ -233,17 +234,23 @@ async function home(w: Walk): Promise<void> {
     for (let i = 0; i < 10; i++) {
         const s = await read(w.page);
         trail.push(`${s.kind}${s.windows.length ? `(${s.windows.join()})` : ''}`);
-        if (s.kind === 'flying' && !s.paused) return;
+        if ((s.kind === 'flying' || s.kind === 'making') && !s.paused) return; // a course being made leaves the flight free
         if (s.kind === 'question') {
             const all = await w.page.evaluate(() => window.__walk.buttons());
             const b = ['exit=leave', 'ask=no', 'ask=close', 'exit=close'].find((x) => all.includes(x));
             const p = b ? await w.page.evaluate((n) => window.__walk.at(n), b) : null;
             if (p) await w.page.mouse.click(p.x, p.y); else await w.page.keyboard.press('Escape');
         } else if (s.kind === 'crash') await w.page.keyboard.press('KeyR');
+        else if (s.kind === 'noroom' && trail.filter((x) => x === 'noroom').length > 1) {
+            // Escape opened the pause menu over the box and closed only the menu: the box is still there
+            w.fault('I7', 'escape-leaves-box:noroom', { trail: [...trail], box: s.box });
+            await byCross(w, s);
+        }
         else {
+            const seen = await looks(w);
             await w.page.keyboard.press('Escape');
             const e = await until(w.page, 900, (x) => x.kind !== s.kind || x.windows.join() !== s.windows.join());
-            if (e.kind === s.kind && e.windows.join() === s.windows.join()) {
+            if (e.kind === s.kind && e.windows.join() === s.windows.join() && (await looks(w)) === seen) {
                 w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
                 await byCross(w, s);
             }

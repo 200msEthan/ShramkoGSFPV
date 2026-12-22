@@ -48,6 +48,10 @@ async function click(w: Walk, name: string): Promise<boolean> {
     return true;
 }
 
+/** The buttons, lists and windows as a pilot sees them: a menu that hangs on a button (the flight mode, Add) is no window of its own,
+ *  and Escape that closes it did something. */
+export const looks = (w: Walk): Promise<string> => w.page.evaluate(() => window.__walk.look().filter((x) => !x.startsWith('@') && /^(action|top|bar|item|add|ask|exit|testid)=/.test(x)).map((x) => x.split('|').slice(0, 3).join('|')).sort().join('\n'));
+
 /** What a press changed on the page within 5 s. What changes by itself (a clock, the drone's speed) is learned before it. */
 async function answers(w: Walk, press: () => Promise<unknown>): Promise<{ ms: number | null }> {
     const look = (): Promise<string[]> => w.page.evaluate(() => window.__walk.look());
@@ -268,6 +272,11 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         }
         await generate(w, st);
     },
+    grow: async (w, _st, s) => {
+        // the box's own way on: 'build with the level's distances', 'a larger scene' ...
+        if (s.kind !== 'noroom' || !(await click(w, 'action=gen-noroom-grow'))) return false;
+        await making(w, s, { by: 'the button of the box', box: s.box });
+    },
     level: async (w, st, s) => {
         if (s.kind !== 'flying' && s.kind !== 'menu') return false;
         if (!(await openMenu(w))) return false;
@@ -444,12 +453,16 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
     send: async (w, _st, s) => {
         if (s.kind !== 'form' || !(await w.page.locator('[data-action=feedback-send]').count())) return false; // sent already: the thanks stand there
         const text = await w.page.evaluate(() => (document.querySelector('#fb-message') as HTMLTextAreaElement | null)?.value ?? '');
-        const got = w.page.waitForRequest((r) => /\/api\/report/.test(r.url()) && r.method() === 'POST', { timeout: 6000 }).then((r) => r.postData() ?? '', () => null);
+        const got = w.page.waitForRequest((r) => /\/api\/report/.test(r.url()) && r.method() === 'POST', { timeout: 15_000 }).then((r) => r.postData() ?? '', () => null);
+        const button = w.page.locator('[data-action=feedback-send]');
+        if (await button.isDisabled().catch(() => true)) return false; // on its way already
         await click(w, 'action=feedback-send');
+        // with no words the form asks for them and sends nothing; with words the button says it is sending while the report is made
+        if (!text.trim()) { if (!(await w.page.locator('[data-testid=fb-status]').first().textContent().catch(() => ''))) w.fault('I3', 'nothing:feedback-send', { text }); return; }
         const body = await got;
         const e = await read(w.page);
         if (body !== null && text && !body.includes(JSON.stringify(text).slice(1, -1).slice(0, 60))) w.fault('I6', 'report-text-lost', { text, sent: body.slice(0, 200) });
-        if (body === null && text.length > 10 && !(await w.page.locator('[data-testid=fb-status]').first().textContent().catch(() => ''))) w.fault('I3', 'nothing:feedback-send', { kind: e.kind });
+        if (body === null && !(await w.page.locator('[data-testid=fb-status]').first().textContent().catch(() => ''))) w.fault('I3', 'report-not-sent', { kind: e.kind, waitedMs: 15_000 });
     },
     hotkey: async (w, st, s) => {
         // a key of the flight's table pressed whatever is open: over a window nothing behind it may answer
@@ -473,11 +486,13 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
     },
     escape: async (w, _st, s) => {
         if (s.kind === 'loading' || s.kind === 'crash') return false;
+        const seen = await looks(w);
         await w.page.keyboard.press('Escape');
         const depth = (x: PageState): string => `${x.kind}|${x.windows.join()}|${x.editor?.open}|${x.editor?.flying}|${!!x.progress}`;
         const e = await until(w.page, LIMITS.closeMs, (x) => depth(x) !== depth(s));
         // a chosen gate or an armed Add is given up first: the editor says so
         if (depth(e) !== depth(s) || (s.kind === 'editor' && (e.editor?.said !== s.editor?.said || e.editor?.selected !== s.editor?.selected))) return;
+        if ((await looks(w)) !== seen) return;
         w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
         // the walk goes on as the pilot would: by the cross
         await byCross(w, s);
@@ -509,7 +524,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
 };
 
 /** Steps that load a scene or build a course: their long frames are the load's (I9 leaves them out). */
-export const LOADS = new Set(['returning', 'scene', 'reload', 'generate', 'level', 'edit', 'load', 'toggle', 'share', 'resize']);
+export const LOADS = new Set(['returning', 'grow', 'scene', 'reload', 'generate', 'level', 'edit', 'load', 'toggle', 'share', 'resize']);
 const STORES = new Set(['save', 'edSave', 'send']);
 
 const GAPS: readonly (readonly [[number, number] | null, number])[] = [[null, 5], [[10, 17], 2], [[7, 17], 2], [[15, 30], 1], [[5, 9], 1], [[12, 13], 1]];
@@ -541,6 +556,7 @@ export function draw(r: () => number, s: PageState, w: Pick<Walk, 'readOnly' | '
             [() => ({ op: 'report', by: 'top', field: one(FIELDS) }), 2], button, hot
         ],
         edfly: [[() => ({ op: 'edBack' }), 5], [() => ({ op: 'hold', key: 'KeyW', ms: 700, arm: true }), 2], [() => ({ op: 'report', by: one(['key', 'top']), field: one(FIELDS) }), 2], button, hot],
+        noroom: [[() => ({ op: 'press', n: 0, button: 'action=gen-noroom-close' }), 4], [() => ({ op: 'grow' }), 4], [escape[0], 2], button, hot],
         form: [[() => ({ op: 'typeMore', field: one(FIELDS) }), 2], [() => ({ op: 'send' }), 3], [escape[0], 5], button, [hot[0], 3]]
     };
     const list = (table[s.kind] ?? [[escape[0], 5], button, hot]).filter(([, n]) => n > 0);
