@@ -159,6 +159,23 @@ describe('the course editor (the owner wrote his report over it)', () => {
     });
 });
 
+describe('a window over the course editor (editor.css)', () => {
+    it('lies over every layer of the editor, under the bar\'s own menu and the question before a loss', () => {
+        const z = (f: string, sel: string) => {
+            const at = source(f).indexOf(`\n${sel} {`);
+            expect([f, sel, at >= 0]).toEqual([f, sel, true]);
+            return Number(/z-index: (\d+)/.exec(source(f).slice(at).split('}')[0]!)![1]);
+        };
+        const over = z('course/editor/editor.css', '#ui:has(> .course-editor) > :is(.panel, .screen)');
+        for (const f of ['course/editor/editor.css', 'course/editor/pieces.css', 'course/editor/view.css']) {
+            for (const m of source(f).replace(/#ui:has[^}]*}/, '').matchAll(/z-index: (\d+)/g)) expect([f, Number(m[1]) < over]).toEqual([f, true]);
+        }
+        expect(z('course/editor/parts/life.css', '.cl-nums')).toBeLessThan(over);
+        expect(z('course/editor/parts/life.css', '.ce-menu')).toBeGreaterThan(over);
+        expect(z('course/editor/parts/life.css', '.life-ask-back')).toBeGreaterThan(over);
+    });
+});
+
 describe('Escape (ui/panel-head.ts closeTop)', () => {
     interface FakePanel { z: number; shown: boolean; holds: unknown }
     /** the crosses of these panels in page order; `rects` as Chrome has them: also for what a closed <details> holds */

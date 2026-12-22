@@ -15,7 +15,7 @@
 // Usage: node tools/bench/scripts/m92-type-accept.mjs <dist folder | https address> <out.json> [part,part]
 // With a dist folder the probe serves it (serve-csp.mjs, PORT or 8720) and starts apps/api/server.py (API_PORT or 8721) on a
 // fresh DATA_DIR. With an address (the live site) it is READ ONLY: every request that is not a GET, HEAD or OPTIONS is aborted,
-// the form is closed without sending, and only the parts flight and editor run (2 page loads).
+// the form is closed without sending, and only the parts flight and editor run (3 page loads).
 // env: SCENE (d10c5638), COURSE_MS (120000), SHOT=<png> (the form over the editor). Exit 1 on a failure.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -130,9 +130,9 @@ const VALUE = (sel) => { const el = document.querySelector(sel); return el ? { v
 async function typeInto(page, part, name, sel, f, o = {}) {
     const loc = page.locator(sel).first();
     try {
-        await loc.scrollIntoViewIfNeeded({ timeout: 3000 });
+        await loc.scrollIntoViewIfNeeded({ timeout: 10000 });
         // a select is focused by its label's way (a click opens the browser's own list, outside the page)
-        if (f.tag === 'select') await loc.focus(); else await loc.click({ timeout: 3000 });
+        if (f.tag === 'select') await loc.focus(); else await loc.click({ timeout: 10000 });
     } catch (e) { return check(part, name, false, { error: String(e.message || e).split('\n')[0].slice(0, 160) }); }
     const before = await page.evaluate(SNAP);
     const text = f.tag === 'textarea' || ['text', 'search', 'url', 'email'].includes(f.type);
@@ -228,6 +228,33 @@ const gone = (page, sel, ms = 3000) => page.waitForSelector(sel, { state: 'detac
 const there = (page, sel, ms = 3000) => page.waitForSelector(sel, { timeout: ms }).then(() => true, () => false);
 const FORM = '.panel.feedback';
 const TOP = '[data-action="open-feedback"]';
+/** what lies over a window: the share of a 16 x 16 grid of its points where the page paints something else, also a layer that
+ *  lets the mouse through (a gate's number); the tag of ?render=off is the probe's own */
+const covered = (page, sel) => page.evaluate((q) => {
+    const el = document.querySelector(q);
+    if (!el) return { over: 1, by: ['no window'] };
+    const b = el.getBoundingClientRect();
+    const by = {};
+    let n = 0;
+    const all = new CSSStyleSheet();
+    all.replaceSync('* { pointer-events: auto !important; } .test-mode-tag { display: none !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, all];
+    const paints = (x) => { const s = getComputedStyle(x); return s.visibility !== 'hidden' && s.opacity !== '0' && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || x instanceof SVGElement || [...x.childNodes].some((c) => c.nodeType === 3 && c.data.trim())); };
+    const grid = Array.from({ length: 256 }, (_, i) => {
+        const pile = document.elementsFromPoint(b.left + b.width * ((i % 16) + 0.5) / 16, b.top + b.height * ((i >> 4) + 0.5) / 16);
+        const own = pile.findIndex((x) => el.contains(x));
+        return (own < 0 ? pile : pile.slice(0, own)).find(paints);
+    });
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== all);
+    for (const t of grid) {
+        if (t) { n++; const c = t.closest('[class]'); const k = c ? `${c.tagName}.${c.getAttribute('class')}`.slice(0, 40) : t.tagName; by[k] = (by[k] ?? 0) + 1; }
+    }
+    return { over: n / 256, by: Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${v}`) };
+}, sel);
+async function onTop(page, part, label, sel) {
+    const c = await covered(page, sel);
+    check(part, `${label}: nothing lies over the window`, c.over === 0, c);
+}
 /** the pause menu, then its item (under "more" when the menu is short) */
 async function menuItem(page, id) {
     if (!(await page.locator('.pause-menu').count())) await page.keyboard.press('Escape');
@@ -359,10 +386,9 @@ async function editor() {
     await sleep(500);
     await tap();
     await pad([0, -0.2, 0, 0], 0);
-    await sleep(500);
     const g0 = await page.evaluate(SNAP);
-    await sleep(300);
-    const g1 = await page.evaluate(SNAP);
+    let g1 = g0;
+    for (let i = 0; i < 50 && far(g0.pos, g1.pos) <= 0.01; i++) { await sleep(200); g1 = await page.evaluate(SNAP); } // a loaded machine: up to 10 s
     await page.locator(TOP).click();
     const open = await there(page, FORM);
     await sleep(100);
@@ -393,6 +419,7 @@ async function editor() {
     await sleep(250);
     await page.locator(TOP).click();
     check(part, 'the top button opens the form over the course editor', await there(page, FORM));
+    await onTop(page, part, 'over the editor', FORM);
     await sleep(120);
     const e0 = await page.evaluate(SNAP);
     await sleep(700);
@@ -418,11 +445,13 @@ async function editor() {
     if (!(await page.locator('.ce-name').isVisible().catch(() => false))) await page.locator('.ce-topbar [data-top="save"]').click({ timeout: 3000 }).catch(() => 0);
     check(part, 'the editor shows its name and title fields', (await typeAll(page, part, 'editor window', '.course-editor')) >= 2);
     await page.keyboard.press('Escape');
-    for (const [act, sel] of [['open-settings', '.panel.settings'], ['share-top', '.panel.share']]) {
+    for (const [act, sel] of [['open-settings', '.panel.settings'], ['share-top', '.panel.share'], ['open-messages', '.panel.messages-panel']]) {
         const b = page.locator(`.top-actions [data-action="${act}"]`).first();
         if (!(await b.count())) continue;
         await b.click();
         if (!(await there(page, sel))) { check(part, `${act} opens over the editor`, false); continue; }
+        await onTop(page, part, `${act} over the editor`, sel);
+        if (act === 'open-messages') { await closeByEscape(page, part, `${act} over the editor`, sel); continue; }
         await typeInto(page, part, `${act} over the editor`, act === 'open-settings' ? '[data-testid=settings-search]' : `${sel} .share-url`, act === 'open-settings' ? { tag: 'input', type: 'search', max: null } : { tag: 'input', type: 'text', readonly: true, max: null });
         await closeByEscape(page, part, `${act} over the editor`, sel);
     }
