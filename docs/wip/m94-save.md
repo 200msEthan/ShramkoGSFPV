@@ -146,7 +146,8 @@ What a pilot sees now:
 Verdict: SHIP
 
 Independent check of lane m94-save (train 7), 2026-12-22. Base a9beefc0, head checked 025bde43. The reviewer did not write the lane.
-Own probe: r-m94-save-check.mjs on branch r-m94-save (never to be merged); 3 cloud runs of 5: 51116564793, 51119887250, 51122047619.
+Own probe: r-m94-save-check.mjs on branch r-m94-save (never to be merged); 4 cloud runs of 5: 51116564793, 51119887250,
+51122047619, 51128701170. A second pass counted the raw results again and corrected findings 1, 2 and 5.
 Own Node and API tests: U:/Temp/gsfpv-train7/r-m94-save (tests/ids.test.ts, tests/attitude.test.ts, api_ids.py).
 
 What was checked
@@ -169,23 +170,29 @@ What was checked
    Notice at 1536x730, 1280x720 and 844x390: a gate under its old place is taken by the mouse, after Exit the notice is back and its
    button closes it. Control a9beefc0: fails at all three sizes.
 6. The two new lines stand in en, es, pl and ru. Gates: typecheck, api-unittest, architecture and i18n pass; vitest (4 workers) 6841
-   passed, 91 skipped, 0 failed. b18 FAILS, so gates.py ends with exit 1: see finding 1.
+   passed, 91 skipped, 0 failed. b18 FAILS, so gates.py ends with exit 1 and the brief's 'exit 0' is NOT met: see finding 1. The
+   verdict is SHIP all the same because the one file it names is not the lane's.
 
 Findings (no blocker, no major)
-1. minor, not the lane's: docs/wip/t6-lead.md. Gate b18 fails on this file alone; it is the same file as in a9beefc0. The car cannot pass
-   b18 until the lead repairs it. Run: gates.py --only b18.
-2. minor, older than the lane: apps/fly/src/play/assist.ts:301. On frames of 200 ms and more a Fly press is now and then lost, or the
-   motors stop at once: after a crash 1 of 73 presses here, 2 of 64 on a9beefc0; none up to 150 ms (run 2 had one lost at 150 ms). Mostly the second press
-   flies; in one case here (300 ms) and two on a9beefc0 it did not either. The line then speaks of a controller's switch to a
-   keyboard pilot. The cause (AutoArm drops the wish while the model is disarmed for a moment) is read from the code. Run 51122047619.
+1. minor, not the lane's: docs/wip/t6-lead.md. Gate b18 fails on this file alone, for 9 Cyrillic letters in it. The lane did not touch
+   it, and origin/main (84e0a21a) has the same 9. The car cannot pass b18 until the lead repairs it. Run: gates.py --only b18.
+2. minor, older than the lane: apps/fly/src/play/assist.ts:294 and 298. On frames of 200 ms and more a Fly press after a crash is lost,
+   or the motors stop one frame after the start: at least 10 of 85 presses here, 8 of 69 on a9beefc0 (runs 3 and 4 together); up to
+   150 ms 0 of 56 on both. The first count of this review (1 of 73) was wrong: it took a flight that ended at once for a flight.
+   Mostly the second press flies; twice here and three times on a9beefc0, all at 300 ms, it did not. The flights that did begin
+   were upright. The line then speaks of a controller's switch to a keyboard pilot. So claim 4 of the lane ("begins at the first
+   press") holds up to 150 ms only. For the motors that stop: the real AutoArm, run in Node (autoarm.mts), sends OFF to a drone it has
+   just armed when the model answers later than its retry of 400 ms. Why a press is lost outright was not proven.
 3. minor, older than the lane: packages/tracks/src/adapt.ts:203 and plan.ts:857. A course grown by Add here from a saved one keeps the
    saved one's id on the page until it is saved, and in a share record. Nothing loads wrongly (a room and a race get no name, the
    share carries the gates), but both have one best-lap key (apps/fly/src/course/link.ts:57), so their best laps mix. Run: ids.test.ts.
 4. minor: packages/i18n/locales/fly/rooms/en.json:41 (and es, pl, ru). For a course grown from a saved one the room's line says "too many
    parts" although the reason is another one (no recipe). What to do is right. Read from the code and ids.test.ts.
-5. minor, older than the lane, read and not run: apps/fly/src/app/builtin/course.ts:2756. The editor's Save of a changed generated course
-   leaves the recipe in the address, so a reload would open the course without the change; the pause menu's Save now names the saved id
-   where no recipe fits (course.ts:1378), the editor's could do the same.
+5. minor, older than the lane: apps/fly/src/app/builtin/course.ts:2756. After the editor's Save of a moved gate the page's own address
+   does not name the saved course. A generated one: a reload, or the address sent to a friend, opens the course WITHOUT the change (2 of
+   2 here, 1 of 1 on a9beefc0: the gate back in its old place). A loaded one: after the editor is closed the address names no course,
+   so a reload has 0 gates (1 of 1 on both). The work is not lost: it is saved under its id and Share names that id. The pause menu's Save writes the saved id where no
+   recipe fits (course.ts:1378); the editor's Save should do it always. Worth the next car. Run 51128701170, jobs reload-new, reload-base.
 
 Not verified
 - The saved course of 287fe02f in a page: that scan has no ready walls there and the page had none after 20 minutes. Its file passes the
