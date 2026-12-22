@@ -104,3 +104,14 @@ placed after it lay over everything in it).
 - S3: most replies went to the stacking fault the picture showed. Cheaper: look for "what lies over the window" in the first
   probe of any window, and run the new build and the control side by side on two ports (55 s and 88 s together).
 - Gates: run `npx vitest run --exclude tools/bench/test/fix-gen4-here.test.ts` and that file by `-t` seeds side by side: 6 minutes, not 20.
+
+## Review
+
+Independent check of ba68a061, 2026-12-22: SHIP, no blocker, no major, 4 minors. Full text: `U:/Temp/gsfpv-train4/reviews/m92-type.md`.
+
+- The leak was seen on 79a57eff by the reviewer's own probe; on the head every field kept its text and nothing behind it moved.
+- `m92-type-accept.mjs`: 3 of 3 PASS in a row on a quiet machine, FAIL 27 of 154 on 79a57eff. On a loaded machine 2 of 4 runs failed
+  a preparation step (the stub gamepad did not take off; Settings did not open), with no leak reported: run it alone.
+- Flying keys act the same on both builds in four scans. All six gates passed as one gates.py command, exit 0.
+- Minors for later: Escape or the cross throws a written report away without asking; after the course name is typed, a click on
+  a gate leaves the focus in the name (the same on 79a57eff); the flaky preparation steps; claim 7 is out of date.
