@@ -144,7 +144,57 @@ The second review's findings 1-6 (U:/Temp/gsfpv-train7/r-m92-start/third/second-
 - [x] F1 finding 1: sound mode's start is its own (SpawnFrom 'sound'), the guard judges a course's start only, a respawn is no arm
 - [x] F2 findings 2, 3, 4: key R with the motors on, a start that is not a number, the reason of a shortened start
 - [x] F3 finding 5: the probe tries a drag that moved nothing again (at most twice), its cases `crash` and `soundoff`, step `stopped`
-- [ ] F4 affected tests, the negative control, one release build, the probe 3 of 3, the crash case on the build of e23cd724, the gates
+- [x] F4 the negative controls, the probe 3 of 3 with its crash case, the crash case failing on e23cd724, the gates
+
+### Who writes the session's start, and under what name
+
+| Writer | Where | spawnFrom |
+|---|---|---|
+| a new session (a scan opened, another scan) | session/index.ts constructor | scan, or world for a built-in world |
+| new walls or another size put the start into a wall | session/index.ts, setWalls: findSpawn; the other three push it out | scan; pushed out: the name stays |
+| the start for every pilot the owner accepted (p-start-server) | useAcceptedStart, baseStart | accepted; it moves a start of the scan only (homeFrom) |
+| the pilot's own start | usePilotStart | pilot, or accepted / scan when he drops it |
+| a course put on: generated, new, from the list, by a link, in a room | app/builtin/course.ts draw, one place for all of them, through placeAtStart | course |
+| the editor open, its test flight | course/start-log.ts wait, through placeAtStart | course |
+| the guard replaces a course's wrong start | course/start-log.ts start, through placeAtStart | course |
+| Fly by Sound: its own start, its last checkpoint | sonic/mode.ts place, through placeForSound | sound; the start of before comes back when sound mode ends |
+
+No other file writes `spawn` or `spawnFrom` (grep over apps/fly/src).
+
+### Claims
+
+F1c. With a course and Fly by Sound on, a crash and key R put the drone at sound mode's own place, not at START; sound mode off and key R:
+   START again. `m92-start-accept.mjs`, source `crash`, both scans, three runs: 6 of 6 PASS, the drone 0 m from sound mode's place and
+   about 15 m from START. The same probe on the code of e23cd724: 6 of 6 FAIL, 0 m from START, the guard replaced the start (GitHub run
+   51047665444; evidence/2026-12-22/fix-m92-start/old-e23cd724.json).
+F2c. The same at a checkpoint, motors stopped and started again after key R, key R at a wrong course start with the motors on, a start that
+   is not a number, the reason of a shortened start: `npx vitest run tools/bench/test/fix-m92-start.test.ts` 13 of 13; with the five
+   source files of e23cd724, 12 of the 13 fail (NEG OK).
+F3c. The whole probe, 3 of 3: every source on both scans three times, 42 cases, 228 of 228 steps PASS, no case repeated (GitHub runs
+   51045766884 of 88c2ee7e and 51048861271 of e160a83c, the same app; evidence/2026-12-22/fix-m92-start/accept.json).
+F4c. The three jobs of 51045766884 that failed were the probe's fault and are not counted: on a machine with no graphics card the page's
+   notice about it lies over the middle of the view, so the clicks for a gate by hand never reached the scene; the small scan has no saved
+   course on live, so `loaded` and `link` there need `hand` in the same job. The probe now clicks free points only and names what lay over
+   the others.
+F5c. Gates: GATES_LINE
+
+### Not verified (fix)
+
+- Why the pad case of ab5efa0e showed driftM 0.79 once (second review, quiet-2) stays open. The same run's drag moved nothing, and the drone
+  stood at START when fly was pressed. It did not come back: 6 of 6 pad cases rest within 0.01 m of START and drift 0 m. The probe's new
+  step `stopped` watches the first 3 s in the editor and would show it.
+- The probe's runs drew no scan (no graphics card there): the picture was not judged. No person, phone or real controller took part.
+- A crash after a checkpoint in sound mode, and motors stopped and started again there: the unit tests only, not in a browser.
+
+### For the lead (fix)
+
+- Finding 6: the line 'You are at the start gate' lies over the START / FINISH banner. Not this lane's; it needs an owner.
+- On a computer with no graphics card the notice about it covers the middle of the editor's view, so gates cannot be added there until it
+  is closed. Not this lane's.
+- Files of this repair outside the first lane's: apps/fly/src/session/index.ts, apps/fly/src/sonic/mode.ts,
+  apps/fly/src/app/builtin/start-here.ts, tools/bench/test/sonic-audio.test.ts (its stand-in session knows endSoundStart).
+- Deploy: page only, as before. The live check's default sources now hold `crash`.
+- The branch ctl-fix-m92-start and its work copy U:/Temp/gsfpv-train7/fix-m92-start/ctl are the negative control, not for merging.
 
 ## Cost notes
 
@@ -153,3 +203,5 @@ The second review's findings 1-6 (U:/Temp/gsfpv-train7/r-m92-start/third/second-
   overwrote). Read play/centre-pilot.ts before faking a DJI; fix-gen4-here.test.ts alone takes 19 minutes, run it apart.
 - Review: the most time went into vitest, run twice (15 and 19 minutes). Run it apart from browser probes from the start.
 - Second review: the most time went into browser runs beside a build; they failed for load alone. Build first, then run the probes.
+- Fix: the most time went into page probes on the loaded computer and by-hand clicks tuned blind. Let a probe name what lies under its click
+  at once, and send one case a job to GitHub from the start.
