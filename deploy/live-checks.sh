@@ -29,12 +29,15 @@ LOCK="${GPU_LOCK:-C:/dev/.gpu-lock}"
 HELD=0
 trap '[ "$HELD" = 1 ] && rmdir "$LOCK" 2>/dev/null' EXIT
 FAILED=0
+UNJUDGED=0
 
 # run <name> <command...>: the whole output into <outdir>/<name>.log, one line on the terminal
+# NO_CARD=1: a machine without a graphics card (.github/workflows/pages.yml): a check of the drawing itself says NOT JUDGED
 # LIVE_ONLY=name1,name2: only the named checks run (a repaired check is run again without the other twenty)
 run() {
   local name=$1; shift
   if [ -n "${LIVE_ONLY:-}" ]; then case ",$LIVE_ONLY," in *",$name,"*) ;; *) return 0;; esac; fi
+  if [ "${NO_CARD:-}" = 1 ]; then case "$name" in lod-view-*|gate-hitch) echo "$name NOT JUDGED (needs a graphics card)"; UNJUDGED=$((UNJUDGED + 1)); return 0;; esac; fi
   "$@" > "$OUT/$name.log" 2>&1
   local rc=$?
   if [ $rc -eq 0 ]; then echo "$name PASS"; else echo "$name FAIL (exit $rc, see $OUT/$name.log)"; FAILED=1; fi
@@ -490,7 +493,7 @@ run w1-forbid-map node scripts/w1-forbid-map.mjs "$SITE/en" "$OUT/w1-forbid-map.
 forbidaccept() {
   local c="${FORBID_CACHE:-U:/Temp/gsfpv-train4/w1-forbid/cache}"
   for f in "$c/forbid-v2-eb5f51dc.json" "$c/density-eb5f51dc.json"; do
-    [ -s "$f" ] || { echo "missing $f (run tools/bench/src/gen-quality.ts once to make it)"; return 2; }
+    [ -s "$f" ] || npx tsx scripts/forbid-cache.ts "$c" eb5f51dc || return 2
   done
   node scripts/w1-forbid-accept.mjs "$SITE/en" "$OUT/w1-forbid-accept.json" "$c/forbid-v2-eb5f51dc.json" "$c/density-eb5f51dc.json"
 }
@@ -523,7 +526,7 @@ nroute2() {
   local c="${FORBID_CACHE:-U:/Temp/gsfpv-train4/w1-forbid/cache}" s
   for s in eb5f51dc 887f27aa; do
     for f in "$c/forbid-v2-$s.json" "$c/density-$s.json"; do
-      [ -s "$f" ] || { echo "missing $f (run tools/bench/src/gen-quality.ts once to make it)"; return 2; }
+      [ -s "$f" ] || npx tsx scripts/forbid-cache.ts "$c" $s || return 2
     done
   done
   local rc=0
@@ -717,6 +720,7 @@ adminfile() {
 }
 run int4-c17-admin-file adminfile
 
-if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
-echo "LIVE CHECKS: FAIL"
+NOTE=""; [ "$UNJUDGED" = 0 ] || NOTE=" ($UNJUDGED not judged: no graphics card)"
+if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS$NOTE"; exit 0; fi
+echo "LIVE CHECKS: FAIL$NOTE"
 exit 1

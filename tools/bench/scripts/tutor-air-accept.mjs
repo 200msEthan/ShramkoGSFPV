@@ -266,7 +266,9 @@ async function firstFlight(page) {
     if (!steps.ears) step('ears', false, { last: s });
     const said = await saidSince(page, tClick);
     const before = moveAt === null ? said : said.filter((x) => x.t <= moveAt);
-    const n = before.reduce((a, x) => a + words(x.text), 0);
+    // NO_CARD=1 (.github/workflows/pages.yml): the notice about a page drawn by the processor is said there and to no pilot with a card
+    const own = process.env.NO_CARD === '1' ? before.filter((x) => !/drawing this page on the processor/.test(x.text)) : before;
+    const n = own.reduce((a, x) => a + words(x.text), 0);
     step('move60', moveAt !== null && moveAt - tClick <= 60000, { moveS: moveAt === null ? null : (moveAt - tClick) / 1000 });
     step('words60', moveAt !== null && n < 60, { words: n, before: before.map((x) => x.text) });
     if (DRAW) return firstSeen;

@@ -99,8 +99,15 @@ jobs:
           github-token: ${{ github.token }}
       - if: inputs.release != 'none'
         run: tar -xzf "$RUNNER_TEMP/release.tgz" -C "$RUNNER_TEMP"
+      # the pages ask for system-ui: the machine's own answer is DejaVu Sans, a sixth wider than what pilots see, and lines wrap
+      - run: |
+          mkdir -p ~/.config/fontconfig
+          printf '%s' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><alias binding="same"><family>system-ui</family><prefer><family>Liberation Sans</family></prefer></alias><alias binding="same"><family>sans-serif</family><prefer><family>Liberation Sans</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-list | grep -qi 'liberation ' || { sudo apt-get update -q; sudo apt-get install -yq fonts-liberation; }
+          fc-match system-ui
       - name: Probe
         env:
+          NO_CARD: '1'
           RUN: ${{ matrix.run }}
         run: |
           export DIST="$RUNNER_TEMP/dist" CACHE="$RUNNER_TEMP/cache" OUT="$RUNNER_TEMP/out" TEMP_DIR="$RUNNER_TEMP/work"

@@ -69,7 +69,7 @@ async function downloadsTo(ctx, page) {
     const s = await ctx.newCDPSession(page);
     const info = await s.send('Target.getTargetInfo');
     const b = await browser.newBrowserCDPSession();
-    await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL.replace(/\//g, '\\'), browserContextId: info.targetInfo.browserContextId });
+    await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: process.platform === 'win32' ? DL.replace(/\//g, '\\') : DL, browserContextId: info.targetInfo.browserContextId });
 }
 async function flightPage() {
     const v = await fresh(`${base}/en/fly/?scene=${SCENE}&nowarn=1&render=off&set.input.howToFly=false`);
@@ -110,7 +110,7 @@ async function openDrones(page) {
 }
 const FIELD = '[data-testid="drone-setting-camera.uptiltDeg"] input[type=number]';
 const camera = (page) => page.evaluate(() => { const s = window.__gsfpv?.session; return s ? { presetId: s.presetId, uptilt: s.cameraUptiltDeg } : null; }).catch(() => null);
-const fieldValue = (page, sel) => page.locator(sel).first().inputValue({ timeout: 3000 }).catch(() => null);
+const fieldValue = (page, sel) => page.locator(sel).first().inputValue({ timeout: 15000 }).catch(() => null);
 /** the line about the data: whole (no clipping), in the view, and the topmost thing at its centre and corners */
 const whereGeometry = (page) => page.evaluate(() => {
     const e = document.querySelector('[data-testid=drone-data-where]');
