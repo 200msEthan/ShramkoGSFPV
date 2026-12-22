@@ -2,11 +2,11 @@
 // the pause menu always does something; a test flight begins upright; the graphics card's notice leaves the course editor free.
 // The pilot's own path with the MOUSE and the keyboard at 1536x730, device scale 1.25, a fresh browser per case.
 //   save:<scan>:<from-to>:<parts>:<menu|editor|fly>  a course of 1 to 5 parts with own distances (Shift+G, then Add here), saved
-//            from the pause menu, by the editor's Save or by the editor's Fly; the API answers 201 and a fresh page that opens the
-//            saved course has the same gates (1 cm)
+//            from the pause menu, by the editor's Save, or by the editor's Save after a test flight by its Fly (Fly itself sends
+//            nothing); the API answers 201 and a fresh page that opens the saved course has the same gates (1 cm)
 //   share:<scan>:<from-to>:<parts>   not saved: the Share link opens the same course in a fresh page
 //   size:<scan>:<from-to>:<parts>    not saved: the scene one step larger, then Share: the same course, or the panel says why not
-//   room:<scan>:<from-to|own>:<parts>  in a room (apps/rooms; key 9, its link): the guest gets the same gates; a course with no name
+//   room:<scan>:<from-to|own>:<parts>  in a room (apps/rooms; the pause menu's Fly with others, its link): the guest gets the same gates; a course with no name
 //            a room takes: one line says to save it, a race is not proposed on another course, and after the save the guest has it
 //   level:now      a saved course, key P, another level pressed as soon as the menu is up: a course of that level is made
 //   level:loading  the same while the saved course is still on its way
@@ -98,7 +98,8 @@ class Pilot {
             if (u.pathname === '/api/catalog' && CACHE && existsSync(join(CACHE, 'catalog.json'))) return route.fulfill({ contentType: 'application/json', body: readFileSync(join(CACHE, 'catalog.json'), 'utf8') });
             if (this.slow && /^\/api\/tracks\/[^/]+\/v\d+$/.test(u.pathname)) await sleep(this.slow);
             // the rooms' own front server knows no track API: the local one answers there too
-            return route.continue({ url: `${API}${u.pathname}${u.search}` }).catch(() => undefined);
+            // asked from here, not by the browser: to it the API's port is another site, and the API refuses such a save (403)
+            try { await route.fulfill({ response: await route.fetch({ url: `${API}${u.pathname}${u.search}` }) }); } catch { await route.abort().catch(() => undefined); }
         });
         this.page = await this.ctx.newPage();
         this.page.on('pageerror', (e) => this.res.errors.push(String(e.message).slice(0, 200)));
@@ -123,14 +124,21 @@ class Pilot {
     scene(scan, more = '') { return `/en/fly/?scene=${scan}${SIZE[scan] ? `&sz=${SIZE[scan]}` : ''}${more}`; }
     /** the mouse on the middle of an element a pilot sees; false: it is not there */
     async click(sel, wait = 4000) {
-        const at = await until(() => this.page.evaluate((q) => {
+        const find = () => until(() => this.page.evaluate((q) => {
             const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.disabled);
             if (!e) return null;
             e.scrollIntoView({ block: 'nearest' });
-            const b = e.getBoundingClientRect();
-            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+            const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, hit = document.elementFromPoint(x, y);
+            return { x, y, over: !hit || e.contains(hit) || hit.contains(e) ? null : hit.closest('.scene-notes') ? 'notes' : `${hit.tagName}.${hit.className}`.slice(0, 80) };
         }, sel), (v) => !!v, wait);
+        let at = await find();
+        if (at?.over === 'notes') {
+            for (const b of ['[data-action="gpu-hint-ok"]', '[data-action="shared-keep"]']) if (await this.page.locator(b).first().isVisible().catch(() => false)) await this.page.locator(b).first().click({ timeout: 2000 }).catch(() => undefined);
+            await sleep(300);
+            at = await find();
+        }
         if (!at) return false;
+        if (at.over) (this.res.covered ??= []).push(`${sel} under ${at.over}`);
         await this.page.mouse.click(at.x, at.y);
         await sleep(200);
         return true;
@@ -199,7 +207,23 @@ class Pilot {
             await this.key('Shift+KeyB');
             if (!(await this.until((s) => s.editor, 15000)).editor) throw new Error('the editor did not open');
             await sleep(1000);
-            if (!(await this.click(`.ce-topbar [data-top="${way === 'fly' ? 'fly' : 'save'}"]`))) throw new Error(`no ${way} in the editor`);
+            if (way === 'fly') {
+                // the test flight and back: Fly sends nothing, the course is saved after it
+                for (const mode of ['fly', 'edit']) {
+                    if (!(await this.click('.ce-topbar [data-top="fly"]'))) throw new Error('no Fly in the editor');
+                    if ((await this.until((s) => s.mode === mode, 10000)).mode !== mode) throw new Error(`the editor's Fly did not lead to ${mode}`);
+                    await sleep(700);
+                }
+            }
+            if (!(await this.click('.ce-topbar [data-top="save"]'))) throw new Error('no Save in the editor');
+            await sleep(500);
+            // a first save asks for the pilot's name: its field has the focus
+            const name = this.page.locator('.course-editor .ce-name').first();
+            if ((await name.isVisible().catch(() => false)) && !(await name.inputValue())) {
+                await name.click({ timeout: 3000 });
+                await this.page.keyboard.type('Probe');
+                await this.click('.ce-topbar [data-top="save"]');
+            }
             // the question about warnings: saved as it is
             await until(async () => this.posts.length > had || (await this.click('[data-testid="save-as-is"]', 100)), (v) => v, 12000);
         }
@@ -210,8 +234,8 @@ class Pilot {
     }
     /** the plain flight address of the Share panel, and what the panel says beside it */
     async share() {
-        await this.click('[data-action="share-top"]');
-        const r = await until(() => this.page.evaluate(() => ({ fly: document.querySelector('[data-testid="share-fly-url"]')?.value ?? null, url: document.querySelector('[data-testid="share-url"]:not([hidden])')?.value || null, note: document.querySelector('[data-testid="share-note"]')?.textContent ?? null })), (v) => !!v.fly, 40000, 300);
+        if (!(await this.click('[data-action="share-top"]'))) throw new Error('no Share in the top bar');
+        const r = await until(() => this.page.evaluate(() => ({ fly: document.querySelector('[data-testid="share-fly-url"]')?.value ?? null, url: document.querySelector('[data-testid="share-url"]:not([hidden])')?.value || null, note: document.querySelector('[data-testid="share-note"]')?.textContent ?? null })), (v) => !!v.fly || !!v.url, 60000, 300);
         const link = r.fly ?? r.url;
         this.res.share = { course: link ? new URL(link).searchParams.get('course') : null, note: r.note, made: !!link };
         return link;
@@ -238,7 +262,6 @@ const CASES = {
         const was = await a.build(gapsOf(gaps), Number(n));
         const p = await a.save(way);
         if (!p || p.status !== 201) return why.push(`not saved: ${JSON.stringify(res.save)}`);
-        if (way === 'fly' && (await a.until((s) => s.mode === 'fly', 10000)).mode !== 'fly') why.push('saved, but the test flight did not begin');
         if (!(await friend(browser, res, 'again', a.scene(scan, `&course=${p.id}.v${p.version}`), was))) why.push('the saved course has other gates');
     },
     async share({ browser, res, why }, scan, gaps, n) {
@@ -278,11 +301,11 @@ const CASES = {
         try {
             const a = await new Pilot(res, rig.origin).start(browser);
             await a.open(a.scene(scan, '&rooms=1'));
-            await a.key('Digit9');
-            if (!(await a.click('[data-action="rooms-create"]'))) throw new Error('no room to open under key 9');
+            // key 9 joins the scan's open room; a room of his own is made from the pause menu's Fly with others
+            if (!(await a.menu('pause.rooms')) || !(await a.click('[data-action="rooms-create"]', 8000))) throw new Error('no room to open from the pause menu');
             await inRoom(a);
             const link = (await a.until((x) => !!x.rooms?.link, 10000)).rooms.link;
-            await a.key('Escape');
+            if ((await a.read()).menu) await a.key('KeyP');
             await sleep(500);
             const was = await a.build(gapsOf(gaps), Number(n));
             await sleep(1500);
