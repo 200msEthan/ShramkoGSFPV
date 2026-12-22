@@ -19,6 +19,10 @@
     z-index: 30;
     pointer-events: auto;
 }
+/* lane m92-type: a window opened over the editor (the report form, Settings, Share, Scenes) lies over every layer of the
+   editor: its bar covered the form's cross and a gate's number lay on the text. Under the bar's own menu (55) and the
+   question before a loss (60, parts/life.css). */
+#ui:has(> .course-editor) > :is(.panel, .screen) { z-index: 50; }
 .course-editor h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .course-editor h3 { margin: 10px 0 4px; font-size: 0.95rem; }
 .course-editor p { margin: 2px 0; }

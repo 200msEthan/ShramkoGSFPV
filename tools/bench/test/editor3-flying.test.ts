@@ -192,7 +192,7 @@ describe('editor3 E3: flying inside the edit mode', () => {
         const listOpener = COURSE_TS.slice(COURSE_TS.indexOf('const openList = '), COURSE_TS.indexOf('closeList = courseListPanel('));
         expect(listOpener).toMatch(/ctx\.pause\('panel'\)/);
         expect(COURSE_TS.replace(dialogOpener, '').replace(listOpener, '')).not.toMatch(/ctx\.pause\('panel'\)/);
-        expect(COURSE_TS).toMatch(/ctx\.keys\.block\(\(\) => ed !== null && mode === 'edit'[,)]/);
+        expect(COURSE_TS).toMatch(/ctx\.keys\.block\(\(e\) => ed !== null && mode === 'edit' &&/);
         // J1 (E5): the edit branch also thins the course arrows before it returns editFrame()
         expect(COURSE_TS).toMatch(/if \(ed\) \{[^}]*\s+return editFrame\(\);/);
         expect(COURSE_TS).toMatch(/modeStep\(mode, !!sim\?\.armed, !!sim\?\.crashed, crashHold\);\s*crashHold = st\.hold;/);

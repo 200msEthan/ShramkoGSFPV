@@ -200,7 +200,7 @@ export const settings: Feature = {
             if (e.repeat) return;
             if (current?.isOpen) current.close();
             else if (!dialogOpen()) openSettings(ctx);
-        });
+        }, { own: () => !!current?.isOpen });
         // F3 is display.frameStats' key: the store keeps it (a reload keeps the line), the OSD follows the store
         const offF3 = ctx.keys.on('frameStats.toggle', (e) => {
             e.preventDefault();

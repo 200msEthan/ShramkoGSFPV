@@ -1,0 +1,1306 @@
+{
+ "probe": "m92-type-accept",
+ "where": "local build",
+ "live": false,
+ "scene": "d10c5638",
+ "viewport": "1536x730@1.25",
+ "date": "2026-12-22T04:35:10.838Z",
+ "parts": [
+  "flight",
+  "editor",
+  "windows",
+  "settings",
+  "site"
+ ],
+ "steps": [
+  {
+   "part": "site",
+   "name": "landing: field 0",
+   "pass": true,
+   "at": 8,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "landing: field 1",
+   "pass": true,
+   "at": 8,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "landing: field 2",
+   "pass": true,
+   "at": 9,
+   "field": "input search",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "landing: field 3",
+   "pass": true,
+   "at": 10,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "the top button opens the form",
+   "pass": true,
+   "at": 10
+  },
+  {
+   "part": "site",
+   "name": "landing: field 4",
+   "pass": true,
+   "at": 11,
+   "field": "input email",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "the site's Feedback button opens its form",
+   "pass": true,
+   "at": 11
+  },
+  {
+   "part": "flight",
+   "name": "top button: text",
+   "pass": true,
+   "at": 12,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: settings-drone 0",
+   "pass": true,
+   "at": 13,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "top button: e-mail",
+   "pass": true,
+   "at": 13,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "site form: feedback-message 0",
+   "pass": true,
+   "at": 13,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "search: settings-search 0",
+   "pass": true,
+   "at": 13,
+   "field": "input search",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: num 1",
+   "pass": true,
+   "at": 13,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: num 2",
+   "pass": true,
+   "at": 14,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group flight: settings-drone 0",
+   "pass": true,
+   "at": 14,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab idea: fb-message 0",
+   "pass": true,
+   "at": 14,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group flight: set-flight-mode-2 1",
+   "pass": true,
+   "at": 14,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: num 3",
+   "pass": true,
+   "at": 14,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab idea: fb-contact 1",
+   "pass": true,
+   "at": 14,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.rooms: rooms-nick 0",
+   "pass": true,
+   "at": 14,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group flight: num 2",
+   "pass": true,
+   "at": 14,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: num 4",
+   "pass": true,
+   "at": 14,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab drone: fb-drone 0",
+   "pass": true,
+   "at": 15,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group flight: num 3",
+   "pass": true,
+   "at": 15,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group crash: set-battery-refill-17 5",
+   "pass": true,
+   "at": 15,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "site form: field 1",
+   "pass": true,
+   "at": 15,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "site",
+   "name": "fields were found",
+   "pass": true,
+   "at": 15,
+   "landing": 5,
+   "form": 2
+  },
+  {
+   "part": "windows",
+   "name": "pause.rooms: rooms-name 1",
+   "pass": true,
+   "at": 15,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group flight: num 4",
+   "pass": true,
+   "at": 15,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab drone: fb-message 1",
+   "pass": true,
+   "at": 15,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: num 0",
+   "pass": true,
+   "at": 16,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "a gamepad in the air: the drone flew, and holds while the form is open and the sticks move",
+   "pass": true,
+   "at": 16,
+   "flew": 0.14620003419972272,
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-display-drawing-28 1",
+   "pass": true,
+   "at": 16,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: settings-drone 0",
+   "pass": true,
+   "at": 16,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-display-budget-29 2",
+   "pass": true,
+   "at": 18,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: num 1",
+   "pass": true,
+   "at": 18,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab drone: fb-betaflight 2",
+   "pass": true,
+   "at": 18,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.import: import-text 0",
+   "pass": true,
+   "at": 18,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-display-deviceClass-30 3",
+   "pass": true,
+   "at": 18,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: num 2",
+   "pass": true,
+   "at": 19,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "gamepad: text",
+   "pass": true,
+   "at": 19,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-ui-language-34 4",
+   "pass": true,
+   "at": 19,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab drone: fb-log 3",
+   "pass": true,
+   "at": 19,
+   "field": "input url",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: set-camera-fpvLink-21 3",
+   "pass": true,
+   "at": 19,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-crosshair-shape-35 5",
+   "pass": true,
+   "at": 19,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab drone: fb-contact 4",
+   "pass": true,
+   "at": 19,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: num 4",
+   "pass": true,
+   "at": 19,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: num 6",
+   "pass": true,
+   "at": 20,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "gamepad: e-mail",
+   "pass": true,
+   "at": 20,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.share: share-url 0",
+   "pass": true,
+   "at": 20,
+   "field": "input text (read only)",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group display: set-crosshair-color-37 7",
+   "pass": true,
+   "at": 20,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group camera: num 5",
+   "pass": true,
+   "at": 20,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab coop: fb-text 0",
+   "pass": true,
+   "at": 20,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "gamepad: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 20,
+   "closed": true,
+   "editor": [
+    null,
+    null
+   ]
+  },
+  {
+   "part": "settings",
+   "name": "group display: num 8",
+   "pass": true,
+   "at": 20,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group sound: num 0",
+   "pass": true,
+   "at": 20,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "tab coop: fb-field 1",
+   "pass": true,
+   "at": 21,
+   "field": "input email",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "Generate dialog: gen-gap-min 0",
+   "pass": true,
+   "at": 21,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "top button: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 21,
+   "closed": true,
+   "editor": [
+    null,
+    null
+   ]
+  },
+  {
+   "part": "windows",
+   "name": "pause.course: gen-gap-min 0",
+   "pass": true,
+   "at": 21,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group input: num 0",
+   "pass": true,
+   "at": 21,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "Generate dialog: gen-gap-max 1",
+   "pass": true,
+   "at": 21,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: settings-drone 0",
+   "pass": true,
+   "at": 23,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group input: set-input-throttleStyle-51 1",
+   "pass": true,
+   "at": 23,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.course: gen-gap-max 1",
+   "pass": true,
+   "at": 23,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: set-drone-current-54 1",
+   "pass": true,
+   "at": 23,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: settings-drone 0",
+   "pass": true,
+   "at": 23,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: set-drone-payload-55 2",
+   "pass": true,
+   "at": 24,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B in the air opens the form, the pointer is free, the drone holds with W down",
+   "pass": true,
+   "at": 24,
+   "lock": false,
+   "text": "",
+   "focus": "fb-message",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B: the text field has the focus and no b in it",
+   "pass": true,
+   "at": 24,
+   "lock": false,
+   "text": "",
+   "focus": "fb-message"
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 1",
+   "pass": true,
+   "at": 24,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 3",
+   "pass": true,
+   "at": 24,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 2",
+   "pass": true,
+   "at": 24,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.scene: scene-input 0",
+   "pass": true,
+   "at": 24,
+   "field": "input url",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: set-physics-gravityMode-57 4",
+   "pass": true,
+   "at": 24,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.scene: Type 1",
+   "pass": true,
+   "at": 24,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 3",
+   "pass": true,
+   "at": 24,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 5",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "pause.scene: Flown 2",
+   "pass": true,
+   "at": 25,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 4",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 6",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 5",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 7",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "windows",
+   "name": "fields were found",
+   "pass": true,
+   "at": 25,
+   "fields": 9
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 6",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 8",
+   "pass": true,
+   "at": 25,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 9",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 7",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 10",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 8",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B: text",
+   "pass": true,
+   "at": 26,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 9",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 11",
+   "pass": true,
+   "at": 26,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B: e-mail",
+   "pass": true,
+   "at": 27,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: set-wind-mode-65 12",
+   "pass": true,
+   "at": 27,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 10",
+   "pass": true,
+   "at": 27,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 13",
+   "pass": true,
+   "at": 27,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 11",
+   "pass": true,
+   "at": 27,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 14",
+   "pass": true,
+   "at": 27,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B: focus on a tick box, 20 hotkeys and W held: nothing behind",
+   "pass": true,
+   "at": 27,
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: pid 12",
+   "pass": true,
+   "at": 27,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "key B: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 28,
+   "closed": true,
+   "editor": [
+    null,
+    null
+   ]
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-type 13",
+   "pass": true,
+   "at": 28,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group drone: num 15",
+   "pass": true,
+   "at": 28,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group scenes: set-scenes-rotation-74 0",
+   "pass": true,
+   "at": 28,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-roll-rcRate 14",
+   "pass": true,
+   "at": 28,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "a click into the scene takes the pointer lock back",
+   "pass": true,
+   "at": 28
+  },
+  {
+   "part": "settings",
+   "name": "group recording: num 0",
+   "pass": true,
+   "at": 28,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-roll-rate 15",
+   "pass": true,
+   "at": 28,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "settings 1: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 28,
+   "closed": true,
+   "editor": [
+    null,
+    null
+   ]
+  },
+  {
+   "part": "flight",
+   "name": "the pause menu opens the form",
+   "pass": true,
+   "at": 28
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-roll-expo 16",
+   "pass": true,
+   "at": 30,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "pause menu: text",
+   "pass": true,
+   "at": 30,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-pitch-rcRate 17",
+   "pass": true,
+   "at": 31,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "pause menu: e-mail",
+   "pass": true,
+   "at": 31,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-pitch-rate 18",
+   "pass": true,
+   "at": 31,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-pitch-expo 19",
+   "pass": true,
+   "at": 31,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-yaw-rcRate 20",
+   "pass": true,
+   "at": 32,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "flight",
+   "name": "the report is stored with the full text and the e-mail",
+   "pass": true,
+   "at": 32,
+   "id": "R-20261222-0001",
+   "stored": {
+    "message": "The quick brown fox jumps over the lazy dog, WASD pbgkmr [x] 0123456789 -=+. \u043d\u0435 \u0445\u043e\u0447\u0435\u0442 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u043e \u0433\u0435\u043d\u0435\u0440\u0438\u0440\u043e\u0432\u0430\u0442\u044c\nsecond line",
+    "contact": "pilot.wasd@example.com"
+   }
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-yaw-rate 21",
+   "pass": true,
+   "at": 32,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-yaw-expo 22",
+   "pass": true,
+   "at": 33,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: rates-limit 23",
+   "pass": true,
+   "at": 33,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: num 24",
+   "pass": true,
+   "at": 33,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group tune: num 25",
+   "pass": true,
+   "at": 34,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group voxels: num 0",
+   "pass": true,
+   "at": 34,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group voxels: num 1",
+   "pass": true,
+   "at": 34,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group voxels: set-voxels-style-84 2",
+   "pass": true,
+   "at": 35,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group voxels: num 3",
+   "pass": true,
+   "at": 35,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "group voxels: num 4",
+   "pass": true,
+   "at": 35,
+   "field": "input number",
+   "leaks": []
+  },
+  {
+   "part": "settings",
+   "name": "settings 2: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 36,
+   "closed": true,
+   "editor": [
+    null,
+    null
+   ]
+  },
+  {
+   "part": "settings",
+   "name": "fields were found",
+   "pass": true,
+   "at": 36,
+   "fields": [
+    31,
+    48
+   ]
+  },
+  {
+   "part": "editor",
+   "name": "the top button opens the form over the course editor",
+   "pass": true,
+   "at": 39
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: nothing lies over the window",
+   "pass": true,
+   "at": 39,
+   "over": 0,
+   "by": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: the key held when the form opened is let go",
+   "pass": true,
+   "at": 40,
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: text",
+   "pass": true,
+   "at": 43,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: e-mail",
+   "pass": true,
+   "at": 43,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: the sticks and the arm button move nothing",
+   "pass": true,
+   "at": 45,
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: focus on a tick box, 20 hotkeys and W held: nothing behind",
+   "pass": true,
+   "at": 46,
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab idea: fb-message 0",
+   "pass": true,
+   "at": 46,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab idea: fb-contact 1",
+   "pass": true,
+   "at": 47,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab drone: fb-drone 0",
+   "pass": true,
+   "at": 47,
+   "field": "select",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab drone: fb-message 1",
+   "pass": true,
+   "at": 47,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab drone: fb-betaflight 2",
+   "pass": true,
+   "at": 48,
+   "field": "textarea",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab drone: fb-log 3",
+   "pass": true,
+   "at": 48,
+   "field": "input url",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor, tab drone: fb-contact 4",
+   "pass": true,
+   "at": 48,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "over the editor: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 49,
+   "closed": true,
+   "editor": [
+    "edit gate 0",
+    "edit gate 0"
+   ]
+  },
+  {
+   "part": "editor",
+   "name": "the form closed: key W moves the edit camera again",
+   "pass": true,
+   "at": 49
+  },
+  {
+   "part": "editor",
+   "name": "editor window: ce-name 0",
+   "pass": true,
+   "at": 49,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "editor window: ce-course-title 1",
+   "pass": true,
+   "at": 50,
+   "field": "input text",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "the editor shows its name and title fields",
+   "pass": true,
+   "at": 50
+  },
+  {
+   "part": "editor",
+   "name": "open-settings over the editor: nothing lies over the window",
+   "pass": true,
+   "at": 50,
+   "over": 0,
+   "by": []
+  },
+  {
+   "part": "editor",
+   "name": "open-settings over the editor",
+   "pass": true,
+   "at": 51,
+   "field": "input search",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "open-settings over the editor: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 51,
+   "closed": true,
+   "editor": [
+    "edit gate 0",
+    "edit gate 0"
+   ]
+  },
+  {
+   "part": "editor",
+   "name": "share-top over the editor: nothing lies over the window",
+   "pass": true,
+   "at": 51,
+   "over": 0,
+   "by": []
+  },
+  {
+   "part": "editor",
+   "name": "share-top over the editor",
+   "pass": true,
+   "at": 51,
+   "field": "input text (read only)",
+   "leaks": []
+  },
+  {
+   "part": "editor",
+   "name": "share-top over the editor: Escape closes the window and nothing else",
+   "pass": true,
+   "at": 51,
+   "closed": true,
+   "editor": [
+    "edit gate 0",
+    "edit gate 0"
+   ]
+  }
+ ],
+ "blocked": [
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/share",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/e",
+  "POST http://localhost:8720/api/share"
+ ],
+ "errors": [],
+ "pass": true,
+ "seconds": 52
+}

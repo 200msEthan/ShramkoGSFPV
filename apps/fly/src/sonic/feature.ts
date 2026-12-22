@@ -595,7 +595,7 @@ export function installSonicFlight(ctx: FlightContext, entry: SonicEntry): () =>
         hold: (on) => (on ? ctx.pause('help') : ctx.resume('help')),
         listen: (cut) => {
             const onKey = (e: KeyboardEvent): void => {
-                if (e.repeat || /^F(1[3-9]|2[0-4])$/.test(e.code)) return;
+                if (e.repeat || /^F(1[3-9]|2[0-4])$/.test(e.code) || typing(e.target)) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 cut();

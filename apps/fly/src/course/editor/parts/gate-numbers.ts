@@ -151,7 +151,9 @@ class NumberLayer {
             onArrow();
         });
         this.root.appendChild(this.arrow);
-        document.body.appendChild(this.root);
+        // between the scene and the page's interface: #ui is a layer of its own, so a number placed after it lay over every
+        // window and bar in it, whatever its z-index (lane m92-type: a number lay on the report form)
+        document.body.insertBefore(this.root, document.getElementById('ui'));
     }
 
     /** `small`: the numbers riding the light path (pathNumberSpots), drawn SMALL_BOX_PX square */
