@@ -122,6 +122,14 @@ async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserCont
         if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(r.url())) return route.abort();
         return route.continue();
     });
+    // a share record's page and the page's own links go to the simulator without the walker's settings: they come along, or the scan is drawn
+    await ctx.route((u) => /\/fly\/?$/.test(u.pathname) && !u.searchParams.has('render'), (route) => {
+        const r = route.request();
+        if (!r.isNavigationRequest()) return route.fallback();
+        const u = new URL(r.url());
+        for (const [k, v] of new URLSearchParams(PARAMS)) if (!u.searchParams.has(k)) u.searchParams.set(k, v);
+        return route.fulfill({ status: 302, headers: { location: u.href } });
+    });
     return { ctx, close: async () => { await ctx.close().catch(() => undefined); try { rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 }); } catch { /* the next run's folder has another name */ } } };
 }
 
@@ -131,6 +139,9 @@ async function settle(page: Page): Promise<void> {
     if (await radio.first().waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await radio.first().click();
     await page.waitForFunction(() => { const g = (window as any).__gsfpv; return g.walls?.state !== 'checking' && (!!g.session?.baseCollision || g.walls?.state === 'offer' || g.walls?.state === 'none'); }, null, { timeout: 40_000 }).catch(() => undefined);
     await sleep(500);
+    // Chrome's own renderer brings a note about slow drawing over the middle of the scene: the walker's machine, not the pilot's
+    const hint = page.locator('[data-action=gpu-hint-never]');
+    if (await hint.first().isVisible().catch(() => false)) await hint.first().click().catch(() => undefined);
 }
 
 /** One walk: the steps given, or drawn from the seed as the page goes. */
@@ -177,6 +188,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             const b = await openBrowser(w, ground.scene);
             try {
                 const p = b.ctx.pages()[0] ?? await b.ctx.newPage();
+                p.on('dialog', (d) => void d.accept().catch(() => undefined));
+                p.setDefaultTimeout(8000);
                 await p.goto(url.replace(/^https?:\/\/[^/]+/, w.site) + (url.includes('?') ? '&' : '?') + PARAMS, { waitUntil: 'load', timeout: 60_000 });
                 await settle(p);
                 const s = await until(p, 20_000, (x) => x.gates > 0 && !x.progress, 200);

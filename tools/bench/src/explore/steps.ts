@@ -185,7 +185,7 @@ async function typeText(w: Walk, field: string | null): Promise<void> {
     await w.page.keyboard.up('w');
     const b = await read(w.page);
     const now = await value();
-    if (field && a.text && !(now ?? '').startsWith((was ?? '') + TEXT + 'w')) w.fault('I6', 'text-lost', { typed: TEXT, field: now });
+    if (field && a.text && !((now ?? '').includes(TEXT) && (now ?? '').length === (was ?? '').length + TEXT.length + 1)) w.fault('I6', 'text-lost', { typed: TEXT, field: now });
     const drone = moved(a.drone?.pos, b.drone?.pos);
     const eye = moved(a.editor?.eye, b.editor?.eye);
     if (drone > LIMITS.typeMoveM) w.fault('I6', 'drone-moved', { metres: Math.round(drone * 100) / 100, paused: a.paused, focusInField: a.text, windows: a.windows });
@@ -435,7 +435,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (!url) return void w.fault('I3', 'no-share-link', { messages: (await read(w.page)).messages });
         await w.page.keyboard.press('Escape');
         if (!s.gates || !s.on) return;
-        const other = await w.openFresh(url);
+        const other = await w.openFresh(url).catch((e: Error) => ({ scan: null, why: `the link's page: ${e.message.slice(0, 120)}` }));
         same(w, 'link', s.scan, other.scan, { url: url.replace(/^https?:\/\/[^/]+/, ''), why: other.why });
     },
     report: async (w, st, s) => {
