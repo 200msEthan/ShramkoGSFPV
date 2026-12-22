@@ -84,6 +84,15 @@ export function courseFor(now: CourseNow | null | undefined, saved: readonly { i
     return `g1.${newSeed >>> 0}`;
 }
 
+/**
+ * Lane m94-save: the course a race is proposed on: courseFor's, but never another one than the pilot's own on the screen. Null:
+ * his course has no name a room takes yet (too many Add here parts, or built by hand, and not saved): he is told to save it.
+ */
+export function raceCourse(now: CourseNow | null | undefined, saved: readonly { id: string; version: number }[], newSeed: number): string | null {
+    const own = !!now?.on && !!now.track && now.source !== 'server' && now.source !== 'none';
+    return own && (now.source !== 'generated' || generatedId(now) === null) ? null : courseFor(now, saved, newSeed);
+}
+
 /** A course id back to what the page builds; null for one it does not know. */
 export function parseCourse(id: string): CourseRef | null {
     if (!COURSE_RE.test(id)) return null;

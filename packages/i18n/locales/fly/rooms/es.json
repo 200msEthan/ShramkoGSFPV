@@ -71,6 +71,7 @@
   "rooms.race.finished": "{nick} terminó, puesto {place}, {time} segundos.",
   "rooms.race.results": "Carrera terminada. Primero: {nick}, {time} segundos.",
   "rooms.race.resultsMe": "Carrera terminada. Primero: {nick}, {time} segundos. Tu puesto: {place}.",
+  "rooms.race.saveFirst": "Guarda primero tu circuito para que todos vuelen el mismo: pulsa la tecla {pause}, luego \"{save}\". Después empieza la carrera.",
   "rooms.race.noTimes": "Carrera terminada. Nadie completó una vuelta.",
   "rooms.race.noCourse": "El circuito de la carrera no se ha construido en esta página. Vuela libremente; la tabla llega al final.",
   "rooms.race.watching": "Hay una carrera en curso. Correrás en la siguiente.",

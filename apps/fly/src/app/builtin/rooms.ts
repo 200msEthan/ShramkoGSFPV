@@ -153,7 +153,7 @@ export const rooms: Feature = {
         const tell = (key: string, vars: Record<string, string | number>, interrupt: boolean): void => {
             const text = t(key, vars);
             announcer.announce(key, text, interrupt);
-            ctx.hud.flash(text, 4000);
+            ctx.hud.flash(text, Math.max(4000, 60 * text.length));
         };
         const roomName = (r: RoomInfo): string => (r.kind === 'persistent' ? t('rooms.open.name') : r.name);
 

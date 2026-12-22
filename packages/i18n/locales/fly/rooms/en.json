@@ -71,6 +71,7 @@
   "rooms.race.finished": "{nick} finished, place {place}, {time} seconds.",
   "rooms.race.results": "Race over. First: {nick}, {time} seconds.",
   "rooms.race.resultsMe": "Race over. First: {nick}, {time} seconds. You are place {place}.",
+  "rooms.race.saveFirst": "Save your course first, so everyone flies the same one: press key {pause}, then \"{save}\". After that start the race.",
   "rooms.race.noTimes": "Race over. Nobody finished a lap.",
   "rooms.race.noCourse": "The race course did not build on this page. Fly freely; the table comes at the end.",
   "rooms.race.watching": "A race is on. You race in the next one.",

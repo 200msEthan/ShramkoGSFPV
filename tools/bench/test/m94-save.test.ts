@@ -6,6 +6,7 @@ import type { CourseRequest, TrackFile } from '@gsfpv/tracks';
 import { CourseStore } from '../../../apps/fly/src/course/store';
 import { courseOfFlight, shareCourseBody } from '../../../apps/fly/src/share/flight-link';
 import { RoomBoard, courseId } from '../../../apps/fly/src/rooms/board';
+import { raceCourse } from '../../../apps/fly/src/rooms/race';
 import type { CourseLook } from '../../../apps/fly/src/rooms/board';
 
 const ask = (seed: number): CourseRequest => ({ seed, level: 'medium', spread: 'compact', anyQuality: false, generation: 5, anchor: [-120, 14, 305], forbid: 'mass', gaps: { minM: 10, maxM: 17 }, count: 12 });
@@ -68,6 +69,12 @@ describe('m94-save: a course of three parts', () => {
         expect(courseId({ ...look, saved: SAVED })).toBe(`${SAVED}.v1`);
         expect(board.look({ ...look, saved: SAVED })).toEqual({ kind: 'course', course: `${SAVED}.v1` });
         expect(board.nameless).toBe(false);
+        // a race is proposed on the course on the screen or on none (it was the newest saved course of the scan)
+        const saved = [{ id: 'd752c7bd-99999999', version: 1 }];
+        expect(raceCourse(look, saved, 5)).toBeNull();
+        expect(raceCourse({ ...look, source: 'new' as never }, saved, 5)).toBeNull();
+        expect(raceCourse({ ...look, saved: SAVED }, saved, 5)).toBe(`${SAVED}.v1`);
+        expect(raceCourse({ ...look, on: false }, saved, 5)).toBe('d752c7bd-99999999.v1');
         // another course of the room is still built here
         expect(board.onBoard({ ...old, course: 'g1.9' })).not.toBeNull();
     });
