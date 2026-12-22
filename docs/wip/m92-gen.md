@@ -380,10 +380,69 @@ this one is right.
 - [x] S1.3 Minor: one worker: what a part leaves goes to the other, and the press goes on past its limit there too.
 - [x] S1.4 Minor: the lines gates and moved name what was built, not how much room there is; four languages.
 - [x] S1.5 The vitests of both sides (neg_control against c20c2d35: NEG OK, 13 of 14 fail), the Node runs: 0 of 60 refused.
-- [ ] S2.1 The page runs on GitHub's machines. S2.2 gen-quality, the quick set. S2.3 The six gates. S2.4 Claims, numbers, "For the lead".
+- [x] S2.1 The page runs on GitHub's machines (3 of 3 used): 51140102029 and 51147763562 the head, 51147832552 the control on c20c2d35.
+- [x] S2.2 gen-quality, the quick set: exit 0, 0 breaks against 79a57eff.
+- [ ] S2.3 The six gates.
+- [x] S2.4 Claims, numbers, "For the lead", the cost line.
+
+### Claims of the third fix
+
+1. A plain press at 7a475d38's own start is never refused. By the mouse and keys on GitHub's machines (4 cores), beginner, new page each:
+   48 of 48 laid, 4 to 13 gates, the slowest 16.5 s (run 51140102029). The same with four busy loops on the four cores: 24 of 24 laid, 4 to 5
+   gates, the slowest 27.0 s, 5 of them after 20 s (run 51147763562). The control, the same probe and load on c20c2d35: 16 of 24 refused with
+   "No gate your drone passes fits at Scene size x1" (run 51147832552).
+   `SCENE=7a475d38 node tools/bench/scripts/m92-gen-accept.mjs <release> <out.json> 'tight-beginner#1,...'`; evidence/2026-12-22/m92-gen/fix3-accept.json.
+2. The same in Node (`tools/bench/scripts/m92-gen-tight.ts`), 12 seeds a row, 0 of 60 refused, every link lays the same gates:
+
+   | workers | clock | gates | slowest s | after 20 s |
+   |---|---|---|---|---|
+   | two | x1 | 4 to 6 | 17.0 | 0 |
+   | two | x2 | 4 to 5 | 30.0 | 3 |
+   | two | x3 | 4 | 47.4 | 7 |
+   | one | x1 | 4 | 23.3 | 3 |
+   | one | x2 | 4 | 34.4 | 8 |
+
+   evidence/2026-12-22/m92-gen/fix3-tight-node.json. On the page with one core (`tight-one`): 3 of 3 laid, 14.3 to 22.0 s.
+3. Past the limit the same box says "This place is tight: it takes up to a minute. Key Esc stops it." (seen at 15.8 to 16.0 s); its percent never went
+   back and its text never stood still for more than 2.2 s in any case.
+4. The hard end (`tight-hard`, the workers' courses withheld from the page): the press ends at 59.9 s, the box says that no course was found in the
+   time, never that none fits, no course worker stays, and its button lays a course (8 gates).
+5. Escape at 25 s (`tight-esc-held`, 2 of 2; the courses withheld until the key, let through from it on): 3 and 2 course workers ran, none 3 s
+   later, nothing came in the next 40 s, and the next press laid a course.
+6. A course laid after 20 s is the same from its own link and at a room's guest: 6 of 6 on the page (5 with two workers, 1 with one).
+7. The other places as before, 4 presses each: 39e63ce9 11 to 14 gates in 3.8 to 6.6 s, d10c5638 8 to 13 in 3.1 to 10.7 s, place b 11 to 13 in
+   12.4 to 13.5 s.
+8. `cd tools/bench && npx tsx src/gen-quality.ts --set quick --against ref:79a57eff --no-ledger`: PASS, exit 0, 0 breaks, 22 asks the site ended
+   within 13 s: gates 257 -> 283, none on badly scanned ground. The rows of 79a57eff, times too, are the second fix's (its source is the same).
+   evidence/2026-12-22/m92-gen/fix3-gen-quality.json.
+9. `npx vitest run packages/tracks/test/m92-fix3.test.ts tools/bench/test/m92-fix3.test.ts`: PASS; neg_control against c20c2d35: NEG OK, 13 of 14 fail there.
+@@GATES@@
+
+### Not verified after the third fix
+
+- No person, phone, real controller or graphics card took part. The box was held to be on the screen by its place, not by a picture of the scan.
+- Escape at 25 s in a press that was still searching by itself: not met. In two jobs with busy cores (28 presses) none ran 25 s: from
+  the fourth on the presses of one page took 5.5 to 11.6 s. The case that passed withholds the workers' courses to reach 25 s.
+- The hard end was reached by withholding too. No press of the 72 on the page or the 60 in Node came to it by itself; the longest took 47.4 s.
+- gen-quality's full set was not run again; the quick set has two scans. 7a475d38 was not compared with the site there.
+@@ADD@@
+
+### For the lead after the third fix
+
+- Page only: no API file, no rooms, no nginx, no sound package. The gitlink is 9ac7876d; request.ts, the readers of a course's id and rooms/race.ts are untouched.
+- Finding 4, told: on a scene with a size other than 1 an older g4 link can lay other gates than 79a57eff did, because the route now asks the
+  walls as flown (`packages/tracks/src/route.ts`), where before it asked a copy of the scan carried twice.
+- The price of the choice: the first course ends a longer press, so on a slow computer a tight place gives 4 to 5 gates where the site gives 11 to 12
+  after 19 to 48 s. In Node the short searches were first in 60 of 60, never the planner; the page's rows do not say which was.
+- New texts: `course.gen.longer`, `course.gen.timeNone`; changed: `course.adapt.gates`, `course.adapt.moved`. Four languages each.
+- The a6 hash: a6-reference.test.ts holds both its hashes (1d01ca5b... with propWash 0, 9cb46a35... today's). No flight, input or collision file changed.
+- Live check after the ship: `SCENE=7a475d38 node scripts/m92-gen-accept.mjs https://gsfpv.flyreelstudio.eu/en <out.json> 'tight-beginner#1,tight-beginner#2'`.
+- Control branch, not for the merge: ctl-fix3-m92-gen (pushed as lane/ctl-fix3-m92-gen); its work copy is under the temp folder.
 
 ## Cost notes
 
+- Third fix S2: the first page run was already made by a run that was cut, found by the workflow's list, not by the status file. Cheaper: write a run's
+  number into the checklist when it starts. Four busy loops in a job made the fault come in 16 of 24 presses, where a quiet machine showed 1 of 24.
 - Third check: the lane's gate on two scans it had not used (7a475d38, d10c5638) found the refusal; then 24 presses of one case on the page
   proved it. Cheaper: start with new scans in Node, and read the asks the site needs more than 13 s for, which the gate leaves out.
 - Second fix S2: one page run of 12 jobs found the late map that Node could not show; the cause took one Node table (limits 120, 13 and 6 s,
