@@ -104,10 +104,11 @@ placed after it lay over everything in it).
 - S3: most replies went to the stacking fault the picture showed. Cheaper: look for "what lies over the window" in the first
   probe of any window, and run the new build and the control side by side on two ports (55 s and 88 s together).
 - Gates: run `npx vitest run --exclude tools/bench/test/fix-gen4-here.test.ts` and that file by `-t` seeds side by side: 6 minutes, not 20.
+- Review, second run: most turns went to telling load faults from product faults; run both builds with the same parts at once.
 
 ## Review
 
-Independent check of ba68a061, 2026-12-22: SHIP, no blocker, no major, 4 minors. Full text: `U:/Temp/gsfpv-train4/reviews/m92-type.md`.
+Independent check of ba68a061, 2026-12-22: SHIP, no blocker, no major, 5 minors. Full text: `U:/Temp/gsfpv-train4/reviews/m92-type.md`.
 
 - The leak was seen on 79a57eff by the reviewer's own probe; on the head every field kept its text and nothing behind it moved.
 - `m92-type-accept.mjs`: 3 of 3 PASS in a row on a quiet machine, FAIL 27 of 154 on 79a57eff. On a loaded machine 2 of 4 runs failed
@@ -115,3 +116,7 @@ Independent check of ba68a061, 2026-12-22: SHIP, no blocker, no major, 4 minors.
 - Flying keys act the same on both builds in four scans. All six gates passed as one gates.py command, exit 0.
 - Minors for later: Escape or the cross throws a written report away without asking; after the course name is typed, a click on
   a gate leaves the focus in the name (the same on 79a57eff); the flaky preparation steps; claim 7 is out of date.
+- Second run on e103220c: the acceptance 3 of 3 PASS alone (1 of 3 failed the same preparation step beside another probe), FAIL on
+  79a57eff. After the form closes a stubbed gamepad turns the drone within 0.4 s, 6 of 6. neg_control.py: NEG OK. Two steps of the
+  reviewer's own probe failed once under seven parts at a time, were not traced, and passed when repeated on both builds.
+- Fifth minor: the acceptance leaves out the Share link's step without a word when the field is late (155 steps, not 156).
