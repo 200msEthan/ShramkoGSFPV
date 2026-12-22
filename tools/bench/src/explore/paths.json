@@ -15,6 +15,8 @@
   {"id": "M7", "name": "I3:nothing:editor-fly@edFly", "scene": "eb5f51dc", "note": "motors on, the editor, Space", "steps": [{"op": "load", "n": 0}, {"op": "hotkey", "key": "Space"}, {"op": "edit", "by": "key"}, {"op": "edFly", "by": "key"}]},
   {"id": "N1", "name": "I7:cross-out-of-sight:feedback@escape", "scene": "eb5f51dc", "note": "key B, a contact typed below, Escape", "steps": [{"op": "report", "by": "key", "field": "#fb-contact"}, {"op": "escape"}]},
   {"id": "N3", "name": "I7:editor-flight-not-left@edBack", "scene": "eb5f51dc", "note": "the editor, Space, Escape", "steps": [{"op": "load", "n": 0}, {"op": "edit", "by": "key"}, {"op": "edFly", "by": "key"}, {"op": "edBack"}]},
-  {"id": "N5", "name": "I3:nothing:action=share-top@press", "scene": "eb5f51dc", "note": "Share pressed while its window is open", "steps": [{"op": "press", "button": "action=share-top"}, {"op": "press", "button": "action=share-top"}]}
+  {"id": "N5", "name": "I3:nothing:action=share-top@press", "scene": "eb5f51dc", "note": "Share pressed while its window is open", "steps": [{"op": "press", "button": "action=share-top"}, {"op": "press", "button": "action=share-top"}]},
+  {"id": "M8", "name": "I8:reload-", "scene": "39e63ce9", "note": "Shift+G, pro; the scene made larger by Shift+]; the page loaded again", "steps": [{"op": "generate", "by": "Shift+KeyG", "level": "pro", "where": "here", "gaps": null, "count": null}, {"op": "resize", "key": "Shift+BracketRight", "n": 2}, {"op": "reload"}]},
+  {"id": "M8b", "name": "I8:link-", "scene": "39e63ce9", "note": "the same, and the share link opened in a fresh browser", "steps": [{"op": "generate", "by": "Shift+KeyG", "level": "pro", "where": "here", "gaps": null, "count": null}, {"op": "resize", "key": "Shift+BracketRight", "n": 2}, {"op": "share"}]}
  ]
 }

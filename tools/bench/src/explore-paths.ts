@@ -457,12 +457,14 @@ try {
             for (let x = queue.shift(); x; x = queue.shift()) {
                 let again = 0;
                 let done = 0;
+                // a name with no step at its end stands for every fault that begins so (I8:reload-count and I8:reload-moved are one)
+                const it = (n: string): boolean => (x.name.includes('@') || x.name.startsWith('I1:') ? n === x.name : n.startsWith(x.name));
                 const other = new Set<string>();
                 for (let i = 0; i < times; i++) {
                     const r = await walk(w, 9000, x.scene, x.steps.map((q) => ({ ...q })), 0);
-                    if (r.faults.some((f) => f.name === x.name)) again++;
+                    if (r.faults.some((f) => it(f.name))) again++;
                     done += r.done;
-                    for (const f of r.faults) if (f.name !== x.name && !f.name.startsWith('I9:')) other.add(f.name);
+                    for (const f of r.faults) if (!it(f.name) && !f.name.startsWith('I9:')) other.add(f.name);
                 }
                 if (again) red.push(x.id);
                 log(`${x.id} ${again}/${times} ${x.name} (${x.note}); ${done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}`);

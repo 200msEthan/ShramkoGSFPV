@@ -9,14 +9,19 @@ shrinks each fault to its shortest steps. It repairs no product code.
 - [x] S1 the map: `docs/course-flows.md` (states, keys, buttons, flows, storage and frames, invariants I1-I10)
 - [x] S2 the walker `tools/bench/src/explore-paths.ts` with `explore/page.ts` (the eyes), `explore/steps.ts` (the steps),
   `explore/rules.ts` (judges, shrinker; `tools/bench/test/explore-rules.test.ts`). Negative control passed (Claims 2).
-- [ ] S3 the hunt. Done: seeds 1-100 (`<out>/h1.json`), the list docs/wip/m93-findings.md. Running since 2026-12-22 08:04 local
-  time, each on one page: seeds 104-200 (`h2.log`, `h2.json`; 101-103 are in `h2a.json`), the shrinker over `s1.json` (`s1.log`, `shrunk.json` beside each
-  `fault.json`). Left:
-  - `grep -E "shrunk|not again" <out>/s1.log`: put the shortest steps and replays into the list, drop what does not come again
-  - new names of h2 that h1 has not: look at details and picture first (`node <out>/det.mjs <out>/h2.json "<name>"`), then shrink
-  - the kilometre: the walker has not met it. m92-start names a cause a walk never tries: motors left armed by a controller
-    while the edit view is open (the drone flew 175 m in 14 s). A step for it needs a fake controller
-- [ ] S4 `paths-explore-quick`, `paths-explore-full`, vitest of the shrinker and the invariant helpers, gates
+- [ ] S3 the hunt. Done: seeds 1-163 (`h1`, `h2a`, `h2` `.json`), the list docs/wip/m93-findings.md, the shortest path of each finding as
+  one command (`--paths`, `src/explore/paths.json`), two lanes' repairs checked by it. Running since 2026-12-22 11:29 local time:
+  seeds 164-200 (`h3.log`, `h3.json`) and the queue `q1.sh` (`p-old.log`, `p-m8.log`, `c-m8control.log`, `p-start.log`, then the shrinker
+  `s3.log` over the faults still unexplained). Left:
+  - `python -X utf8 <out>/findings.py` writes the list again from the logs: run it when `p-start.log` and `h3.json` are whole
+  - `c-m8control.log` must say 0/3 (no size change, no fault): else the cause named for M8 is wrong
+  - `s3.log`: what comes again of 'Seen, not yet known' becomes a finding with a path; new names of h3 likewise
+- [ ] S4. Done: `--gate quick` and `--gate full` with the verdict (`rules.ts verdict`, its tests), `src/explore/known.json` (empty). Left:
+  - `--gate quick --site http://localhost:<port>` on the old build: red with names; the same with `--known <all of them>`: green; its
+    `pageLoads` says what a run costs a site
+  - `--gate quick` on live once (at most 19 page loads left in this lane), then its command line to For the lead
+  - `--gate full` on a build of 79a57eff in the background, its time to For the lead
+  - gates.py --only typecheck,vitest,architecture,i18n,b18
 
 ### How to run it (from tools/bench, python and node on PATH)
 
@@ -24,6 +29,9 @@ shrinks each fault to its shortest steps. It repairs no product code.
   in `<out>/h1.json`, faults in `<out>/faults/`. `<out>` is U:/Temp/gsfpv-train7/m93-paths.
 - `--prepare --gpu --pages 1` builds the walls profiles (only 287fe02f builds walls in the page; under C:/dev/.gpu-lock).
 - `bash U:/Temp/gsfpv-train7/m93-paths/stop.sh` ends a run and its servers (killing npx alone leaves them).
+
+- `--paths [B5,M1] --times 3 --profiles <out>/profiles`: the shortest path of each finding; for a lane that repairs one.
+- A second run beside the first needs its own ports and folder: `--port 8894 --out <out>/alt --profiles <out>/profiles --pages 1`.
 
 ### What made the walker see wrongly (repaired; keep it so)
 
@@ -54,21 +62,19 @@ shrinks each fault to its shortest steps. It repairs no product code.
    - the same circle elsewhere: seed 2, 887f27aa (a saved course): 24 rounds of 'finding the free space' in 36 s.
    Command: `npx tsx src/explore-paths.ts --build <dist of 79a57eff> --seeds 1-28`.
 
-## Findings (first ones; the full list goes to docs/wip/m93-findings.md in S3)
+3. m92-start repairs two of the findings (the walker on its build e23cd724): the far start after an edit, 12 steps, 0 of 3 (3 of 3 on
+   79a57eff); the editor that opens dead, 0 of 3 (2 of 3 and 1 of 1 on 79a57eff).
+4. A gate is red only for a fault that comes again, and never green after walks that did under half of their steps.
+   Command: `npx vitest run tools/bench/test/explore-rules.test.ts`, 15 of 15.
 
-- Escape closes no window (report form, share, settings, rooms, course list): `apps/fly/src/ui/panel-head.ts:112` takes the
-  hidden cross of the folded walls menu (`getClientRects` counts what a closed `details` hides) and presses that one.
-  Proven by a click log on the page: three presses of Escape, three clicks on `voxpanel-close`.
-- The page stands for over 90 s after 'Build with the level's distances': seed 1, eb5f51dc at size 2.3, level pro. On the graphics card too; its
-  process fills 4.3 GB in 40 s.
-- The report form at 1536x730: scrolled to Send, its cross is out of sight.
-- Escape in the editor's test flight only brings the pause menu and takes it away; 'Back to editing' leads back (seed 8).
-- The gap fields: a 'from' over the present 'to' and the 'to' typed next is lost (15 to 30 became 15 to 16).
+## Findings
+
+docs/wip/m93-findings.md, one line a fault with its shortest steps.
 
 ## Not verified
 
-- No finding of S2 is shrunk or replayed three times yet, except the page's Escape (click log) and the page that stands.
-
+- M3 and N2, N4 have no short path of their own; B1 was replayed 3 times on the walk's own steps.
+- m92-gen, m92-type and m93-fix: no path was run on their builds; 'Covers' is read from their code and their prompt.
 - The map is read from the code; no page was opened in S1. A row the walker shows wrong is corrected in S2.
 - No person, phone or real controller took part. The owner flew with a radio (`hid`) and a gamepad; the walker uses the
   keyboard and the mouse, so a fault that needs a radio is outside it until a fake radio step is added.
@@ -86,3 +92,5 @@ shrinks each fault to its shortest steps. It repairs no product code.
 - S1: about 15 tool calls; most of the context went on `app/builtin/course.ts` (2733 lines). S2 should start from the notes above.
 - S2: over 40 calls. Most went on restarting the hunt after each thing the walker itself saw wrongly. Cheaper: look at the
   screenshots of the first ten faults at once, repair all, then start the long run.
+- S3: most went on two causes guessed from code that a direct path then denied or proved. Cheaper: write the path of three steps
+  first, then explain it. Shrinking a random walk costs about 10 minutes a fault and leaves 11 to 19 steps.
