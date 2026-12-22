@@ -265,7 +265,12 @@ async function home(w: Walk): Promise<void> {
             const p = b ? await w.page.evaluate((n) => window.__walk.at(n), b) : null;
             if (p) await w.page.mouse.click(p.x, p.y); else await w.page.keyboard.press('Escape');
         } else if (s.kind === 'crash') await w.page.keyboard.press('KeyR');
-        else if (s.kind === 'noroom' && trail.filter((x) => x === 'noroom').length > 1) {
+        else if (s.kind === 'edfly' && trail.filter((x) => x === 'edfly').length > 1) {
+            // Escape brought the pause menu and took it away again: the editor's own button leads back
+            w.fault('I7', 'escape-leaves-editor-flight', { trail: [...trail] });
+            const p = await w.page.evaluate(() => window.__walk.at('top=fly'));
+            if (p) await w.page.mouse.click(p.x, p.y);
+        } else if (s.kind === 'noroom' && trail.filter((x) => x === 'noroom').length > 1) {
             // Escape opened the pause menu over the box and closed only the menu: the box is still there
             w.fault('I7', 'escape-leaves-box:noroom', { trail: [...trail], box: s.box });
             await byCross(w, s);
@@ -274,8 +279,8 @@ async function home(w: Walk): Promise<void> {
             const seen = await looks(w);
             await w.page.keyboard.press('Escape');
             const e = await until(w.page, 900, (x) => x.kind !== s.kind || x.windows.join() !== s.windows.join());
-            if (e.kind === s.kind && e.windows.join() === s.windows.join() && (await looks(w)) === seen) {
-                w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
+            if (e.kind === s.kind && e.windows.join() === s.windows.join()) {
+                if (s.windows.length || (await looks(w)) === seen) w.fault('I7', `escape-does-nothing:${s.windows[s.windows.length - 1] ?? s.kind}`, { kind: s.kind, windows: s.windows, focusInField: s.text });
                 await byCross(w, s);
             }
         }
