@@ -5,6 +5,7 @@
 //   m3t  Shift+T with no course: the same
 //   m3g  the 'no course with these distances' box, its 'Build with the level's distances': the same (the refusal is played to the
 //        page in place of the worker's answer: the generator of today seldom refuses)
+//   m3f  the box that offers to fly to the nearest place with room, its button (car 21): the same, also with Escape at once
 //   m4   the distances typed are the distances kept; the page names the one it changed, also when Build is pressed from a field
 //   m6   behind every window (messages, key list, share, settings) no hotkey acts; Escape and its own key close it
 //   n1   the report form scrolled to its end (1536x730 and 390x844): its cross is in sight, takes the mouse and closes the form
@@ -88,17 +89,21 @@ async function until(page, ms, ok) {
         await sleep(100);
     }
 }
-/** The course worker answers the next ask with this plan instead of making the course (window.__refuse); after that it is itself. */
+/** The course workers answer the next ask with this plan instead of making the course (window.__refuse); after that they are themselves.
+ *  A press has up to three workers (m92-gen: the planner, the grown course, a spare planner that is heard only when the map is late):
+ *  each one it asks says so, else the press goes on with the others. An ended worker says nothing. */
 function installRefusal() {
     const Real = window.Worker;
     window.__refuse = null;
     window.Worker = class extends Real {
         set onmessage(f) { this.heard = f; super.onmessage = f; }
         get onmessage() { return this.heard; }
+        terminate() { this.heard = null; super.terminate(); }
         postMessage(m, transfer) {
             const plan = window.__refuse;
             if (!plan || !m || m.t !== 'generate') return super.postMessage(m, transfer);
-            window.__refuse = null;
+            plan.job ??= m.job;
+            if (plan.job !== m.job) { window.__refuse = null; return super.postMessage(m, transfer); }
             setTimeout(() => this.heard && this.heard({ data: { t: 'track', job: m.job, track: null, plan } }), 400);
         }
     };
@@ -173,6 +178,29 @@ async function m3g() {
     if (check('m3g', 'the box offers the level\'s distances', await visible(page, '[data-action=gen-noroom-grow]', 20000), await snap(page))) {
         await page.locator('[data-action=gen-noroom-grow]').click();
         await stopped(page, 'm3g');
+    }
+    await page.context().close();
+}
+
+/** car 21: the box a press gets where nothing fits near the drone (m92-gen): its button flies there and builds. Escape ends that too,
+ *  also between the press and the respawn, when no worker has been asked yet */
+async function m3f() {
+    const part = 'm3f', page = await open(part);
+    const farBox = async () => {
+        await page.keyboard.press('Shift+KeyG');
+        await page.locator('[data-action=gen-build]').waitFor();
+        await page.evaluate(() => { window.__refuse = { ok: false, reason: 'far', near: [...window.__gsfpv.session.spawn].slice(0, 3), nearM: 30, fitSize: null, tries: [] }; });
+        await page.locator('[data-action=gen-build]').click();
+        return visible(page, '[data-action=gen-noroom-grow]', 20000);
+    };
+    if (check(part, 'the box offers to fly to the nearest place', await farBox(), await snap(page))) {
+        await page.locator('[data-action=gen-noroom-grow]').click();
+        if (await stopped(page, part) && check(part, 'the box comes again', await farBox(), await snap(page))) {
+            await page.evaluate(() => document.querySelector('[data-action=gen-noroom-grow]').click());
+            await page.keyboard.press('Escape');
+            const late = await until(page, LATE_MS, (x) => x.course !== 'none' || x.progress || x.paused);
+            check(part, 'Escape at once after its button: nothing is made later, no menu', late.course === 'none' && !late.progress && !late.paused && !late.box, late);
+        }
     }
     await page.context().close();
 }
@@ -587,7 +615,7 @@ async function t3() {
 
 // ------------------------------------------------------------------ run
 const KEYS = keyCases({ check, origin: () => ORIGIN, scene: () => SCENE, executable: pick.executable, errors: out.errors, dist: resolve(where) });
-const CASES = { m3b, m3t, m3g, m4, m6, n1, n2, n3, m7, m7p, m8, t1, t2, t3, ...KEYS };
+const CASES = { m3b, m3t, m3g, m3f, m4, m6, n1, n2, n3, m7, m7p, m8, t1, t2, t3, ...KEYS };
 const CHOSEN = (caseArg ?? Object.keys(CASES).filter((c) => !KEYS[c]).join(',')).split(',');
 for (const c of CHOSEN) if (!CASES[c]) { console.error(`no case ${c}: ${Object.keys(CASES).join(' ')}`); process.exit(2); }
 const kids = [];

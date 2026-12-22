@@ -43,11 +43,14 @@ function before(slow) {
     window.Worker = class extends Real {
         set onmessage(f) { this.heard = f; super.onmessage = f; }
         get onmessage() { return this.heard; }
+        terminate() { this.heard = null; super.terminate(); }
         postMessage(m, transfer) {
             if (!m || m.t !== 'generate') return super.postMessage(m, transfer);
+            // every worker of the press refuses, as in m93-fix-accept.mjs installRefusal
             const plan = window.__refuse;
-            window.__refuse = null;
-            if (plan) return void setTimeout(() => this.heard && this.heard({ data: { t: 'track', job: m.job, track: null, plan } }), 400);
+            if (plan) plan.job ??= m.job;
+            if (plan && plan.job !== m.job) window.__refuse = null;
+            else if (plan) return void setTimeout(() => this.heard && this.heard({ data: { t: 'track', job: m.job, track: null, plan } }), 400);
             setTimeout(() => super.postMessage(m, transfer), window.__slow);
         }
     };

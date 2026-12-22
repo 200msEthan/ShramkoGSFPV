@@ -4,6 +4,8 @@
 // - flyAndBuild (m92-gen's press that flies the drone to a place with room) is a making from the press on (m93-fix, M3): an
 //   Escape before the respawn's tick ends it, and nothing is built later.
 // - the address of a generated course says where it was laid after a change of the scene's size; a saved course's id never does.
+// - m92-log's trail looks at the drone four times a second, also while a scene loads and there is none (m92-gen's making ended by a
+//   scene change met it: an error in the page at every look).
 // The browser half: m93-fix-accept.mjs, m92-gen-accept.mjs, m94-save-accept.mjs and the path walker (explore-paths.ts).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -127,5 +129,34 @@ describe('m93-fix x m94-save: a course after a change of the scene\'s size', () 
         expect(COURSE).toMatch(/if \(hook\.link === null \|\| resized\(tr\)\) history\.replaceState\(history\.state, '', withCourse\(location\.href, `\$\{r\.id\}\.v\$\{r\.version\}`\)\);/);
         // and a proof on new walls names the size only for a recipe, never for a saved course's id
         expect(COURSE).toMatch(/why\.source === 'generated' && id !== null && servedOfLink\(liveSearch\(\)\) === null\) nameInAddress\(id, tr\);/);
+    });
+});
+
+describe('m92-log x a scene change: the trail while a scene loads', () => {
+    it('keeps no pose and throws nothing without a flight; with the next scene it goes on', async () => {
+        vi.useFakeTimers();
+        const { trailFlight } = await import('../../../apps/fly/src/app/trail/flight');
+        const { trail } = await import('../../../apps/fly/src/app/trail/trail');
+        const keep = vi.spyOn(trail, 'keepPose').mockImplementation(() => undefined);
+        const flown = { sim: { s: new Float64Array(64) } };
+        const session = { scene: null, transform: { s: 1, t: [0, 0, 0] }, spawn: [0, 0, 0], runner: flown as typeof flown | undefined };
+        const off = trailFlight.install({
+            hook: {}, scene: { id: 'a' }, session, events: { on: () => () => undefined }, controls: { source: null },
+            walls: { has: () => false, on: () => false }, voxels: { mode: 'off', state: 'off' }
+        } as never) as () => void;
+        try {
+            vi.advanceTimersByTime(1000);
+            expect(keep).toHaveBeenCalledTimes(1);
+            session.runner = undefined; // session.dispose()
+            expect(() => vi.advanceTimersByTime(3000)).not.toThrow();
+            expect(keep).toHaveBeenCalledTimes(1);
+            session.runner = flown;
+            vi.advanceTimersByTime(1000);
+            expect(keep).toHaveBeenCalledTimes(2);
+        } finally {
+            off();
+            keep.mockRestore();
+            vi.useRealTimers();
+        }
     });
 });
