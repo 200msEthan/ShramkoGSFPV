@@ -145,10 +145,13 @@ async function startCheck(w: Walk, go: () => Promise<unknown>): Promise<void> {
     let p = await probe(w.page);
     while (!p.flown && Date.now() - t0 < 4000) { await sleep(60); p = await probe(w.page); }
     const s = await read(w.page);
-    if (!p.flown) return;
-    if (!s.flown[0]) return;
-    const j = judgeStart(p.flown.pose, s.flown[0], s.bounds);
-    if (!j.ok) w.fault('I5', j.code!, { ...j, drone: p.flown.pose.pos.map((v) => Math.round(v * 10) / 10), gate1: s.flown[0].pos.map((v) => Math.round(v * 10) / 10), spawn: s.spawn?.map((v) => Math.round(v * 10) / 10), size: s.size });
+    if (!p.flown || !s.flown[0]) return;
+    // the first frame may still show the drone where it was: the start is judged where the pilot finds himself half a second later
+    await sleep(500);
+    const now = await read(w.page);
+    if (now.kind === 'crash' || !now.drone) return;
+    const j = judgeStart(now.drone, s.flown[0], s.bounds);
+    if (!j.ok) w.fault('I5', j.code!, { ...j, drone: now.drone.pos.map((v) => Math.round(v * 10) / 10), firstFrame: p.flown.pose.pos.map((v) => Math.round(v * 10) / 10), gate1: s.flown[0].pos.map((v) => Math.round(v * 10) / 10), spawn: s.spawn?.map((v) => Math.round(v * 10) / 10), size: s.size });
 }
 
 /** I5 while flying: a course laid under the drone sets the start (key R goes there) and leaves the drone where it is. */
@@ -511,14 +514,18 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (s.kind !== 'flying') return false;
         await w.page.reload({ waitUntil: 'load', timeout: 60_000 });
         await w.settle();
-        if (s.link && s.on && s.gates) await until(w.page, 15_000, (x) => x.gates > 0 && !x.progress, 200);
+        if (s.link && s.on && s.gates) {
+            // a link's course is made again, part by part: as long as a making may take, and still for two seconds
+            const t0 = Date.now();
+            for (let quiet = 0; quiet < 2000 && Date.now() - t0 < 60_000; await sleep(200)) { const x = await read(w.page); quiet = x.gates > 0 && !x.progress && x.kind !== 'making' ? quiet + 200 : 0; }
+        }
         else await until(w.page, 4000, (x) => x.serverTracks >= 0, 200);
         const e = await read(w.page);
         // the pilot's settings only: the store's own time and the list of scenes flown change by themselves
         const prefs = (x: PageState): string => { try { return JSON.stringify((JSON.parse(x.store['gsfpv.prefs.v1'] ?? '{}') as { settings?: unknown }).settings ?? null); } catch { return 'unreadable'; } };
         if (prefs(s) !== prefs(e)) w.fault('I10', 'settings', { before: prefs(s).slice(0, 700), after: prefs(e).slice(0, 700) });
         if (e.serverTracks >= 0 && e.serverTracks < s.serverTracks) w.fault('I10', 'saved-courses', { before: s.serverTracks, after: e.serverTracks });
-        if (s.link && s.on && s.gates) same(w, 'reload', s.scan, e.scan, { link: s.link, problem: e.problem, messages: e.messages });
+        if (s.link && s.on && s.gates) same(w, 'reload', s.scan, e.scan, { link: s.link, problem: e.problem, progress: e.progress, on: e.on, messages: e.messages });
     }
 };
 
