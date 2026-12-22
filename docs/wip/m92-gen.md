@@ -273,11 +273,13 @@ and the parts above differ, this one is right.
 - [x] S1.5 Minor: a step between the distances asked and the smallest (10 to 17 m: 6, then 3, then 1). The line says how many gates fit
       at the distances built, no more that only those have room.
 - [x] S1.6 The gate: `gen-quality --against ref:<site>[,press:<sha>]`, exit 1 when a press is worse than the site.
-- [ ] S2.1 Page runs on GitHub's machines (0 of 5 used): the acceptance on the head, 3 runs of all 51 cases (`all`), `SCENE=39e63ce9 ... site` (3
-      levels, 3 times each), `b-key` 20 presses in 4 jobs; the slowest press under 20 s; no progress line goes back.
-- [ ] S2.2 The control: the `site` cases on 79a57eff (branch `ctl-fix2-m92-gen`): what the site lays there, gates and distances.
-- [ ] S2.3 The six gates of gates.py on the final commit; the a6 hash; evidence of the full set and of the page runs.
-- [ ] S2.4 This section's page claims and numbers, "For the lead", the cost line.
+- [x] S2.1 Found by the first page run and repaired: a press whose mass map comes late (over 7 s) began its planner after the wait, with 6 s,
+      and without the map the planner needs up to 9: 39e63ce9, beginner, 6 gates 2 to 3 m apart where the site lays 11. Now a third worker plans
+      without the map from 0.5 s after the press on (`press-parts.ts` SparePlan, `progress.ts` PRESS_SPARE_MS). A map in time ends it unheard;
+      when the map is given up its course is the planner's part, mostly ready by then (the press ends at 7 to 8 s).
+- [x] S2.2 Page runs on GitHub's machines (5 of 5 used): 9ad47762 (79 of 80), the head, the late map on 9ad47762, the site 79a57eff, the time of the map's read.
+- [x] S2.3 The six gates, each PASS on c8b72411 (after it only this file and evidence changed; b18 on the final tree).
+- [x] S2.4 Claims, numbers, "For the lead", the cost line.
 
 ### Claims of the second fix
 
@@ -293,6 +295,17 @@ and the parts above differ, this one is right.
    tools/bench/test/m92-gen-press.test.ts tools/bench/test/m92-gen-room.test.ts`: PASS. neg_control against f89701dd: NEG OK, 8 of the 9 new
    tests of packages/tracks fail there (13 gates where the site lays 16; the clock asked twice in a whole restart). The ninth, the
    near places on a slow machine, passes there too: claim 2 is what proves that repair.
+
+4. The page, on GitHub's machines (4 cores, no graphics card), run 51113190018 of c8b72411: 191 of 191 PASS, the slowest press 16.6 s, no
+   progress line went back. In it: the 51 cases 3 times; place b 23 times (5 to 11 gates, 13.7 to 16.6 s, none refused); a plain Shift+G by
+   the mouse at 39e63ce9's own start, 3 levels 3 times each with the map as it came and 3 times each with the map 9 s late: 18 of 18 laid
+   the very course the site's planner lays for that request. The guest of a room got the host's gates in 15 of 15.
+   `node tools/bench/scripts/m92-gen-accept.mjs <release> <out.json> all`, with `SCENE=39e63ce9` the cases `site-*` and `late-*`.
+5. The control: the late map cases on 9ad47762 (run 51113271547): beginner 0 of 3, 5 gates where the site lays 11 or 12; medium and pro 6 of 6.
+   The site's own times there (79a57eff, run 51109759580): 9 to 15 gates in 2.9 to 4.7 s; the head with the map in time: 12 to 15 in 4.9 to 7 s.
+6. The workers of a press do not make the map late: with every file at the CDN its read takes 2.0 s beside a press and 1.7 s without one (62 reads
+   on 8 machines, in turn, run 51115768243). It was late only where a file was not at the CDN yet (2 reads, 14 and 16 s).
+   All of 4 to 6 in evidence/2026-12-22/m92-gen/fix2-accept.json.
 
 79a57eff -> this head, the asks 79a57eff ended within 13 s (Add here: the gates it added):
 
@@ -318,7 +331,12 @@ and the parts above differ, this one is right.
 
 ### Not verified after the second fix
 
-- No page has run yet: the two workers, the read of the scan during the wait for the map and the watchdog are proven in Node and vitest only.
+- No person, phone, real controller or graphics card took part; pictures of the drawn scan were not judged (GitHub's machines have no card).
+- Place b: the site lays 12 gates there and takes 16.6 to 18.3 s on the same machines, longer than a press has; the press lays 5 to 11 in up to
+  16.6 s. So a pilot who would have waited gets fewer gates there than before: the price of the limit, not of a fault.
+- A course laid because the map was late may use badly scanned ground: its gates there were not counted on the page. The site waits for the map.
+- The page with one core (one worker for all) ran in Node only.
+- gen-quality's full set was not run again after c644b35f: packages/tracks changed only in what the line is told (`changed.gaps.gates`).
 - Two medium asks of 58 stay short of the site by 2 or more, both Add here: one on 39e63ce9, one on 2f1ddf5f (allowed: a twentieth).
 - The planner looks at its clock between its lays only and may end after 13 s; the page's watchdog ends the press at 16 s with the grown course.
 - Presses 79a57eff needs more than 13 s for (63 plain asks of the set): the press lays 681 gates where the site lays 739 in up to 120 s
@@ -329,10 +347,17 @@ and the parts above differ, this one is right.
 - Page only: no API file, no rooms, no nginx, no sound package. Four texts changed (`course.adapt.gaps`), no new key. The gitlink is 9ac7876d.
 - Files outside the first repair's: `apps/fly/src/course/press-parts.ts`, `packages/tracks/src/fit.ts` (a field), `tools/bench/src/gen-quality-against.ts`,
   `gen-quality-core.ts` (a field), `tools/bench/scripts/m92-gen-slow.ts`.
+- S2 added to them: `course.ts` startSpare, `progress.ts` PRESS_SPARE_MS, the probe's `late-*` cases. No new text.
+- The a6 hash: a6-reference.test.ts passes with both its hashes; 9cb46a35... is today's, 1d01ca5b... (the prompt's) the one with propWash 0.
+  No flight, input or collision file changed in this lane.
+- Live checks after the ship: `m92-gen-accept.mjs https://gsfpv.flyreelstudio.eu/en <out.json> b-key` and with SCENE=39e63ce9 `site-beginner`.
+- Control branches (pushed, not for the merge): ctl-fix2-m92-gen, ctl-fix2-late-m92-gen, ctl-fix2-map-m92-gen; work copies under the temp folder.
 - One step differs from the prompt: with one worker alone the grown course goes first, for 30 % of the time (S1.1 says why).
 
 ## Cost notes
 
+- Second fix S2: one page run of 12 jobs found the late map that Node could not show; the cause took one Node table (limits 120, 13 and 6 s,
+  with and without the map). Cheaper: make the network's luck a case of the probe (`lateMs`) before the first run, not after it.
 - Second fix S1: `gen-quality --against` paid at once: it found the short Add here nobody had reported. The whole set takes 9 min; `--anchors
   add` alone 1 min. Cheaper: copy the old versions' rows files into the new out folder. neg_control wants `npx.cmd`, not `npx`: with
   `npx` it ends at once without a NEG line.
