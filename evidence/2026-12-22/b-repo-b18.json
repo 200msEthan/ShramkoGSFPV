@@ -1,14 +1,14 @@
 {
   "name": "b-repo-b18",
   "context": {
-    "date": "2026-12-22T16:02:06.022Z",
-    "gitHead": "afc4ad5c",
+    "date": "2026-12-22T21:13:33.133Z",
+    "gitHead": "f0630c5f",
     "gitDirty": true,
     "node": "v22.13.0",
     "platform": "win32 10.0.19045",
     "cpu": "Intel(R) Core(TM) i9-7980XE CPU @ 2.60GHz"
   },
-  "pass": false,
+  "pass": true,
   "repo": {
     "private": false,
     "description": "Open-source browser FPV drone simulator for 3D Gaussian Splatting scans (SuperSplat): quadcopter physics with Betaflight rates and PID, swept voxel collision with real crashes, EdgeTX radio over WebHID, gamepad or touch. WebGPU + PlayCanvas. Fly: gsfpv.flyreelstudio.eu",
@@ -83,9 +83,7 @@
     }
   ],
   "citationCffValid": true,
-  "cyrillicOrPolishOutsideLocales": [
-    "docs/wip/t6-lead.md"
-  ],
+  "cyrillicOrPolishOutsideLocales": [],
   "placeholdersInDocs": [],
   "mainProtection": {
     "status": 200,

@@ -1038,6 +1038,26 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
 - [x] S3 the hand-over (run of 2026-12-22 16:00 UTC): origin/main is still 9041439d, already in this head, so nothing was
       merged or run again. Hand-over U:/Temp/gsfpv-train4/int4-car20.json: page only, 55 live checks, held m92-gen.
 
+Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, same work copy and branch, on car 20's head
+60d5c86fa1291b7e4f47dcd1b5721a5ec7e798e0, the sha of int4-car20.json; origin/main a383c912 is in the head, nothing new came in):
+
+- [x] S1 the merges (runs of 2026-12-22 20:55 and 21:10 UTC): m93-paths, m92-gen, m93-fix, m94-save (see Progress, Car 21);
+      all four are ancestors of the head. `pnpm -r typecheck` rc 0 after every merge and on f0630c5f (the last code). Tests: 46
+      files of the lanes and their neighbours after the last merge, 359 passed, 0 failed. gen-catalog --check up to date.
+      f0630c5f: the small repairs the header gave to this car, 67 tests in 6 files, NEG OK as one set (four source files of
+      HEAD~1 together: the tests fail; not run repair by repair).
+- [ ] S2 the seams and the one full check. NOT run yet: all gates, a6-reference and the package's tests on the final tree, any page probe, any
+      build. Left, in this order:
+      1. tests for the two seams joined by hand (Seams, Car 21: `flyAndBuild`, a saved course after a size change);
+      2. gates once (vitest whole; split what can be split, at most 4 workers together);
+      3. the probes on GitHub's machines, at most 5 runs, 12 jobs a run: m93-fix-accept (the job with the system's own keys too),
+         m92-type-accept, m92-gen-accept, m92-start-accept, m94-save-accept, int4-c20-path with SECTIONS=start,generator,
+         edit4b-course-life with NO_CARD=1, accept-fly B6 to B16, the far start of seed 4062 three times;
+      4. the gate of this car: paths-explore-full (60 walks), and the replays of every blocker and major of m93-findings.md;
+         the save question's Escape by the replay of seed 7111 (a/out-walks-7110/faults/7111-15-I7-escape-does-nothing-editor-home);
+      5. gen-quality's quick set against 79a57eff for a plain press (docs/wip/m92-gen.md, "## Second fix").
+- [ ] S3 the hand-over (int4-car21.json, deploy/live-checks.sh, the parts of this file).
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -1285,7 +1305,45 @@ Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
   section; packages/tracks/src/route.ts is changed by m92-start and by it.
 - origin/main (9041439d, the Sponsor button, .github/FUNDING.yml only): cd8c78b0, no conflict.
 
+Car 21 (one line a lane, in the order they were merged; car 20's head 60d5c86f)
+
+- origin/main (a383c912): in the head already, nothing came in.
+- m93-paths (dd77ef58, second review SHIP): 67a911ec, by the first run of this car.
+- m92-gen (32fe63dc): c0e4625e. Its newest review file says HOLD: the fourth check held bc637cee for one finding, repaired in
+  32fe63dc; the file of the fifth check said only 'in progress' at 21:12 UTC. Taken by the lead's decision of 21:10 UTC.
+  Conflicts: course.ts (imports), diagnostics.ts and the four feedback locales (trail and generator: both), hook.ts (both), route.ts
+  (the same repair twice, m92-start's RouteWalls kept).
+- m93-fix (d3522d5f, second review SHIP): f1834ea7. Conflicts: course.ts (imports, the link's state, the box's press, the address),
+  key-owner.ts (the same line twice), keys.ts (imports). See Seams.
+- m94-save (6c447eba, review SHIP): a6a31581. Conflicts: course.ts, diagnostics.ts, gen-record.ts, flight-link.ts. See Seams.
+- Held: no lane of the order. m92-gen and m94-save are both in, as the lead's order of 15:25 UTC asks.
+- f0630c5f, the header's small repairs:
+  - app/escape.ts forgets a held Escape when the window loses the focus (review of m93-fix, minor 1); what waited for its keyup is
+    dropped, a click in the scene captures the mouse again;
+  - the editor's save question of a course with warnings closes at the first Escape, as its cross: nothing is saved (warn.ts
+    escTarget 'save', panel.ts closeOffer). By unit test and by reading; the replay of seed 7111 is S2's;
+  - the walker's minors 1 to 3 (steps.ts `aim`: a press beside its button is made once more, then not judged; --paths ends with 2
+    when a path was not walked to its end; edSave answers the save question with Save as it is). Minor 4 is the gate itself (S2);
+  - edit4b-probe presses the graphics card notice until it is gone, at most 6 times, and records how often (`noticePresses`). Can the
+    page lose the press? By reading: the button is a plain click handler, and a failed run's record (out-live-3) has the notice still over the
+    floor after the one press. My reading is that the strip moved from under the mouse; no pointer log proves it. Since m94-save
+    the edit view hides the notice, so nothing was changed on the page.
+
 ## Seams
+
+Car 21 (S1; none of these has run in a page yet)
+
+- m92-gen x m92-log, BROKEN BY THE MERGE AND REPAIRED: the generator wrote its record as a field of its own into the report. It
+  is a section of the one registry now (course.ts trail.section('generator', generatorRecord); int4-c20-seams.test.ts asks for it).
+- m92-gen x m93-fix: m92-gen's `flyAndBuild` (the box's press that flies the drone to a place with room and builds there) began its
+  making only after 300 ms, so an Escape in between ended nothing. It begins with the press and looks at the cancel round, as
+  m93-fix's own press did; it goes through `makeHere`, so the drone is held. No test of its own yet.
+- m92-gen x m93-fix: the course is known by the request that lays it again (`laidAs`, `hook.link`) and the address goes through
+  `nameInAddress`, which adds `laid=` when the size was changed.
+- m93-fix x m94-save: both found 'laid at another scene size'. One predicate, `resized` by `sameLaid`; the link line keeps m93-fix's
+  `mixed`, as m94-save's 'For the lead' asks. A saved course's id in the address gets no `laid=`. No test of its own yet.
+- m92-type x m93-fix: the key rule has two questions now (a form, any window over the flight); int4-c20-seams.test.ts gives both.
+- m92-gen's end of a build at a scene change (endJob, endWorkers, stopProgress in the 'session' handler) stands after the merges.
 
 Car 20 (S1, then S2)
 
@@ -4103,3 +4161,6 @@ Car 11 (n-level2)
   pause menu waits 45 s for it from the start; a job a probe, not four checks behind each other in one job.
 - Car 20 S3: about 10 calls, no page run (origin/main brought nothing new); the most went to finding each section's place in a
   status file of 4000 lines. Cheaper: one status file a car.
+- Car 21, S1: about 25 replies. The most went to the two lanes that repaired the same fault in the same lines (m93-fix, m94-save), read
+  before their 'For the lead', which named the join. Cheaper: read every lane's 'For the lead' before its merge; print a probe's JSON
+  by its failed steps only; neg_control.py needs npx.cmd on Windows, not npx.
