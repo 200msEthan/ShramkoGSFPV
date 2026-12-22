@@ -94,3 +94,12 @@ Release 79a57eff (car 19: fix-early-keys, the list asked with the scan; 2026-12-
 - car20 goes WITHOUT m92-gen whatever its review says (point 2a of its brief): its `.t` marks make the id longer, so a course of two parts may
   fail at Save. car21 = m92-gen + m93-fix + m94-save + m93-paths when SHIP; waits for ship-car20, r-m93-fix, r-m92-gen, r-m94-save.
 - N5 and N6 (dead buttons of the top row): fix-m93-paths says whether they are real.
+
+### 2026-12-22 15:35 UTC, the generator and the Escape lane held, both repairs in the plan
+
+- r-m92-gen (second check, f89701dd) HOLD: a plain Shift+G lays 5 gates 2 to 4 m apart on scan 39e63ce9 where 79a57eff lays 12; place b refused once in 9.
+  fix2-m92-gen, then r3-m92-gen. The rule now: a plain press is never worse than 79a57eff where that was done in the press's time, as a flag of gen-quality.
+- r-m93-fix (ea1914bc) HOLD: with the mouse captured the first Escape frees the mouse only, the making goes on. fix-m93-fix (with the dead buttons of the
+  top row, N5 and N6), then r2-m93-fix.
+- car21 waits for ship-car20, r-m94-save, r3-m92-gen, r2-m93-fix. fix-m93-paths and r2-m93-paths have priority 3: nothing waits for them.
+- Watcher: LEAD_WATCH_SKIP='HOLD r-m92-gen ' leaves out an event already answered.
