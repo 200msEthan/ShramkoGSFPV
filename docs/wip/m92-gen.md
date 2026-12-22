@@ -255,6 +255,20 @@ Second independent check, head f89701dd: HOLD. The review's own runs: 5109198292
 
 Repaired and seen by the review: the editor's line, the offer off the scan, the guest's course (7 of 7), Add here (8 of 8).
 
+### Third check, head c20c2d35: HOLD
+
+Its own runs: 51118002724, 51119799478, 51124351900 (the head, 104 cases), 51119737491 (79a57eff), 51118747401 (unit suite, typecheck).
+
+- [ ] 1. Major: 7a475d38 at its own start, a plain beginner press: 1 of 24 refused on the page ("No gate your drone passes fits at Scene size
+      x1"), the others 4 to 7 gates; 79a57eff lays 11 to 12 there in 19 to 36 s. Node, two workers: 1 of 6 refused on this computer, 4 of 6 with
+      the clock twice as fast. `packages/tracks/src/adapt.ts:345`, the box `apps/fly/src/app/builtin/course.ts:866`.
+- [ ] 2. Minor: the lines "room here for 4" and "No room by the drone" there, where 11 to 12 gates fit by the drone.
+- [ ] 3. Minor: with one core the same press is refused more often (Node, clock twice as fast: beginner 6 of 7, medium 4 of 7). `adapt.ts:364`.
+- [ ] 4. Minor, to be told: on a scene with a size other than 1 an older g4 link can lay other gates than on 79a57eff (`route.ts:359`, the repair is right).
+
+Seen repaired: the second check's 1 (the site's very gates in 8 of 8 same requests on three scans), 2 at place b (10 of 10), 4. Held: the link
+and the guest 23 of 23, Escape 4 of 4, Add here and the editor's add at six new places, the progress line in 104 cases.
+
 ## Second fix
 
 The second review held f89701dd with a blocker, a major and a minor for this lane (its finding 3 is lane m94-save's work). Where this section
@@ -356,6 +370,8 @@ and the parts above differ, this one is right.
 
 ## Cost notes
 
+- Third check: the lane's gate on two scans it had not used (7a475d38, d10c5638) found the refusal; then 24 presses of one case on the page
+  proved it. Cheaper: start with new scans in Node, and read the asks the site needs more than 13 s for, which the gate leaves out.
 - Second fix S2: one page run of 12 jobs found the late map that Node could not show; the cause took one Node table (limits 120, 13 and 6 s,
   with and without the map). Cheaper: make the network's luck a case of the probe (`lateMs`) before the first run, not after it.
 - Second fix S1: `gen-quality --against` paid at once: it found the short Add here nobody had reported. The whole set takes 9 min; `--anchors
