@@ -17,7 +17,7 @@
 // The local mode needs a data copy (scripts/explore-data.mjs) in .cache/m93/live; each worker walks on a copy of its own, set
 // back before every walk, so a walk never meets the courses another one saved.
 // WALK_SOFTWARE=1, or a GitHub machine: no graphics card, the pages draw on the processor and long frames (I9) are not judged.
-// --focus start: walks that only make, edit, save, fly and reload courses, for the start far from gate 1 (I5).
+// --focus start: walks of one round over and over, for the start far from gate 1 (I5): a course, away from it, the editor, a change, Fly.
 // Exit 0: no fault; 1: faults (named on the last line); 2: could not run, or a gate that found nothing but saw too little: under half of
 // its steps, or cut short (--max-loads, --minutes, a crash, a stop from outside: `cut`, `walks` made of asked).
 // `notJudged` on the last line: presses whose answer the walker could not see, by name and reason; no pass is meant by them.
@@ -289,7 +289,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             }
             const st: Step = given ? { ...given[at]! } : draw(r, s, ground, FOCUS);
             // a pilot who flew here before: his own scene size is kept in his browser
-            if (!given && at === 0 && !READ_ONLY && r() < (FOCUS ? 0.8 : 0.4)) Object.assign(st, { op: 'returning', size: sizes[scene] ?? [[0.5, 1.6, 2.3, 4][Math.floor(r() * 4)]!, 0, 0, 0] });
+            // (--focus start: no size the old page runs out of memory at, that ended 5 of its first 10 walks before their first Fly)
+            if (!given && at === 0 && !READ_ONLY && r() < 0.4) Object.assign(st, { op: 'returning', size: sizes[scene] ?? [(FOCUS ? [0.5, 0.7, 1.3, 1.6] : [0.5, 1.6, 2.3, 4])[Math.floor(r() * 4)]!, 0, 0, 0] });
             // the browser's profile holds the walls of the first scene only; a way home closes every walk
             if (!given && at === n - 1) Object.assign(st, { op: 'home' });
             op = st.op;
@@ -348,7 +349,7 @@ async function home(w: Walk): Promise<void> {
             const b = ['exit=leave', 'ask=no', 'ask=close', 'exit=close'].find((x) => all.includes(x));
             const p = b ? await w.page.evaluate((n) => window.__walk.at(n), b) : null;
             if (p) await w.page.mouse.click(p.x, p.y); else await w.page.keyboard.press('Escape');
-        } else if (s.kind === 'crash') await w.page.keyboard.press('KeyR');
+        } else if (s.kind === 'crash' && !s.windows.length) await w.page.keyboard.press('KeyR'); // under a window R is not the flight's
         else if (s.kind === 'edfly' && trail.filter((x) => x === 'edfly').length > 2) {
             // one Escape may close an opened list of the flight; after two it is still the flight: the editor's own button leads back
             w.fault('I7', 'escape-leaves-editor-flight', { trail: [...trail] });
