@@ -26,7 +26,7 @@ export interface CourseHook {
     /** the course is shown and timed now (Shift+T, the pause menu) */
     on: boolean;
     /** lane race, L1: build the room's course here as the pilot's own (a seed of the generator, or a saved course) */
-    adopt?: (c: { seed: number } | { seed: number; request: CourseRequest } | { id: string; version: number }) => void;
+    adopt?: (c: { seed: number } | { seed: number; request: CourseRequest; adds?: readonly CourseRequest[] } | { id: string; version: number }) => void;
     /** lane m92-start: the last edits of START and FINISH and the last starts of flights (course/start-log.ts), for the probes; a report carries it as the trail's section 'start' */
     starts?: () => StartView;
     /** where the course came from; 'none': this scene has no course in this tab */
@@ -80,8 +80,12 @@ export interface CourseHook {
     generateDialog?: (from: GenerateFrom) => void;
     /** lane gen4b B1: the dialog's texts and buttons now (course/generate-dialog.ts dialogModel); null when it is closed */
     dialog?: () => DialogModel | null;
-    /** lane gen4b B1: what the last generate() asked the worker for (level, spread, anyQuality, seed) */
+    /** lane gen4b B1: what the last generate() asked the worker for (level, spread, anyQuality, seed). Lane m92-gen: once a
+     *  press's course is shown, the request that lays that very course again (the fitted one) */
     request?: CourseRequest;
+    /** lane m92-gen: the link id of the generated course on the screen, its Add here parts with it (what the address and a room
+     *  name it by); null: no link lays it (more parts than a link holds, or added to a course without one) */
+    link?: string | null;
     /** lane gen4b B2: the course's progress or no-room box now (course/progress-box.ts); null when it is closed */
     box?: () => CourseBoxModel | null;
     /** lane gen4b B2: what planCourse said with the last answer (stats, or no room and its size); null for a 'g1.' link */
@@ -90,6 +94,8 @@ export interface CourseHook {
     density?: () => import('./density').DensityState | null;
     /** lane gen4b B2: the line said when the last course appeared (where its start gate is) */
     startLine?: string;
+    /** lane m92-gen: the line that said what the last press's course changed from the ask (null: made as asked) */
+    adapted?: string | null;
     /** train 2, T3-editor-ui: the editor (tracks-plan 2.11); absent until the feature installs it */
     editor?: CourseEditorHook;
 }

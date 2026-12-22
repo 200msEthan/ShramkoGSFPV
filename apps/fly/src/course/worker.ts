@@ -2,10 +2,10 @@
 // flown walls' octree, runs freeSpace and generateCourse of @gsfpv/tracks and answers the track. Measured in Node
 // (docs/wip/tracks.md, Findings): 0.7-1.4 s a course on Winter Garden, 21.5-23.9 s on 887f27aa, so never on the page's thread.
 import { VoxelCollision, FlippedVoxelCollision } from '@gsfpv/collision';
-import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
-import type { CourseGaps, CourseRequest, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
+import { COURSE_DEFAULTS, FIT_BUDGET_MS, SMALLEST_DRONE_RADIUS_M, fitCourse, freeAtMargin, freeSpace, generateCourse, goodForGate, layCourse, layGrown, planCourse, qualityBounds, qualityMap, sceneUnitM } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseChange, CourseGaps, CourseRequest, LayStep, LayTry, PlanStats, PlanStep, ScanKind, SplatDensity } from '@gsfpv/tracks';
 import type { TrackFile } from '@shramko/sonic-fpv';
-import { FREE_SPACE_MS, courseTryMs, layTries, planStepMs } from './progress';
+import { ANALYSE_MS, FREE_SPACE_MS, GROW_EST_MS, courseTryMs, layTries, planStepMs } from './progress';
 import { metadataOf } from './grid';
 import { loadCheck, problemText } from './load-check';
 import type { FitVerdict } from './load-check';
@@ -37,12 +37,22 @@ export interface CourseJob {
     keep?: TrackFile;
     /** lane w1-forbid: the scan's splat mass map (course/density.ts), for a request with forbid 'mass'; absent: laid without */
     density?: SplatDensity;
+    /** lane m92-gen (the owner's message 92): a pilot's press (the key, the dialog, the editor's Add), not a link: the course is
+     *  fitted to the place (adapt.ts layCourse) and answered by `limitMs` after the job came; the first course found is sent
+     *  at once ('early') so the page has one if the answer comes late */
+    press?: { limitMs: number };
 }
 
-/** lane gen4b B2: what planCourse said besides the track (the page's hook, the probes, the no-room box) */
+/** lane gen4b B2: what planCourse said besides the track (the page's hook, the probes, the no-room box). Lane m92-gen: a
+ *  press's answer says what was changed (`changed`) and names the request that lays the same course again (`request`);
+ *  'far': no course within reach, `near` the nearest place that holds one (null: none found) */
 export type PlanNote =
-    | { readonly ok: true; readonly stats: PlanStats; readonly shrunk: boolean }
-    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' | 'gaps'; readonly gaps?: CourseGaps };
+    | { readonly ok: true; readonly stats: PlanStats; readonly shrunk: boolean; readonly request?: CourseRequest; readonly changed?: CourseChange | null; readonly tries?: readonly LayTry[] }
+    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' | 'gaps' | 'not-grown' | 'far'; readonly gaps?: CourseGaps; readonly near?: CourseAnchor | null; readonly nearM?: number; readonly tries?: readonly LayTry[] };
+
+/** lane m92-gen: a press's steps as the progress box names them, each entered once: the scan, the free space round the place
+ *  (the course grown), the level's own lap */
+const LAY_STEP: Readonly<Record<LayStep, PlanStep>> = { analyse: 'analyse', grow: 'free', plan: 'lay' };
 
 /** T3: prove a course from the server on the pilot's own walls before it is shown. Lane m87-fit: by the editor's rule
  *  (load-check.ts loadCheck): a route course is held to its route; the verdict never hides it (fitShown). */
@@ -61,7 +71,10 @@ export interface CheckJob {
 export type FromCourseWorker =
     /** stage G1-progress: a step starts ('free': the free space; 'lay': one try of the obstacles), with its expected ms */
     | { t: 'progress'; job: number; step: PlanStep; estMs: number }
-    | { t: 'track'; job: number; track: TrackFile | null; short?: boolean; proven?: boolean; ms: number; plan?: PlanNote }
+    | { t: 'track'; job: number; track: TrackFile | null; short?: boolean; proven?: boolean; ms: number; plan?: PlanNote; late?: boolean }
+    /** lane m92-gen: a press's first course (and a better one later), before the answer; the answer replaces it. Track null: no
+     *  course within reach so far, `plan` names the nearest place that holds one */
+    | { t: 'early'; job: number; track: TrackFile | null; plan: PlanNote }
     | { t: 'checked'; job: number; verdict: FitVerdict; issues: string[]; ms: number }
     | { t: 'error'; job: number; message: string };
 
@@ -93,10 +106,27 @@ scope.onmessage = (e) => {
         if (m.request) {
             // gen4 design section 3: the course the pilot asked for (level, spread, the voxels-only view), every step announced
             const res = m.grid.res;
-            const a = planCourse(
-                { walls, transform: m.transform, spawn: m.spawn, scene: m.scene, created: m.created, craftRadiusM: m.craftRadiusM ?? SMALLEST_DRONE_RADIUS_M, request: m.request, elements: m.elements === true, keep: m.keep ?? null, density: m.density ?? null },
-                { onStep: (step, estMs) => scope.postMessage({ t: 'progress', job: m.job, step, estMs: planStepMs(step, estMs, res) }), deadline: { at: t0 + FIT_BUDGET_MS, now: () => performance.now() } }
-            );
+            const input = { walls, transform: m.transform, spawn: m.spawn, scene: m.scene, created: m.created, craftRadiusM: m.craftRadiusM ?? SMALLEST_DRONE_RADIUS_M, request: m.request, elements: m.elements === true, keep: m.keep ?? null, density: m.density ?? null };
+            if (m.press) {
+                // lane m92-gen: what a pilot asks for is made, here and now: a course within the limit, or the one line
+                const at = t0 + m.press.limitMs;
+                const left = (): number => Math.max(500, at - performance.now());
+                const p = layCourse(input, {
+                    onStep: (step) => scope.postMessage({ t: 'progress', job: m.job, step: LAY_STEP[step], estMs: step === 'analyse' ? ANALYSE_MS : step === 'grow' ? Math.min(left(), GROW_EST_MS) : left() }),
+                    onCourse: (c) => scope.postMessage({ t: 'early', job: m.job, track: c.track, plan: { ok: true, stats: c.stats, shrunk: c.shrunk, request: c.request, changed: c.changed } }),
+                    onFar: (f) => scope.postMessage({ t: 'early', job: m.job, track: null, plan: { ok: false, kind: f.kind, fitSize: null, reason: 'far', near: f.near, nearM: f.nearM } }),
+                    deadline: { at, now: () => performance.now() }
+                });
+                const ms = Math.round(performance.now() - t0);
+                if (p.ok) scope.postMessage({ t: 'track', job: m.job, track: p.track, ms, plan: { ok: true, stats: p.stats, shrunk: p.shrunk, request: p.request, changed: p.changed, tries: p.tries } });
+                else scope.postMessage({ t: 'track', job: m.job, track: null, ms, plan: { ok: false, kind: p.kind, fitSize: null, reason: p.noJoin ? 'no-join' : 'far', near: p.near, nearM: p.nearM, tries: p.tries } });
+                return;
+            }
+            const deadline = { at: t0 + FIT_BUDGET_MS, now: () => performance.now() };
+            // lane m92-gen: a link's grown course (generation 5) is laid again exactly, or not at all
+            const a = m.request.generation === 5
+                ? layGrown(input)
+                : planCourse(input, { onStep: (step, estMs) => scope.postMessage({ t: 'progress', job: m.job, step, estMs: planStepMs(step, estMs, res) }), deadline });
             const ms = Math.round(performance.now() - t0);
             if (a.ok) scope.postMessage({ t: 'track', job: m.job, track: a.track, ms, plan: { ok: true, stats: a.stats, shrunk: a.shrunk } });
             else scope.postMessage({ t: 'track', job: m.job, track: null, ms, plan: { ok: false, kind: a.kind, fitSize: a.fitSize, reason: a.reason, ...(a.reason === 'gaps' ? { gaps: a.gaps } : {}) } });

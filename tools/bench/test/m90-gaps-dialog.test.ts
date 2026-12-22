@@ -65,22 +65,24 @@ describe('m90-gen S3: the distance between gates in the Generate dialog', () => 
         expect(fitGaps({ minM: 10, maxM: 20 }, floor)).toEqual({ gaps: { minM: 10, maxM: 20 }, fixed: [] });
         expect(fitGaps({ minM: 1, maxM: 20 }, floor)).toEqual({ gaps: { minM: floor, maxM: 20 }, fixed: ['floor'] });
         expect(fitGaps({ minM: 10, maxM: 90 }, floor)).toEqual({ gaps: { minM: 10, maxM: GAPS_MAX_M }, fixed: ['top'] });
-        expect(fitGaps({ minM: 30, maxM: 20 }, floor)).toEqual({ gaps: { minM: 30, maxM: 31 }, fixed: ['order'] });
-        expect(fitGaps({ minM: 70, maxM: 80 }, floor).gaps).toEqual({ minM: 59, maxM: 60 });
+        // lane m92-gen: 'from 30 to 30' is an ask too (the owner's message 92: any min <= max)
+        expect(fitGaps({ minM: 30, maxM: 20 }, floor)).toEqual({ gaps: { minM: 30, maxM: 30 }, fixed: ['order'] });
+        expect(fitGaps({ minM: 70, maxM: 80 }, floor).gaps).toEqual({ minM: 60, maxM: 60 });
         expect(fitGaps({ minM: 8.4, maxM: NaN }, floor)).toEqual({ gaps: { minM: 8, maxM: 60 }, fixed: ['round'] });
         for (const a of [{ minM: -5, maxM: 0 }, { minM: 99, maxM: 3 }, { minM: 12, maxM: 12 }]) expect(gapsValid(fitGaps(a, floor).gaps)).toBe(true);
         const s: DialogState = { ...base, level: 'beginner' };
         const r = typedGaps(s, { minM: 2, maxM: 90 });
         expect(r).toEqual({ gaps: { minM: floor, maxM: 60 }, gapsFix: ['floor', 'top'] });
         const row = gapsRow({ ...s, ...r }, t);
-        expect(row.fixed).toBe(`Corrected to ${floor} to 60 m: from is at least ${floor} m (the gate and a margin), to is at most 60 m and at least 1 m more than from`);
+        expect(row.fixed).toBe(`Corrected to ${floor} to 60 m: from is at least ${floor} m (the gate and a margin), to is at most 60 m and not less than from`);
         expect(gapsRow({ ...s, gaps: r.gaps }, t).fixed).toBeNull();
     });
 
     it('the setting course.gaps remembers the pilot\'s values; Reset (the store\'s reset) returns null, the level\'s', () => {
         expect(SCHEMA.byId.get('course.gaps')).toMatchObject({ type: 'json', kind: 'gaps', default: null, scope: 'global' });
         expect(validateCourseGaps({ minM: 8, maxM: 20 })).toEqual({ minM: 8, maxM: 20 });
-        for (const bad of [null, 5, { minM: 0, maxM: 20 }, { minM: 8, maxM: 61 }, { minM: 8, maxM: 8 }, { minM: 8.5, maxM: 20 }]) expect(validateCourseGaps(bad)).toBeNull();
+        for (const bad of [null, 5, { minM: 0, maxM: 20 }, { minM: 8, maxM: 61 }, { minM: 9, maxM: 8 }, { minM: 8.5, maxM: 20 }]) expect(validateCourseGaps(bad)).toBeNull();
+        expect(validateCourseGaps({ minM: 8, maxM: 8 })).toEqual({ minM: 8, maxM: 8 });
         const backend = new MemoryBackend();
         const a = mkStore(backend);
         expect(a.get('course.gaps')).toBeNull();
