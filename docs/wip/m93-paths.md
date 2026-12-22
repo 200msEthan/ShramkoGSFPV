@@ -134,18 +134,14 @@ Head reviewed: 485c15ea, HOLD for two majors (`## Review`). Only the walker, its
   an equal wait without a press), `notJudged` in every result; `test/explore-answers.test.ts`
 - [x] 2 (major) read-only mode: `ctx.routeWebSocket`, no service worker, no beacon, the rooms buttons out; `scripts/explore-readonly.sh`
 - [x] 3 a gate cut short: `cut`, `walks` made of asked, `blind: true`, exit 2 (1 when it met faults)
-- [ ] controls of 1 and 2 judged, both sides. Started, 2 of the 6 runs of this lane, jobs and results under
-  U:/Temp/gsfpv-train7/fix-m93-paths (`jobs-a.json`, `jobs-b.json`; `cloud_pages.py wait --run <ID> --out <folder>/a` or `/b`):
-  - run 51123871111, the broken build (branch ctl-m93-paths-dead ac430b96, work copy `break` there: Shift+T, key K and the speaker dead,
-    the start 12 m aside). Wanted: `dead-t1`, `dead-t2`, `dead-t3`, `dead-k1-s1`, `dead-c1` name the fault 3 of 3 each (exit 1); one of
-    `dead-seed-4017`, `-4021`, `-4024` names Shift+T; `ro-now` 0 came through; `ro-socket-only` (rooms buttons allowed again) 0;
-    `ro-before` (both repairs taken out in the job) 2 sockets; `ro-save-allowed` 1 POST. All four ro jobs exit 0 when that is so
-  - run 51123914864, the unbroken build (1b5adcdd, product code of 79a57eff). Wanted: `good-t1-t2`, `good-t3-c1`, `good-k1-s1-n` exit 0 (N5
-    and N6 on the old code are in the last one's log), no I3 in `good-seeds-*` (4017-4024) that is not a real fault: look at each
-    one that comes, repair the table of `answers.ts` where the walker is wrong; `quick-site` in full (`walks` 8 of 8, `cut` false);
-    `focus-*` 40 walks: count those with an I5 against 12 of 199
-- [ ] 4 (needs a run on the repairs: bring ctl-m93-paths to m92-gen c20c2d35, m92-log 52b3f8c9, m93-fix d3522d5f; m92-start and
-  m92-type are in it) findings 3, 4, 6: N5, N6, B6, B4 (`m93-findings.md`, `explore/paths.json`)
+- [ ] controls of 1 and 2 judged, both sides. Runs 51123871111 (broken build) and 51123914864 (unbroken) are judged: every wanted fault was
+  named, no socket came through; four mistakes of the walker came out and are repaired in 92e0ab5d (key M under the game keys, the
+  gate bar's shapes, a button half under its own window, the count of the save control). With that walker, 5 of the 6 runs of this lane,
+  jobs `jobs-c.json`, `jobs-d.json`, `jobs-e.json` under U:/Temp/gsfpv-train7/fix-m93-paths (`cloud_pages.py wait --run <ID> --out <folder>/c`, `/d`, `/e`):
+  - 51127824249, the old product code (92e0ab5d): N5, N5b, N5c, N5d, N6, the presses, seeds 4017-4024, the save control, the quick gate in full
+  - 51127825612, the broken build (ctl-m93-paths-dead 09593c08): the dead presses 3 of 3 each, seeds 4017, 4021, 4024, `ro-now` 0, `ro-before` 2
+  - 51127827861, the repairs (ctl-m93-paths 3002c16d: origin/main with m92-start, m92-type, m92-log; m92-gen c20c2d35; m93-fix d3522d5f)
+- [ ] 4 (run 51127827861) findings 3, 4, 6: N5, N6, B6, B4 (`m93-findings.md`, `explore/paths.json`)
 - [ ] 5 `--focus start`: its rate on the old code against the ordinary walk (12 of 199); 20 walks are in `explore-jobs.json`
 - [ ] the quick gate in full on a build served as a site; the gates; Claims, Not verified, For the lead of this section
 
