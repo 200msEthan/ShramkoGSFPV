@@ -11,7 +11,7 @@ import type { CourseNumbers } from './gen-quality-core';
 export const FEWER_SHARE = 0.05;
 export const FEWER_GATES = 1;
 
-type Row = Pick<CourseNumbers, 'scan' | 'anchor' | 'level' | 'spread' | 'seed' | 'status' | 'gates' | 'poorShare' | 'seconds'>;
+type Row = Pick<CourseNumbers, 'scan' | 'anchor' | 'level' | 'spread' | 'seed' | 'status' | 'gates' | 'poorShare' | 'seconds' | 'added'>;
 
 /** one level or scan: the asks judged, and both sides' sums */
 export interface AgainstCell {
@@ -37,7 +37,8 @@ export interface Against {
 }
 
 const keyOf = (r: Row): string => `${r.scan} ${r.anchor} ${r.level} ${r.spread} ${r.seed}`;
-const gatesOf = (r: Row): number => (r.status === 'ok' ? r.gates : 0);
+/** Add here: the gates it added (each version adds to its own course of the spawn, which is an ask of its own) */
+const gatesOf = (r: Row): number => (r.status === 'ok' ? r.added ?? r.gates : 0);
 const poorOf = (r: Row): number => (r.status === 'ok' ? Math.round((r.poorShare ?? 0) * r.gates) : 0);
 
 /** `rows` held to `base` on the asks the base ended within `withinS` seconds, and to `floor` on every ask */

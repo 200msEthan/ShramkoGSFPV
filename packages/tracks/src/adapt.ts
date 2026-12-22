@@ -63,6 +63,8 @@ const NEAR_LEAST_MS = 400;
 export const GROW_SHARE = 0.3;
 /** the share of a press's time the look further off has for itself while nothing was found (ESTIMATE; off the scan it has all of it) */
 export const FAR_SHARE = 0.15;
+/** Add here, no number asked: a part of the level's least gates is made larger until this share of the time (ESTIMATE) */
+const ADD_SHARE = 0.5;
 const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
 
 /** What the page made different from what was asked; an absent field was kept. */
@@ -492,11 +494,12 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
 
     // the number of gates asked (without one: the level's least) is not there yet: other searches at the same place with the
     // same distances (one search of a wide open place ended at 14 of 20 where 24 have room), so "room here for n" is said
-    // after a real look; without the pilot's own number half of the time left stays for the level's lap
-    const short = found(), goal = askedCount !== null ? count : least;
+    // after a real look; without the pilot's own number half of the time left stays for the level's lap. Add here without a number: a
+    // part of the least is there, the one as large as the site's own is looked for to ADD_SHARE of the time
+    const short = found(), goal = askedCount !== null || keep ? count : least;
     if (short && short.made < goal) {
         const p = short.request.anchor ?? at, gaps = short.request.gaps ?? steps[0]!, forbid: Mode = short.request.forbid === 'mass' ? 'mass' : 'none', now = deadline.now();
-        const end = planAfter ? now + (deadline.at - now) / 2 : deadline.at;
+        const end = planAfter ? now + (deadline.at - now) / 2 : askedCount === null && short.made >= least ? shareEnd(ADD_SHARE) : deadline.at;
         for (let k = 0; k <= MORE_SEEDS && deadline.now() < end && found()!.made < goal; k++) {
             const seed = seedOf(asked.seed, k);
             if (seed !== short.request.seed && !searched.has(searchOf(p, gaps, seed, forbid))) take(growAt(p, gaps, { seed, end, forbid }));

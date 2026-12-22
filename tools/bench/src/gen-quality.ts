@@ -454,7 +454,7 @@ async function parent(): Promise<void> {
                     gatesInWalls: Number(r.gatesIn ?? 0), legsInWallsPath: Number(r.legsPath ?? 0), legsInWallsStraight: Number(r.legsStraight ?? 0),
                     seconds: Number(r.seconds ?? 0), anchorRank, gate1: first ?? null,
                     laidBy: (r.laidBy as CourseNumbers['laidBy']) ?? null, levelChecks: (r.checks as CourseNumbers['levelChecks']) ?? null,
-                    reason: (r.reason as string | undefined) ?? null, at: j.at,
+                    reason: (r.reason as string | undefined) ?? null, at: j.at, ...(j.anchor === 'add' && r.ok ? { added: fresh.length } : {}),
                     // lane fix-gen4: the dialog's Here of generation 4 (plan.ts hereBoundOf) is judged from the place asked
                     here: (J.generation ?? ROUTE_GENERATION) >= 4 && j.spread === 'compact' && j.anchor !== 'add'
                 };

@@ -96,6 +96,12 @@ describe('fix2-m92-gen: gen-quality --against', () => {
         expect(judgeAgainst(base, [], [], 13).breaks).toHaveLength(1);
     });
 
+    it('Add here is judged by the gates it added, not by the course it was given', () => {
+        const add = (gates: number, added: number): Row => row(1, gates, { anchor: 'add', added });
+        expect(judgeAgainst([add(14, 8)], [add(21, 8)], [], 13).breaks).toEqual([]);
+        expect(judgeAgainst([add(24, 5)], [add(21, 8)], [], 13).breaks).toHaveLength(1);
+    });
+
     it('the floor: no ask under 4 gates where the other press found more, however long the base took', () => {
         expect(judgeAgainst([row(1, 3, { seconds: 13 })], [row(1, 3)], [row(1, 6)], 13).breaks).toHaveLength(1);
         expect(judgeAgainst([row(1, 4)], [row(1, 4)], [row(1, 9)], 13).breaks).toEqual([]);
