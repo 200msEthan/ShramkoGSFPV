@@ -94,6 +94,12 @@ export function courseSteps(tryMs: number | null): Step[] {
 
 /** ESTIMATE (gen4 design risk 'Time': analyzeScan on Lublin must stay under about 5 s in the worker): the scan analysis */
 export const ANALYSE_MS = 3_000;
+/** lane m92-gen (ESTIMATE, Node on d752c7bd: 0.1 to 3.3 s a try): a press's course grown round the place */
+export const GROW_EST_MS = 3_000;
+/** lane m92-gen (the owner's message 92): a press's answer comes this long after the job reached the worker; the page's watchdog
+ *  (PRESS_LIMIT_MS) ends at 20 s from the press with the first course found */
+export const PRESS_WORK_MS = 14_000;
+export const PRESS_LIMIT_MS = 19_000;
 
 /** Lane gen4b B2: the steps of a course the pilot asked for in the dialog (planCourse): the analysis first. */
 export function planSteps(tryMs: number | null): Step[] {

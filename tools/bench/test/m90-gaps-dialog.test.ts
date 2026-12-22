@@ -65,7 +65,8 @@ describe('m90-gen S3: the distance between gates in the Generate dialog', () => 
         expect(fitGaps({ minM: 10, maxM: 20 }, floor)).toEqual({ gaps: { minM: 10, maxM: 20 }, fixed: [] });
         expect(fitGaps({ minM: 1, maxM: 20 }, floor)).toEqual({ gaps: { minM: floor, maxM: 20 }, fixed: ['floor'] });
         expect(fitGaps({ minM: 10, maxM: 90 }, floor)).toEqual({ gaps: { minM: 10, maxM: GAPS_MAX_M }, fixed: ['top'] });
-        expect(fitGaps({ minM: 30, maxM: 20 }, floor)).toEqual({ gaps: { minM: 30, maxM: 31 }, fixed: ['order'] });
+        // lane m92-gen: 'from 30 to 30' is an ask too (the owner's message 92: any min <= max)
+        expect(fitGaps({ minM: 30, maxM: 20 }, floor)).toEqual({ gaps: { minM: 30, maxM: 30 }, fixed: ['order'] });
         expect(fitGaps({ minM: 70, maxM: 80 }, floor).gaps).toEqual({ minM: 59, maxM: 60 });
         expect(fitGaps({ minM: 8.4, maxM: NaN }, floor)).toEqual({ gaps: { minM: 8, maxM: 60 }, fixed: ['round'] });
         for (const a of [{ minM: -5, maxM: 0 }, { minM: 99, maxM: 3 }, { minM: 12, maxM: 12 }]) expect(gapsValid(fitGaps(a, floor).gaps)).toBe(true);

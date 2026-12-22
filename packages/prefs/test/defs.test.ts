@@ -102,6 +102,7 @@ const A8: [string, string, string, string, unknown, string][] = [
     ['course.lapSplash', 'display', 'global', 'enum', 'large', 'live'],
     ['course.level', 'display', 'global', 'enum', 'beginner', 'live'],
     ['course.gaps', 'display', 'global', 'json', null, 'live'],
+    ['course.count', 'display', 'global', 'json', null, 'live'],
     ['course.spread', 'display', 'global', 'enum', 'compact', 'live'],
     ['course.lightPath', 'display', 'global', 'enum', 'lap', 'live'],
     ['course.arrows', 'display', 'global', 'bool', false, 'live'],

@@ -8,7 +8,7 @@
 // over the scan. One line says the course is laid where the drone is (fly there, pause, Shift+G: the owner's idea d).
 // S2 (idea c): Add here, offered only over a course: it keeps the course's gates and adds more round the drone
 // (packages/tracks extend.ts); the line beside it says that Here and Whole scan replace the course.
-import { GAPS_MAX_M, LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, courseAsk, craftScaleOf, fitGaps, gapsFloorM, gapsValid, levelGaps } from '@gsfpv/tracks';
+import { COUNT_MAX, COUNT_MIN, GAPS_MAX_M, LEVELS, LEVEL_TABLE, VOXEL_VIEW_GATES, countValid, courseAsk, craftScaleOf, fitCount, fitGaps, gapsFloorM, gapsValid, levelGaps } from '@gsfpv/tracks';
 import type { CourseAsk, CourseGaps, CourseLevel, GapsFix, LevelRules, LevelTarget } from '@gsfpv/tracks';
 import { keysFor } from '@gsfpv/prefs';
 import { h } from '../ui/dom';
@@ -41,6 +41,8 @@ export interface DialogState {
     readonly craftRadiusM?: number | null;
     /** what the last typed distances had corrected (fitGaps); absent or empty: nothing */
     readonly gapsFix?: readonly GapsFix[];
+    /** lane m92-gen (the owner's message 92): the pilot's own number of gates (prefs course.count); null: the level's own */
+    readonly count?: number | null;
 }
 
 export interface ChoiceButton<T> {
@@ -72,6 +74,8 @@ export interface DialogModel {
     readonly add: boolean;
     /** lane m90-gen S3: the row 'Distance between gates: from [ ] m to [ ] m'; null in the voxels-only view (the whole scene) */
     readonly gapsRow: GapsRow | null;
+    /** lane m92-gen: the row 'Gates: [ ]'; null in the voxels-only view */
+    readonly countRow: CountRow | null;
 }
 
 /** lane m90-gen S3 (the owner's message 90): the pilot's least and greatest distance between gates, under the level row */
@@ -128,10 +132,35 @@ export function dialogModel(s: DialogState, t: Words, rules: Readonly<Record<Cou
         lost: s.unsaved ? t('course.gen.lost') : null,
         main: t(add ? 'course.gen.add' : s.shownGates > 0 ? 'course.gen.replace' : 'course.gen.build'),
         cancel: t('course.gen.cancel'),
-        request: withGaps(courseAsk(s.level, wide ? 'wide' : 'compact', s.voxelsOnly), s.voxelsOnly ? null : s.gaps ?? null),
+        request: withCount(withGaps(courseAsk(s.level, wide ? 'wide' : 'compact', s.voxelsOnly), s.voxelsOnly ? null : s.gaps ?? null), s.voxelsOnly ? null : s.count ?? null),
         add,
-        gapsRow: s.voxelsOnly ? null : gapsRow(s, t)
+        gapsRow: s.voxelsOnly ? null : gapsRow(s, t),
+        countRow: s.voxelsOnly ? null : countRow(s, t)
     };
+}
+
+/** lane m92-gen (the owner's message 92: "let me set the number of gates myself"): the row 'Gates: [ ]  Reset' */
+export interface CountRow {
+    readonly title: string;
+    /** the value in the field: the pilot's own, else the level's least (the number a plain ask lays at the least) */
+    readonly value: number;
+    readonly min: number;
+    readonly max: number;
+    /** the pilot set his own number: Reset is shown */
+    readonly own: boolean;
+    readonly reset: string;
+    readonly resetTip: string;
+}
+
+export function countRow(s: DialogState, t: Words): CountRow {
+    const level = LEVEL_TABLE[s.level].gatesMin;
+    const own = countValid(s.count);
+    return { title: t('course.gen.countTitle'), value: own ? s.count! : level, min: COUNT_MIN, max: COUNT_MAX, own, reset: t('course.gen.gapsReset'), resetTip: t('course.gen.countResetTip', { n: level }) };
+}
+
+/** the ask with the pilot's number of gates; without it the ask stays the level's */
+function withCount(ask: CourseAsk, count: number | null): CourseAsk {
+    return countValid(count) ? { ...ask, count } : ask;
 }
 
 /** the ask with the pilot's distances; without them the ask stays exactly the level's (the course every link laid before) */
@@ -206,6 +235,8 @@ export interface DialogPick {
     readonly level?: CourseLevel;
     readonly where?: CourseWhere;
     readonly gaps?: CourseGaps | null;
+    /** lane m92-gen: the pilot's number of gates (null: Reset, the level's own again) */
+    readonly count?: number | null;
 }
 
 export interface DialogHandlers {
@@ -223,6 +254,8 @@ export class GenerateDialog {
     private onKey: ((e: KeyboardEvent) => void) | null = null;
     /** the distance row's fields, Reset and corrected line (null without the row) */
     private gapEls: { min: HTMLInputElement; max: HTMLInputElement; reset: HTMLButtonElement; fixed: HTMLElement } | null = null;
+    /** lane m92-gen: the number of gates field and its Reset (null without the row) */
+    private countEls: { field: HTMLInputElement; reset: HTMLButtonElement } | null = null;
 
     constructor(private readonly parent: HTMLElement, private readonly t: Words, private readonly on: DialogHandlers) {}
 
@@ -263,6 +296,7 @@ export class GenerateDialog {
         this.root = null;
         this.state = null;
         this.gapEls = null;
+        this.countEls = null;
     }
 
     /** the key's target is a button of this dialog other than the main one */
@@ -295,6 +329,7 @@ export class GenerateDialog {
     /** lane m90-gen S3: the two distance fields were changed (or Enter builds with what they hold): the values are corrected
      *  to the bounds and remembered; the fields, Reset and the corrected line change in place, so the focus stays in them */
     private typed(): void {
+        this.typedCount();
         if (!this.state || !this.gapEls) return;
         const { min, max } = this.gapEls;
         const asked = { minM: min.value.trim() === '' ? NaN : Number(min.value), maxM: max.value.trim() === '' ? NaN : Number(max.value) };
@@ -304,6 +339,32 @@ export class GenerateDialog {
         this.state = { ...this.state, gaps, gapsFix };
         this.on.pick({ gaps });
         this.fillGaps();
+    }
+
+    /** lane m92-gen: the number of gates typed: a whole number within the bounds, remembered (empty: the level's own) */
+    private typedCount(): void {
+        if (!this.state || !this.countEls) return;
+        const { field, reset } = this.countEls;
+        const raw = field.value.trim();
+        const before = countRow(this.state, this.t);
+        const count = raw === '' ? null : fitCount(Number(raw));
+        if (count === null ? !before.own : before.own && count === before.value) return void (field.value = String(before.value));
+        this.state = { ...this.state, count };
+        this.on.pick({ count });
+        const row = countRow(this.state, this.t);
+        field.value = String(row.value);
+        reset.hidden = !row.own;
+    }
+
+    /** lane m92-gen: 'Gates: [ ]  Reset' */
+    private countNodes(row: CountRow | null): HTMLElement[] {
+        this.countEls = null;
+        if (!row) return [];
+        const field = h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(row.min), max: String(row.max), step: '1', value: String(row.value), 'aria-label': row.title, 'data-testid': 'gen-count', onchange: () => this.typedCount() });
+        const reset = h('button', { type: 'button', class: 'btn gen-gaps-reset', 'data-action': 'gen-count-reset', title: row.resetTip, 'aria-label': row.resetTip, onclick: () => this.pick({ count: null }) }, row.reset);
+        reset.hidden = !row.own;
+        this.countEls = { field, reset };
+        return [h('div', { class: 'gen-gaps', role: 'group', 'aria-label': row.title, 'data-testid': 'gen-count-row' }, h('span', { class: 'gen-gaps-title' }, `${row.title}:`), field, reset)];
     }
 
     /** the distance fields, Reset and the corrected line from the state */
@@ -323,7 +384,7 @@ export class GenerateDialog {
         this.gapEls = null;
         if (!row) return [];
         const field = (id: 'min' | 'max', v: number, label: string): HTMLInputElement =>
-            h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(id === 'min' ? row.floorM : row.floorM + 1), max: String(row.topM), step: '1', value: String(v), 'aria-label': `${row.title}: ${label}`, 'data-testid': `gen-gap-${id}`, onchange: () => this.typed() });
+            h('input', { type: 'number', class: 'gen-gap', inputmode: 'numeric', min: String(row.floorM), max: String(row.topM), step: '1', value: String(v), 'aria-label': `${row.title}: ${label}`, 'data-testid': `gen-gap-${id}`, onchange: () => this.typed() });
         const min = field('min', row.gaps.minM, row.from);
         const max = field('max', row.gaps.maxM, row.to);
         const reset = h('button', { type: 'button', class: 'btn gen-gaps-reset', 'data-action': 'gen-gaps-reset', title: row.resetTip, 'aria-label': row.resetTip, onclick: () => this.pick({ gaps: null }) }, row.reset);
@@ -347,6 +408,7 @@ export class GenerateDialog {
             // as the pause menu's Course row; its buttons keep the dialog's gen-level-* actions
             levelSwitch({ level: this.state!.level, t: this.t, action: 'gen-level', pick: (level) => this.pick({ level }) }),
             h('p', { class: 'gen-line', 'data-testid': 'gen-level-line' }, m.levelLine),
+            ...this.countNodes(m.countRow),
             ...this.gapsNodes(m.gapsRow),
             m.wheres.length ? h('div', { class: 'gen-row', role: 'group', 'aria-label': this.t('course.gen.whereTitle') }, ...m.wheres.map((b) => choice(b, 'gen-where', () => this.pick({ where: b.id })))) : null,
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-line' }, m.whereLine),

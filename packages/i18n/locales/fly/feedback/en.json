@@ -24,6 +24,7 @@
   "fb.diag.errors": "the page's recent error messages",
   "fb.diag.frames": "frame timing stats",
   "fb.diag.log": "the flight log of your current life, to replay what happened",
+  "fb.diag.generator": "what the course generator tried on your last presses (settings, place, the answer)",
   "fb.diag.picture": "also a small picture of the current view",
   "fb.diag.none": "Nothing else: no cookies, no files, no personal data.",
   "fb.send": "Send",

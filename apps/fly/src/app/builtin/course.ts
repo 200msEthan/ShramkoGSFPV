@@ -37,16 +37,18 @@ import { CourseStore, type CourseRow } from '../../course/store';
 import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
 import { courseComing, editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
 import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
-import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
+import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote } from '../../course/worker';
+import { recordGeneration } from '../../course/gen-record';
+import { adaptLine } from '../../course/adapt-line';
 import { fitShown } from '../../course/load-check';
-import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { COURSE_WARN_MS, PRESS_LIMIT_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
 import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
 import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
-import type { CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
 import { CoursePress, FROM_PILOT, anchorOf } from '../../course/anchor';
 import type { AnchorFrom } from '../../course/anchor';
 import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
@@ -195,6 +197,9 @@ export const course: Feature = {
                 // lane m90-gen S3: the pilot's distance between gates (null: Reset, the level's own again)
                 if (p.gaps === null) ctx.prefs.reset('course.gaps');
                 else if (p.gaps) ctx.prefs.set('course.gaps', p.gaps);
+                // lane m92-gen: the number of gates is remembered like the distances (Reset: the level's own)
+                if (p.count === null) ctx.prefs.reset('course.count');
+                else if (p.count !== undefined) ctx.prefs.set('course.count', p.count);
             },
             build: (r, add) => {
                 const f = dialogFor;
@@ -525,9 +530,19 @@ export const course: Feature = {
         let notHereSeed: number | null = null;
         /** lane m90-gen: the box shown is the gaps box (planCourse 'gaps'): its press drops the pilot's distances */
         let gapsBox = false;
+        /** lane m92-gen: the nearest place that holds a course when none fits within reach (the 'far' box's one press flies the
+         *  drone there and builds the same ask), flown m; null: no such box */
+        let farPlace: CourseAnchor | null = null;
         const box = new CourseBox(ctx.ui, {
             cancel: () => cancelBuild(),
             grow: (to) => {
+                if (farPlace !== null) {
+                    const p = farPlace;
+                    farPlace = null;
+                    ctx.session.placeAtStart({ pos: [p[0], p[1], p[2]], yawDeg: 0 });
+                    // the respawn puts the drone there at the next tick; the press is read after it
+                    return void window.setTimeout(() => generate(randomSeed(), 'request', pressHere()), 300);
+                }
                 if (notHereSeed !== null) {
                     const seed = notHereSeed;
                     notHereSeed = null;
@@ -621,12 +636,32 @@ export const course: Feature = {
             if (watchdog !== null) clearTimeout(watchdog);
             watchdog = null;
         };
+        /** lane m92-gen: the press being made (its time, ask, the first course the worker sent); null: no press job */
+        let pressJob: { job: number; t0: number; at: string; add: boolean; early: { track: TrackFile; plan: PlanNote } | null } | null = null;
+        /** lane m92-gen: the press's entry in the generator's record (course/gen-record.ts) */
+        const recordPress = (end: string, plan: PlanNote | null | undefined): void => {
+            const p = pressJob;
+            if (!p) return;
+            pressJob = null;
+            const r = hook.request;
+            recordGeneration({
+                at: p.at, asked: { level: r?.level ?? request.level, spread: r?.spread ?? request.spread, gaps: r?.gaps ?? null, count: r?.count ?? null, add: p.add },
+                place: r?.anchor ?? null, tries: plan?.tries ?? [], changed: plan && plan.ok ? plan.changed ?? null : null, end, ms: Math.round(performance.now() - p.t0)
+            });
+        };
         const arm = (ms: number): void => {
             disarm();
             watchdog = setTimeout(() => {
                 watchdog = null;
                 worker?.terminate();
                 worker = null;
+                // lane m92-gen: a press that runs late ends with the first course found, never with nothing while one is there
+                const early = pressJob && pressJob.job === job ? pressJob.early : null;
+                if (early) {
+                    if (pressJob) pressJob.early = null;
+                    return onWorker({ data: { t: 'track', job, track: early.track, ms, plan: early.plan, late: true } } as MessageEvent<FromCourseWorker>);
+                }
+                recordPress('timeout', null);
                 job++;
                 busy = false;
                 checking = null;
@@ -694,10 +729,17 @@ export const course: Feature = {
                 showProgress();
                 return;
             }
+            if (m.t === 'early') {
+                // lane m92-gen: kept for the watchdog; the answer (or the limit) shows it
+                if (pressJob && pressJob.job === m.job) pressJob.early = { track: m.track, plan: m.plan };
+                return;
+            }
             if (m.t === 'track') hook.plan = m.plan ?? null;
             stopProgress();
             busy = false;
             disarm();
+            if (m.t === 'track') recordPress(m.track ? `${m.late ? 'early' : 'laid'} ${m.track.gates.length}` : m.plan && !m.plan.ok ? m.plan.reason : 'none', m.plan);
+            else if (m.t === 'error') recordPress(`error ${m.message.slice(0, 80)}`, null);
             if (m.t === 'error') {
                 checking = null;
                 return fail(m.message.slice(0, 200), t('course.failed'));
@@ -735,6 +777,15 @@ export const course: Feature = {
                     dropLink();
                 }
                 if (shown) tell({ text: t(shown.key, { n: tr.gates.length }), kind: shown.kind, key: COURSE_LINE });
+                return;
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'far' && m.plan.near) {
+                // lane m92-gen: not even the least course fits within reach: one line, and one press that flies the drone to
+                // the nearest place that holds one and builds there (none found anywhere: the no-room box below, a larger size)
+                const text = t('course.adapt.far', { m: m.plan.nearM ?? 0 });
+                fail('far', null, text);
+                farPlace = m.plan.near;
+                box.show({ kind: 'noRoom', text, action: t('course.adapt.farGo', { m: m.plan.nearM ?? 0 }), to: null, close: t('course.gen.close') });
                 return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'no-join') {
@@ -787,7 +838,11 @@ export const course: Feature = {
             // link, or it holds MAX_ADDS parts; the address then carries the scene alone and the course travels when saved)
             const kept = keepFor;
             keepFor = null;
-            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(hook.request)) : tr.id;
+            // lane m92-gen: a press's course is named by the request that lays it again (the fitted one, adapt.ts)
+            const laidAs = m.plan && m.plan.ok ? m.plan.request : undefined;
+            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
+            const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
+            hook.adapted = adapted;
             const show = (): void => {
                 if (mine !== job) return;
                 presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
@@ -807,7 +862,9 @@ export const course: Feature = {
                 const sim = ctx.session.runner.sim.s;
                 const far = g1 ? Math.hypot(g1.pos[0] - sim[S.px]!, g1.pos[1] - sim[S.py]!, g1.pos[2] - sim[S.pz]!) : 0;
                 hook.startLine = startLine(far, tr.gates.length, t);
-                tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // lane m92-gen: what the page changed from the ask and why, in one line before where the start is
+                tell({ text: adapted ? `${adapted} ${hook.startLine}` : hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                if (adapted) sayLine(adapted);
                 // lead's decision P2: the spoken line names the chord in words ("Shift and key T"), the written one keeps Shift+T
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);
             };
@@ -1097,6 +1154,9 @@ export const course: Feature = {
             notHereSeed = null;
             gapsBox = false;
             pending = seed;
+            // lane m92-gen: a pilot's press (the key, the dialog, the editor's Add), not a link or a room: fitted to the place and
+            // answered within PRESS_LIMIT_MS of the press
+            const press = how === 'request' && from.kind !== 'named';
             // lane w1-anchor, m90-gen: the place of the press, carried into the frame of now (a resize after the press moves
             // the flown world round the drone); a link's or a room's named place stays as it is
             const anchor = anchorOf(from, ctx.session.runner.sim.s, s.spawn, s.transform);
@@ -1125,10 +1185,13 @@ export const course: Feature = {
                 request: hook.request,
                 keep: keepFor ?? undefined
             };
+            pressJob = press ? { job: msg.job, t0: performance.now(), at: new Date().toISOString(), add: keepFor !== null, early: null } : null;
             const post = (got: SceneDensity | null): void => {
                 if (hook.request) hook.request = withMap(hook.request, got);
-                ensureWorker().postMessage({ ...msg, request: hook.request, density: got?.density }, [w.nodes.buffer, w.leaf.buffer]);
-                arm(GENERATE_LIMIT_MS);
+                // lane m92-gen: a press's time counts from the press (the map's read included)
+                const spent = pressJob ? performance.now() - pressJob.t0 : 0;
+                ensureWorker().postMessage({ ...msg, request: hook.request, density: got?.density, ...(pressJob ? { press: { limitMs: Math.max(4_000, PRESS_WORK_MS - spent) } } : {}) }, [w.nodes.buffer, w.leaf.buffer]);
+                arm(pressJob ? Math.max(5_000, PRESS_LIMIT_MS - spent) : GENERATE_LIMIT_MS);
             };
             if (!waitMap) return post(map ?? null);
             // the map is read once a scene (its own progress step); Cancel ends the wait, the read goes on for the next course
@@ -1403,7 +1466,7 @@ export const course: Feature = {
             const unsaved = from !== 'editor' && !!ed && edChanged;
             // lane w1-forbid: the map's read starts while the pilot chooses (the course then need not wait for it)
             if (ctx.session.scene && ctx.session.collision) void sceneDensity(ctx.session.scene.contentUrl, ctx.session.scene.contentKind, densityFootprint(ctx.session.collision));
-            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), craftRadiusM: craftOf(), unsaved });
+            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), count: ctx.prefs.get<number | null>('course.count'), craftRadiusM: craftOf(), unsaved });
         };
         hook.generateDialog = (from) => openGenerateDialog(from);
         // lane m90-gen: while the flight waits for the course at the pressed place, Esc cancels the making and the flight goes

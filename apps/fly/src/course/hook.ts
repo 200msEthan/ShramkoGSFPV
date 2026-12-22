@@ -87,6 +87,8 @@ export interface CourseHook {
     density?: () => import('./density').DensityState | null;
     /** lane gen4b B2: the line said when the last course appeared (where its start gate is) */
     startLine?: string;
+    /** lane m92-gen: the line that said what the last press's course changed from the ask (null: made as asked) */
+    adapted?: string | null;
     /** train 2, T3-editor-ui: the editor (tracks-plan 2.11); absent until the feature installs it */
     editor?: CourseEditorHook;
 }

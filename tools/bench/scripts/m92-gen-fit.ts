@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { sphereOverlaps, transformCollision } from '@gsfpv/collision';
 import type { VoxelCollision } from '@gsfpv/collision';
 import { compileParams } from '@gsfpv/sim-core';
-import { LEVELS, LEVEL_TABLE, analyzeScan, craftScaleOf, growCourse, growWorld, levelLimits, planCourse, scanTile } from '@gsfpv/tracks';
+import { LEVELS, LEVEL_TABLE, analyzeScan, craftScaleOf, growCourse, growWorld, layCourse, levelLimits, planCourse, scanTile } from '@gsfpv/tracks';
 import type { CourseLevel, CourseRequest, PlanInput, TrackFile } from '@gsfpv/tracks';
 import { loadScene } from '../src/scenes';
 import { forbidMap } from '../src/forbid-map';
@@ -144,15 +144,19 @@ if (opt('place', '') === '') {
             };
             const steps: Record<string, number> = {};
             const t0 = performance.now();
-            const r = planCourse({ walls, transform: [S, ...OFF], spawn: at, scene: { id: SCENE, version: 1 }, created: '2026-12-21T00:00:00.000Z', craftRadiusM, request, elements: true, density: map?.density ?? null, keep: args.includes('--keep') ? saved('d752c7bd-ca576231') : null } as never,
-                { onStep: (s) => { steps[s] = (steps[s] ?? 0) + 1; }, deadline: { at: t0 + ms, now: () => performance.now() } }) as { ok: boolean; reason?: string; track?: TrackFile; adapted?: unknown };
+            const input = { walls, transform: [S, ...OFF], spawn: at, scene: { id: SCENE, version: 1 }, created: '2026-12-21T00:00:00.000Z', craftRadiusM, request, elements: true, density: map?.density ?? null, keep: args.includes('--keep') ? saved('d752c7bd-ca576231') : null } as never;
+            const hooks = { onStep: (s: string) => { steps[s] = (steps[s] ?? 0) + 1; }, deadline: { at: t0 + ms, now: () => performance.now() } };
+            // S2 --lay: what a press now does (adapt.ts layCourse): a course or the one line, what was changed, the tries
+            const lay = args.includes('--lay') ? layCourse(input, hooks) : null;
+            const r = (lay ? (lay.ok ? lay : { ok: false, reason: `near ${lay.nearM}` }) : planCourse(input, hooks)) as { ok: boolean; reason?: string; track?: TrackFile; adapted?: unknown };
+            if (lay) Object.assign(r, { adapted: lay.ok ? lay.changed : null, tries: lay.tries.map((t) => `${t.how}:${t.got}:${t.ms}`).join(' ') });
             const row: Record<string, unknown> = { place, level, gaps: g, count, ok: r.ok, reason: r.reason ?? null, ms: Math.round(performance.now() - t0), steps };
             if (r.track) {
                 const p = r.track.gates.map((x) => flown(x.pos));
                 const legs = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i]![0], q[1] - p[i]![1], q[2] - p[i]![2]));
                 Object.assign(row, { gates: p.length, laps: r.track.laps, firstM: Math.round(Math.hypot(p[0]![0] - at[0], p[0]![2] - at[2]) * 10) / 10, legMin: Math.round(Math.min(...legs) * 10) / 10, legMax: Math.round(Math.max(...legs) * 10) / 10, ver: r.track.generator?.version });
             }
-            if (r.adapted) row.adapted = r.adapted;
+            if (r.adapted !== undefined) Object.assign(row, { adapted: r.adapted, tries: (r as { tries?: number }).tries });
             appendFileSync(outFile, JSON.stringify(row) + '\n');
         }
 }
