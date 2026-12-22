@@ -170,7 +170,9 @@ describe('a window over the course editor (editor.css)', () => {
         for (const f of ['course/editor/editor.css', 'course/editor/pieces.css', 'course/editor/view.css']) {
             for (const m of source(f).replace(/#ui:has[^}]*}/, '').matchAll(/z-index: (\d+)/g)) expect([f, Number(m[1]) < over]).toEqual([f, true]);
         }
-        expect(z('course/editor/parts/life.css', '.cl-nums')).toBeLessThan(over);
+        // the gate numbers are outside #ui (a layer of its own): they stand before it and have no z-index
+        expect(source('course/editor/parts/gate-numbers.ts')).toMatch(/body\.insertBefore\(this\.root, document\.getElementById\('ui'\)\)/);
+        expect(/\n\.cl-nums \{[^}]*}/.exec(source('course/editor/parts/life.css'))![0]).not.toMatch(/z-index/);
         expect(z('course/editor/parts/life.css', '.ce-menu')).toBeGreaterThan(over);
         expect(z('course/editor/parts/life.css', '.life-ask-back')).toBeGreaterThan(over);
     });

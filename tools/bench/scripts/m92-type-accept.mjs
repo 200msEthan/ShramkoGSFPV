@@ -541,6 +541,6 @@ const failed = out.steps.filter((s) => !s.pass);
 out.pass = failed.length === 0 && out.steps.length > 0 && out.errors.length === 0;
 out.seconds = Math.round((Date.now() - t0) / 1000);
 mkdirSync(dirname(resolve(outFile)), { recursive: true });
-writeFileSync(outFile, JSON.stringify(out, null, 1));
+writeFileSync(outFile, JSON.stringify(out, null, 1).replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)); // ASCII, as every file of evidence/
 console.log(JSON.stringify({ pass: out.pass, steps: out.steps.length, failed: failed.length, errors: out.errors.slice(0, 3), seconds: out.seconds }));
 process.exit(out.pass ? 0 : 1);
