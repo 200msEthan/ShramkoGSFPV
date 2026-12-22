@@ -8,6 +8,10 @@ Thanks for your interest. The project is pre-alpha, so the rules are few and pra
 2. **Radios in USB joystick mode.** Tell us the radio, firmware version, how many axes the browser sees and in what order.
 3. **Flight-model review.** If you tune real quads, check the physics notes in [`docs/decisions.md`](docs/decisions.md) and tell us what would feel wrong.
 
+## Checking translations
+
+`pnpm i18n:report` prints, for Spanish, Polish and Russian, how many keys are missing next to English, how many have the same text as English (suspect: maybe never translated, though some words are the same in both languages) and how many have different `{placeholders}`. `pnpm i18n:report --details` lists every key under its file. It reads the simulator's and the site's dictionaries, changes no file and never fails; the checks that fail the build are `fly-parity.test.ts` and `apps/site/scripts/i18n-check.mjs`.
+
 ## Ground rules
 
 - **No number without a measurement.** If you report a figure, say how you measured it. Estimates are welcome when labelled as estimates.
