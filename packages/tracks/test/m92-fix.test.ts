@@ -25,7 +25,7 @@ vi.mock('../src/bridge', async (original) => {
     const real = await original<typeof import('../src/bridge')>();
     return { ...real, joinPart: (...a: unknown[]) => (stand.join ? stand.join(real.joinPart, ...a) : (real.joinPart as (...x: unknown[]) => unknown)(...a)) };
 });
-import { COUNT_MIN, NEAR_M, analyzeScan, courseLinkId, densityFromJson, growCourse, growWorld, layCourse, layGrowing, layGrown, layPlan, leastGates, parseCourseLink, pickLaid, plainAsk, planCourse } from '../src';
+import { COUNT_MIN, GROW_SHARE, NEAR_M, analyzeScan, courseLinkId, densityFromJson, growCourse, growWorld, layCourse, layGrowing, layGrown, layPlan, leastGates, parseCourseLink, pickLaid, plainAsk, planCourse } from '../src';
 import { IDENTITY } from './worlds';
 import { FRINGE_MOVED, fringeField } from './scan-worlds';
 
@@ -58,7 +58,7 @@ describe('fix-m92-gen 1: a press never ends with fewer gates than it had found',
     it.each([1, 4])('a lap cut short at %i gates, under the level\'s least, does not take the place of the grown course', (n) => {
         cutTo(n);
         const r = lay(ask(AT));
-        expect(r.tries[0]).toMatchObject({ how: 'plan', got: n });
+        expect(r.tries.find((x) => x.how === 'plan')).toMatchObject({ got: n });
         expect(grownOf(r)).toBeGreaterThan(n);
         expect(laid(r).track.gates).toHaveLength(grownOf(r));
         // the line's number is the number of gates that stand there
@@ -70,7 +70,7 @@ describe('fix-m92-gen 1: a press never ends with fewer gates than it had found',
         cutTo(7);
         const seven = lay(ask(AT));
         expect(laid(seven).track.gates).toHaveLength(7);
-        expect(seven.tries.map((x) => x.how)).toEqual(['plan']);
+        expect(grownOf(seven)).toBeGreaterThan(7);
         stand.plan = null;
         const whole = laid(lay(ask(AT)));
         expect(whole.track.laps).toBeGreaterThan(1);
@@ -184,10 +184,9 @@ describe('fix2-m92-gen 1: a plain ask gets the course the site lays whenever tha
         const i = input(field, ask(AT, { level, spread }), FRINGE_MOVED), clock = ticking(120_000);
         const site = planCourse(i, { deadline: clock }), needs = clock.now();
         if (!site.ok) throw new Error('the field has a course');
-        // by one worker alone the planner has three quarters of the press, by one of its own all of it
-        const alone = layCourse(i, { deadline: ticking((1.5 * needs) / 0.75) });
+        // by one worker alone the planner has what a short look for a grown course leaves, by one of its own all of it
+        const alone = layCourse(i, { deadline: ticking((1.5 * needs) / (1 - GROW_SHARE)) });
         expect(laid(alone).track.gates).toEqual(site.track.gates);
-        expect(alone.tries.map((x) => x.how)).toEqual(['plan']);
         const beside = layPlan(i, { deadline: ticking(1.5 * needs) });
         expect(beside.course?.track.gates).toEqual(site.track.gates);
         expect(beside.course?.request).toEqual(i.request);

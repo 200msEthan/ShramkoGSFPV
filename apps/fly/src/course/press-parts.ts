@@ -10,11 +10,14 @@ import type { FromCourseWorker } from './worker';
 /** what one worker does of a press: all of it, the planner's part or the grown part */
 export type PressWork = 'whole' | 'plan' | 'grow';
 
-/** cores from which on the two parts run beside each other: one stays for the page, which draws the flight meanwhile */
-export const BESIDE_CORES = 3;
+/** cores from which on the two parts run beside each other (the flight waits paused meanwhile); one worker alone takes them in turn */
+export const BESIDE_CORES = 2;
 export function besideFits(cores: number | undefined): boolean {
     return (cores ?? 1) >= BESIDE_CORES;
 }
+
+/** ms by the clock the page and its workers share */
+export const sinceOrigin = (): number => performance.timeOrigin + performance.now();
 
 /** the answer of a press as the page's message (`late`: the watchdog ended the press) */
 export function pressAnswer(job: number, a: LayAnswer, ms: number, late = false): FromCourseWorker {
@@ -30,7 +33,8 @@ export class PressParts {
     /** the grown part's best so far */
     private early: LayAnswer | null = null;
 
-    constructor(private readonly asked: CourseRequest) {}
+    /** `asked`: the request as the workers have it (without the map when that did not come in time) */
+    constructor(public asked: CourseRequest) {}
 
     planned(part: PressPart): LayAnswer | null {
         this.plan = part;

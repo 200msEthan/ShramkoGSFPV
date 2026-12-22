@@ -8,7 +8,7 @@
 import { COUNT_MIN } from '@gsfpv/tracks';
 import type * as Tracks from '@gsfpv/tracks';
 import type { LayAnswer, PlanAnswer, PlanInput } from '@gsfpv/tracks';
-import { PRESS_WORK_MS } from '../../../apps/fly/src/course/progress';
+import { PRESS_LIMIT_MS, PRESS_WORK_MS } from '../../../apps/fly/src/course/progress';
 
 /** the press of a version of packages/tracks: a version before layPlan has layCourse alone */
 export type PressOf = Pick<typeof Tracks, 'layCourse'> & Partial<Pick<typeof Tracks, 'plainAsk' | 'layPlan' | 'layGrowing' | 'joinParts' | 'leastGates'>>;
@@ -21,11 +21,12 @@ export function pressOnce(mod: PressOf, input: PlanInput, one: boolean, limitMs:
         return { answer, ms: now() - t0 };
     }
     const plan = mod.layPlan(input, { deadline: { at: t0 + limitMs, now } }), planMs = now() - t0;
-    // the page ends the other worker when the planner's course is there
-    if (plan.course && plan.course.track.gates.length >= mod.leastGates(input.request)) return { answer: { ...plan.course, tries: plan.tries }, ms: planMs };
+    // the page ends the other worker when the planner's course is there; a planner past the page's watchdog has no say
+    const inTime = planMs <= limitMs + PRESS_LIMIT_MS - PRESS_WORK_MS;
+    if (inTime && plan.course && plan.course.track.gates.length >= mod.leastGates(input.request)) return { answer: { ...plan.course, tries: plan.tries }, ms: planMs };
     const t1 = now();
     const grown = mod.layGrowing(input, { deadline: { at: t1 + limitMs, now } }), grownMs = now() - t1;
-    return { answer: mod.joinParts(input.request, plan, grown)!, ms: Math.max(planMs, grownMs) };
+    return { answer: mod.joinParts(input.request, inTime ? plan : { ...plan, course: null }, grown)!, ms: Math.max(planMs, grownMs) };
 }
 
 /** a press of `mod` asked as the page asks it, its answer as planCourse gives one */

@@ -60,8 +60,8 @@ describe('fix2-m92-gen: a plain press made by two workers', () => {
         expect([c.lost('plan'), c.failed]).toEqual([null, true]);
     });
 
-    it('two workers only where a core is left for the page; a refusal names its place', () => {
-        expect([undefined, 1, 2, 4, 36].map(besideFits)).toEqual([false, false, false, true, true]);
+    it('two workers from two cores on; a refusal names its place', () => {
+        expect([undefined, 1, 2, 4, 36].map(besideFits)).toEqual([false, false, true, true, true]);
         expect(pressAnswer(3, far, 10, true)).toMatchObject({ t: 'track', job: 3, track: null, late: true, plan: { ok: false, reason: 'far', near: [9, 9, 9], nearM: 80 } });
     });
 });

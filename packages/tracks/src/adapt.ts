@@ -14,7 +14,8 @@
 // A plain ask (plainAsk: no distances, no number of gates, no Add here) gets the route planner's course (planCourse, generation 4),
 // the very one the site always laid, whenever that is ready in the press's time: layPlan begins at once with the whole time, the
 // ladder grows a course beside it in a worker of its own (layGrowing, grow.ts), and pickLaid takes the grown one only when the
-// planner ends without a course or under the level's least. By one worker alone (layCourse) the planner goes first. An ask with
+// planner ends without a course or under the level's least. One worker alone (layCourse) looks for a grown course
+// for a short share, then the planner has the rest. An ask with
 // distances grows first and the planner has the time that is left; its lap is taken only when it is no smaller (lapBeats).
 // A search reads the scan's mass map. Without it (its gates may stand on badly scanned ground) it is asked only while no search by the
 // map found a course, near places included, and such a course says so in its link ('.n').
@@ -52,13 +53,16 @@ export const MORE_SEEDS = 8;
 export const RETRY_SEEDS = 3;
 /** the shares of a press's time after which a search that has found nothing at the drone's place gives way to the next step: one search
  *  of a hard place took 9 of the 12 s and the pilot was sent elsewhere, where every other seed found 4 to 6 gates (ESTIMATE) */
-const HERE_SHARES = [0.25, 0.35, 0.43, 0.5] as const;
-/** a search at a near place has at least this long, ms, whatever is left for it (ESTIMATE: a restart takes 50 to 300 ms) */
-const NEAR_LEAST_MS = 150;
-/** one worker alone: the share of a plain press's time the planner has before the grown course is looked for */
-export const PLAN_SHARE = 0.75;
-/** the share of a press's time the look further off (the smaller part, Add here) has for itself while nothing was found (ESTIMATE) */
-export const FAR_SHARE = 0.3;
+const HERE_SHARES = [0.2, 0.28, 0.34, 0.4] as const;
+/** a search at a near place has at least this long, ms, however many are left: cut shorter it finds nothing where a course is.
+ *  MEASURED at place b (tools/bench/scripts/m92-gen-slow.ts, a machine three times as slow): PLACE_RESTARTS take 160 to 330 ms */
+const NEAR_LEAST_MS = 400;
+/** one worker alone: a plain press looks for a grown course for this share of its time, then the planner has the rest. The planner
+ *  first was measured (m92-gen-slow.ts 'one', place b): it looks at its clock between its lays only, ran 8 s past its share and the
+ *  press ended without a course; a grown course takes 0.1 to 1 s where there is room */
+export const GROW_SHARE = 0.3;
+/** the share of a press's time the look further off has for itself while nothing was found (ESTIMATE; off the scan it has all of it) */
+export const FAR_SHARE = 0.15;
 const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
 
 /** What the page made different from what was asked; an absent field was kept. */
@@ -263,7 +267,8 @@ function fitOf(input: PlanInput): Fit {
     const a = input.analysis ?? analyzeScan(input.walls, input.transform);
     const at: CourseAnchor = asked.anchor ?? courseAnchor(input.spawn), here: Vec3 = [at[0], at[1], at[2]];
     const keep = keepOf(input);
-    const want = askedCount ?? (keep ? LEVELS[asked.level].gatesMin : ownGates(asked));
+    // Add here without a number: as many as the site's own walk adds (medium 14, not the level's least of 8)
+    const want = askedCount ?? (keep ? LEVELS[asked.level].gatesMax : ownGates(asked));
     const count = Math.max(COUNT_MIN, Math.min(COUNT_MAX, want, keep ? addRoom(keep) : COUNT_MAX)), least = Math.min(count, leastGates(asked));
     const awayOf = (gate: readonly number[]): number => {
         const [s, ...o] = input.transform;
@@ -353,11 +358,9 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const fit = beginFit(input, hooks);
     if (plainAsk(input)) {
         const now = deadline.now();
-        const plan = layPlan(input, { ...hooks, deadline: { at: now + PLAN_SHARE * (deadline.at - now), now: deadline.now } }, fit);
-        if (plan.course && plan.course.track.gates.length >= fit.least) return { ...plan.course, tries: plan.tries };
-        // what the page has if the rest is cut: a short course of the planner, else the grown ones as they come
-        if (plan.course) hooks.onCourse?.(plan.course);
-        return joinParts(fit.asked, plan, growing(input, plan.course ? { deadline } : hooks, fit, false))!;
+        hooks.onStep?.('grow');
+        const grown = growing(input, { ...hooks, deadline: { at: now + GROW_SHARE * (deadline.at - now), now: deadline.now } }, fit, false);
+        return joinParts(fit.asked, layPlan(input, hooks, fit), grown)!;
     }
     hooks.onStep?.('grow');
     const g = growing(input, hooks, fit, fit.askedCount === null && !keepOf(input));
@@ -454,7 +457,7 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
         if (done || deadline.now() >= shareEnd(HERE_SHARES[HERE_SHARES.length - 1]!) || noWay) break;
     }
     // nothing by the map: a course without it at the drone's place, so there is one whatever comes; a near place by the map goes before it
-    if (mapped && !top.best && !noWay) for (const [i, g] of [...new Set([steps[0]!, last])].entries()) if (take(growAt(at, g, { end: shareEnd(HERE_SHARES[HERE_SHARES.length - 1]! + 0.05 * (i + 1)), forbid: 'none' })) || noWay) break;
+    if (mapped && !top.best && !noWay) for (const [i, g] of [...new Set([steps[0]!, last])].entries()) if (take(growAt(at, g, { end: shareEnd(HERE_SHARES[HERE_SHARES.length - 1]! + 0.04 * (i + 1)), forbid: 'none' })) || noWay) break;
     const lastGate = keep ? w.taken[keep.gates.length - 1] ?? here : here;
     const places = done || late() ? [] : placesAround(w, here, openings[0]!);
     // Add here: beside the kept course's last gate is a near place too, wherever the drone is; tried after the four nearest the
