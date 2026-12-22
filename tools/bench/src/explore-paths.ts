@@ -22,6 +22,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import type { BrowserContext, Page } from 'playwright';
+import { SOFTWARE_GL } from '../scripts/visual-browser.mjs';
 import { pickBrowser } from './chrome.mjs';
 import { install } from './explore/page';
 import { errorName, faultName, LIMITS, rng, shrink, verdict, weighted } from './explore/rules';
@@ -118,13 +119,9 @@ function resetData(data: string): void {
 }
 
 const pick = pickBrowser({ expected: chromium.executablePath() });
-// nothing is drawn here (render=off), so the walks leave the graphics card alone: its driver, shared with every other lane, stalled
-// for minutes on 2026-12-21 and pages on it never got ready or crashed; the same page on Chrome's own renderer was ready in 5 s
-const GPU = has('gpu');
-/** I9: on Chrome's own renderer a frame of 100 to 300 ms may be the renderer's; only a freeze counts there */
-const FRAME_MS = GPU ? LIMITS.frameMs : 500;
-const SOFT = ['--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'];
-const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...(GPU ? [] : SOFT), ...w.map] });
+// The pages run on the graphics card, never on Chrome's own renderer: one page with render=off takes 0.15 of a core on the card and
+// 4.95 on the processor (measured 2026-12-22), and two of those took the owner's computer from him.
+const launchFor = (w: Worker): Record<string, unknown> => ({ ...pick.launch, headless: true, args: [...((pick.launch as { args?: string[] }).args ?? []), ...w.map] });
 const VIEW = { viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 };
 let copies = 0;
 
@@ -137,6 +134,21 @@ async function launch(w: Worker, dir: string): Promise<BrowserContext> {
             await sleep(30_000 * i);
         }
     }
+}
+
+/** Chrome draws on the processor by itself when the card does not answer: then nothing is walked. */
+async function needCard(w: Worker): Promise<void> {
+    const dir = join(OUT, 'run', `card-${process.pid}`);
+    const ctx = await launch(w, dir);
+    try {
+        const name = await (ctx.pages()[0] ?? await ctx.newPage()).evaluate(() => {
+            const gl = document.createElement('canvas').getContext('webgl2');
+            const info = gl?.getExtension('WEBGL_debug_renderer_info');
+            return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+        });
+        if (!name || SOFTWARE_GL.test(name)) throw new Error(`the graphics card does not answer (Chrome draws on '${name || 'nothing'}'); wait some minutes and run again`);
+        log(`drawn by ${name}`);
+    } finally { await ctx.close().catch(() => undefined); }
 }
 
 /** A browser as a returning pilot has it: the scene's built walls and nothing else (no profile yet: a first visit). */
@@ -170,7 +182,7 @@ async function settle(page: Page): Promise<void> {
     if (await radio.first().waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await radio.first().click();
     await page.waitForFunction(() => { const g = (window as any).__gsfpv; return g.walls?.state !== 'checking' && (!!g.session?.baseCollision || g.walls?.state === 'offer' || g.walls?.state === 'none'); }, null, { timeout: 40_000 }).catch(() => undefined);
     await sleep(500);
-    // Chrome's own renderer brings a note about slow drawing over the middle of the scene: the walker's machine, not the pilot's
+    // a note about slow drawing lies over the middle of the scene: the walker's machine, not the pilot's
     const hint = page.locator('[data-action=gpu-hint-never]');
     if (await hint.first().isVisible().catch(() => false)) await hint.first().click().catch(() => undefined);
 }
@@ -186,6 +198,8 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
     let at = -1;
     let op = 'open';
     const queue: Found[] = [];
+    /** what is judged in a second browser waits until this walk's own is closed: never more pages than --pages */
+    const late: { at: number; op: string; check: () => Promise<void> }[] = [];
     const add = (inv: string, code: string, detail: Record<string, unknown>): void => {
         const f: Found = { inv, code, op, detail, step: at, name: '' };
         f.name = faultName(f);
@@ -225,8 +239,9 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             ground.scene = id;
             return true;
         },
-        openFresh: async (url) => {
-            const b = await openBrowser(w, ground.scene);
+        later: (check) => { late.push({ at, op, check }); },
+        openFresh: async (url, on) => {
+            const b = await openBrowser(w, on);
             try {
                 const p = b.ctx.pages()[0] ?? await b.ctx.newPage();
                 p.on('dialog', (d) => void d.accept().catch(() => undefined));
@@ -271,7 +286,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
             // a page whose own thread stands answers nothing: every question to it has an end
             const p = await within(probe(page), 5000);
             // `press` reads the whole page over and over: its frames would be the walker's own
-            if (p && p.frames.worst > FRAME_MS && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
+            if (p && p.frames.worst > LIMITS.frameMs && !LOADS.has(st.op) && st.op !== 'press' && st.op !== 'addGate' && ran !== false) {
                 // a freeze is of a state, not of a step: one name for the editor, one for the flight, one for the windows
                 op = s.kind;
                 add('I9', p.frames.worst > 1000 ? 'freeze' : 'long-frame', { ms: p.frames.worst, step: st.op });
@@ -287,6 +302,12 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
         await flush();
     } finally {
         await Promise.race([close(), sleep(15_000)]);
+    }
+    for (const x of late) {
+        at = x.at;
+        op = x.op;
+        await x.check().catch((e: Error) => { lines.push(`walker: ${e.message.slice(0, 200)}`); });
+        await flush();
     }
     res.ms = Date.now() - t0;
     return res;
@@ -389,7 +410,7 @@ async function confirm(workers: Worker[], results: Result[], most: number): Prom
     for (const r of results) for (const f of r.faults) if (!first.has(f.name)) first.set(f.name, r);
     const names = [...first.keys()];
     const known = knownFaults();
-    const queue = names.filter((n) => !known.includes(n) && (GPU || !n.startsWith('I9:'))).slice(0, most);
+    const queue = names.filter((n) => !known.includes(n)).slice(0, most);
     const again = new Map<string, boolean>();
     await Promise.all(workers.map(async (w) => {
         for (let name = queue.shift(); name; name = queue.shift()) {
@@ -446,28 +467,28 @@ let code = 0;
 try {
     mkdirSync(join(OUT, 'faults'), { recursive: true });
     const workers = await Promise.all(Array.from({ length: PAGES }, (_, i) => startWorker(i)));
+    await needCard(workers[0]!);
     if (has('prepare')) await prepare(workers);
     else if (has('paths')) {
         const only = opt('paths').startsWith('--') ? '' : opt('paths');
         const all = (JSON.parse(readFileSync(fileURLToPath(new URL('./explore/paths.json', import.meta.url)), 'utf8')) as { paths: { id: string; name: string; scene: string; note: string; steps: Step[] }[] }).paths;
-        const queue = all.filter((x) => !only || only.split(',').includes(x.id));
         const times = Number(opt('times', '3'));
+        const tally = all.filter((x) => !only || only.split(',').includes(x.id)).map((x) => ({ x, left: times, again: 0, done: 0, other: new Set<string>() }));
+        // run by run, not path by path: every page has work until the last run
+        const queue = tally.flatMap((t) => Array.from({ length: times }, () => t));
         const red: string[] = [];
         await Promise.all(workers.map(async (w) => {
-            for (let x = queue.shift(); x; x = queue.shift()) {
-                let again = 0;
-                let done = 0;
+            for (let t = queue.shift(); t; t = queue.shift()) {
+                const { x, other } = t;
                 // a name with no step at its end stands for every fault that begins so (I8:reload-count and I8:reload-moved are one)
                 const it = (n: string): boolean => (x.name.includes('@') || x.name.startsWith('I1:') ? n === x.name : n.startsWith(x.name));
-                const other = new Set<string>();
-                for (let i = 0; i < times; i++) {
-                    const r = await walk(w, 9000, x.scene, x.steps.map((q) => ({ ...q })), 0);
-                    if (r.faults.some((f) => it(f.name))) again++;
-                    done += r.done;
-                    for (const f of r.faults) if (!it(f.name) && !f.name.startsWith('I9:')) other.add(f.name);
-                }
-                if (again) red.push(x.id);
-                log(`${x.id} ${again}/${times} ${x.name} (${x.note}); ${done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}`);
+                const r = await walk(w, 9000, x.scene, x.steps.map((q) => ({ ...q })), 0);
+                if (r.faults.some((f) => it(f.name))) t.again++;
+                t.done += r.done;
+                for (const f of r.faults) if (!it(f.name) && !f.name.startsWith('I9:')) other.add(f.name);
+                if (--t.left) continue;
+                if (t.again) red.push(x.id);
+                log(`${x.id} ${t.again}/${times} ${x.name} (${x.note}); ${t.done} of ${times * x.steps.length} steps done${other.size ? `; also ${[...other].join(' ')}` : ''}`);
             }
         }));
         console.log(JSON.stringify({ pass: red.length === 0, red: red.sort() }));
@@ -490,7 +511,7 @@ try {
         const { results, files } = await hunt(workers);
         if (has('shrink')) await shrinkAll(workers, [...files.values()]);
         if (GATE) {
-            const v = verdict(await confirm(workers, results, Number(opt('confirm', plan.confirm))), knownFaults(), results.reduce((n, r) => n + r.done, 0), results.reduce((n, r) => n + Math.max(r.steps.length, STEPS[0]), 0), !GPU);
+            const v = verdict(await confirm(workers, results, Number(opt('confirm', plan.confirm))), knownFaults(), results.reduce((n, r) => n + r.done, 0), results.reduce((n, r) => n + Math.max(r.steps.length, STEPS[0]), 0));
             const where = Object.fromEntries(v.faults.map((n) => { const r = results.find((x) => x.faults.some((f) => f.name === n))!; return [n, `seed ${r.seed}, ${r.scene}, step ${r.faults.find((f) => f.name === n)!.step}`]; }));
             console.log(JSON.stringify({ gate: `paths-explore-${GATE}`, ...v, where, walks: results.length, steps: results.reduce((n, r) => n + r.done, 0), pageLoads: loads, minutes: Math.round((Date.now() - t0) / 6000) / 10 }));
             process.exit(v.blind ? 2 : v.pass ? 0 : 1);

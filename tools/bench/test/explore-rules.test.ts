@@ -93,22 +93,18 @@ describe('the shrinker', () => {
 describe('the verdict of a gate', () => {
     const met = (name: string, again: boolean | null = true) => ({ name, again });
     it('is green for clean walks and for a fault that did not come again', () => {
-        expect(verdict([], [], 96, 96, true)).toMatchObject({ pass: true, blind: false, faults: [] });
-        expect(verdict([met('I4:refused@generate', false)], [], 96, 96, true)).toMatchObject({ pass: true, once: ['I4:refused@generate'] });
+        expect(verdict([], [], 96, 96)).toMatchObject({ pass: true, blind: false, faults: [] });
+        expect(verdict([met('I4:refused@generate', false)], [], 96, 96)).toMatchObject({ pass: true, once: ['I4:refused@generate'] });
     });
     it('is red for a fault that came again and for one nobody could replay', () => {
-        expect(verdict([met('I5:far@edFly')], [], 96, 96, true)).toMatchObject({ pass: false, faults: ['I5:far@edFly'] });
-        expect(verdict([met('I5:far@edFly', null)], [], 96, 96, true).pass).toBe(false);
+        expect(verdict([met('I5:far@edFly')], [], 96, 96)).toMatchObject({ pass: false, faults: ['I5:far@edFly'] });
+        expect(verdict([met('I5:far@edFly', null)], [], 96, 96).pass).toBe(false);
     });
     it('names a known fault without going red, and only that one', () => {
-        expect(verdict([met('I2:long@edit'), met('I5:far@edFly')], ['I2:long@edit'], 96, 96, true)).toMatchObject({ pass: false, known: ['I2:long@edit'], faults: ['I5:far@edFly'] });
-    });
-    it('counts a long frame only where the graphics card draws', () => {
-        expect(verdict([met('I9:freeze@form', null)], [], 96, 96, true)).toMatchObject({ pass: true, slow: ['I9:freeze@form'] });
-        expect(verdict([met('I9:freeze@form')], [], 96, 96, false).pass).toBe(false);
+        expect(verdict([met('I2:long@edit'), met('I5:far@edFly')], ['I2:long@edit'], 96, 96)).toMatchObject({ pass: false, known: ['I2:long@edit'], faults: ['I5:far@edFly'] });
     });
     it('never passes walks that did too little', () => {
-        expect(verdict([], [], 40, 96, true)).toMatchObject({ pass: false, blind: true });
-        expect(verdict([], [], 0, 0, true).pass).toBe(false);
+        expect(verdict([], [], 40, 96)).toMatchObject({ pass: false, blind: true });
+        expect(verdict([], [], 0, 0).pass).toBe(false);
     });
 });

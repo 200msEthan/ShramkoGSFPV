@@ -161,16 +161,15 @@ export async function shrink<T>(steps: readonly T[], fails: (s: T[]) => Promise<
 
 /** A fault a gate met: `again` is true when a replay of its steps showed it once more, null when no replay was left for it. */
 export interface Met { name: string; again: boolean | null }
-export interface Verdict { pass: boolean; blind: boolean; faults: string[]; known: string[]; once: string[]; slow: string[] }
+export interface Verdict { pass: boolean; blind: boolean; faults: string[]; known: string[]; once: string[] }
 
 /**
  * What a gate says after its walks. Red: a fault that came again, or that nobody could replay, and is not in the list of known ones.
- * Told but not red: one that did not come again (`once`), and a frame time where the processor draws (`slow`: it says nothing about a
- * pilot's computer). Walks that did under half of the steps they should have done saw too little to pass (`blind`).
+ * Told but not red: one that did not come again (`once`). Walks that did under half of the steps they should have done saw too little to pass (`blind`).
  */
-export function verdict(met: readonly Met[], known: readonly string[], done: number, wanted: number, processorDraws: boolean): Verdict {
-    const v: Verdict = { pass: false, blind: wanted <= 0 || done < wanted / 2, faults: [], known: [], once: [], slow: [] };
-    for (const m of met) (processorDraws && m.name.startsWith('I9:') ? v.slow : known.includes(m.name) ? v.known : m.again === false ? v.once : v.faults).push(m.name);
+export function verdict(met: readonly Met[], known: readonly string[], done: number, wanted: number): Verdict {
+    const v: Verdict = { pass: false, blind: wanted <= 0 || done < wanted / 2, faults: [], known: [], once: [] };
+    for (const m of met) (known.includes(m.name) ? v.known : m.again === false ? v.once : v.faults).push(m.name);
     v.pass = !v.blind && v.faults.length === 0;
     return v;
 }

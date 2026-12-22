@@ -17,8 +17,10 @@ export interface Walk {
     /** a scene's own size in the browser of a pilot who flew there before: [s, x, y, z] */
     sizes: Record<string, number[]>;
     fault(inv: string, code: string, detail: Record<string, unknown>): void;
-    /** the same browser data in a second browser: the course a link shows there (scan frame), or why none */
-    openFresh(url: string): Promise<{ scan: Pose[] | null; why: string | null }>;
+    /** judged after the walk, when its own browser is closed; a fault found there belongs to the step that asked */
+    later(check: () => Promise<void>): void;
+    /** the scene's browser data in a second browser (only inside `later`): the course a link shows there (scan frame), or why none */
+    openFresh(url: string, scene: string): Promise<{ scan: Pose[] | null; why: string | null }>;
     openScene(scene: string): Promise<boolean>;
     settle(): Promise<void>;
 }
@@ -439,8 +441,11 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (!url) return void w.fault('I3', 'no-share-link', { messages: (await read(w.page)).messages });
         await w.page.keyboard.press('Escape');
         if (!s.gates || !s.on) return;
-        const other = await w.openFresh(url).catch((e: Error) => ({ scan: null, why: `the link's page: ${e.message.slice(0, 120)}` }));
-        same(w, 'link', s.scan, other.scan, { url: url.replace(/^https?:\/\/[^/]+/, ''), why: other.why });
+        const scene = w.scene;
+        w.later(async () => {
+            const other = await w.openFresh(url, scene).catch((e: Error) => ({ scan: null, why: `the link's page: ${e.message.slice(0, 120)}` }));
+            same(w, 'link', s.scan, other.scan, { url: url.replace(/^https?:\/\/[^/]+/, ''), why: other.why });
+        });
     },
     report: async (w, st, s) => {
         if (st.by === 'menu') { if (s.kind !== 'flying' && s.kind !== 'menu') return false; if (!(await menuItem(w, 'pause.feedback'))) return false; }
