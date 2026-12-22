@@ -117,8 +117,26 @@ The generated course on ab5efa0e (6) and 2f1ddf5f (0.5), the six ways on 79a57ef
 - Tests changed because they pinned replaced source lines: m87-exit, editfix-e2, editfix-e4.
 - A path pushed off a wall near a gate can still leave the room (route.ts pushOff, at size 1 too). It is bounded now, not cured.
 
+## Review
+
+Independent check of 35d41ac6, 2026-12-22, by an agent that did not write the lane: SHIP, with minors. The file:
+U:/Temp/gsfpv-train4/reviews/m92-start.md.
+
+- The far spawn on an own build of 79a57eff: 669 m off START after 50 s of editing with a controller's motors on. The causes agree.
+- Own ways of editing (fly pressed with the gate held, START deleted, redo, reorder, a half turn, key R, Exit > Save, Exit > Leave),
+  four course sources, saved and opened again: always on the START gate's line, facing through it, no console error.
+- m92-start-accept.mjs: 3 of 3 runs, 204 of 204 steps; it fails on 79a57eff, on an own build and on the live site.
+- Gates: typecheck, vitest, api-unittest, architecture, i18n, b18 PASS. vitest passed on its second run; the first had one hook over
+  its time limit (int4-car9-seams.test.ts) while the review's browser runs loaded the machine.
+- Minor 1, course.ts:420: the guard and the record look at the start of the motors only. Key R with the motors on, at a wrong start (forced
+  by the probe), is neither replaced nor recorded.
+- Minor 2, start-log.ts:205: a start that is not a number is not replaced outside the editor (forced by the probe).
+- Minor 3, start-log.ts:65: a start place off the scan is shortened with no reason in the record.
+- Minor 4, m92-start-accept.mjs:48: the loaded case takes 83 s of its 120 s limit; on a busy machine give CASE_MS=240000.
+
 ## Cost notes
 
 - S1: the old page's freezes (cause 2) made one probe run last 8 minutes; run sources apart and give the frozen ones a short limit.
 - S2, S3: the most replies went into the probe (the arm of a centred stick, drags that leave the view, a verdict its own detail
   overwrote). Read play/centre-pilot.ts before faking a DJI; fix-gen4-here.test.ts alone takes 19 minutes, run it apart.
+- Review: the most time went into vitest, run twice (15 and 19 minutes). Run it apart from browser probes from the start.
