@@ -6,10 +6,14 @@
 //   npx tsx src/explore-paths.ts --build <dist> --replay <fault.json> [--times 3]
 //   npx tsx src/explore-paths.ts --build <dist> --shrink-only <summary.json>  shrinks the faults a hunt found
 //   npx tsx src/explore-paths.ts --site https://... --read-only --seeds 1-8   any site; every POST is refused there
+//   npx tsx src/explore-paths.ts --site https://... --gate quick              paths-explore-quick: seeds 1-8, 12 steps, nothing stored
+//   npx tsx src/explore-paths.ts --build <dist> --gate full                   paths-explore-full: seeds 1-60 on a local API
+// A gate replays each fault it met (--confirm <most faults replayed>) and is red only for those that come again and are not in
+// src/explore/known.json; its last line is one JSON verdict (rules.ts verdict).
 // Options: --steps 15-30, --pages 2, --scenes a,b, --minutes <cap of the hunt>, --out <folder>, --budget <replays a shrink may use>.
 // The local mode needs a data copy (scripts/explore-data.mjs) in .cache/m93/live; each worker walks on a copy of its own, set
 // back before every walk, so a walk never meets the courses another one saved.
-// Exit 0: no fault; 1: faults (named on the last line); 2: could not run.
+// Exit 0: no fault; 1: faults (named on the last line); 2: could not run, or a gate that saw too little.
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,8 +23,8 @@ import { chromium } from 'playwright';
 import type { BrowserContext, Page } from 'playwright';
 import { pickBrowser } from './chrome.mjs';
 import { install } from './explore/page';
-import { errorName, faultName, LIMITS, rng, shrink, weighted } from './explore/rules';
-import type { Fault, Step } from './explore/rules';
+import { errorName, faultName, LIMITS, rng, shrink, verdict, weighted } from './explore/rules';
+import type { Fault, Met, Step } from './explore/rules';
 import { ACTS, byCross, draw, LOADS, looks, probe, read, sleep, until } from './explore/steps';
 import type { Walk } from './explore/steps';
 
@@ -35,10 +39,15 @@ const DATA = resolve(opt('data', join(REPO, '.cache/m93/live')));
 const PROFILES = resolve(opt('profiles', join(OUT, 'profiles')));
 const BUILD = opt('build');
 const SITE = opt('site').replace(/\/$/, '');
-const READ_ONLY = has('read-only') || (!!SITE && !/localhost|127\.0\.0\.1/.test(SITE));
+/** a gate's own seeds and steps; an option given by hand goes before them */
+const GATE = opt('gate');
+const GATES: Record<string, { seeds: string; steps: string; confirm: string }> = { quick: { seeds: '1-8', steps: '12', confirm: '6' }, full: { seeds: '1-60', steps: '15-30', confirm: '30' } };
+if (GATE && !GATES[GATE]) { console.error('explore-paths: --gate quick or --gate full'); process.exit(2); }
+const plan = GATES[GATE] ?? { seeds: '1-10', steps: '15-30', confirm: '0' };
+const READ_ONLY = has('read-only') || GATE === 'quick' || (!!SITE && !/localhost|127\.0\.0\.1/.test(SITE));
 const PORT = Number(opt('port', '8890'));
 const PAGES = Math.min(2, Number(opt('pages', '2')));
-const STEPS = range(opt('steps', '15-30'));
+const STEPS = range(opt('steps', plan.steps));
 const PARAMS = 'nowarn=1&set.input.howToFly=false&set.input.play=easy&render=off';
 if (!BUILD && !SITE) { console.error('explore-paths: --build <dist> or --site <url>'); process.exit(2); }
 
@@ -72,6 +81,8 @@ interface Found extends Fault { step: number; name: string }
 interface Result { seed: number; scene: string; steps: Step[]; faults: Found[]; done: number; ms: number }
 interface FaultFile { name: string; seed: number; scene: string; steps: Step[]; fault: Found; build: string; shrunk?: { runs: number; done: boolean; replays: string } }
 
+/** pages of the simulator opened so far: a site under test is told how often it was asked */
+let loads = 0;
 const live = new Set<ChildProcess>();
 process.on('exit', () => { for (const k of live) k.kill(); });
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(2));
@@ -140,6 +151,7 @@ async function openBrowser(w: Worker, scene: string): Promise<{ ctx: BrowserCont
         if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || /google-analytics|googletagmanager|doubleclick/.test(r.url())) return route.abort();
         return route.continue();
     });
+    ctx.on('request', (r) => { if (r.isNavigationRequest() && /\/fly\/?$/.test(new URL(r.url()).pathname) && new URL(r.url()).searchParams.has('render')) loads++; });
     // a share record's page and the page's own links go to the simulator without the walker's settings: they come along, or the scan is drawn
     await ctx.route((u) => /\/fly\/?$/.test(u.pathname) && !u.searchParams.has('render'), (route) => {
         const r = route.request();
@@ -321,7 +333,7 @@ const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race
 const slug = (s: string): string => s.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 70);
 
 async function hunt(workers: Worker[]): Promise<{ results: Result[]; files: Map<string, string> }> {
-    const [a, b] = range(opt('seeds', '1-10'));
+    const [a, b] = range(opt('seeds', plan.seeds));
     const seeds = Array.from({ length: b - a + 1 }, (_, i) => a + i);
     const until_ = Date.now() + Number(opt('minutes', '100000')) * 60_000;
     const results: Result[] = [];
@@ -368,6 +380,33 @@ async function shrinkAll(workers: Worker[], files: string[]): Promise<void> {
             log(`shrunk ${file.name}: ${file.steps.length} -> ${s.steps.length} steps, replays ${again}/3: ${s.steps.map((x) => x.op).join(' ')}`);
         }
     }));
+}
+
+/** A gate's second look: the steps up to each fault once more, twice at most; a fault that stays away is chance or the computer. */
+async function confirm(workers: Worker[], results: Result[], most: number): Promise<Met[]> {
+    const first = new Map<string, Result>();
+    for (const r of results) for (const f of r.faults) if (!first.has(f.name)) first.set(f.name, r);
+    const names = [...first.keys()];
+    const known = knownFaults();
+    const queue = names.filter((n) => !known.includes(n) && (GPU || !n.startsWith('I9:'))).slice(0, most);
+    const again = new Map<string, boolean>();
+    await Promise.all(workers.map(async (w) => {
+        for (let name = queue.shift(); name; name = queue.shift()) {
+            const r = first.get(name)!;
+            const steps = r.steps.slice(0, r.faults.find((f) => f.name === name)!.step + 1);
+            let seen = false;
+            for (let i = 0; i < 2 && !seen; i++) seen = (await walk(w, r.seed, r.scene, steps, 0)).faults.some((f) => f.name === name);
+            again.set(name, seen);
+            log(`${seen ? 'came again' : 'did not come again'}: ${name} (seed ${r.seed}, ${steps.length} steps)`);
+        }
+    }));
+    return names.map((name) => ({ name, again: again.get(name) ?? null }));
+}
+
+/** The faults the lead has accepted for now, each with its reason: a gate names them and stays green. */
+function knownFaults(): string[] {
+    const list = JSON.parse(readFileSync(fileURLToPath(new URL('./explore/known.json', import.meta.url)), 'utf8')) as { faults: { name: string; why: string }[] };
+    return [...list.faults.map((f) => f.name), ...opt('known').split(',').filter(Boolean)];
 }
 
 /** The walls of every scene, built once in the page as a pilot builds them, kept as a browser profile the walks copy. */
@@ -424,6 +463,12 @@ try {
         const t0 = Date.now();
         const { results, files } = await hunt(workers);
         if (has('shrink')) await shrinkAll(workers, [...files.values()]);
+        if (GATE) {
+            const v = verdict(await confirm(workers, results, Number(opt('confirm', plan.confirm))), knownFaults(), results.reduce((n, r) => n + r.done, 0), results.reduce((n, r) => n + Math.max(r.steps.length, STEPS[0]), 0), !GPU);
+            const where = Object.fromEntries(v.faults.map((n) => { const r = results.find((x) => x.faults.some((f) => f.name === n))!; return [n, `seed ${r.seed}, ${r.scene}, step ${r.faults.find((f) => f.name === n)!.step}`]; }));
+            console.log(JSON.stringify({ gate: `paths-explore-${GATE}`, ...v, where, walks: results.length, steps: results.reduce((n, r) => n + r.done, 0), pageLoads: loads, minutes: Math.round((Date.now() - t0) / 6000) / 10 }));
+            process.exit(v.blind ? 2 : v.pass ? 0 : 1);
+        }
         const names = [...new Set(results.flatMap((r) => r.faults.map((f) => f.name)))];
         console.log(JSON.stringify({ pass: names.length === 0, walks: results.length, steps: results.reduce((n, r) => n + r.done, 0), minutes: Math.round((Date.now() - t0) / 6000) / 10, faults: names }));
         code = names.length ? 1 : 0;
