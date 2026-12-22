@@ -74,7 +74,7 @@ const STATE = `(() => {
         gate: gates && gates[0] ? { pos: flown(gates[0].pos), way: look(gates[0].quat) } : null,
         poses: gates ? JSON.stringify(gates.map((x) => [x.pos, x.quat])) : null, cam: v && v.cam ? JSON.stringify([v.cam.pos, v.cam.yaw, v.cam.pitch]) : null,
         track: c.track ? c.track.id : null, gates: c.gates ?? 0, source: c.source ?? null, starts: typeof c.starts === 'function' ? c.starts() : null,
-        dialog: shown('[data-testid=gen-dialog]').length, windows: shown('.panel, .screen, .pause-menu, .life-ask').map((x) => x.className.split(' ').slice(0, 2).join('.')),
+        dialog: shown('[data-testid=gen-dialog]').length, form: shown('${FORM}').length > 0, windows: shown('.panel, .screen, .pause-menu, .life-ask').map((x) => x.className.split(' ').slice(0, 2).join('.')),
         hudOff: ui ? ui.classList.contains('hud-off') : null, size: tr ? tr.s : null, wallsOn: g.walls ? !!g.walls.on : null, chip: (document.querySelector('.mode-chip') || {}).textContent || null,
         text: (document.querySelector('${TEXT}') || {}).value ?? null, focus: document.activeElement ? document.activeElement.getAttribute('data-testid') : null,
         lines: shown('.msg-stack .msg-text').map((x) => (x.textContent || '').trim().slice(0, 120)) };
@@ -173,7 +173,7 @@ try {
     await write('early, before the course', FIRST);
     letList();
     const came = await until((s) => s.open && s.track === LINK && (s.n ?? 0) > 0);
-    step('early: the editor opens behind the form on the link course', came.ok && came.s.windows.some((w) => w.includes('feedback')), { open: came.s.open, track: came.s.track, windows: came.s.windows });
+    step('early: the editor opens behind the form on the link course', came.ok && came.s.form, { open: came.s.open, form: came.s.form, track: came.s.track, windows: came.s.windows });
     await sleep(1500);
     await write('early, the editor behind the form', SECOND);
     await besideTheField('early');
@@ -255,8 +255,11 @@ try {
     await page.locator(row).first().scrollIntoViewIfNeeded().catch(() => null);
     const pressedRow = await click(row);
     await yes();
+    // the START dragged above is not saved: the page says so, and the same press again drops it
+    const first = await until((s) => s.track === OTHER, 4000);
+    if (!first.ok) await click(row);
     const other = await until((s) => s.open && s.track === OTHER && (s.n ?? 0) > 0, 60000);
-    step('loaded: another saved course opens from the list', pressedRow && other.ok, { track: other.s.track });
+    step('loaded: another saved course opens from the list', pressedRow && other.ok && (first.ok || first.s.lines.length > 0), { track: other.s.track, asked: first.ok ? null : first.s.lines });
     await flyFromStart('loaded', (s) => s.track === OTHER);
 
     await backToEdit();
@@ -278,7 +281,7 @@ try {
 
     // ---------------------------------------------------------------- the form by the menu and by the top button
     await page.keyboard.press('KeyP');
-    if (!(await there('.pause-menu', 4000))) { await page.keyboard.press('Escape'); await there('.pause-menu', 4000); }
+    await there('.pause-menu', 45000); // its drone card holds the page for seconds on a machine without a graphics card
     const item = page.locator('[data-action="pause.feedback"]').first();
     if (!(await item.isVisible().catch(() => false))) await click('[data-action="menu-more"]', 3000);
     const byMenu = await item.click({ timeout: 5000 }).then(() => true, () => false);
