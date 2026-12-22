@@ -379,7 +379,7 @@ this one is right.
 - [x] S1.2 Major, the words: a refusal says whether the search was finished or the time ended it (`timeOut`); only the first is "no gate fits".
 - [x] S1.3 Minor: one worker: what a part leaves goes to the other, and the press goes on past its limit there too.
 - [x] S1.4 Minor: the lines gates and moved name what was built, not how much room there is; four languages.
-- [ ] S1.5 The vitests of the page's side, the Node runs (12 seeds a speed).
+- [x] S1.5 The vitests of both sides (neg_control against c20c2d35: NEG OK, 13 of 14 fail), the Node runs: 0 of 60 refused.
 - [ ] S2.1 The page runs on GitHub's machines. S2.2 gen-quality, the quick set. S2.3 The six gates. S2.4 Claims, numbers, "For the lead".
 
 ## Cost notes
