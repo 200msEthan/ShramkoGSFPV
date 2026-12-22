@@ -42,13 +42,25 @@ const CASES = {
     'high-air': { at: 'open4', level: 'medium', gaps: null },
     'no-level': { at: 'open2', level: 'pro', gaps: [5, 17] }
 };
+/** S3, the lane's acceptance: at each of the six places the key and the dialog's main button with the level's own, three
+ *  distances and 20 gates asked; the editor's Add here of a generated course at three other places over the saved course */
+for (const at of Object.keys(PLACES)) {
+    CASES[`${at}-key`] = { at, level: 'beginner', gaps: null, enter: true };
+    CASES[`${at}-10-17`] = { at, level: 'pro', gaps: [10, 17] };
+    CASES[`${at}-7-17`] = { at, level: 'medium', gaps: [7, 17] };
+    CASES[`${at}-3-8`] = { at, level: 'pro', gaps: [3, 8] };
+    CASES[`${at}-20g`] = { at, level: 'medium', gaps: [10, 17], count: 20 };
+}
+for (const at of ['open1', 'open4', 'savedB']) CASES[`${at}-add`] = { at, level: 'medium', gaps: null, saved: true, add: true, editor: true };
+const S1_CASES = ['gaps-pro', 'circle-saved', 'add-saved', 'circle-level', 'add-other', 'high-air', 'no-level'];
 /** another scan (SCENE, FIXTURES): where the drone starts, at the scene's own size */
 if (SCENE !== 'd752c7bd') {
     for (const k of Object.keys(CASES)) delete CASES[k];
     CASES['start-pro'] = { at: null, level: 'pro', gaps: [10, 17] };
     CASES['start-medium'] = { at: null, level: 'medium', gaps: [7, 17] };
 }
-const wanted = only ? only.split(',') : Object.keys(CASES);
+// default: the S3 matrix; 's1': the S1 cases (the four reports); else a list
+const wanted = !only ? Object.keys(CASES).filter((k) => !S1_CASES.includes(k)) : only === 's1' ? S1_CASES : only.split(',');
 const out = { probe: 'm92-gen-accept', base, scene: SCENE, live: !LOCAL, limitS: LIMIT_S, date: new Date().toISOString(), cases: [], blocked: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -147,10 +159,13 @@ async function runCase(name) {
         } else await page.keyboard.press('Shift+KeyG');
         const d = await poll(page, 4000, (s) => s.dialog);
         if (!d.dialog) res.why.push('no dialog');
-        res.where = await click(page, C.add ? 'gen-where-add' : 'gen-where-here');
+        // the key's case leaves the dialog as it opens (Here; Enter on a focused button presses that button, by design)
+        res.where = C.enter ? true : await click(page, C.add ? 'gen-where-add' : 'gen-where-here');
         if (C.gaps) { await type(page, 'gen-gap-min', C.gaps[0]); await type(page, 'gen-gap-max', C.gaps[1]); }
         if (C.count) res.countField = await type(page, 'gen-count', C.count);
-        await click(page, 'gen-build');
+        // the key's case builds with Enter (the dialog's own key), every other with the mouse on the main button
+        if (C.enter) await page.keyboard.press('Enter');
+        else await click(page, 'gen-build');
         const t0 = Date.now(), steps = [];
         let s;
         for (;;) {
@@ -164,7 +179,7 @@ async function runCase(name) {
         res.seconds = Math.round((Date.now() - t0) / 100) / 10;
         res.steps = steps;
         res.returns = steps.length - new Set(steps).size;
-        Object.assign(res, { gates: s.gates, before: before.gates, box: s.box, problem: s.problem, adapted: s.adapted, request: s.request, plan: s.plan && { ok: s.plan.ok, reason: s.plan.reason ?? null } });
+        Object.assign(res, { gates: s.gates, before: before.gates, box: s.box, problem: s.problem, adapted: s.adapted, request: s.request, plan: s.plan && { ok: s.plan.ok, reason: s.plan.reason ?? null, changed: s.plan.changed ?? null } });
         if (!res.course) res.why.push('no course on the screen');
         if (res.seconds > LIMIT_S) res.why.push(`took over ${LIMIT_S} s`);
         if (res.returns > 0) res.why.push(`the progress line went back ${res.returns} times`);
@@ -172,6 +187,7 @@ async function runCase(name) {
         if (C.add && res.course && s.gates <= before.gates) res.why.push('nothing was added');
         const made = C.add ? s.gates - before.gates : s.gates;
         if (res.course && C.count && made !== C.count && !s.adapted) res.why.push('changed without a line');
+        if (res.course && s.plan && s.plan.changed && !s.adapted) res.why.push('adapted without a line');
         if (SHOT && name === wanted[0]) await page.screenshot({ path: SHOT });
     } catch (e) {
         res.why.push(String((e && e.message) || e).slice(0, 200));

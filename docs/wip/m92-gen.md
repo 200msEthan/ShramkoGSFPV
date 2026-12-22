@@ -7,7 +7,7 @@ says in one line what it changed and why. Base 79a57eff.
 
 - [x] S1 diagnosis: all four cases reproduced on a local release build of 79a57eff, by keys and mouse at 1536x730; causes below;
       what really fits at six places measured
-- [ ] S2 repair (the plan is under "S2, the exact left list")
+- [x] S2 repair (what was done and measured: "S2, what was done"; two items are left for S3: under "S3, the exact left list")
 - [ ] S3 proof
 
 ### S1: the four cases on 79a57eff
@@ -54,23 +54,37 @@ a free ball of the opening at each gate and the level's clearance along each leg
 
 "Not run": the run ended on its time limit or on memory. The 13 and 8 gates 79a57eff lays at open2 and open3 stand 0.6 to 2.3 m apart.
 
-### S2, the exact left list
+### S2, what was done
 
-1. `packages/tracks/src/plan.ts`: one memo of the free spaces for a plan (same result, less time) and no object a cell (`:1521`).
-2. New `packages/tracks/src/grow.ts`: an open course grown gate by gate from the drone through the free space (bounded
-   depth-first search by a step count, never by the clock, so a seed and settings give the same course), held to checkTrack,
-   routeHolds, gapsHold, hereHolds and "no gate off the scan". `--most` above is its rough form.
-3. New `packages/tracks/src/adapt.ts` layCourse(): the asked plan with its own share of the time, then fewer gates, then gaps
-   within the room, then a near place (to 60 m, nearest first), then one answer "nothing within reach" with the nearest place
-   that holds a course. It returns what was changed and the attempts. The link of an adapted course names what was built.
-4. Add here: the same grown part, joined to the kept course at any distance (a leg is at most MAX_LEG_M 60 m, so a far part
-   needs gates on the way; the kept laps and gates stay).
-5. `request.ts`: `count` (link marker `.c<n>`), the old links unchanged; `prefs` course.count; the dialog's field
-   `data-testid=gen-count`; distances with from = to allowed (gapsValid asks 1 m between them now).
-6. `worker.ts`, `course.ts`: 20 s from the press in all, the watchdog under it; the steps shown once each; the adapted line
-   (`hook.adapted`), the one key to the nearest place. Links keep their own long budget.
-7. The record: a small ring in the generator's module, one field `generator` in the report's diagnostics.
-8. Texts in en, es, pl, ru.
+- `packages/tracks`: `grow.ts` (an open course grown gate by gate from the place, bounded by step counts: the same request lays the
+  same course), `adapt.ts` layCourse (as asked; fewer gates; other distances; a near place to 60 m; the most gates any had; else
+  the nearest place further off for the one key), `bridge.ts` (Add here at any place: a way of free cells from the kept course,
+  first through air with room for a gate at every cell, the whole flown once). Link marker `.c<n>` (generation 5); from = to
+  allowed for the distances; the cells of a tier as typed arrays (`plan.ts` layByRoute, the out-of-memory high over the city).
+- `route.ts` airTestOf: the route asks the walls as given (flown). `session.collision` is the flown walls
+  (`apps/fly/src/session/world.ts:42`), so at Scene size 2.297 every route was pushed off a copy of the scan carried twice.
+- Page: the worker runs layCourse for a pilot's press (`press.limitMs` 14 s from the job, the map read counted), sends its first
+  course at once (`early`), the watchdog shows it at 19 s from the press; steps analyse / free space / lay, each once. The line
+  (`course/adapt-line.ts`, `hook.adapted`) before the start line; the far box flies the drone to the nearest place with room.
+  Links and rooms keep planCourse and its long budget; a `g5.` link is laid by layGrown or not at all.
+- The dialog: `Gates` field (`data-testid=gen-count`, 4 to 40, the level's number shown, Reset), remembered in `course.count`
+  (the 97th setting); the level's number left as shown is a plain ask (the course it always got).
+- The record: `apps/fly/src/course/gen-record.ts` (8 entries: asked, place, tries, changed, end, ms), the report's field
+  `generator` (`app/diagnostics.ts`, 3 lines; listed to the pilot as `fb.diag.generator`).
+- Node, layCourse at the six places with 14 s (`m92-gen-fit.ts --lay`): every ask laid (pro and medium, the level's own, 10-17,
+  3-8; Add here at open1, open2, open3, open4, savedB); 2 to 17 s with six processes at once. Page, one build, six cases: 5 PASS
+  (savedA 10-17 in 18.8 s, open2 20 gates: 7 laid with the line, open3 7-17 with the line, open1 Add, open4 3-8); the key case
+  failed by the probe (it focused the Here button, so Enter pressed that button: fixed in the probe).
+- Not done: one memo of the free spaces for a plan (left list item 1 of S1's plan; time only, the press is bounded without it).
+
+### S3, the exact left list
+
+1. Build once; `m92-gen-accept.mjs` matrix (6 places x key, 10-17, 7-17, 3-8, 20 gates; Add at open1, open4, savedB) 5 runs all
+   PASS; `s1` cases on dist-base FAIL (negative control); once read-only on live before the release (at most 15 loads).
+2. Vitests failing on 79a57eff: the bounded circle (a stubbed never-free place: layCourse ends by its deadline with a course or
+   the far answer), the adaptation order (gapSteps, leastGates, the ladder), the count field and `.c<n>` links, adaptLine.
+3. gen-quality (references/gen-quality.md) no level worse than 79a57eff; the a6 hash unchanged.
+4. The picture U:/Temp/gsfpv-train7/shots/m92-gen.png; gates.py exit 0; For the lead (live check line, one line per case).
 
 ## Claims
 
@@ -82,7 +96,11 @@ a free ball of the opening at each gate and the level's clearance along each leg
 
 ## How a pilot uses it
 
-Written with S2.
+The pilot presses Shift+G (or Generate in the editor), sets the level, the distances and now the number of gates, and builds.
+A course is on the screen within 20 s. When the place has no room for what was asked, the course has fewer gates, closer gates or
+stands a little away, and one line says what was changed and why ("Asked 20 gates: room here for 7, built 7. ... For more: another
+place or another scene."). When not even 4 gates fit within 60 m, the box names the nearest place with room and its one button
+flies the drone there and builds.
 
 ## Not verified
 
@@ -96,6 +114,7 @@ On this machine about 1540 git processes were running (16.8 GB) during S1; not s
 
 ## Cost notes
 
+- S2: the page wiring was the most calls; one build a stage means the last adapt changes were measured in Node only.
 - S1: reading plan.ts whole took the most; the table above names the lines, S2 needs only those. The page probe needs one browser
   a case (tabs of one headless browser starve each other) and live's walls from /walls/d752c7bd/v1/, not the CDN. A release build
   took minutes: start it in the background. The base build is kept in U:/Temp/gsfpv-train7/m92-gen/dist-base (walls inside).

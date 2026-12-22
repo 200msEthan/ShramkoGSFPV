@@ -289,6 +289,7 @@
   "course.adapt.gates": "Pediste {asked} puertas: aquí caben {made}, se hicieron {made}.",
   "course.adapt.gaps": "Pediste de {min} a {max} m entre puertas: aquí caben de {min2} a {max2} m, se hizo así.",
   "course.adapt.moved": "No hay sitio junto al dron: se hizo a {m} m.",
+  "course.adapt.noWay": "No hay paso libre del circuito al dron: la parte nueva se hizo a {m} m.",
   "course.adapt.oneLap": "La parte nueva sigue a la última puerta: el circuito se vuela una vez.",
   "course.adapt.more": "Para más: otro lugar u otra escena.",
   "course.adapt.far": "Ni un circuito de 4 puertas cabe a menos de 60 m del dron. El lugar más cercano con sitio está a {m} m.",

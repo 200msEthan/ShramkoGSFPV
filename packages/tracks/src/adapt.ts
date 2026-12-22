@@ -52,6 +52,8 @@ export interface CourseChange {
     readonly movedM?: number;
     /** Add here: the course is now flown once, first gate to last (the ring could not take the new part) */
     readonly oneLap?: boolean;
+    /** Add here: no free way led from the kept course to the drone's place, so the part stands movedM away */
+    readonly noWay?: boolean;
 }
 
 /** One attempt, for the report of a problem: what was tried, where, with what, and what came of it. */
@@ -215,6 +217,8 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     const least = Math.min(count, leastGates(asked));
     const steps = gapSteps(askedGaps ?? levelGaps(asked.level, craftScaleOf(input.craftRadiusM || SMALLEST_DRONE_RADIUS_M)), 1.3 * small);
 
+    /** Add here: a part grown at the drone's place found no way to the kept course (its other distances find none either) */
+    let noWay = false;
     const changeOf = (made: number, gaps: CourseGaps | null, oneLap: boolean, gate1: readonly number[]): CourseChange | null => {
         const [s, tx, , tz] = input.transform;
         const dx = s * gate1[0]! + tx - here[0], dz = s * gate1[2]! + tz - here[2];
@@ -223,7 +227,8 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
             ...((askedCount !== null ? made !== want : made < Math.min(want, least)) ? { gates: { asked: want, made } } : {}),
             ...(askedGaps && gaps && (gaps.minM !== askedGaps.minM || gaps.maxM !== askedGaps.maxM) ? { gaps: { asked: askedGaps, made: gaps } } : {}),
             ...(moved > MOVED_M ? { movedM: moved } : {}),
-            ...(oneLap ? { oneLap: true } : {})
+            ...(oneLap ? { oneLap: true } : {}),
+            ...(moved > MOVED_M && noWay ? { noWay: true } : {})
         };
         return Object.keys(c).length ? c : null;
     };
@@ -237,7 +242,10 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
         if (!g) return null;
         const c = asCourse(w, g), made = g.track.gates.length;
         if (keep) tries.push({ how: 'join', at: p, gaps, count: made, got: c ? c.track.gates.length : 'no-way', ms: Math.round(deadline.now() - t1) });
-        if (!c) return null;
+        if (!c) {
+            if (p === at) noWay = true;
+            return null;
+        }
         return { ok: true, track: c.track, request: g.request, changed: changeOf(made, gaps, c.oneLap, g.track.gates[0]!.pos), stats: placementStats(c.track, a, input.transform), start: startOf(c.track, input), shrunk: g.opening < openings[0]! - 1e-9, made };
     };
 
@@ -255,17 +263,20 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     let done = false;
     for (const g of steps) {
         done = take(growAt(at, g));
-        if (done || late()) break;
+        if (done || late() || noWay) break;
     }
     const places = done || late() ? [] : placesAround(w, here, openings[0]!);
-    // Add here: beside the kept course's last gate is a near place too, wherever the drone is
-    if (keep && !done && !late()) places.push(...placesAround(w, w.taken[keep.gates.length - 1] ?? here, openings[0]!).slice(0, 4).map((q) => ({ p: q.p, d: Math.min(q.d, NEAR_M) })));
+    // Add here: beside the kept course's last gate is a near place too, wherever the drone is; tried after the four nearest the
+    // drone (a part far from the kept course may find no way to it: in a low tight place over d752c7bd none of 20 did)
+    if (keep && !done && !late()) places.splice(Math.min(4, places.length), 0, ...placesAround(w, w.taken[keep.gates.length - 1] ?? here, openings[0]!).slice(0, 4).map((q) => ({ p: q.p, d: Math.min(q.d, NEAR_M) })));
     for (const q of places) {
         if (done || late()) break;
         if (q.d > NEAR_M) continue;
         for (const g of new Set([steps[0]!, steps[steps.length - 1]!])) {
+            const joins = tries.length;
             done = take(growAt(q.p, g, PLACE_RESTARTS));
-            if (done || late()) break;
+            // a part that found no way to the kept course here finds none with other distances either
+            if (done || late() || (keep && tries[tries.length - 1]?.got === 'no-way' && tries.length > joins)) break;
         }
     }
 

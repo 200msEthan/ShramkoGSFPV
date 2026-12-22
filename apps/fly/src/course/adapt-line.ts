@@ -10,7 +10,7 @@ export function adaptLine(c: CourseChange, t: Words): string {
     const parts: string[] = [];
     if (c.gates) parts.push(t('course.adapt.gates', { asked: c.gates.asked, made: c.gates.made }));
     if (c.gaps) parts.push(t('course.adapt.gaps', { min: c.gaps.asked.minM, max: c.gaps.asked.maxM, min2: c.gaps.made.minM, max2: c.gaps.made.maxM }));
-    if (c.movedM !== undefined) parts.push(t('course.adapt.moved', { m: c.movedM }));
+    if (c.movedM !== undefined) parts.push(t(c.noWay ? 'course.adapt.noWay' : 'course.adapt.moved', { m: c.movedM }));
     if (c.oneLap) parts.push(t('course.adapt.oneLap'));
     if (c.gates || c.gaps || c.movedM !== undefined) parts.push(t('course.adapt.more'));
     return parts.join(' ');

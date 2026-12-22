@@ -108,7 +108,9 @@ export function carryOn(w: GrowWorld, kept: TrackFile, part: TrackFile, openingM
     const reach = (p: Vec3, q: Vec3): boolean => dist(p, q) <= BRIDGE_LEG_M && w.sweeper.free(p, q, margin);
     const ways: Vec3[] = [];
     if (!reach(a, b)) {
-        const way = freeWay(w, a, b, margin);
+        // the way through air with room for a gate at every cell first (a shortest way hugs the walls, and no gate stands
+        // there), else any way the craft passes
+        const way = freeWay(w, a, b, Math.max(margin, RING_MIN_FREE_M * k)) ?? freeWay(w, a, b, margin);
         if (!way) return null;
         // the farthest cell in sight each time: as few gates as the walls allow
         for (let i = 0; i < way.length - 1; ) {
