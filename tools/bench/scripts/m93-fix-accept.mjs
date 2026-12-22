@@ -6,6 +6,7 @@
 //   m3g  the 'no course with these distances' box, its 'Build with the level's distances': the same (the refusal is played to the
 //        page in place of the worker's answer: the generator of today seldom refuses)
 //   m3f  the box that offers to fly to the nearest place with room, its button (car 21): the same, also with Escape at once
+//   m3e  the course editor's Course > Generate, Add here (car 21): Escape ends it, the editor stays on the course as it was
 //   m4   the distances typed are the distances kept; the page names the one it changed, also when Build is pressed from a field
 //   m6   behind every window (messages, key list, share, settings) no hotkey acts; Escape and its own key close it
 //   n1   the report form scrolled to its end (1536x730 and 390x844): its cross is in sight, takes the mouse and closes the form
@@ -200,6 +201,30 @@ async function m3f() {
             await page.keyboard.press('Escape');
             const late = await until(page, LATE_MS, (x) => x.course !== 'none' || x.progress || x.paused);
             check(part, 'Escape at once after its button: nothing is made later, no menu', late.course === 'none' && !late.progress && !late.paused && !late.box, late);
+        }
+    }
+    await page.context().close();
+}
+
+/** car 21: the course editor's own way: its Course menu, Generate, Add here, Build; Escape ends that making and leaves the editor on
+ *  the course as it was, nothing is added later */
+async function m3e() {
+    const part = 'm3e', page = await open(part);
+    if (await editor(page, part)) {
+        const was = await snap(page);
+        // the question comes only over a course with changes
+        for (const q of ['[data-top="course"]', '.ce-menu [data-item="generate"]', '.life-ask [data-ask="yes"]']) await page.locator(q).first().click({ timeout: 3000 }).catch(() => 0);
+        await page.locator('[data-action=gen-where-add]').click({ timeout: 10000 });
+        await page.locator('[data-action=gen-build]').click();
+        const on = await until(page, 20000, (x) => !!x.progress);
+        await sleep(300);
+        const before = await snap(page);
+        if (check(part, 'Add here is being made when Escape is pressed', !!on.progress && !!before.progress && before.gates === was.gates, before)) {
+            await page.keyboard.press('Escape');
+            const now = await until(page, 2000, (x) => !x.progress && !x.box);
+            check(part, 'one Escape ends it and the editor stays open on the same course', !now.progress && !now.box && now.editor && now.gates === was.gates && now.windows.length === 0, now);
+            const late = await until(page, LATE_MS, (x) => x.gates !== was.gates || !x.editor || !!x.progress);
+            check(part, 'nothing is added later', late.gates === was.gates && late.editor && !late.progress, late);
         }
     }
     await page.context().close();
@@ -615,7 +640,7 @@ async function t3() {
 
 // ------------------------------------------------------------------ run
 const KEYS = keyCases({ check, origin: () => ORIGIN, scene: () => SCENE, executable: pick.executable, errors: out.errors, dist: resolve(where) });
-const CASES = { m3b, m3t, m3g, m3f, m4, m6, n1, n2, n3, m7, m7p, m8, t1, t2, t3, ...KEYS };
+const CASES = { m3b, m3t, m3g, m3f, m3e, m4, m6, n1, n2, n3, m7, m7p, m8, t1, t2, t3, ...KEYS };
 const CHOSEN = (caseArg ?? Object.keys(CASES).filter((c) => !KEYS[c]).join(',')).split(',');
 for (const c of CHOSEN) if (!CASES[c]) { console.error(`no case ${c}: ${Object.keys(CASES).join(' ')}`); process.exit(2); }
 const kids = [];

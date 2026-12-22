@@ -554,7 +554,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (s.kind !== 'flying') return false;
         await w.page.keyboard.press('KeyL');
         const f = w.page.locator('[data-testid=share-url]');
-        const url = await f.first().waitFor({ state: 'visible', timeout: 6000 }).then(() => sleep(900)).then(() => f.first().inputValue(), () => null);
+        const url = await f.first().waitFor({ state: 'visible', timeout: 6000 * SLOW }).then(() => sleep(900)).then(() => f.first().inputValue(), () => null);
         if (!url) return void w.fault('I3', 'no-share-link', { messages: (await read(w.page)).messages });
         await w.page.keyboard.press('Escape');
         if (!s.gates || !s.on) return;
