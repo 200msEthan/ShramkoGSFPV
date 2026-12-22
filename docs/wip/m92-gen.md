@@ -238,8 +238,26 @@ The review held 58caa18b with four findings and one seen once. Where this sectio
   that ends with fewer gates than it had found counts as a crash.
 - The branch `lane/ctl-fix-m92-gen` on GitHub and the worktree U:/Temp/gsfpv-train7/fix-m92-gen/ctl are the negative control's.
 
+## Review
+
+Second independent check, head f89701dd: HOLD. The review's own runs: 51091982927 (its probe, 38 cases), 51092739608 (the acceptance,
+51 cases three times: 152 of 153), 51092030518 (both on 79a57eff: the acceptance fails 10 of 10 cases asked).
+
+- [ ] 1. Blocker: a plain Shift+G lays a worse course than 79a57eff. Scan 39e63ce9 at its start, beginner, on the page: 5, 5, 5 gates in
+      13.4 s against 12, 11, 12. In Node: 5 gates in 13 s against 12 to 13 in 4.3 to 6.1 s, 4 of 4. In this lane's own tables, of the 144
+      asks 79a57eff ends within 13 s a press lays fewer gates in 55 and puts more on badly scanned ground in 12. So it is not the
+      price of the 20 s, as "Not verified after the review" says. `packages/tracks/src/adapt.ts:383` gives the planner what the
+      grown searches left, `plan.ts:786` lets its laps use 0.4 of that. A gate for it: gen-quality `press` against `ref:79a57eff`.
+- [ ] 2. Major: place b was refused once more ("Not even a course of 4 gates fits within 60 m", b-key#3): one search took 7.9 s and no
+      near place was tried. `packages/tracks/src/grow.ts:306` asks the clock between restarts only.
+- [ ] 3. Minor: `rooms/race.ts` courseFor names another course in a proposal when the course's id is over 64 characters.
+- [ ] 4. Minor: r2 [-16.4, -32.8, 19.4], 10 to 17 m, pro: "room here for 1 to 5 m" where 4 to 17 m was laid for medium.
+
+Repaired and seen by the review: the editor's line, the offer off the scan, the guest's course (7 of 7), Add here (8 of 8).
+
 ## Cost notes
 
+- Second review: comparing the lane's two quality tables course by course (a minute) found the blocker; do that before any page run.
 - Fix after review: gen-quality took the most time (four runs, over an hour of waiting). Its press version found that the first
   repair dropped 53 of 227 laps, which 153 of 153 page cases had not shown. Cheaper: ask it for the press on the quick set first.
 - The six gates take over 20 minutes (vitest alone 1050 s): start them in the background with a long limit; a first run was stopped at
