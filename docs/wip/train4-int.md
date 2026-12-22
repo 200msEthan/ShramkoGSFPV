@@ -1008,7 +1008,10 @@ int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lan
       live-checks.sh, probes, notes; no file of apps or packages), then m92-type, m92-start, m92-log, fix-c19-checks. All five
       are ancestors of the head. `pnpm -r typecheck` rc 0 after the last merge; 13 test files of the lanes and their
       neighbours, a6-reference among them: 159 of 160, the one failure was a seam (below), repaired, then 45 of 45 in its 4 files.
-- [ ] S2 the seams and the one full check. Left, exact:
+- [ ] S2 the seams and the one full check. Done so far (run of 2026-12-22 14:40): points 1 to 5, see Seams, Car 20 (GitHub runs
+      51073950867 and 51076309614: m92-type 64/64 and on d752c7bd 33/33, windows 10/10, m92-log PASS, m92-start loaded and hand
+      PASS, the path probe 24/25 with one condition of the probe itself wrong, repaired). Left: point 6 with the path probe,
+      m92-start's cases menu and crash and all acceptances on the final tree; then S3. The points as S1 wrote them:
       1. key rule (m92-type) x Shift+B, P, Shift+G, Ctrl+Shift+G, K, B, H and x car 19's waiting actions; the report of m92-log
          typed past the fields ('wasd hw' ran hud.toggle on its own build): must run nothing on this one.
       2. m92-start's spawn x loaded, generated, link, room course and p-start-server's accepted start.
@@ -1268,7 +1271,20 @@ Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
 
 ## Seams
 
-Car 20 (S1; the rest is S2's)
+Car 20 (S1, then S2)
+
+- BROKEN BY THE MERGE AND REPAIRED, m92-type x the pause menu (S2): m92-type counts a window with a field as a form, and the
+  pause menu holds the video's size (a select): with the menu up no key ran any more, not key P (go on flying) and none of the
+  keys shown beside its items. Found by m92-start-accept's case `menu` (Shift+B over the menu). app/key-owner.ts: the pause menu
+  is no form; the select with the focus keeps its keys. int4-c20-seams.test.ts (NEG OK), int4-c20-path steps `menu`.
+- m92-type x every hotkey of the keymap x the trail: behind the form none runs and none is in the trail, without it the trail
+  names exactly the ones that ran, a key the edit view holds back is not named (int4-c20-seams.test.ts).
+- m92-type x car 19's waiting press: Shift+B while the list is on its way, then key B: the editor opens behind the form on the
+  link's course, the text typed before and after is whole, 19 keys beside the text run nothing (int4-c20-path `early`).
+- m92-start x a link, a loaded, a generated course in one page, and the three in SECTION start of one report (int4-c20-path).
+- Checks repaired: m92-type-accept arms again while the motors stand; m92-log-accept presses Start flying when the card is up;
+  m92-start-accept runs a case it could not carry out once more on an address too.
+- with-site.mjs: a release build as a site with an API on the live catalogue and saved courses, for the probes that take an address.
 
 - m92-start x m92-log: one registry. The start record is `trail.section('start', ...)` in app/builtin/course.ts; the direct
   field in app/diagnostics.ts is gone; hook.starts stays for the probes. m92-start.test.ts holds the wiring.
