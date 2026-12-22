@@ -105,10 +105,17 @@ a page that freezes ends its case instead of the probe's wait. The five runs wer
    in four languages, the record: `npx vitest run packages/tracks/test/m92-adapt.test.ts tools/bench/test/m92-gen-press.test.ts`,
    17 PASS. neg_control against 79a57eff: NEG OK (the old worker needs 18.2 s where 11 are allowed and has no fitted answer); the
    height rule against the commit before it: NEG OK.
-4. The generator's quality is no worse than on 79a57eff. @@GENQ@@
+4. The planner's quality is that of 79a57eff. `gen-quality.ts --set full --versions head,ref:79a57eff --no-ledger` (6 scans, 25 min):
+   its own verdict is FAIL with 31 breaks of the thresholds, and 79a57eff has the same 31, kind by kind and scan by scan: they are
+   older than this lane and are not repaired here. Every other number of the six scans is the same but the seconds; on 887f27aa
+   the mean rank is 0.94 (0.93), and the farthest gate 1 of a beginner's Here course 9.87 m (9.01 m; the limit is 10).
+   evidence/2026-12-21/m92-gen/s3-gen-quality.json. This tool asks planCourse; the pressed course (layCourse) is held by claim 2.
 5. The refusal of 10-17 m was not for lack of room. `npx tsx tools/bench/scripts/m92-gen-fit.ts <out.jsonl> --most`: 24 gates at
    savedA where the old page answers "no course".
 6. The live check of lane m90-gen still passes on this page: `m90-gen-accept.mjs`, 6 of 6 steps.
+
+7. Gates typecheck, vitest, api-unittest, architecture, i18n, b18: all PASS on 97df52e4 (2026-12-22); after it only this file, one
+   evidence file and the scan set of gen-quality changed, B18 run again on them.
 
 ## How a pilot uses it
 
@@ -132,6 +139,9 @@ flies the drone there and builds.
   arrow says START 3 m, the line over it says "Asked 20 gates: room here for 8, built 8 ..."; nothing lies over another thing.
 
 ## For the lead
+
+Gen-quality ran without the ledger (two versions compared); `tools/bench/gen-quality/set.json` got the places of this week's sixth
+scan, ba7aa29d.
 
 Page only: no API file, no rooms, no nginx, no sound package. Pictures: U:/Temp/gsfpv-train7/shots/m92-gen.png.
 
