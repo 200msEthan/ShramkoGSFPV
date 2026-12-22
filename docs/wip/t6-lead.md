@@ -81,3 +81,16 @@ Release 79a57eff (car 19: fix-early-keys, the list asked with the scan; 2026-12-
 - car20 no longer waits for r-m92-gen (point 2a of its brief): S1 merges the four SHIP lanes, S2 waits up to 60 min for the generator's verdict, HOLD or
   none = released without it. fix-m92-gen: 153 of 153 on GitHub, slowest 15.5 s, gen-quality open. If car 20 goes without it: add m92-gen to car21's lanes.
 - max_parallel stays 3 (more only on the owner's words). 5-hour window 80 %, reset 14:20 UTC; the conductor starts nothing past 95 %.
+
+### 2026-12-22 15:30 UTC, the walker held, the generator goes with the save repair in car 21
+
+- r-m93-paths HOLD: the walker passes a dead key, and read-only mode lets a room's WebSocket out (reviews/m93-paths.md). Lanes fix-m93-paths, then
+  r2-m93-paths. car21 does not wait for them: without a SHIP the car runs the walker from a control branch only.
+- THE FAR START IS GONE WITH THE REPAIRS, by a replay of the walker's own steps (seed 4062, scene 70b50d42 at size 2: edit, Generate in the editor, Save,
+  Fly): 79a57eff 12 of 12 at 411 to 418 m from gate 1 (run 51089363164), the merged repairs 0 of 12 (run 51089319027). Logs U:/Temp/gsfpv-train4/far-old, far-new.
+- New lane m94-save (U:/dev/gsfpv-m94-save, cut from car 20's a9beefc0, merges m92-gen), then r-m94-save: B6 blocker, a course of several parts cannot be
+  saved (id over 80 characters; 6 of 6 on the repairs, live today too); N7, a level picked on a saved course does nothing and says nothing (3 of 3);
+  r-m92-start findings 1 and 4.
+- car20 goes WITHOUT m92-gen whatever its review says (point 2a of its brief): its `.t` marks make the id longer, so a course of two parts may
+  fail at Save. car21 = m92-gen + m93-fix + m94-save + m93-paths when SHIP; waits for ship-car20, r-m93-fix, r-m92-gen, r-m94-save.
+- N5 and N6 (dead buttons of the top row): fix-m93-paths says whether they are real.
