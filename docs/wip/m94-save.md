@@ -141,6 +141,59 @@ What a pilot sees now:
 - Control branches, never to be merged: ctl-m94-save (the walker over this lane), ctl-m94-save-old (a9beefc0 with the probe).
 - Page only: no change of the API, the server's check or packages/sonic-fpv.
 
+## Review
+
+Verdict: SHIP
+
+Independent check of lane m94-save (train 7), 2026-12-22. Base a9beefc0, head checked 025bde43. The reviewer did not write the lane.
+Own probe: r-m94-save-check.mjs on branch r-m94-save (never to be merged); 3 cloud runs of 5: 51116564793, 51119887250, 51122047619.
+Own Node and API tests: U:/Temp/gsfpv-train7/r-m94-save (tests/ids.test.ts, tests/attitude.test.ts, api_ids.py).
+
+What was checked
+1. A pilot's evening, on eb5f51dc and 9baef54b (the lane used neither): 18 of 18 (2, 3 and 4 times Add here, 3 runs each, other
+   distances every time, ids of 90 to 161 characters). A gate moved in the editor, Save, a fresh page; Add here there, Save from the
+   menu, a fresh page; Share opened; one size up, Share; Add here at the new size, Share before the save, Save, Share after it.
+   126 fresh pages, the farthest gate 0 m off. Up, Add here, down, Add here, Share: 2 of 2.
+2. Saved before: 5 of the live site's 6 courses in a page (load, share by their own id, a gate moved, saved as a new course, the old
+   one unchanged). All 7 stored versions hold the server's rules, their ids are sent as they are. 20 000 recipes written by a9beefc0's
+   code: the new code reads each the same, and every id the server took before is sent unchanged.
+   No two courses under one id: a short id is kept as it is; a longer one becomes gx. and 160 bits of the sha256 of the whole recipe
+   (equal to Node's own hash), and no recipe or server id begins with gx.; the server gives every save its own id besides.
+3. Server: apps/api and apps/rooms are unchanged by the lane. The real store and share check took 403 of 403 tracks with ids the page can
+   make, gates unchanged, and refused all 116 others (100 raw long recipes, empty, 81 characters, spaces, slashes, not a string).
+4. N7, another level by a quick and a slow hand: saved 6 of 6, shared 4 of 4, edited 4 of 4, edited and left unsaved 2 of 2, a room's
+   guest 4 of 4: the course of that level each time. Control a9beefc0: the quick hand gets silence, the menu stays open.
+   A three-part course in a room: the line to save it, then the guest has the same gates, 3 of 3.
+5. Upright: the reviewer's attitude-slow test (34, 66, 100, 200, 300 ms) with Fly 0.5, 1 and 2.9 s after the crash: upright 75 of 75;
+   a9beefc0's start-log.ts: 11 of 25. In a page (16 to 300 ms) every flight that began after a crash began upright.
+   Notice at 1536x730, 1280x720 and 844x390: a gate under its old place is taken by the mouse, after Exit the notice is back and its
+   button closes it. Control a9beefc0: fails at all three sizes.
+6. The two new lines stand in en, es, pl and ru. Gates: typecheck, api-unittest, architecture and i18n pass; vitest (4 workers) 6841
+   passed, 91 skipped, 0 failed. b18 FAILS, so gates.py ends with exit 1: see finding 1.
+
+Findings (no blocker, no major)
+1. minor, not the lane's: docs/wip/t6-lead.md. Gate b18 fails on this file alone; it is the same file as in a9beefc0. The car cannot pass
+   b18 until the lead repairs it. Run: gates.py --only b18.
+2. minor, older than the lane: apps/fly/src/play/assist.ts:301. On frames of 200 ms and more a Fly press is now and then lost, or the
+   motors stop at once: after a crash 1 of 73 presses here, 2 of 64 on a9beefc0; none up to 150 ms (run 2 had one lost at 150 ms). Mostly the second press
+   flies; in one case here (300 ms) and two on a9beefc0 it did not either. The line then speaks of a controller's switch to a
+   keyboard pilot. The cause (AutoArm drops the wish while the model is disarmed for a moment) is read from the code. Run 51122047619.
+3. minor, older than the lane: packages/tracks/src/adapt.ts:203 and plan.ts:857. A course grown by Add here from a saved one keeps the
+   saved one's id on the page until it is saved, and in a share record. Nothing loads wrongly (a room and a race get no name, the
+   share carries the gates), but both have one best-lap key (apps/fly/src/course/link.ts:57), so their best laps mix. Run: ids.test.ts.
+4. minor: packages/i18n/locales/fly/rooms/en.json:41 (and es, pl, ru). For a course grown from a saved one the room's line says "too many
+   parts" although the reason is another one (no recipe). What to do is right. Read from the code and ids.test.ts.
+5. minor, older than the lane, read and not run: apps/fly/src/app/builtin/course.ts:2756. The editor's Save of a changed generated course
+   leaves the recipe in the address, so a reload would open the course without the change; the pause menu's Save now names the saved id
+   where no recipe fits (course.ts:1378), the editor's could do the same.
+
+Not verified
+- The saved course of 287fe02f in a page: that scan has no ready walls there and the page had none after 20 minutes. Its file passes the
+  server's rules in Node and Python.
+- No picture was judged (no graphics card); no race flown to its end; no person, phone or real controller.
+- m92-gen has moved on (c20c2d35, 22 files more) and conflicts with this branch in course.ts. This verdict is for this branch only: after
+  that merge the evening case and vitest have to run again.
+
 ## Cost notes
 
 - S3: the first cloud run was lost to the probe's own faults; a probe's pieces (the API's cross-site rule, the name question, the pointer
