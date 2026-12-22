@@ -432,7 +432,9 @@ run gap-sound-start node scripts/gap-sound-accept.mjs "$SITE" "$OUT/gap-sound-st
 # a new throwaway browser profile; read-only on any site (nothing is saved, sent or created on the site; n-share-accept
 # aborts every request to /api/ other than GET and lists it). Each exits non-zero on a failed step.
 # tutor-say-accept.mjs: the sound start screen says the title and its main button once (no list, no "Item n of N"), Tab
-# says only "All lessons", Start flying starts a lesson, a step says only its instruction, K says the keys when asked,
+# says only "All lessons", Start flying starts a lesson, a step says only its instruction, K pressed into a lesson's line says
+# the WHOLE list of keys (24 lines, about 90 s, nothing between them, the lesson held to its end; train 7, fix-c19-checks:
+# before, the lesson's line cut the list after 7 lines and the step failed only by chance), then that line again,
 # the Guide row keeps the buttons and is remembered over a reload.
 run tutor-say-start node scripts/tutor-say-accept.mjs "$SITE" "$OUT/tutor-say-start.json"
 # tutor-air-accept.mjs: the tutorial's first steps by the mouse - Start flying, the headphone check, moving within 60 s
@@ -665,6 +667,8 @@ run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRE
 # random or the link course in place of the asked one. Read-only (every request but GET, HEAD and OPTIONS aborted).
 # Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
 # the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
+# The page's language is PAGE_LANG (en), never the shell's LANG: car 19's release measured the site's 404 page ten times. The
+# verdict says `measured: 10 of 10`; a page that is not the simulator ends the run at once.
 run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
 # Train 6 car 19 (the pilot's path of fix-early-keys by the MOUSE at 1536x730 x1.25): scene d752c7bd without a course link,
 # a fresh profile per case in each of en, es, pl, ru, the scene's list held till 8 s after the press (a probe-side hold: the
