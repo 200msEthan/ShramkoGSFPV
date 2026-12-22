@@ -4,7 +4,7 @@
 
 - [x] S1 diagnosis: the table below, from `tools/bench/scripts/m92-type-accept.mjs` on a local release build of 79a57eff with a local API
 - [x] S2 repair: one rule in one place, `apps/fly/src/app/key-owner.ts`
-- [ ] S3 proof: vitests with the control on 79a57eff, 3 runs of the acceptance, its control on 79a57eff's page, the live variant, the picture, the gates
+- [x] S3 proof: vitests with the control on 79a57eff, 3 runs of the acceptance, its control on 79a57eff's page, the live variant, the picture, the gates
 
 The build of 79a57eff with the scan walls: `U:/Temp/gsfpv-train7/m92-type/dist-old` (serve it, do not build it again).
 
@@ -32,3 +32,64 @@ knows only the editor's own two fields, so every other field was 'the canvas' to
 editor's key table; `app/keys.ts` route() looked at the focused element only, never at an open form; `course.ts:1828` kept Escape
 from the window over the editor; `ui/panel-head.ts:112` took client rects for visibility (Chrome keeps them for the content of a
 closed details element); `app/builtin/feedback.ts` put the focus on the kind button. The pointer lock was already let go.
+
+### S3: one more fault found by the picture
+
+Over the course editor the editor's top bar lay on the form's title and its cross (the mouse could not close the form), the
+editor's window lay on Settings, and a gate's number lay on the form. Repaired: `course/editor/editor.css` (a window opened over
+the editor has layer 50, above every layer of the editor, below the bar's own menu 55 and the question before a loss 60);
+`course/editor/parts/gate-numbers.ts` puts the numbers between the scene and `#ui` (`#ui` is a layer of its own, so a number
+placed after it lay over everything in it).
+
+## How a pilot uses it
+
+1. He presses the Feedback button at the top, or key B, or Pause and then Feedback. The form opens, whole, with its cross in
+   view, also over the course editor. The mouse cursor is free and the text cursor stands in the text field.
+2. He types. Every letter, digit and sign goes into the text, in any keyboard layout. The drone, the edit camera and the gates
+   stay where they are, also when his controller's sticks move.
+3. Enter in the e-mail field, or the Send button, sends the report. The form shows the report's number.
+4. Escape or the cross closes the form. A click into the scene gives the mouse back to the flight; key W flies again.
+5. The same holds in Settings, Scenes, Rooms, Import, Share, the Generate dialog and the editor's name and title fields.
+
+## Claims
+
+1. In every field of the S1 table the field holds exactly what was typed and nothing behind it changes; the report reaches a
+   local API with its full text. `node tools/bench/scripts/m92-type-accept.mjs dist <out.json>`: 3 runs of 156 steps, all PASS
+   (`evidence/2026-12-21/m92-type/run1.json`, `run2.json`, `run3.json`).
+2. The same script FAILS on the build of 79a57eff: 27 of 154 steps (`control-79a57eff.json`). There the form over the editor
+   held the owner's own broken words.
+3. The read-only variant (address instead of a folder; every request that is not a GET is aborted, the form is closed without
+   sending): 55 of 55 PASS on the new build (`readonly-new.json`), 25 of 53 FAIL on the live site, which is 79a57eff
+   (`readonly-live-79a57eff.json`).
+4. The rule is held by unit tests: `npx vitest run tools/bench/test/m92-type.test.ts` passes; with the lane's sources put back to
+   79a57eff it fails (neg_control.py: NEG OK).
+5. Nothing lies over a window opened over the editor (steps "nothing lies over the window" of claim 1). Picture
+   `U:/Temp/gsfpv-train7/shots/m92-type.png`: the form over the editor with its title and cross, the typed text whole.
+6. The flight physics is unchanged: `tools/bench/test/a6-reference.test.ts` holds its hash (in the vitest gate).
+7. Gates typecheck, vitest, api-unittest, architecture, i18n, b18, leaks: @GATES@
+
+## Not verified
+
+- No person, phone or real controller took part: the browser was headless Chrome, the gamepad was a stub. The owner's 'hid'
+  input (WebHID) was not stubbed; the form pauses the flight before any input is read, whatever its source.
+- The runs used `?render=off`, so the scan itself was not drawn.
+- The site's own Feedback form is checked on the English landing page only.
+- Fly by Sound's start screen and lesson menu take the page's keys themselves; they were not part of the browser run.
+- How many of the lane's 15 page loads on live the earlier run used is not on record; this run used 3.
+
+## For the lead
+
+- Live check to add to `deploy/live-checks.sh` (about 40 s, no GPU lock, 3 page loads, sends nothing):
+  `run m92-type env node scripts/m92-type-accept.mjs "$SITE" "$OUT/m92-type.json"`
+- Deploy: page only. No API file, no room, no nginx, no sound package. No text was added or changed.
+- Files that other lanes may touch too: `app/builtin/course.ts`, `app/keys.ts`, `devices/keyboard.ts`, `ui/panel-head.ts`,
+  `course/editor/editor.css`, `course/editor/parts/life.css`. A new window keydown listener has to be named in the list of
+  `tools/bench/test/m92-type.test.ts`, or that test fails on the merge.
+- What the pilot now sees: he opens the report form anywhere, types, and every letter lands in the text while the drone and the
+  course stand still.
+
+## Cost notes
+
+- S1, S2: see the commits; not measured.
+- S3: most replies went to the stacking fault the picture showed. Cheaper: look for "what lies over the window" in the first
+  probe of any window, and run the new build and the control side by side on two ports (55 s and 88 s together).
