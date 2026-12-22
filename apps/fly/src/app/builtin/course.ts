@@ -1560,10 +1560,16 @@ export const course: Feature = {
         // course anew at that level from the pilot's place, as the dialog's Here does (a shown course keeps its own level, so a
         // new one is laid, never a redraw); when the course shown has a lap time, one confirm line comes first.
         const buildAtLevel = (level: CourseRequest['level']): void => {
+            // lane m94-save (N7): as the dialog's build does, the pick replaces a course that is only being loaded (it was
+            // dropped without a word); while the pilot's own course is being made that one goes on, and the line says so
+            if (!chosen('pilot')) {
+                if (ctx.menu.isOpen) ctx.menu.close();
+                return void ctx.hud.flash(t('course.generating'), 2500);
+            }
             ctx.prefs.set('course.level', level);
             // lane m90-gen: the place is the one the pilot paused at; the flight waits there until the course is laid
             const at = pressHere();
-            if (!busy) presses.hold();
+            presses.hold();
             if (ctx.menu.isOpen) ctx.menu.close();
             const only = remembered().anyQuality;
             request = courseAsk(level, only ? 'wide' : 'compact', only);
