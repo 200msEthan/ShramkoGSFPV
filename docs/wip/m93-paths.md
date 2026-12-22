@@ -163,9 +163,9 @@ All 6 runs of this lane are used: 51123871111, 51123914864 (walker 1b5adcdd), 51
 5. The quick gate on a build served as a site, in full (`walks` 8 of 8, `cut` false): on the repairs exit 0, 96 steps, 8 page loads, 4.6 minutes
    (run 51127827861); on the old code exit 1, 15 faults by name, 16 page loads (run 51131098834).
 6. N5 and N6 by direct presses, 3 times each: `m93-findings.md`. Runs 51127824249 (old code) and 51127827861 (repairs).
-7. The far start (I5) by `--focus start`, on the old code: a far start in 30 of 35 walks, 83 s a walk (median). The first weighting: 1 of 40 far, 5 of 40 any
-   wrong start, 239 s. The ordinary walk: 12 of 199. The farthest: 518 m. Three of the five without one are scene 287fe02f, which has no walls without a
-   card, one ran out of memory. On the repairs the same ten seeds: 0 of 10, where the old code has 9 of 10. Run 51131098834.
+7. The far start (I5) by `--focus start`, on the old code: a far start in 33 of 40 walks, 83 s a walk (median). The first weighting: 1 of 40 far, 5 of 40 any
+   wrong start, 239 s. The ordinary walk: 12 of 199. The farthest: 518 m. Of the seven without one four are scene 287fe02f, which has no walls without
+   a card, one ran out of memory, two (5016, 5026) were clean. On the repairs the same ten seeds: 0 of 10, where the old code has 9 of 10. Run 51131098834.
    Nearly all are ONE fault (M1: the pilot flies away, edits, Fly; m92-start repairs it). So these 20 walks guard that repair; they say nothing
    about a start nobody has met yet, nor about the owner's 1.5 km, which needs a controller.
 8. On the repairs also: B2, B3, B4, B5, M1, M4, M8 0 of 3 each, all walked to their end. Seeds 4017-4024 there: N7 (4017, 4021);

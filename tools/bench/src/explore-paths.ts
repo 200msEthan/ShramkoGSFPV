@@ -288,7 +288,7 @@ async function walk(w: Worker, seed: number, scene: string, given: Step[] | null
                 await flush();
                 break;
             }
-            // a scene whose walls this machine cannot build (no WebGPU) gets no course, so no start: 3 such walks of 40 took 9 to 15 minutes each
+            // a scene whose walls this machine cannot build (no WebGPU) gets no course, so no start: 4 such walks of 40 took 9 to 15 minutes each
             if (FOCUS && !given && SOFTWARE && at > 1 && !s.gates && s.problem === 'walls not built') { log(`  ${seed} ${scene}: no walls without a graphics card, the walk ends`); break; }
             const st: Step = given ? { ...given[at]! } : draw(r, s, ground, FOCUS);
             // a pilot who flew here before: his own scene size is kept in his browser
