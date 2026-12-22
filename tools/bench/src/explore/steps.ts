@@ -39,12 +39,12 @@ export async function until(p: Page, ms: number, ok: (s: PageState) => boolean, 
 }
 
 /** A click with the mouse where the button is; false when it is not on the page. Something over it is a fault. */
-async function click(w: Walk, name: string): Promise<boolean> {
+async function click(w: Walk, name: string, times = 1): Promise<boolean> {
     const at = await w.page.evaluate((n) => window.__walk.at(n), name);
     if (!at) return false;
     if (at.covered && !at.window) w.fault('I3', `covered:${name}`, { over: at.hit });
     await w.page.mouse.move(at.x, at.y);
-    await w.page.mouse.click(at.x, at.y);
+    await w.page.mouse.click(at.x, at.y, { clickCount: times });
     return true;
 }
 
@@ -114,9 +114,7 @@ async function fillDialog(w: Walk, st: Step): Promise<Record<string, unknown> | 
     const gaps = st.gaps as [number, number] | null;
     if (gaps) {
         for (const [id, v] of [['gen-gap-min', gaps[0]], ['gen-gap-max', gaps[1]]] as const) {
-            const f = w.page.locator(`[data-testid=${id}]`);
-            if (!(await f.count())) continue;
-            await f.click({ clickCount: 3, timeout: 3000 });
+            if (!(await click(w, `testid=${id}`, 3))) continue;
             await w.page.keyboard.type(String(v));
         }
         // the numbers of a pilot stand as typed, or the page says what it changed them to
@@ -311,7 +309,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         for (let i = 0; i < (st.n as number); i++) await w.page.keyboard.press(st.key as string);
         await sleep(300);
         const e = await read(w.page);
-        if (!courseDiff(s.scan, e.scan) && JSON.stringify(s.scan) === JSON.stringify(e.scan) && e.editor?.said === s.editor?.said) w.fault('I3', `nothing:${st.key}`, { said: e.editor?.said, selected: e.editor?.selected });
+        if (!courseDiff(s.scan, e.scan) && JSON.stringify(s.scan) === JSON.stringify(e.scan) && e.editor?.said === s.editor?.said && !s.text) w.fault('I3', `nothing:${st.key}`, { said: e.editor?.said, selected: e.editor?.selected });
     },
     drag: async (w, st, s) => {
         if (s.kind !== 'editor') return false;
@@ -341,12 +339,12 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         await w.page.keyboard.press(st.redo ? 'Control+KeyY' : 'Control+KeyZ');
         await sleep(300);
         const e = await read(w.page);
-        if (!st.redo && s.editor?.changed && JSON.stringify(e.scan) === back && e.editor?.said === s.editor.said) w.fault('I3', 'nothing:undo', { said: e.editor.said });
+        if (!st.redo && !s.text && s.editor?.changed && JSON.stringify(e.scan) === back && e.editor?.said === s.editor.said) w.fault('I3', 'nothing:undo', { said: e.editor.said });
     },
     edFly: async (w, st, s) => {
         if (s.kind !== 'editor' || !s.gates) return false;
         await startCheck(w, async () => {
-            if (st.by === 'key') await w.page.keyboard.press('F6'); else await click(w, 'top=fly');
+            if (st.by === 'key') await w.page.keyboard.press('Space'); else await click(w, 'top=fly');
             const e = await until(w.page, LIMITS.answerMs, (x) => x.editor?.flying === true || x.kind === 'question');
             if (!e.editor?.flying && e.kind !== 'question') w.fault('I3', 'nothing:editor-fly', { said: e.editor?.said, kind: e.kind });
         });

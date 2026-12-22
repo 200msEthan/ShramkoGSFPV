@@ -69,7 +69,7 @@ Add here (`keep`): the shown course stays and the new gates join it; one course,
 - Mouse: a click takes a gate; the handles move, turn and size it (left button, snap 0.1 m, 15 degrees); the right button
   looks round; the wheel moves; with Add armed a click puts the chosen piece.
 - Keys: arrows (0.1 m steps, Shift 1 m), PageUp / PageDown, [ and ], 1-4 shape, + and -, Insert or I, Delete or Backspace,
-  comma and period (order), Tab, Ctrl+Z, Ctrl+Y, Ctrl+S or Enter (save), F6, Escape (leave), W A S D Q E F (camera).
+  comma and period (order), Tab, Ctrl+Z, Ctrl+Y, Ctrl+S or Enter (save), Space (fly), F6 (the keyboard's way into the editor's window), Escape (leave), W A S D Q E F (camera).
 - Top bar `[data-top=...]`: add, undo, redo, fly, save, course, exit. Bar at the gate `[data-bar=...]`: prev, ring, square,
   dive, cube, duplicate, delete, next. Course menu `[data-item=...]`: new, clear, generate, overview, courses, keys, and
   the versions item of `parts/keep.ts`. Add list `[data-add=...]`.
