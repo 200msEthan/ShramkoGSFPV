@@ -1050,7 +1050,8 @@ Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, s
       evidence and this file). Cloud runs, 5 of 5 used, none is left for S3: a 51172653648 and b 51172714452 on 807e5b4a, c 51178992110 and
       d 51181083852 on 70ebfcbc, e 51186103942 on f01925ed. Every job's last lines: evidence/2026-12-22/int4-car21/s2-page-runs.json.
       1. The three seams have tests (int4-c21-seams.test.ts). One fault of the page repaired (the trail while a scene loads).
-      2. All gates PASS on the commit before this one's text (see "Gates of S2" below); a6-reference holds car 20's hash (its file, sim-core, the API, the rooms
+      2. All eight gates PASS: typecheck, vitest, api-unittest, architecture, i18n, catalog, leaks on 6ac737e6; b18 there refused one
+         word of this file, PASS after its repair (only this file changed). a6-reference holds car 20's hash (its file, sim-core, the API, the rooms
          and the sound package are not in the car's diff); the sound package's own tests rc 0.
       3. Every lane's probe PASS: m93-fix-accept (all cases, the system's own keys too), m92-type, m92-gen (s1, fix, plain), m92-start (7
          sources), m94-save (18 cases), int4-c20-path 4 of 4 alone, edit4b-course-life 3 of 3, accept-fly B6 B7 B9 to B16 10 of 10, the four new
@@ -1352,7 +1353,7 @@ Car 21 (S1; none of these has run in a page yet)
 Car 21 (S2; what the runs of the merged page found)
 
 - m92-log x m92-gen, A FAULT OF THE PAGE, REPAIRED: while a scene loads the old session is gone, and the trail asked its drone for the
-  pose four times a second: 'Cannot read properties of undefined (reading 'sim')' in the page at the looks of every load. It is on the
+  pose once a second: a TypeError in the page (no 'sim' to read) again and again until the next scene stood. It is on the
   live site since car 20. app/trail/flight.ts asks for the runner first; test in int4-c21-seams.test.ts, NEG OK; on the page the scene
   change during a making 0 of 2 before, 2 of 2 after, and kload without an error.
 - m92-gen x m93-fix's probe: a press has up to three workers now (the planner, the grown course, a spare planner heard only when the
