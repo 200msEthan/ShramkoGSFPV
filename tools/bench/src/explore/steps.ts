@@ -171,6 +171,7 @@ async function typeText(w: Walk, field: string | null): Promise<void> {
     if (field) {
         const f = w.page.locator(field);
         if (!(await f.count())) return;
+        await f.first().scrollIntoViewIfNeeded().catch(() => undefined);
         const b = await f.first().boundingBox();
         if (!b) return;
         await w.page.mouse.click(b.x + b.width / 2, b.y + Math.min(b.height / 2, 20));
@@ -285,7 +286,8 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         const b = (await w.page.evaluate(() => window.__walk.buttons())).find((n) => n.endsWith(`-${st.level}`));
         if (!b) return false;
         await click(w, b);
-        await making(w, s, { level: st.level, by: 'menu level' });
+        // with no course on screen the level is a setting for the next one: nothing is made
+        if (s.gates) await making(w, s, { level: st.level, by: 'menu level' });
     },
     edit: async (w, st, s) => {
         if (s.kind !== 'flying') return false;
@@ -346,7 +348,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (!st.redo && !s.text && s.editor?.changed && JSON.stringify(e.scan) === back && e.editor?.said === s.editor.said) w.fault('I3', 'nothing:undo', { said: e.editor.said });
     },
     edFly: async (w, st, s) => {
-        if (s.kind !== 'editor' || !s.gates) return false;
+        if (s.kind !== 'editor' || !s.gates || (st.by === 'key' && s.text)) return false; // Space in a field is a letter
         await startCheck(w, async () => {
             if (st.by === 'key') await w.page.keyboard.press('Space'); else await click(w, 'top=fly');
             const e = await until(w.page, LIMITS.answerMs, (x) => x.editor?.flying === true || x.kind === 'question');
@@ -463,7 +465,7 @@ export const ACTS: Record<string, (w: Walk, st: Step, s: PageState) => Promise<b
         if (!text.trim()) { if (!(await w.page.locator('[data-testid=fb-status]').first().textContent().catch(() => ''))) w.fault('I3', 'nothing:feedback-send', { text }); return; }
         const body = await got;
         const e = await read(w.page);
-        if (body !== null && text && !body.includes(JSON.stringify(text).slice(1, -1).slice(0, 60))) w.fault('I6', 'report-text-lost', { text, sent: body.slice(0, 200) });
+        if (body !== null && text && !body.includes(JSON.stringify(text.trim()).slice(1, -1).slice(0, 60))) w.fault('I6', 'report-text-lost', { text, sent: body.slice(0, 200) });
         if (body === null && !(await w.page.locator('[data-testid=fb-status]').first().textContent().catch(() => ''))) w.fault('I3', 'report-not-sent', { kind: e.kind, waitedMs: 15_000 });
     },
     hotkey: async (w, st, s) => {

@@ -341,6 +341,7 @@ async function shrinkAll(workers: Worker[], files: string[]): Promise<void> {
         for (let f = queue.shift(); f; f = queue.shift()) {
             const file = JSON.parse(readFileSync(f, 'utf8')) as FaultFile;
             const fails = async (steps: Step[]): Promise<boolean> => (await walk(w, file.seed, file.scene, steps, 0)).faults.some((x) => x.name === file.name);
+            if (!(await fails(file.steps)) && !(await fails(file.steps))) { log(`not again ${file.name}: 0/2 with all ${file.steps.length} steps (${f})`); continue; }
             const s = await shrink(file.steps, fails, Number(opt('budget', '16')));
             let again = 0;
             for (let i = 0; i < 3; i++) if (await fails(s.steps)) again++;

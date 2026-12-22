@@ -36,7 +36,7 @@ export function install(): void {
     /** the windows over the flight; what stands on the flight screen all the time is no window */
     const STANDING = /walls-menu|voxpanel|course-hud|(^| )ce-(?!exit-ask)|cl-edge|course-editor|test-mode/;
     /** a button behind an open window is not there for a pilot: no overlap to report, nothing to press */
-    const under = (e: Element, top: Element | null): boolean => { const p = top?.closest('.panel, .screen, [role=dialog], .life-ask'); return !!p && !p.contains(e) && !STANDING.test(p.className); };
+    const under = (e: Element, top: Element | null): boolean => { const p = top?.closest('.panel, .screen, [role=dialog], .life-ask, .life-ask-back'); return !!p && !p.contains(e) && !STANDING.test(p.className); };
     const windows = (): string[] => all('.panel, .screen, [role=dialog], .life-ask, .ce-exit-ask').filter((e) => !STANDING.test(e.className) && !e.closest('.course-editor'))
         .map((e) => e.dataset.testid || String(e.className).replace(/\b(interactive|panel|screen)\b/g, '').trim().split(/\s+/).join('.') || 'window');
     const drone = (): Pose | null => {
