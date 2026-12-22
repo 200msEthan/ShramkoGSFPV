@@ -27,7 +27,7 @@ import { analyzeScan, scanTile } from './scan';
 import { massAt } from './splat-density';
 import type { SplatDensity } from './splat-density';
 import type { ScanAnalysis } from './scan';
-import { LEVELS, VOXEL_VIEW_GATES, addedLinkId, courseLinkId, gapsValid } from './request';
+import { LEVELS, VOXEL_VIEW_GATES, addedLinkId, courseLinkId, gapsRange, gapsValid } from './request';
 import { addRoom, joinCourses, occupiedOf } from './extend';
 import type { CourseForbid, CourseGaps, CourseLevel, CourseRequest, LevelRules, PlanAnswer, PlanHooks, PlanInput, PlanStats, ScanKind } from './request';
 import type { Quat, SceneTransform, TrackFile, TrackGate, Vec3, VoxelCollision } from './types';
@@ -403,6 +403,7 @@ export function legsWithinServer(track: TrackFile): boolean {
  */
 export function gapsHold(track: TrackFile, gaps: CourseGaps | undefined): boolean {
     if (!gaps) return true;
+    const { minM, maxM } = gapsRange(gaps);
     const s = track.transform[0];
     const g = track.gates;
     const d = (a: number, b: number): number => {
@@ -410,9 +411,9 @@ export function gapsHold(track: TrackFile, gaps: CourseGaps | undefined): boolea
         const dx = p[0]! - q[0]!, dy = p[1]! - q[1]!, dz = p[2]! - q[2]!;
         return Math.sqrt(dx * dx + dy * dy + dz * dz) * s;
     };
-    for (let i = 0; i + 1 < g.length; i++) if (d(i, i + 1) > gaps.maxM) return false;
-    if ((track.laps ?? 1) > 1 && g.length > 2 && d(g.length - 1, 0) > gaps.maxM) return false;
-    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (d(i, j) < gaps.minM) return false;
+    for (let i = 0; i + 1 < g.length; i++) if (d(i, i + 1) > maxM) return false;
+    if ((track.laps ?? 1) > 1 && g.length > 2 && d(g.length - 1, 0) > maxM) return false;
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (d(i, j) < minM) return false;
     return true;
 }
 
@@ -437,7 +438,8 @@ export function gapScales(gates: readonly { readonly pos: readonly number[] }[],
             if (j === i + 1 || (!open && i === 0 && j === n - 1)) legMax = Math.max(legMax, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
     if (!(pairMin > 0 && legMax > 0)) return null;
-    const lo = (gaps.minM + slack) / pairMin, hi = (gaps.maxM - slack) / legMax;
+    const r = gapsRange(gaps);
+    const lo = (r.minM + slack) / pairMin, hi = (r.maxM - slack) / legMax;
     return lo <= hi ? { lo, hi } : null;
 }
 
@@ -513,7 +515,7 @@ function forbidShares(forbid: CourseForbid): readonly number[] {
 }
 
 /** lane w1-forbid: the zone filter of one share step (a share of 0 with the map forbids nothing) */
-function filterFor(input: PlanInput, a: ScanAnalysis, forbid: CourseForbid, share: number): ZoneFilter {
+export function filterFor(input: PlanInput, a: ScanAnalysis, forbid: CourseForbid, share: number): ZoneFilter {
     const { transform } = input;
     return forbid === 'rough' ? ROUGH_FILTER : forbid === 'mass' && share > 0 ? { by: 'mass', allowed: allowedTiles(a, input.density!, transform, share), share, density: input.density!, transform, min: share * input.density!.median } : NO_FILTER;
 }
@@ -569,7 +571,7 @@ export function routeGround(input: PlanInput, a: ScanAnalysis): RouteGround {
 }
 
 /** the version letters of a request (request.ts courseLinkId: 'g2.<seed>.<letters>') */
-function letters(r: CourseRequest): string {
+export function letters(r: CourseRequest): string {
     return courseLinkId(r).split('.')[2] ?? '';
 }
 
@@ -587,7 +589,7 @@ export function planCourse(input: PlanInput, hooks: PlanHooks = {}): PlanAnswer 
     const begun = hooks.deadline ? hooks.deadline.now() : 0;
     const late = (): boolean => !!hooks.deadline && hooks.deadline.now() + longest >= stepAt;
     hooks.onStep?.('analyse', 0);
-    const a = analyzeScan(walls, transform);
+    const a = input.analysis ?? analyzeScan(walls, transform);
     // lane w1-forbid: what keeps the gates off the poorly scanned part. An old link keeps the roughness filter; a request with the
     // map forbids by it, its share relaxed step by step (FORBID_LADDER) while no course at all is laid; without the map nothing
     const forbid = forbidOf(input);
@@ -1518,18 +1520,27 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, la
         // the zone of each tier and its centres, nearest the anchor first (computed once per opening)
         const zones = tiers.map((tier) => {
             const zone = zoneAt(a, wideReq, R, opening, tier, anchor, filter);
-            const cells: { c: Vec3; d: number }[] = [];
+            // lane m92-gen: the cells as two number arrays, never an object a cell (high over d752c7bd's city there are
+            // millions: the worker ran out of memory and the page waited for an answer that never came)
+            let n = 0;
+            const index = new Uint32Array(free.room.length), far = new Float64Array(free.room.length);
             for (let i = 0; i < free.room.length; i++) {
                 if (free.room[i]! < 0 || clearanceM(free, i) < gateNeed) continue;
                 const c = cellCentre(free, i);
-                if (zone(c)) cells.push({ c, d: flat2(c, anchor) });
+                if (!zone(c)) continue;
+                index[n++] = i;
+                far[i] = flat2(c, anchor);
             }
-            cells.sort((x, y) => x.d - y.d);
-            const stride = Math.max(1, Math.ceil(cells.length / PLACE_CENTRES));
+            const cells = index.subarray(0, n).sort((x, y) => far[x]! - far[y]! || x - y);
+            const stride = Math.max(1, Math.ceil(n / PLACE_CENTRES));
+            const centres: Vec3[] = [];
+            for (let i = 0; i < n; i += stride) centres.push(cellCentre(free, cells[i]!));
             // lane n-route2: the gate cells a lap is grown from (one of its gates stands on one), the nearest the anchor in
             // space, within ANCHOR_GATE_M of it over the ground
-            const near = anchored ? nearestCells(cells.filter((x) => x.d <= ANCHOR_GATE_M * ANCHOR_GATE_M).map((x) => x.c), anchor) : [];
-            return { zone, centres: cells.filter((_, i) => i % stride === 0).map((x) => x.c), near };
+            const by: Vec3[] = [];
+            for (let i = 0; anchored && i < n && far[cells[i]!]! <= ANCHOR_GATE_M * ANCHOR_GATE_M; i++) by.push(cellCentre(free, cells[i]!));
+            const near = nearestCells(by, anchor);
+            return { zone, centres, near };
         });
         /** the placements of layout L whose gate j stands on cell q, at every yaw */
         const grownFrom = (L: RouteLayout, q: Vec3): { c: Vec3; r: number }[] => {

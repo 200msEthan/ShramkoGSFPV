@@ -9,8 +9,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { sphereOverlaps, transformCollision } from '@gsfpv/collision';
 import type { VoxelCollision } from '@gsfpv/collision';
 import { compileParams } from '@gsfpv/sim-core';
-import { LEVELS, LEVEL_TABLE, analyzeScan, craftScaleOf, levelLimits, planCourse, scanTile } from '@gsfpv/tracks';
-import type { CourseLevel, TrackFile } from '@gsfpv/tracks';
+import { LEVELS, LEVEL_TABLE, analyzeScan, craftScaleOf, growCourse, growWorld, levelLimits, planCourse, scanTile } from '@gsfpv/tracks';
+import type { CourseLevel, CourseRequest, PlanInput, TrackFile } from '@gsfpv/tracks';
 import { loadScene } from '../src/scenes';
 import { forbidMap } from '../src/forbid-map';
 
@@ -113,6 +113,22 @@ if (opt('place', '') === '') {
             const row: Record<string, unknown> = { place, level };
             for (const [lo, hi] of [[3, 8], [5, 17], [7, 17], [10, 17], [15, 30]] as const) row[`${lo}-${hi}`] = most(walls, a, at, level, lo, hi, craftRadiusM);
             appendFileSync(outFile, JSON.stringify(row) + '\n');
+        }
+        process.exit(0);
+    }
+    // S2: the grown course alone (packages/tracks grow.ts): the most gates to --count, by each level and distances, and its time
+    if (args.includes('--grow')) {
+        const a = analyzeScan(walls, [S, ...OFF]);
+        const input = { walls, transform: [S, ...OFF], spawn: at, scene: { id: SCENE, version: 1 }, created: '2026-12-21T00:00:00.000Z', craftRadiusM, request: { seed: 1, forbid: map ? 'mass' : 'none' }, elements: true, density: map?.density ?? null } as never as PlanInput;
+        const w = growWorld(input, a);
+        for (const level of ['beginner', 'medium', 'pro'] as CourseLevel[]) for (const [lo, hi] of [[3, 8], [7, 17], [10, 17]] as const) for (const seed of opt('seed', '1,2,3').split(',').map(Number)) {
+            const t0 = performance.now();
+            const req = { seed, level, spread: 'compact', anyQuality: false, generation: 5, anchor: at.map((v) => Math.round(v) + 0), forbid: map ? 'mass' : 'none', gaps: { minM: lo, maxM: hi }, count: Number(opt('count', '20')) } as never as CourseRequest;
+            const g = growCourse(w, req, LEVELS[level].gatesMin);
+            const t1 = performance.now();
+            const e = g.track ? g : g.best >= 4 ? growCourse(w, { ...req, count: g.best } as CourseRequest) : g;
+            const p = e.track?.gates.map((x) => flown(x.pos));
+            appendFileSync(outFile, JSON.stringify({ place, level, gaps: `${lo}-${hi}`, seed, best: g.best, ok: !!e.track, opening: Math.round(e.opening * 100) / 100, firstM: p ? Math.round(Math.hypot(p[0]![0] - at[0], p[0]![2] - at[2]) * 10) / 10 : null, ms: Math.round(t1 - t0), ms2: Math.round(performance.now() - t1) }) + '\n');
         }
         process.exit(0);
     }

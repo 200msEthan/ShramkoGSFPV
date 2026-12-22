@@ -42,7 +42,7 @@ export interface CourseJob {
 /** lane gen4b B2: what planCourse said besides the track (the page's hook, the probes, the no-room box) */
 export type PlanNote =
     | { readonly ok: true; readonly stats: PlanStats; readonly shrunk: boolean }
-    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' | 'gaps'; readonly gaps?: CourseGaps };
+    | { readonly ok: false; readonly kind: ScanKind; readonly fitSize: number | null; readonly reason: 'no-room' | 'no-join' | 'not-here' | 'gaps' | 'not-grown'; readonly gaps?: CourseGaps };
 
 /** T3: prove a course from the server on the pilot's own walls before it is shown. Lane m87-fit: by the editor's rule
  *  (load-check.ts loadCheck): a route course is held to its route; the verdict never hides it (fitShown). */
