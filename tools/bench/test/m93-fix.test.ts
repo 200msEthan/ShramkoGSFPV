@@ -173,7 +173,8 @@ describe('M6: hotkeys behind an open window (app/key-owner.ts hotkeysTaken, app/
         vi.stubGlobal('document', {
             activeElement: null,
             querySelector: (sel: string) => {
-                if (sel.includes('textarea')) return null; // no window here has a field
+                // no window here has a field but the pause menu: the video export's size list
+                if (sel.includes('textarea')) return page.menu && !sel.includes('.panel:not(.pause-menu)') ? {} : null;
                 const hit = sel.split(',').map((x) => x.trim()).some((x) => (x === '.panel:not(.pause-menu)' && page.panel) || (x === '.panel' && (page.panel || page.menu)) || (x === '.screen.drones' && page.picker));
                 return hit ? {} : null;
             }
@@ -206,7 +207,7 @@ describe('M6: hotkeys behind an open window (app/key-owner.ts hotkeysTaken, app/
         expect(ran).toHaveLength(KEYS.length);
     });
 
-    it('the pause menu keeps its keys: it shows them beside its items', async () => {
+    it('the pause menu keeps its keys: it shows them beside its items, the size list of the video export in it or not', async () => {
         const { r, ran } = await router();
         page.menu = true;
         for (const [c, s] of KEYS) r.route(key(c, s));

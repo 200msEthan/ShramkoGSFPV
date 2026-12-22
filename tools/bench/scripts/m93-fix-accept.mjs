@@ -208,9 +208,11 @@ async function m6() {
     const part = 'm6';
     const page = await open(part);
     const a0 = await snap(page);
-    await page.keyboard.press('KeyM');
-    const a1 = await until(page, 3000, (x) => x.chip !== a0.chip);
-    check(part, 'control: with no window key M changes the mode', a1.chip !== a0.chip, { before: a0.chip, after: a1.chip });
+    await page.keyboard.press('KeyH');
+    const a1 = await until(page, 3000, (x) => x.hudOff !== a0.hudOff);
+    check(part, 'control: with no window key H hides the texts of the flight', a1.hudOff !== a0.hudOff, { before: a0.hudOff, after: a1.hudOff });
+    await page.keyboard.press('KeyH');
+    await sleep(300);
     for (const [name, key, sel] of [['messages', 'Shift+KeyJ', '.messages-panel'], ['key list', 'KeyK', '.panel'], ['share', 'KeyL', '.panel.share'], ['settings', 'KeyO', '.panel.settings']]) {
         await page.keyboard.press(key);
         if (!check(part, `${name}: opens`, await visible(page, sel, 6000), await snap(page))) continue;
@@ -241,6 +243,11 @@ async function m6() {
     }
     await page.keyboard.press('KeyP');
     check(part, 'the pause menu opens', await visible(page, '.pause-menu', 4000));
+    await sleep(400);
+    await page.keyboard.press('KeyP');
+    let s = await until(page, 3000, (x) => x.windows.length === 0);
+    check(part, 'its keys work: P goes on with the flight', s.windows.length === 0 && !s.paused, s);
+    if (s.windows.length === 0) { await page.keyboard.press('KeyP'); await visible(page, '.pause-menu', 4000); await sleep(400); }
     await page.keyboard.press('KeyO');
     check(part, 'its keys work: O opens the settings from it', await visible(page, '.panel.settings', 4000), await snap(page));
     await page.context().close();
