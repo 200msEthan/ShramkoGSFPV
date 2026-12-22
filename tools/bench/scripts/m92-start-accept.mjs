@@ -211,28 +211,46 @@ async function runCase({ scan, tf }, source, run, box) {
         mark('course made');
         await sleep(400);
     }
+    /** what a click at a page point would press: null for the scene itself, else the thing over it (a panel, the gate's handles) */
+    const coveredBy = (x, y) => page.evaluate(([px, py]) => {
+        const e = document.elementFromPoint(px, py);
+        if (e?.tagName !== 'CANVAS') return e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}` : 'nothing';
+        const h = window.__gsfpvEditHit?.(px, py) ?? null;
+        return h ? `handle ${h.join(' ')}` : null;
+    }, [x, y]);
+    /** Add gate, then a click at a free point of the scene; what happened, for the result when too few gates came of it */
     async function addAt(x, y) {
         const n0 = (await state()).n ?? 0;
         const on = await page.evaluate(() => document.querySelector('.ce-topbar [data-top="add"]')?.getAttribute('aria-pressed') === 'true');
         if (!on) await clickSel('.ce-topbar [data-top="add"]', 250);
+        const over = await coveredBy(x, y);
+        if (over) return { x, y, over };
         await click(x, y, 200);
-        return (await until(state, (s) => (s.n ?? 0) > n0, 4000)).ok;
+        const r = await until(state, (s) => (s.n ?? 0) > n0, 1500);
+        return { x, y, put: r.ok, said: r.v.said };
     }
     async function handMade() {
         await clickSel('.ce-topbar [data-top="course"]', 300);
         await clickSel('.ce-menu [data-item="new"]', 500);
         await yes();
         await until(state, (s) => s.n === 0, 8000);
-        for (const [x, y] of [[0.5, 0.55], [0.32, 0.62], [0.68, 0.62], [0.5, 0.75], [0.4, 0.45], [0.42, 0.68], [0.58, 0.68], [0.5, 0.65]]) {
+        const tried = [];
+        const points = [[0.5, 0.55], [0.32, 0.62], [0.68, 0.62], [0.5, 0.75], [0.4, 0.45], [0.42, 0.68], [0.58, 0.68], [0.5, 0.65]];
+        for (const y of [0.8, 0.7, 0.6, 0.5, 0.4]) for (const x of [0.45, 0.55, 0.35, 0.65, 0.25, 0.75]) points.push([x, y]);
+        for (const [x, y] of points) {
             if (((await state()).n ?? 0) >= 3) break;
-            await addAt(W * x, H * y);
+            const did = await addAt(Math.round(W * x), Math.round(H * y));
+            tried.push(did);
+            if (!did.put) continue;
             // the page stores no way over 60 m between two gates: one laid farther than 55 m is taken back
             const leg = await page.evaluate(`(() => { const v = window.__gsfpvEditView(), g = v.course.gates, k = window.__gsfpv.session.transform.s; if (g.length < 2) return 0; const [a, b] = g.slice(-2).map((q) => q.pos); return k * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); })()`);
-            if (leg > 55) { mark(`a gate ${r2(leg)} m from the last one taken back`); await clickSel('.ce-topbar [data-top="undo"]', 400); }
+            did.legM = r2(leg);
+            if (leg > 55) { did.back = await clickSel('.ce-topbar [data-top="undo"]', 400); }
         }
         if (await page.evaluate(() => document.querySelector('.ce-topbar [data-top="add"]')?.getAttribute('aria-pressed') === 'true')) await clickSel('.ce-topbar [data-top="add"]', 250);
         const n = (await state()).n;
-        if (!(n >= 2)) throw new Error(`by hand only ${n} gates`);
+        mark(`by hand ${n} gates: ${JSON.stringify(tried)}`);
+        if (!(n >= 2)) throw new Error(`by hand only ${n} gates: ${JSON.stringify(tried)}`);
     }
     /** the course `id` opened by the mouse from the editor's list */
     async function openRow(id) {
