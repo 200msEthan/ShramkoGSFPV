@@ -22,7 +22,7 @@ With no radio connected, the keyboard and mouse are the sticks:
 | `Shift` | down (hold to land) |
 | `M` | self-levelling (ANGLE) or ACRO |
 
-- **Arm:** `Space` arms and disarms.
+- **Start:** click the picture so that the mouse steers, then press `W` or `Space`: the first flying key starts the motors, there is nothing to arm.
 - **Start in Angle.** Angle mode levels the drone by itself and is the default. `M` switches flight modes; leave Acro for later ([Questions people ask](../README.md#questions-people-ask)).
 - **Forgot a key?** `K` shows the key card.
 
