@@ -15,12 +15,12 @@ This page walks you through flying the simulator with an EdgeTX radio connected 
 
 The calibration wizard shows a drawn radio and tells you which stick to move. The step names and quoted sentences below are the wizard's own words. **Start again** goes back to the first step.
 
-1. **Open the simulator in Chrome or Edge.** Radios need WebHID, which Firefox does not have ([Radios and devices](../README.md#radios-and-devices)).
-2. **Set up your radio → Which stick mode do you fly?** Pick Mode 1, 2, 3 or 4. "You can change it later: Settings, Controls, Stick mode."
+1. **Open the simulator in Chrome or Edge and pick a scan.** Radios need WebHID, which Firefox does not have ([Radios and devices](../README.md#radios-and-devices)).
+2. **Connect my controller.** When the scan is ready, the **Controls** screen asks how you will fly (the **Controls** button at the top opens it too). Press **Connect my controller** and pick the radio in the browser's list. The wizard "Set up your radio" then starts by itself.
 3. **Connect.** The wizard says "Waiting for the radio" until data arrives. If it stays there: "On the radio choose USB Joystick (not USB Storage), then wait a second."
-4. **Stir** ([screenshot](screenshots/wizard-stir.webp)). Move both sticks "round and round, all the way to the edges, until all four bars are green. Then let go: the next step starts by itself."
+4. **Stir** ([screenshot](screenshots/wizard-stir.webp), from an older version that asked about two modes only). First answer "Which stick mode do you fly?": Mode 1, 2, 3 or 4. "You can change it later: Settings, Controls, Stick mode." Then move both sticks "round and round, all the way to the edges, until all four bars are green. Then let go: the next step starts by itself."
 5. **Let go.** "Thumbs off, throttle all the way down. It is measured as soon as the sticks are still."
-6. **Throttle, Yaw, Pitch, Roll** ([screenshot](screenshots/wizard-throttle.webp)). Move the stick the drawing shows, for example "Left stick up, all the way. Hold it there.", then take your thumb off it. The wizard waits ("Waiting for movement…") until you really move it.
+6. **Throttle, Yaw, Pitch, Roll** ([screenshot](screenshots/wizard-throttle.webp)). Move the stick the drawing shows, for example "Left stick up, all the way. Hold it there.", until the wizard says "Got it". Then take your thumb off it. The throttle does not come back by itself: bring it all the way down. The wizard waits until you really move the stick.
 7. **Arm switch** ([screenshot](screenshots/wizard-arm.webp)). "The switch you arm with: ON, hold it a moment, then OFF. A button works too: press it once." Then: "Try it: ON lights up Arm, OFF puts it out. Leave it OFF to go on." No switch at all? You can skip this step and arm with the Space key or the ARM button on the screen.
 8. **Check** ([screenshot](screenshots/wizard-check.webp)). "Move the sticks: the knobs and bars must follow. Then press Fly." If the throttle shows a value while the stick rests at the bottom, press **Reverse** on Throttle.
 
