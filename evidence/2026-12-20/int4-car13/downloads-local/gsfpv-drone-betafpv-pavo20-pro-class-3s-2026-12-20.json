@@ -1,0 +1,21 @@
+{
+  "format": "gsfpv-prefs",
+  "version": 2,
+  "app": "0.3.0",
+  "savedAt": "2026-12-20T15:20:30.213Z",
+  "kind": "drone",
+  "drone": "pavo20pro-3s",
+  "droneName": "BetaFPV Pavo20 Pro class, 3S",
+  "settings": {
+    "global": {},
+    "drone": {
+      "pavo20pro-3s": {
+        "camera.uptiltDeg": 0
+      }
+    },
+    "scene": {}
+  },
+  "collections": {},
+  "exportedAt": "2026-12-20T15:20:32.715Z",
+  "origin": "http://localhost:6180"
+}

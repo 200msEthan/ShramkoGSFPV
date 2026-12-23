@@ -10,6 +10,19 @@ import type { Feature } from '../context';
 import { t } from '../../i18n';
 import { EARLY_ACTIONS, EARLY_KEEP_MS, earlyPress } from './course-early';
 
+/** the feature's chunk, asked once (preloadCourse at the page's start, or install) */
+let chunk: Promise<typeof import('./course')> | null = null;
+const loadChunk = (): Promise<typeof import('./course')> => (chunk ??= import('./course'));
+
+/**
+ * Lane fix-early-keys (train 6): app/flight.ts calls this before the scan loads. The chunk and the scene's course list come
+ * in parallel with the scan, so the list is in when the feature is installed (it came 0.2 to 4.7 s after 'ready', and every
+ * course press in that gap met an empty list: docs/wip/fix-early-keys.md).
+ */
+export function preloadCourse(sceneId: string): void {
+    void loadChunk().then((m) => m.askListEarly(sceneId)).catch(() => undefined);
+}
+
 export const course: Feature = {
     id: 'course',
     install(ctx) {
@@ -21,7 +34,7 @@ export const course: Feature = {
             early.note(a, performance.now());
             ctx.hud.flash(t('course.early'), 4000);
         }));
-        void import('./course').then((m) => {
+        void loadChunk().then((m) => {
             for (const o of offs) o();
             if (gone) return;
             off = m.course.install(ctx);

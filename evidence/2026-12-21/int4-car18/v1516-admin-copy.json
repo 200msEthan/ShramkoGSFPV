@@ -1,0 +1,132 @@
+{
+  "probe": "v1516-admin-copy",
+  "site": "http://127.0.0.1:6184",
+  "dist": "dist",
+  "data": "U:/Temp/gsfpv-train4/int4/c18-admin-data",
+  "view": "1536x730@1.25",
+  "date": "2026-12-21T04:46:55.785Z",
+  "pass": true,
+  "steps": {
+    "A1-login-test-password": {
+      "pass": true,
+      "posts": [
+        "/api/admin/login 200"
+      ]
+    },
+    "A2-size-row-second-hint-names-keys": {
+      "pass": true,
+      "index": 1,
+      "rows": 18,
+      "first": "Refresh from SuperSplat",
+      "text": "Default scene size (0.25-100)How big the scene is for every pilot who opens it; a pilot can still change it with key [ and key ]Empty: the page uses 1"
+    },
+    "A3-default-course-lists-courses": {
+      "pass": true,
+      "options": [
+        {
+          "value": "",
+          "text": "None"
+        },
+        {
+          "value": "d752c7bd-ca576231",
+          "text": "Course f3mv7m - generator, 12/19/2026, 24 gates"
+        },
+        {
+          "value": "d752c7bd-82adfc8d",
+          "text": "Course 6a4o6y - generator, 12/19/2026, 26 gates"
+        }
+      ]
+    },
+    "A4-publish-catalogue-names-course-and-size": {
+      "pass": true,
+      "status": 200,
+      "defaultCourse": "d752c7bd-82adfc8d",
+      "scale": 1.5
+    },
+    "P1-fresh-profile-opens-at-admin-size": {
+      "pass": true,
+      "size": 1.5,
+      "lock": true
+    },
+    "P2-key-]-sets-pilots-own-size-stored": {
+      "pass": true,
+      "own": 1.649999976158142,
+      "kept": [
+        "scene.transform"
+      ],
+      "lock": true
+    },
+    "P3-reload-keeps-pilots-own": {
+      "pass": true,
+      "again": 1.649999976158142,
+      "own": 1.649999976158142
+    },
+    "P4-reset-returns-admin-size-stores-nothing": {
+      "pass": true,
+      "resetShown": true,
+      "atClick": {
+        "lock": false,
+        "hit": "scale-reset"
+      },
+      "back": 1.5,
+      "left": [],
+      "prefs": null
+    },
+    "G1-page-default-course-on-off-memory-list": {
+      "pass": true,
+      "exit": 0,
+      "evidence": "evidence/2026-12-21/int4-car18/v1516-admin-copy-page.json",
+      "steps": {
+        "open": "PASS",
+        "buttonOff": "PASS",
+        "reloadOff": "PASS",
+        "buttonOn": "PASS",
+        "list": "PASS"
+      }
+    },
+    "T1-mark-default-course-of-this-scene": {
+      "pass": true,
+      "mark": "Default course of this scene",
+      "otherMark": 0
+    },
+    "T2-make-default-says-draft": {
+      "pass": true,
+      "said": "It is the scene's default course in the draft. Publish in the Scenes tab makes it live.",
+      "draft": "d752c7bd-ca576231"
+    },
+    "T3-publish-makes-it-live": {
+      "pass": true,
+      "status": 200,
+      "defaultCourse": "d752c7bd-ca576231",
+      "scale": 1.5
+    },
+    "T4-remove-default-says-draft": {
+      "pass": true,
+      "said": "Default course removed in the draft. Publish in the Scenes tab makes it live.",
+      "draft": null
+    },
+    "T5-publish-clears-it": {
+      "pass": true,
+      "status": 200,
+      "defaultCourse": null,
+      "scale": 1.5
+    },
+    "T6-hide-default-clears-draft": {
+      "pass": true,
+      "before": "d752c7bd-82adfc8d",
+      "said": "The course is hidden from pilots. It was the scene's default course: removed from the draft, Publish in the Scenes tab makes it live.",
+      "after": null
+    },
+    "T7-delete-default-clears-draft": {
+      "pass": true,
+      "before": "d752c7bd-ca576231",
+      "said": "The course is deleted. It was the scene's default course: removed from the draft, Publish in the Scenes tab makes it live.",
+      "after": null,
+      "rowLeft": 0
+    },
+    "Z-no-page-errors": {
+      "pass": true,
+      "errors": []
+    }
+  }
+}

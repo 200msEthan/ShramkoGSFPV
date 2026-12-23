@@ -3,6 +3,7 @@
 // each a 44 px target with a visible shape and an accessible name. Esc closes the top panel (topLayer);
 // the size rule of U2 (fitInView) keeps a panel whole inside the view and scrolling inside itself.
 // No dictionary here: the caller passes the words (common.close and the like).
+import { typing } from '../app/key-owner';
 import './panel-head.css';
 
 /** One open panel as Esc sees it: its z-index and its place in the page (later is higher on a tie). */
@@ -104,19 +105,45 @@ export function panelHead(title: string, words: HeadWords, onClose: () => void, 
 }
 
 /**
- * Esc over the page: clicks the close button of the top open panel among `closers` (buttons with the
- * class panel-x inside a .panel or a [data-panel] element). Returns false when none is open.
+ * Seen by the pilot. Chrome keeps client rects for what a closed <details> holds (content-visibility), so the walls panel's
+ * cross counted as open for ever: Esc pressed it and closed no window (lane m92-type). checkVisibility knows the difference.
  */
-export function closeTop(scope: ParentNode): boolean {
-    const btns = Array.from(scope.querySelectorAll<HTMLButtonElement>('.panel .panel-x, [data-panel] .panel-x'))
-        .filter((b) => b.getClientRects().length > 0 && !b.disabled);
+function onScreen(b: HTMLElement): boolean {
+    return b.getClientRects().length > 0 && (typeof b.checkVisibility !== 'function' || b.checkVisibility());
+}
+
+/** The cross of the window that lies over the others among `btns`; null when there is none. */
+function topCross(btns: readonly HTMLButtonElement[]): HTMLButtonElement | null {
     const layers = btns.map((b, order) => {
         const host = b.closest<HTMLElement>('.panel, [data-panel]');
         const z = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : 0;
         return { z: Number.isFinite(z) ? z : 0, order };
     });
-    const i = topLayer(layers);
-    if (i < 0) return false;
-    btns[i]!.click();
-    return true;
+    return btns[topLayer(layers)] ?? null;
+}
+
+const crosses = (scope: ParentNode, sel: string): HTMLButtonElement[] =>
+    Array.from(scope.querySelectorAll<HTMLButtonElement>(sel)).filter((b) => onScreen(b) && !b.disabled);
+
+/** The window (.panel) that lies over the others now, or null (the top row's buttons ask: app/top-press.ts). */
+export function topPanel(scope: ParentNode): HTMLElement | null {
+    return topCross(crosses(scope, '.panel .panel-x'))?.closest<HTMLElement>('.panel') ?? null;
+}
+
+/**
+ * Esc over the page: clicks the close button of the top open panel among `closers` (buttons with the
+ * class panel-x inside a .panel or a [data-panel] element). Returns false when none is open.
+ */
+export function closeTop(scope: ParentNode): boolean {
+    const btns = crosses(scope, '.panel .panel-x, [data-panel] .panel-x');
+    // lane m92-type: the pilot who types in a window closes that window, whatever lies beside it
+    const focus = document.activeElement;
+    const own = typing(focus) ? btns.find((b) => b.closest('.panel, [data-panel]')?.contains(focus)) : undefined;
+    if (own) {
+        own.click();
+        return true;
+    }
+    const top = topCross(btns);
+    top?.click();
+    return top !== null;
 }

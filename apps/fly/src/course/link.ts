@@ -3,6 +3,7 @@
 // The local best lap per track id, version and drone lives in localStorage (one small JSON object).
 import { parseCourseLink } from '@gsfpv/tracks/request';
 import type { CourseLink } from '@gsfpv/tracks/request';
+import type { LaidFrame } from './anchor';
 
 const PARAM = 'course';
 const RE = /^g1\.([0-9a-z]{1,7})$/;
@@ -42,11 +43,27 @@ export function editOfLink(search: string): boolean {
     return new URLSearchParams(search).get('edit') === '1';
 }
 
-/** The address with `course=<id>` (or without it for null). */
-export function withCourse(href: string, id: string | null): string {
+/**
+ * Lane m93-fix (M8): `laid=<scale>,<x>,<y>,<z>` beside a generated course: the scene's placement it was laid in, there only when
+ * the scene is flown in another one now (its size was changed after the course was made). A recipe holds metres as flown, so at
+ * another size it lays another course; with `laid` a reload lays the same one.
+ */
+export const LAID_PARAM = 'laid';
+
+export function laidOfLink(search: string): LaidFrame | null {
+    const v = new URLSearchParams(search).get(LAID_PARAM)?.split(',') ?? [];
+    if (v.length !== 4 || v.some((x) => !/^-?\d+(\.\d+)?(e-?\d+)?$/.test(x))) return null;
+    const n = v.map(Number);
+    return n.every(Number.isFinite) && n[0]! >= 1e-3 && n[0]! <= 1e3 && n.slice(1).every((x) => Math.abs(x) <= 1e5) ? [n[0]!, n[1]!, n[2]!, n[3]!] : null;
+}
+
+/** The address with `course=<id>` (or without it for null), and `laid=` when the course was laid in another placement than now. */
+export function withCourse(href: string, id: string | null, laid: LaidFrame | null = null): string {
     const u = new URL(href);
     if (id === null) u.searchParams.delete(PARAM);
     else u.searchParams.set(PARAM, id);
+    if (id === null || laid === null) u.searchParams.delete(LAID_PARAM);
+    else u.searchParams.set(LAID_PARAM, laid.join(','));
     return u.toString();
 }
 

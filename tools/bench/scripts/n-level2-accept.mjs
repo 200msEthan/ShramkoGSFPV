@@ -50,7 +50,7 @@ const READ = () => {
     };
     const chip = document.querySelector('[data-testid=course-chip]');
     return {
-        status: g.status ?? null, lock: !!document.pointerLockElement, gates: c.gates ?? 0, problem: c.problem ?? null,
+        making: !!c.progress, status: g.status ?? null, lock: !!document.pointerLockElement, gates: c.gates ?? 0, problem: c.problem ?? null,
         track: c.track ? c.track.id : null, request: c.request ? { level: c.request.level ?? null, spread: c.request.spread ?? null } : null,
         path: p ? { level: p.level ?? null, maxTurnDeg: p.maxTurnDeg ?? null, sharpTurns: p.sharpTurns ?? null } : null,
         lastLapMs: c.lastLapMs ?? null, bestLapMs: c.bestLapMs ?? null,
@@ -161,8 +161,15 @@ async function intoScene(page) {
 async function pause(page) {
     if ((await read(page)).pause) return true;
     await intoScene(page);
+    const { making } = await read(page);
     await page.keyboard.press('Escape');
-    const open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    let open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    // car 22: a course was being made (a reload lays the course again): since car 21 that Escape ends the making, one thing a press
+    // (app/escape.ts); the next one opens the menu. Lane c23-gen: only then is it pressed; an Escape that did nothing stays a failure
+    if (!open && making) {
+        await page.keyboard.press('Escape');
+        open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    }
     // review n-level2: a click while the pointer is still captured goes to the scene, not to the menu (a person clicks
     // after the lock is gone); the probe waits for that too, then a moment as a person would
     res.lockAfterPause = (await until(() => page.evaluate(() => !!document.pointerLockElement), (v) => !v, 3000, 100)).v;

@@ -18,11 +18,15 @@
 // Controls to arm, which acts for a radio without an arm switch), so a held or lost key can never
 // override the radio (item 22).
 
+import { WINDOWS, typing, windowOpen } from '../app/key-owner';
 import type { Controls } from '../controls';
 import type { GamePilot } from '../play/game-pilot';
 import { mouseToAim } from '../play/game';
 import { GAME_KEYS, GAME_START_CODES, MODE2_KEYS, gameDirs, mode2Sticks } from '../play/keys';
 import type { PlayProfile } from '../play/keys';
+
+// the rule of whose key it is lives in app/key-owner.ts; its names stay importable from here
+export { typing, windowOpen };
 
 /** The pilot layout's keys (Mode 2): read by the pilot profile only. */
 const FLY_KEYS = MODE2_KEYS.map((k) => k.code);
@@ -37,17 +41,10 @@ const THR_DOWN_MS = 333;
 const RAMP_MAX_STEP_MS = 200;
 /** The game scheme sends a frame at least this often while the keyboard flies (the loops need a steady stream). */
 const GAME_FRAME_MS = 10;
+/** held keys are checked against an open window this often */
+const WINDOW_LOOK_MS = 16;
 /** train 3 I2 (D8): a Space shorter than this while flying in the edit mode is a tap (back to editing), longer is a climb (estimate) */
 export const EDIT_TAP_MS = 200;
-
-/** Inputs that take no text: a focused slider or checkbox must not swallow R, P or Esc. */
-const NOT_TEXT = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset']);
-
-/** Keys typed into a field (import text, settings numbers) are text, not sticks or shortcuts. */
-export function typing(el: EventTarget | null): boolean {
-    if (el instanceof HTMLInputElement) return !NOT_TEXT.has(el.type);
-    return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
-}
 
 /** Keys pressed inside the mode chip's open menu (ui/mode-chip.ts) move through its modes, not the sticks. */
 function inChipMenu(el: EventTarget | null): boolean {
@@ -59,13 +56,18 @@ function inChipMenu(el: EventTarget | null): boolean {
  * its lesson menu, sonic/lesson-menu.ts): Space and arrows belong to its buttons, checkboxes, radios and sliders. (The start screen is
  * hidden, not removed, while the flight has the page, so only a shown one counts.)
  */
-const DIALOGS = '.screen.radio, .panel, .screen.drones, .screen.scenes, .sonic-start:not([hidden]), .sonic-menu';
+const DIALOGS = WINDOWS;
 /**
  * Review ED-2 (lane editor3): the course editor's edit mode (its window is there and the drone does not fly) keeps the flying
  * keys: W A S D E Q move its camera, so they must not start the motors. app/builtin/course.ts sets ce-flying on the window
  * while the drone flies in the mode.
  */
 export const EDIT_MODE = '.course-editor:not(.ce-flying)';
+
+/** The course editor is up and shows its edit view (no test flight). */
+export function editModeOpen(): boolean {
+    return typeof document !== 'undefined' && !!document.querySelector(EDIT_MODE);
+}
 
 /** editor3 G2: the course is flown inside the edit mode (course.ts editFrame sets ce-flying on the editor's window) */
 export const EDIT_FLYING = '.course-editor.ce-flying';
@@ -137,6 +139,8 @@ export class KeyboardSource {
     /** page time the throttle ramp has been integrated up to */
     private rampT = 0;
     private lastGameEmit = -1e9;
+    /** page time of the last look for a window over held keys (letGoUnderWindow) */
+    private lastLook = -1e9;
     /** train 3 I2 (D8): the time of a Space pressed while flying in the edit mode (null: none, or it was the arming press) */
     private editSpaceAt: number | null = null;
 
@@ -278,7 +282,20 @@ export class KeyboardSource {
         if (this.down.has('KeyS')) this.throttle = Math.max(0, this.throttle - dt / THR_DOWN_MS);
     }
 
+    /**
+     * Lane m92-type: a key held when a window opened is let go (its keyup may go to a field, and the drone must not fly on
+     * behind a form). Looked at 60 times a second, and only while a key is held.
+     */
+    private letGoUnderWindow(t: number): void {
+        if (this.down.size === 0 || t - this.lastLook < WINDOW_LOOK_MS) return;
+        this.lastLook = t;
+        if (!windowOpen()) return;
+        this.editSpaceAt = null;
+        this.release();
+    }
+
     private tick(t: number): void {
+        this.letGoUnderWindow(t);
         if (this.passive) return;
         if (this.isGame) {
             if (t - this.lastGameEmit >= GAME_FRAME_MS) this.emitGame(t);
@@ -342,9 +359,19 @@ export class KeyboardSource {
         this.emit(now);
     };
 
-    /** KB_ARM_STOP: the keyboard game pilot's motors stop and a held Space no longer climbs (the same call as the edit tap) */
+    /**
+     * KB_ARM_STOP: the keyboard pilot's motors stop, or do not start if they were about to, and a held Space no longer climbs.
+     * Lane m93-fix (M7): the pilot scheme's latch and throttle go down too; with the latch left on, the next Space only
+     * switched it off, and with the throttle left up the gate refused to arm: the editor's test flight did not start.
+     */
     private armStop = (): void => {
-        if (this.passive || !this.isGame) return;
+        if (this.passive) return;
+        if (!this.isGame) {
+            this.armed = false;
+            this.throttle = 0;
+            this.emit(performance.now());
+            return;
+        }
         this.game!.pilot.arm.stop();
         this.down.delete('Space');
         this.editSpaceAt = null;

@@ -33,7 +33,10 @@ POST /api/share  a picture of the view (JPEG 1200x630) for a link that shows it 
                  stochastic, as /fly/?scene=<id>&budget=<M>&stochastic; optional "shared": the
                  sharer's scene settings that differ from the scene's defaults - size, walls,
                  floaters, wind, ceiling, drone - as &sz=3&wl=0&fl=4&wd=270,4,2&ce=12.5&drone=<id>,
-                 shared_settings/shared_query); GET /s/<id>.jpg is the picture (immutable).
+                 shared_settings/shared_query; optional "transform": the scene placement [scale, tx, ty, tz] as
+                 &tf=; optional "course", lane m87-share: a saved course's id, a generated course's recipe
+                 or a hand-built track, as &course=, share_course); GET /s/<id>.jpg is the picture
+                 (immutable), GET /s/<id>.json the hand-built track a share carries.
 GET  /api/catalog the scene catalogue the scene picker shows (public, ETag/304, max-age 60; plus `defaults`, the
                  default Scene size of each hidden published scene, v0.9: admin.py), and
 /api/admin/...   the owner's admin behind a password (login, sessions, CSRF, brute-force guard, audit,
@@ -62,6 +65,10 @@ GET  /api/superspl/explore
                  token bucket (at most 60 upstream calls in any 60 s, their limit is 120), stale
                  answers when the bucket is empty or the upstream fails, fields trimmed to what the
                  scene picker shows. Nothing from the visitor (cookies, headers, address) goes on.
+POST /api/starts  a pilot offers his own start of a scan to everyone (lane p-start-server, starts.py): stored as an
+                 offer only, the owner accepts it in the admin (starts_admin.py) into the catalogue's draft. JSON of
+                 at most 1 KB, checked again here (the pose, a published scan, its version, the walls when
+                 STARTS_WALLS_DIR holds them); limits in starts.LIMITS; nothing about the sender is stored.
 GET  /api/tracks?scene=<hex>, GET /api/tracks/<id>/v<n>, POST /api/tracks
                  courses of gates saved for everyone per scene (train 1, tracks.py, docs/tracks-api.md): the list
                  newest first (ETag/304, max-age 30), the file (immutable), a create (body at most 64 KB, a course of
@@ -115,6 +122,8 @@ import session_delivery
 import sessions
 import sessions_admin
 import superspl_facts
+import starts
+import starts_admin
 import tracks
 import tracks_admin
 import translate
@@ -182,6 +191,8 @@ _trhits: dict[str, deque] = defaultdict(deque)    # POST /api/tracks, per client
 _trbad: dict[str, deque] = defaultdict(deque)     # POST /api/tracks the store refused (4xx), per client: their own count
                                                   # (lane edit4s E9: a refused body no longer uses up the creates)
 _trvhits: dict[str, deque] = defaultdict(deque)   # POST /api/tracks/<id>/versions|vote|broken, per kind and client
+_stohits: dict[str, deque] = defaultdict(deque)   # POST /api/starts, per client (starts.LIMITS offers_per_client_hour)
+_stoday: dict[str, deque] = defaultdict(deque)    # POST /api/starts stored, per scene and client (offers_per_client_scene_day)
 _tghits: dict[str, deque] = defaultdict(deque)    # the owner bot's webhook, per client address (not shared:
                                                   # a stranger's flood must not use up Telegram's deliveries)
 DRAIN_MAX = 1 << 20  # Handler._refuse: the largest body read and dropped before an early refusal (reports and shares: 512 KB)
@@ -1134,7 +1145,99 @@ def parse_share(b: dict) -> tuple[bytes, dict]:
         meta["render"] = render
     if shared := shared_settings(b.get("shared")):
         meta["shared"] = shared
+    if (tf := share_transform(b.get("transform"))) is not None:
+        meta["transform"] = tf
+    if (course := share_course(b.get("course"), scene)) is not None:
+        meta["course"] = course
     return data, meta
+
+
+# The course a share carries (lane m87-share, the owner's message 87: "if someone shares, he must share everything at
+# once, the course too"). One of three shapes, by how the course stands in the sharer's tab (apps/fly/src/share/flight-link.ts
+# LinkCourse): {"id", "version"} a course saved for everyone on this server (version 0: the newest); {"link"} a generated
+# course's recipe (the page's course= token g<n>....); {"track"} a course built or changed by hand and not saved, the track
+# itself (tracks.validate_track, at most SHARE_TRACK_MAX bytes), served to the recipient as /s/<id>.json. A course part that
+# is there but wrong refuses the whole share (400; 413 over the size cap): the page then shares its plain flight address.
+# bytes of the track's compact JSON (a 26-gate course is 4 KB, a 60-gate one about 10 KB); with a track the page cuts its
+# picture to share/picture.ts MAX_BYTES_WITH_TRACK, so picture, track and words stay under MAX_UPLOAD
+SHARE_TRACK_MAX = 24 * 1024
+_SHARE_LINK_RE = re.compile(r"g[0-9]\.[0-9a-z._-]{1,240}")   # flight-link.ts GENERATED
+_SHARE_TF_SCALE_PLACES, _SHARE_TF_MOVE_PLACES = 5, 3        # the scene transform as a link carries it (flight-link.ts)
+_SHARE_TF_MOVE = (-10000.0, 10000.0)                         # tracks.MAX_COORD
+
+
+def share_course(v, scene: str) -> dict | None:
+    """The course part of a share body, checked; None when the body has none (absent or null)."""
+    if v is None:
+        return None
+    if not isinstance(v, dict) or len(v) != (2 if "id" in v else 1):
+        raise BadBody(400)
+    if "link" in v:
+        if not isinstance(v["link"], str) or not _SHARE_LINK_RE.fullmatch(v["link"]):
+            raise BadBody(400)
+        return {"link": v["link"]}
+    if "id" in v:
+        tid, n = v.get("id"), v.get("version")
+        m = tracks.SERVER_ID.fullmatch(tid) if isinstance(tid, str) else None
+        if m is None or m.group(1) != scene or isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 9999:
+            raise BadBody(400)
+        try:  # the course must be on this server for this scene and not hidden by the admin or the cap
+            if n == 0:
+                if tid not in [r["id"] for r in TRACKS.rows(scene)]:
+                    raise BadBody(400)
+            else:
+                TRACKS.file(tid, n, None)
+        except tracks.TrackError as e:
+            raise BadBody(400) from e
+        return {"id": tid, "version": n}
+    if "track" in v:
+        raw = json.dumps(v["track"], ensure_ascii=False, separators=(",", ":"))
+        if len(raw.encode()) > SHARE_TRACK_MAX:
+            raise BadBody(413)
+        t = v["track"]
+        # no HTML anywhere in it (the recipient's page shows its title as text, the file is served as JSON: belt and braces)
+        if "<" in raw or ">" in raw or tracks.validate_track(t) or not isinstance(t.get("scene"), dict) or t["scene"].get("id") != scene:
+            raise BadBody(400)
+        return {"track": t}
+    raise BadBody(400)
+
+
+def share_transform(v) -> list | None:
+    """The sharer's scene transform [scale, tx, ty, tz] (the scene placement the course was flown in), rounded as the page's
+    link writer rounds it; None when absent or out of range (the share goes without it, as with a bad shared setting)."""
+    if not isinstance(v, list) or len(v) != 4:
+        return None
+    s = _shared_num(v[0], *_SHARED_SIZE, _SHARE_TF_SCALE_PLACES)
+    t = [_shared_num(x, *_SHARE_TF_MOVE, _SHARE_TF_MOVE_PLACES) for x in v[1:]]
+    return None if s is None or any(x is None for x in t) else [s, *t]
+
+
+def share_course_token(sid: str, course) -> str | None:
+    """The course= value of a stored share's course: the saved course's `<id>.v<n>` (`<id>` for the newest), the generated
+    course's recipe, or `s.<share id>` for a track carried in the record (the page reads it from /s/<share id>.json)."""
+    if not isinstance(course, dict):
+        return None
+    if isinstance(course.get("link"), str) and _SHARE_LINK_RE.fullmatch(course["link"]):
+        return course["link"]
+    if isinstance(course.get("id"), str) and tracks.SERVER_ID.fullmatch(course["id"]) and isinstance(course.get("version"), int):
+        return course["id"] + (f".v{course['version']}" if course["version"] > 0 else "")
+    if isinstance(course.get("track"), dict):
+        return f"s.{sid}"
+    return None
+
+
+def share_track(sid: str) -> bytes | None:
+    """GET /s/<id>.json: the track a share carries (shape {"track"}), as JSON; None for no such share or no track in it."""
+    if not _SHARE_ID_RE.fullmatch(sid):
+        return None
+    try:
+        meta = json.loads((SHARE_DIR / f"{sid}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    c = meta.get("course") if isinstance(meta, dict) else None
+    if not isinstance(c, dict) or not isinstance(c.get("track"), dict):
+        return None
+    return json.dumps(c["track"], ensure_ascii=False, separators=(",", ":")).encode()
 
 
 # the budget range a scene link may ask for, millions of splats (packages/scenes link.ts BUDGET_MIN_M/MAX_M)
@@ -1238,11 +1341,12 @@ def shared_query(shared) -> str:
     return "&".join(p)
 
 
-def fly_link(loc: str, scene: str, render=None, shared=None) -> str:
+def fly_link(loc: str, scene: str, render=None, shared=None, transform=None, course: str | None = None) -> str:
     """The simulator's deep link of a scene, written as packages/scenes link.ts flyDeepLink writes it:
     /{loc}/fly/?scene=<id>, then &budget=<M> and the bare &stochastic flag (or &stochastic=0) when the
-    link asked for them, then the sharer's scene settings (shared_query). The budget is printed as
-    JavaScript prints a number (8, not 8.0)."""
+    link asked for them, then the sharer's scene settings (shared_query), then (lane m87-share) the scene
+    transform &tf=<scale>,<tx>,<ty>,<tz> and the course &course=<token>, as apps/fly/src/share/flight-link.ts
+    flightLink writes them. The budget is printed as JavaScript prints a number (8, not 8.0)."""
     out = f"/{loc}/fly/?scene={scene}"
     r = link_render(render) or {}
     if "budgetM" in r:
@@ -1254,6 +1358,10 @@ def fly_link(loc: str, scene: str, render=None, shared=None) -> str:
         out += "&stochastic=0"
     if q := shared_query(shared):
         out += "&" + q
+    if (tf := share_transform(transform)) is not None:
+        out += "&tf=" + ",".join([_shared_text(tf[0], _SHARE_TF_SCALE_PLACES)] + [_shared_text(x, _SHARE_TF_MOVE_PLACES) for x in tf[1:]])
+    if course is not None and (_SHARE_LINK_RE.fullmatch(course) or re.fullmatch(r"[0-9a-f]{6,32}-[0-9a-f]{8}(\.v[1-9][0-9]{0,5})?|s\.[A-Za-z0-9_-]{11}", course)):
+        out += "&course=" + course
     return out
 
 
@@ -1303,7 +1411,7 @@ def share_page(sid: str) -> bytes | None:
     alt = tx["alt"].format(scene=name)
     page = f"{PUBLIC_ORIGIN}/s/{sid}"
     img = f"{PUBLIC_ORIGIN}/s/{sid}.jpg"
-    fly = fly_link(loc, meta["scene"], meta.get("render"), meta.get("shared"))
+    fly = fly_link(loc, meta["scene"], meta.get("render"), meta.get("shared"), meta.get("transform"), share_course_token(sid, meta.get("course")))
     e = lambda s: html.escape(s, quote=True)  # noqa: E731
     tags = [("property", "og:type", "website"), ("property", "og:site_name", "ShramkoGSFPV"), ("property", "og:title", title),
             ("property", "og:description", desc), ("property", "og:url", page), ("property", "og:image", img),
@@ -1463,6 +1571,13 @@ TRACK_FILE_ROUTE = re.compile(r"/api/tracks/([0-9a-f]{6,32}-[0-9a-f]{8})/v([0-9]
 TRACK_ACTION_ROUTE = re.compile(r"/api/tracks/([0-9a-f]{6,32}-[0-9a-f]{8})/(versions|vote|broken)")
 tracks_admin.TracksAdmin(lambda: TRACKS, ADMIN.audit).register(ADMIN)
 
+# ---------------- starts pilots offer for a scan (train 5 car 14, lane p-start-server): starts.py, starts_admin.py ----------------
+# STARTS_WALLS_DIR: the published walls (releases/walls, read-only) for the server's point check; unset: offers are "unchecked"
+STARTS_WALLS_DIR = os.environ.get("STARTS_WALLS_DIR") or None
+STARTS = starts.StartStore(lambda: DATA_DIR, min_free_bytes=lambda: int(MIN_FREE_GB * 1e9),
+                           walls=starts.VoxelWalls(lambda: STARTS_WALLS_DIR) if STARTS_WALLS_DIR else None)
+starts_admin.StartsAdmin(lambda: STARTS, ADMIN.audit).register(ADMIN)
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "gsfpv-api"
@@ -1616,6 +1731,11 @@ class Handler(BaseHTTPRequestHandler):
             img = share_image(rest[:-4])
             if img is not None:
                 return self._send(200, img, [("Content-Type", "image/jpeg"), ("Cache-Control", "public, max-age=31536000, immutable")], head)
+        elif rest.endswith(".json"):  # lane m87-share: the course a share carries (share_track)
+            doc = share_track(rest[:-5])
+            if doc is not None:
+                return self._send(200, doc, [("Content-Type", "application/json"), ("Cache-Control", "public, max-age=31536000, immutable")], head)
+            return self._send(404, b'{"ok":false,"error":"not-found"}', [("Content-Type", "application/json"), ("Cache-Control", "no-store")], head)
         else:
             doc = share_page(rest)
             if doc is not None:
@@ -1789,6 +1909,59 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self._json(500, {"ok": False, "error": "io"})
 
+    def _starts(self) -> None:
+        """POST /api/starts: a pilot's offer of a start (starts.py). Every refusal is {"ok": false, "error": <code>} with its
+        status, so the page can say it in the pilot's language; every 429 carries Retry-After."""
+        lim = starts.LIMITS
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        # as /api/tracks: a JSON content type (no cross-site form can send it without a preflight) and no cross-site fetch
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            if 0 < n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(415, {"ok": False, "error": "content-type"})
+        if (self.headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            if 0 < n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(403, {"ok": False, "error": "cross-site"})
+        if n > lim["body_bytes"]:
+            if n <= DRAIN_MAX:
+                self._drain(n)
+            return self._json(413, {"ok": False, "error": "too-large"})
+        if n <= 0:
+            return self._json(400, {"ok": False, "error": "bad-length"})
+        client = self._client()
+        if not _rate(_stohits, client, lim["offers_per_client_hour"], 3600.0):
+            self._drain(n)
+            return self._json(429, {"ok": False, "error": "too-often"}, _retry_s(_stohits, client, 3600.0))
+        if not _rate(_all_hits, "starts-offer", lim["offers_all_hour"], 3600.0):
+            _give_back(_stohits, client)
+            self._drain(n)
+            return self._json(429, {"ok": False, "error": "too-often"}, _retry_s(_all_hits, "starts-offer", 3600.0))
+        try:
+            body = json.loads(self.rfile.read(n))
+        except ValueError:
+            return self._json(400, {"ok": False, "error": "bad-json"})
+        scene = body.get("scene") if isinstance(body, dict) else None
+        day = f"{scene}:{client}"
+        # only a well-formed scan id becomes a key of the in-memory day counts (a junk "scene" is refused by check_offer)
+        if isinstance(scene, str) and starts.SCENE_ID.fullmatch(scene) and _full(_stoday, day, lim["offers_per_client_scene_day"], 86400.0):
+            return self._json(429, {"ok": False, "error": "today"}, _retry_s(_stoday, day, 86400.0))
+        if _guard["tripped"]:
+            return self._json(507, {"ok": False, "error": "disk-full"})
+        try:
+            out = STARTS.offer(body, ADMIN.catalog.published())
+        except starts.StartError as e:
+            return self._json(e.status, {"ok": False, "error": e.code, **e.extra})
+        except OSError:
+            return self._json(500, {"ok": False, "error": "io"})
+        if out.get("same"):
+            return self._json(200, {"ok": True, **out})
+        _rate(_stoday, day, lim["offers_per_client_scene_day"], 86400.0)
+        return self._json(201, {"ok": True, **out})
+
     def do_HEAD(self):
         path = self.path.split("?")[0]
         if path.startswith("/s/"):
@@ -1899,6 +2072,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._session("POST", path, self.path.partition("?")[2])
         if path == "/api/tracks" or path.startswith("/api/tracks/"):
             return self._tracks("POST", path, "")
+        if path == "/api/starts":
+            return self._starts()
         if path == "/api/share":
             if not _rate(_shits, self._client(), 12, 3600.0) or not _rate(_all_hits, "share", 300, 3600.0):
                 return self._refuse(429)

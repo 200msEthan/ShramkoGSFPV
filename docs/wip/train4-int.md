@@ -568,6 +568,507 @@ sha 7655a74ce0c930182fff8d4bc4dfa927a9d55c27; lanes fix-lvl12, fix-gen3, fix-gen
       reports are about goggles), Not verified written; b18 run on this file; dist deleted, no server left.
       U:/Temp/gsfpv-train4/int4-car12b.json written for the head that carries them (held: none).
 
+Car 15 (job int4, train 6, the owner's message 87; work copy C:/dev/gsfpv-v13-int, branch train4 on car 12b's head
+a8a2739d, released, and origin/main 05ef0cf7; lanes fix-probes7, m87-fit, m87-exit, m87-share, gate-hitch).
+
+- [x] S1 the merges: origin/main 05ef0cf7 (fast-forward), fix-probes7 779e3409, m87-fit ce0fab58, m87-exit e6500251,
+      m87-share e4b79509 (one course.ts conflict, b9af0fad), gate-hitch 62edbd06 (see Progress); held none; every lane
+      head an ancestor of HEAD; sonic-fpv pin 9ac7876; pnpm -r typecheck rc 0.
+- [x] S2 the seams (a) to (e), gates once, a6, package tests, release build, every lane's probe, accept-fly B6-B16.
+      Closed in run 2: gates.py once on c1371fb4 (U:/Temp/gsfpv-gates-20261220-073516): typecheck, vitest (551 files,
+      6486 tests), api-unittest, architecture, i18n, catalog, leaks PASS; b18 FAIL naming ONLY the four Russian plans
+      of origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md;
+      origin/main itself fails the same way): the lead's files, not repaired here, by the common prompt's B18 note
+      (one line under Not verified). a6-reference.test.ts PASS, file unchanged since 66ca8d49 (car 12b's hash).
+      dist of d7b4cbcc kept for S3 (only docs and evidence changed after it).
+      Run 1 (2026-12-20 ~06:20-): origin/main had nothing new. Seam (b) repaired b25ff969 (walls line of a loaded course),
+      m87-exit-path LINKED=1 eb5894fe (seams c, d), b18 repairs 402a713e (scanner letters escaped, sound2-plan); release
+      build of 402a713e's product (b25ff969, only tools/docs after) in dist with the nine walls (build-c15.log rc 0);
+      U:/Temp/gsfpv-train4/int4/probes-c15.sh started in the background (one GPU lock hold; summary in
+      U:/Temp/gsfpv-train4/int4/logs-c15/summary.txt, evidence/2026-12-20/int4-car15/). Results in 'Seams' (Car 15):
+      m87-share-accept 9/9, m87-fit-accept 4/4, gate-hitch link and server PASS; m87-exit-path LINKED found the seam
+      m87-exit x edit4s (repaired 8097555f, product changed after the build); the seven: 4 PASS (tutor-say-start was
+      running, then PASS: 4 of 7 PASS), 3 FAIL = the lane's two PAGE DEFECTs. accept-fly on that build
+      (http://localhost:6180, first line names it): B6 B7 B9 B10 B11 B12 B13 B14 B15 B16 all PASS (flight untouched
+      since; evidence/2026-12-20/b-fly-*.json). Servers gone at the end of the script.
+      LEFT (exact): rebuild dist from HEAD (product changed 8097555f) with the nine walls + m87-fit's d752c7bd walls
+      (U:/Temp/gsfpv-train6/m87-fit/walls/d752c7bd -> dist/walls/d752c7bd), serve 6180 + local API 6181 as probes-c15.sh
+      phase 2; under one GPU lock rerun m87-exit-path LINKED=1 (QUERY '&render=off&course=d752c7bd-ca576231') and plain on
+      70b50d42 (SHOT must be a png path, not 0), edit4s-drafts and edit4b-course-life (LIVE_ONLY via deploy/live-checks.sh);
+      gates.py once with node 22 + Python on PATH (export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH; b18 will fail
+      only on the four Russian plans unless they are translated), a6 grep in its vitest log, packages/sonic-fpv tests once;
+      look at the pictures (U:/Temp/gsfpv-train4/shots/int4-car15-*.png, at most eight); kill servers; then S2 is done.
+      (The lod-view probe's JSONs of the seven are committed in evidence/2026-12-20/lod-view/, its jpgs not.)
+      Run 2: origin/main had nothing new; U:/Temp/gsfpv-train4/int4/probes-c15b.sh (rebuild of bf336cf6, walls, the
+      m87-exit-path pair, edit4s-drafts, edit4b-course-life; logs-c15b/summary.txt): release build of d7b4cbcc (product
+      = 8097555f; build-c15b.log rc 0, 2605 files) with the nine walls + d752c7bd's, port 6180, local API 6181 on a copy
+      of the live data: m87-exit-path LINKED=1 13/13 PASS (round 3 opens clean, one press closes, course kept), plain on
+      70b50d42 15/15 PASS, edit4b-course-life PASS, edit4s-drafts PASS (evidence/2026-12-20/int4-car15/run2,
+      m87-exit-*.json); packages/sonic-fpv 9ac7876: 1474 passed, 4 skipped. Five pictures looked at (Seams). Gates next.
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge; since S2's gates
+      only docs, deploy/live-checks.sh and the probe m87-exit-path.mjs changed). m87-exit-path.mjs got the read-only
+      guard for a live address; deploy/live-checks.sh got m87-exit-path and m87-exit-linked: negative control on the
+      live site (7b5bab91) both FAIL (1.exitAsks; L.linkedOn), positive side on the build of d7b4cbcc addressed by the
+      machine's name both PASS; m87-exit-linked needs d752c7bd's published walls (render off draws no scan, so no walls
+      are built in the browser: FAIL with them withheld), so it is run after the lead's step 7, not in live_only. Deploy
+      order (API server.py, nginx one line, page; walls of d752c7bd by the lead by hand after the release), Live checks,
+      What the owner should try (a)-(d), Not verified written. Gates architecture, catalog, leaks PASS; b18 FAIL naming
+      only the four Russian plans of origin/main (as in S2); loadq-hold and int4-c15-exit-drafts tests 8/8 PASS.
+      U:/Temp/gsfpv-train4/int4-car15.json written for the commit that ticks this box (held: none).
+
+Car 16 (job int4, train 6, the owner's message 87: the scene's default course and size; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 15's head 3ac3ddb6 and origin/main 289a80fe merged).
+
+- [x] S1 the merges: m87-default-admin, m87-scale, m87-default-page (all three reviews SHIP; held of car 15: none);
+      one course.ts conflict resolved (63b8eafb); pin 9ac7876; typecheck rc 0; see Progress (Car 16).
+- [x] S2 the seams (a)-(e), the one full check. Run 1: origin/main had nothing new; seam probe int4-c16-seams.mjs
+      (15e8e06f); U:/Temp/gsfpv-train4/int4/probes-c16.sh started (build of HEAD + walls, the seam probe, the three lane
+      probes, car 15's course probes, edit4b/edit4s live checks, accept-fly; logs-c16/summary.txt). Gates after it.
+      Run 1 on the build of 2569295e (evidence/2026-12-20/int4-car16/run1): seam probe d, a, b PASS; c FAIL only on the
+      probe's own regex (the throttle hint's 'cannot start'); e FAIL = a real seam, repaired e86e0849 (see Seams);
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all steps, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts, accept-fly B6-B16 all PASS. The product changed
+      (course.ts, menu.ts): probes-c16b.sh = the same script on the build of the final head (logs-c16b).
+      Run 1b on the release build of 83345d2a (product = e86e0849; build-c16b.log rc 0, 2605 files; nine walls, then
+      d752c7bd's), evidence/2026-12-20/int4-car16: int4-c16-seams 6/6 PASS (d, a, c, e, b, no page errors),
+      m87-default-page 5/5, m87-default-admin 9/9, m87-scale all PASS, m87-share, m87-fit, gate-hitch link + server,
+      m87-exit-linked, m87-exit-path, edit4b-course-life, edit4s-drafts PASS; accept-fly B6 B7 B9-B16 all PASS
+      (evidence/2026-12-20/b-fly-*.json). Two pictures looked at (Seams). Servers gone.
+      Gates once on 0fc13b6e (U:/Temp/gsfpv-gates-20261220-113910): typecheck, api-unittest, architecture, i18n,
+      catalog, leaks PASS; vitest 559 files, 6516 passed, 1 failed: walls-first.test.ts:143, car 15's pin of the walls
+      wait `loadServer(index, only, direct)`, which S1's merge (63b8eafb) rightly made `(index, only, direct, quiet)`:
+      the pin updated (the product line is the merge's), the file 24/24 PASS; b18 FAIL naming only the four Russian
+      plans of origin/main 2c38ba59 (as cars 15's S2 and S3). a6-reference.test.ts PASS, file unchanged since 66ca8d49
+      (car 15's hash). packages/sonic-fpv (9ac7876): sonic rc 0 (vitest in the package). Package pin untouched; api diff
+      since car 15 = apps/api/admin.py, apps/api/tracks_admin.py (+ apps/api/tests/test_default_course.py); no rooms,
+      no nginx.
+- [x] S3 the hand-over: `git fetch origin` brought origin/main fbf5e923 (lead notes docs/wip/t6-lead.md, t6-plan.md only),
+      merged fa7377da (no code: the gates enough); pin 9ac7876; every lane head an ancestor of HEAD. Live checks
+      m87-default-ui and m87-default-page added (negative control on the live site 289a80fe both FAIL, positive side on
+      the build of 83345d2a both PASS); m87-exit-linked PASS on the live site now (d752c7bd's walls published) and joins
+      live_only. Deploy order (API admin.py, tracks_admin.py restarted before the page; no walls, rooms, nginx or
+      package), Live checks, What the owner should try (a)-(d), Not verified written. Gates typecheck, architecture,
+      catalog, leaks PASS; b18 FAIL naming only the four Russian plans of origin/main (as in S2).
+      U:/Temp/gsfpv-train4/int4-car16.json written for the commit that ticks this box (held: none).
+
+Car 13 (job int4, train 5 / train 6, the pilots' items p-start and p-drone, view-lod7, gen5-lublin, m90-gen; work copy
+C:/dev/gsfpv-v13-int, branch train4 on car 16's head 83e5fe76 (int4-car16.json, released) and origin/main b036c349).
+
+- [x] S1 the merges: origin/main b036c349 (fast-forward: docs only, the four Russian sound plans leave the repo, a lead
+      note), p-start 96417d0a (one conflict, menu4-menus.test.ts pinned counts: both kept, 10/21), p-drone fe9b79c3,
+      view-lod7 bf5c868e, gen5-lublin 941d59c3; held: m90-gen (review 'Verdict: HOLD' at S1: a BLOCKER, a frozen flight
+      with no answer after Esc during a browser walls build and a second Shift+G, and a MAJOR, the drone moves to the
+      spawn while walls are built); car 16's held list was empty. Every lane head an ancestor of HEAD; pin 9ac7876;
+      gen-catalog up to date; pnpm -r typecheck rc 0 (after the conflict merge and after the last merge).
+- [x] S2 the seams (p-start: generator anchor and Here, tutorial and sound starts, rooms, crash card and reset, scans
+      without baked walls, car 16's default course; p-drone: Settings/Camera/Drones one value, the all-settings file,
+      menu levels, diff all; both: pause rows at 1366x768 and 844x390, locales), gen-quality quick once, gates once,
+      a6, package tests, release build, lane probes, accept-fly B6-B16.
+      Run 1 (2026-12-20): origin/main still b036c349 (nothing new). Seams read in the code (see Seams, Car 13): the
+      generator's anchor, rooms, tutorial and sound starts, Settings/Camera/Drones one value: no change needed. Two seams
+      repaired, 55f33fb3: p-start x courses (start-here.ts pressStartHere with a course on keeps or drops the pilot's
+      start for the time without a course and leaves key R before gate 1, two new lines start.keptCourse/droppedCourse;
+      startWithoutCourse called from course.ts draw() when no course is on) and p-drone x Settings, Data (data.ts: a
+      one-drone file shows drone.file.isDrone and the drone file's Replace/Merge line); tools/bench/test/int4-c13-seams.test.ts
+      5/5 PASS, negative control by hand (start-here.ts and data.ts of 941d59c3): 4 of 5 FAIL; typecheck rc 0; editor3,
+      course-*, p-start*, p-drone*, settings*, packages/i18n: 36 files, 246 tests PASS.
+      LEFT (exact): (1) gen-quality `cd tools/bench && npx tsx src/gen-quality.ts --set quick` once, breaks <= car 16's;
+      (2) a pilot's-path probe tools/bench/scripts/int4-c13-path.mjs, mouse at 1536x730: (a) Lublin 2f1ddf5f start on the
+      ground inside the scan with room to take off (review finding 1: the start column is under a roof, dark first view:
+      judge with a picture, render on), (b) fly, Esc, Start here, crash then the crash card's Back to start (the default
+      respawn rewinds 5 s, so 'back at his place' is the card's button or key R), reload, Use the scan's own start,
+      (c) the Drones page via p-drone-accept.mjs; plus the pause rows at 1366x768 and 844x390 (no overlap: rects of the
+      menu's rows and the top bar) and a course-on step for the new seam; add it to deploy/live-checks.sh with
+      p-start-scan-starts, p-start-accept, p-drone-accept (names as the lanes spell them); (3) gates.py once on the final
+      tree, a6-reference hash, packages/sonic-fpv tests once; (4) one release build (nine walls), served on :6180 with a
+      live-copy API; on it: p-start-accept, p-start-live-starts, p-drone-accept (with SHOTS), lod-view-on-2f1ddf5f and
+      lod-view-on-70b50d42, gen4-generate-dialog, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis,
+      sonic-course-wroclaw, car 16's m87-default-ui/m87-default-page/m87-exit-linked, the new path probe, accept-fly
+      B6-B16 (template: U:/Temp/gsfpv-train4/int4/probes-c16.sh); (5) at most eight pictures int4-car13-*.png, each
+      looked at once.
+      Run 2 (2026-12-20): origin/main e69b436f merged (docs only: one line of docs/wip/t6-lead.md). Left item (1) DONE:
+      gen-quality quick PASS, head breaks 0 (car 16's tree: 0; "vs last: all same"), ledger +2 committed. Item (2) DONE
+      on the local release: tools/bench/scripts/int4-c13-path.mjs (paths a and b by the mouse at 1536x730, the pause rows
+      at 1366x768 and 844x390, with COURSE=d752c7bd:d752c7bd-ca576231 the course-on step); release build 3d0e9b69 (2605
+      files, U:/Temp/gsfpv-train4/int4/build-c13.log) with the nine walls and d752c7bd's walls in dist, API on a fresh
+      live copy (U:/Temp/gsfpv-train4/int4/c13-data), served on :6180 (servers stopped at the end of run 2): 10/10 PASS,
+      evidence/2026-12-20/int4-car13/int4-c13-path.json: a.ground (spawnFrom scan, 1.5 m over the walls' ground, 80 m
+      free above, still for 1 s), a.takeoff (climb 7.19 m), b.startHere, b.crashBack (a crash at 7.4 m/s into a wall
+      41 m off; the toast names "R Back to start"; key R: at his place, 0 m, heading equal), b.reload, b.useScanStart,
+      rows.1366x768, rows.844x390 (there the click does not take the pointer: the top bar's Pause button opens the menu),
+      course.keep (24 gates on; Start here keeps the start before gate 1 and says so; the menu's Course off: his place;
+      on: gate 1; Use the scan's own start: nothing kept). Three pictures looked at: int4-car13-lublin-start.png (16 s)
+      and -air.png (7 m up) are both a blur of large close splats, so the PICTURE does not show a street: "inside the
+      scan" rests on the walls and p-start-accept's startGood; open question below.
+      LEFT (exact): (a) deploy/live-checks.sh: add `run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node
+      scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"`, p-start-accept (npx tsx scripts/p-start-accept.mjs),
+      p-drone-accept (node scripts/p-drone-accept.mjs "$SITE"); (b) gates.py once on the final tree, a6-reference hash,
+      packages/sonic-fpv tests once; (c) dist of 3d0e9b69 is still in place (only tools/bench and docs changed since):
+      restart API (DATA_DIR c13-data, port 6181) and serve-csp on :6180, then p-start-accept, p-start-scan-starts
+      (p-start-live-starts.mjs), p-drone-accept (SHOTS), lod-view-on-2f1ddf5f/70b50d42, gen4-generate-dialog,
+      tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis, sonic-course-wroclaw, m87-default-ui, m87-exit-path,
+      m87-exit-linked, accept-fly B6-B16 (logs to U:/Temp/gsfpv-train4/int4/logs-c13); (d) the Lublin first view: compare
+      the blur with lod-view-on-2f1ddf5f's picture of the same scan on this build; if lod-view's is sharp at the start,
+      the start (review finding 1) is the cause and needs a look at the splats above the start column; if it is as blurry,
+      it is the headless renderer: say so under Not verified; at most five more pictures.
+      Run 3 (2026-12-20): origin/main still e69b436f (nothing new). Left (a) DONE, 0237247d: p-start-accept,
+      p-drone-accept, int4-c13-path in deploy/live-checks.sh (locked, read only; p-start-scan-starts was already there).
+      (b)+(c) started as one script U:/Temp/gsfpv-train4/int4/probes-c13.sh (gates, sonic tests, then API on a fresh live
+      copy c13-data3 + serve-csp :6180 on the dist of 3d0e9b69, p-drone-accept with SHOTS, live-checks.sh LIVE_ONLY of the
+      lanes' and car 16's checks, accept-fly B6-B16; summary U:/Temp/gsfpv-train4/int4/logs-c13/summary.txt).
+      Results (logs-c13, evidence/2026-12-20/int4-car13/): packages/sonic-fpv tests 82 files, 1474 tests PASS;
+      p-drone-accept 6/6 PASS (drones, level, save, settings, load, where; the saved bytes in downloads-local/);
+      live-checks.sh on http://localhost:6180 (release.json sha 3d0e9b69, sonic 9ac7876): lod-view-on-2f1ddf5f,
+      lod-view-on-70b50d42, sonic-in-place-tunis, sonic-course-wroclaw, p-start-scan-starts, gen4-generate-dialog,
+      gap-sound-start, tutor-air-first-flight, m87-exit-path, m87-default-ui, m87-exit-linked, p-start-accept: all PASS
+      ("LIVE CHECKS: PASS"); accept-fly B6 B7 B9-B16 all PASS (evidence/2026-12-20/b-fly-*.json). Gates run 1 on 0237247d:
+      typecheck, api-unittest, architecture, i18n, catalog, b18, leaks PASS; vitest 564 files passed, 2 FAIL only at
+      beforeAll's 120 s hook timeout (int4-c13-seams, int4-car9-seams; the whole vitest took 1036 s while another session
+      held the GPU lock); the two alone with a6-reference.test.ts: 3 files, 9 tests PASS in 10 s (a6 holds its hash).
+      Gates run 2 (logs-c13/gates2.log, U:\Temp\gsfpv-gates-20261220-164142, on 0efc4944's code, only docs and evidence
+      after it): typecheck, vitest (879 s, a6-reference within), api-unittest, architecture, i18n, catalog, b18, leaks:
+      all PASS, rc 0. S2 DONE. The nine walls' dist of 3d0e9b69 stays in place; servers stopped.
+      Left (d), the Lublin first view: compared with view-lod's own picture at the product start on the same build
+      (evidence/2026-12-20/lod-view/live3-2f1ddf5f-on-start.jpg: the same blur of large close splats, the lower half
+      black) and with 70b50d42's (live3-70b50d42-on-start.jpg: sharp street, cathedral, trees). The headless renderer
+      draws sharp pictures, so the blur is the START: the review's finding 1 (the start column stands under a building's
+      roof that the walls do not hold; the 2D splat mass map counts the roof's splats, rank 10.57). Path (a) holds by the
+      walls (on the ground, 80 m free above, climb 7.19 m) but the pilot's first view at Lublin is dark until he flies
+      out. Not repaired in this car: the repair is a splat height layer in packages/tracks splat-density (read by the
+      course generator too, so gen-quality and every probe again) or fuller walls for 2f1ddf5f, a design change of
+      p-start the review left to the lead. Named under 'For the lead' in Seams and under Not verified.
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge; since S2's gates
+      only docs and evidence changed). Car 16's head 83e5fe76. Every merged lane head (p-start, p-drone, view-lod7,
+      gen5-lublin) an ancestor of HEAD; m90-gen held (its review said HOLD when S1 began; it says SHIP now: the next
+      car's). Pin 9ac7876, no api/rooms/nginx diff since 83e5fe76, a6-reference.test.ts unchanged. Negative control of the
+      new live checks on the live site (83e5fe76): p-start-accept, p-drone-accept, int4-c13-path FAIL, p-start-scan-starts
+      PASS (a guard: no start moves on today's catalogue); see Live checks, Car 13. Deploy order (the page only), Live
+      checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified written. Gates
+      typecheck, architecture, i18n, catalog, b18, leaks PASS rc 0 (U:\Temp\gsfpv-gates-20261220-170549).
+      U:/Temp/gsfpv-train4/int4-car13.json written for the commit that ticks this box (held: m90-gen).
+
+Car 14 (job int4, train 5, the pilots' item p-start-server: a start offered to everyone with the owner's review; work
+copy C:/dev/gsfpv-v13-int, branch train4 on car 13's head 21fd3b0a (int4-car13.json, released) and origin/main f8982917).
+
+- [x] S1 the merges: origin/main f8982917 (lead notes docs/wip/t6-lead.md and the test tools/bench/test/sonic-world.test.ts),
+      m90-gen 50710cca (review round 2 SHIP, the fix-m90-gen repair on the same branch; merge 3603e5e2, four conflicts),
+      fix-editor-bar = v1516-verify b33c0da9 (review SHIP; merge b7c7aa4c, one conflict). Held: p-start-server (no review
+      file U:/Temp/gsfpv-train4/reviews/p-start-server.md when S1 began; the lane stands at its own S2, head 3391a065).
+      Every merged lane head an ancestor of HEAD; gen-catalog up to date; pnpm -r typecheck rc 0 after each merge.
+- [x] S2 the seams and the one full check, on 23119d0e (no source change was needed).
+      Seam: tools/bench/test/int4-c14-seams.test.ts (m90-gen's takeQueuedHere x p-start's own start, a course's start
+      before gate 1, the scan's own: key R keeps the start in force, never the pressed place) 3/3 PASS; NEG: with
+      `this.spawn = at` added before takeQueuedHere's newLife all 3 FAIL.
+      Gates (U:\Temp\gsfpv-gates-20261220-203350): typecheck, vitest (573 files, 6626 tests, 949 s, a6-reference within;
+      the file, packages/sim-core, apps/api, deploy/nginx and the package pin unchanged since 21fd3b0a), api-unittest,
+      architecture, i18n, catalog, b18, leaks: all PASS, rc 0. packages/sonic-fpv: 82 files, 1474 tests PASS.
+      One release build of 23119d0e (build-release rc 0) with the nine walls, served on :6180 with the API on a fresh
+      copy of the live data (c14-data, :6181); logs U:/Temp/gsfpv-train4/int4/logs-c14, evidence/2026-12-20/int4-car14/:
+      m90-gen-accept 6/6 PASS; fix-m90-gen-accept 3/3 PASS (W1-W3); fix-editor-bar-overlap run 1 19/20 (pl desktop:
+      the editor never opened in 240 s, pageerror 'mapAsync on GPUBuffer: no valid external Instance', the GPU lost while
+      a drawn live check of this car ran beside it), run 2 on the same build 20/20 PASS (editor-bar-overlap-2.json);
+      fix-editor-bar-mouse 8/8 PASS (1536x730, pointer lock; picture int4-car14-editor-mouse.png looked at: the editor
+      bar above the top row, nothing covered); m87-share-recipient profile B, fly row only (the picture link
+      qK3GxKyXtMU lives only in the live data) 3/3 PASS; v1516-admin-copy (admin on a second live-data copy, test
+      password of this car, ports 6182/6183) 17/17 PASS; live-checks.sh on :6180 (LIVE_ONLY p-start-accept,
+      p-start-scan-starts, p-drone-accept, int4-c13-path, gen4-generate-dialog, m87-default-ui, m87-exit-path,
+      m87-exit-linked, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis) all 11 PASS; accept-fly B6 B7
+      B9-B16 10/10 PASS. Negative control on the live site (21fd3b0a, read only): m90-gen-accept FAIL, editor-bar-overlap
+      FAIL, m87-share-recipient PASS (a guard). One picture; no large-text moment in this car's lanes.
+- [x] S3 the hand-over: `git fetch origin` found nothing on origin/main that is not in HEAD (no merge). Car 13's head
+      21fd3b0a. m90-gen (50710cca) and v1516-verify (b33c0da9) ancestors of HEAD. p-start-server still held: its review
+      file's first line says 'Verdict: HOLD' (review in progress, 21:27), the lane head moved to de776356, not merged;
+      so the API, nginx and the admin are not touched by this head and the header's start-offer paths (a)-(d) are not
+      this head's (Proved on the pilot's path, Car 14). New read-only live check editor-bar-mouse (the pilot's mouse path
+      of fix-editor-bar at 1536x730, pointer locked), negative control on the live site 21fd3b0a: FAIL at 3.share,
+      3.share.editorKept, 4.exit (evidence/2026-12-20/int4-car14/s3-neg/). Deploy order (the page only), Live checks, How
+      a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified written; gates typecheck,
+      architecture, i18n, catalog, b18, leaks PASS rc 0 on the final tree (U:\Temp\gsfpv-gates-20261220-214707; since
+      S2's full gates only deploy/live-checks.sh, docs and evidence changed); U:/Temp/gsfpv-train4/int4-car14.json written for the commit that ticks this box (held:
+      p-start-server).
+
+Car 17 (train 6 header; job int4-car17, work copy C:/dev/gsfpv-v13-int, branch train4 on car 14's head b135f6ba, the
+`sha` of int4-car14.json; `git fetch origin` found nothing on origin/main that is not in HEAD: no merge).
+
+- [x] S1 the merges: 99e1ba9a p-start-server (440f7304, review 'Verdict: SHIP', its findings and deploy order read:
+      API starts.py, starts_admin.py, server.py, admin.py restarted before the page; nginx `location = /api/starts`;
+      finding 2, the X-Forwarded-For block, is a deploy check), bd4d89b2 gen-plants (878b337e, review 'Verdict: SHIP').
+      Conflicts: packages/tracks/src/plan.ts atSize (kept m90-gen's gapsHold and gen-plants' leafy/spare lap),
+      evidence/2026-12-20/b-repo-b18.json (ours). Both lane heads ancestors of HEAD; pnpm -r typecheck rc 0; vitest
+      a6-reference, gen-plants-sweep (ran, not skipped), gen5-lublin-city, fix-m90-gen*, m90-press, m90-gaps (72 skipped
+      without M90_SCANS=1: S2's seam run), p-start-server-page, -admin: 9 files 61 PASS. Nothing held.
+- [x] S2 run 1: the seams (gen-plants x m90-gen distances with M90_SCANS=1, x gap-gen-asked-course step 5, x gen5-lublin;
+      p-start-server x the order of starts, page/API orders against the catalogue, admin tabs on a data copy), the
+      full check, release build, lane probes, gap-gen-accept 5/5, accept-fly B6-B16, paths (a)-(c) at 1536x730.
+      Run 1: SEAM BROKEN AND REPAIRED (b5abe7da): gen-plants x m90-gen. With the pilot's own distances on the
+      micro-greens ab5efa0e x15 Beginner compact, layByRoute still answered with the over-the-leaves spare: seeds 1-12 at
+      3-8 m laid 9 courses at share 0.42-0.73, at 2-6 m 6 below 0.8 (one 0.00), at the level's 12-49 m 6 below. Repair
+      (plan.ts atSize): with distances no spare is kept, so a course keeps his distances AND the leaves, or the not-fit
+      box ('gaps' / 'not-here'). After it: 3-8 m 12 of 12 courses at share 1.00, 2-6 m 12 of 12 at >= 0.82, 12-49 m 5
+      courses >= 0.80 and 7 not-fit boxes (before: 6 courses under 0.8); without distances unchanged (12 of 12, >= 0.92).
+      Seam test tools/bench/test/int4-c17-seams.test.ts 9/9 PASS: plants + distances (3-8 m, 2-6 m, 3-8 m at a place
+      pressed 6 m away; each seed leaves AND distances or the box, >= half lay a course), the order of starts (course >
+      the pilot's own > the accepted > the scan's own; back to the scan's start = the accepted; a catalogue read keeps
+      the pilot's own and the course's; walls taken in flight keep the accepted as key R's, never the pressed place),
+      the orders of page and API (b135f6ba's readScene reads a catalogue with defaultStart as before; the new page with
+      the old API: no defaultStart = the scan's own; POST /api/starts answered 404 page / 405 / HTML 200 / JSON 404 =
+      "failed", no offer noted). NEG (the old line `if (!leafy && spare) continue;`): the three plants cases FAIL
+      (seams-neg.log). gen-quality quick PASS on b5abe7da (ledger +2, 9466017a). New probes (fc83b5df):
+      tools/bench/scripts/int4-c17-plants-path.mjs (paths (a) MODE=leaves and (b) MODE=gaps), p-start-server-accept
+      LIVE_COPY=<live data copy>.
+      The generator's checks on the repair (U:/Temp/gsfpv-train4/int4/c17/gen-tests.txt, M90_SCANS=1): a6-reference 1/1
+      (the hash car 14 left), gen-plants-sweep 1/1 (seeds 1-40), gen5-lublin-city 12/12, m90-press 6/6, fix-m90-gen 12/12,
+      fix-m90-gen-overscan 2/2, int4-c14-seams 3/3, p-start-server-page 11/11, m90-gaps 75/75 (not skipped).
+      gen4-place-audit: 216 plans, 207 PASS, 9 FAIL, all nearCore of 39e63ce9 x1 (compact, every level: the course
+      grows at the drone since w1-anchor, 3.5-7.4 m from the core against 3.2-3.8 m); the same 9 of 18 FAIL with plan.ts
+      of 7f6b7a69 (before the repair; place-audit-7f6b7a69.log), and the repair cannot touch them (no plants, no
+      distances): not this car's, named under Not verified. Every other rule (course, inside, ground, detail, loop,
+      opening, gates) 216/216.
+      One release build of 04963f14 (= fc83b5df's code; release.json sha 04963f14, sonic 9ac7876; the nine walls of
+      U:/Temp/gsfpv-train3/walls/release in dist/walls), served on :6180 with the API on a copy of the live data (c17-data
+      from U:/Temp/gsfpv-train6/live-copy, catalogue of 2026-12-19; STARTS_WALLS_DIR=dist/walls) on :6181; logs
+      U:/Temp/gsfpv-train4/int4/logs-c17, evidence/2026-12-20/int4-car17/: gap-gen-accept 5/5 PASS (step 3: 13 gates under
+      the leaves; step 5 the room guest adopts the host's pro wide course, 24 gates); path (a) int4-c17-plants-path
+      MODE=leaves: key P, x15, five Builds, 5/5 PASS (12/13/12/12/12 gates, shares 1.000 1.000 1.000 1.000 0.846;
+      run 1 had the five Builds PASS too and failed only the probe's own read-only step on the page's visit counter
+      POST /api/e, the filter repaired, run 2 all PASS); path (b) MODE=gaps 3-8 m: five Builds, each a course with every
+      leg within 3-8 m and share 1.000, 5/5 PASS (run 1 the same, the same filter step); live-checks.sh on :6180
+      (LIVE_ONLY gap-gen-asked-course, p-start-accept, p-start-scan-starts, p-drone-accept, int4-c13-path,
+      gen4-generate-dialog, w1-dialog-where, fix-gen4-here, m90-gen-accept, m87-default-ui, m87-exit-path,
+      m87-exit-linked, editor-bar-mouse, tutor-air-first-flight, gap-sound-start, sonic-in-place-tunis) 16/16 PASS;
+      accept-fly B6 B7 B9-B16 10/10 PASS; p-start-server-accept with LIVE_COPY (the live catalogue, its scan 2f1ddf5f
+      v1; ports 6182/6183, test password of the run) 12/12 PASS: offer, second offer the same day refused, the admin's
+      Starts (1) with the offer, Edit + Accept, Publish, a fresh context (the private window) at the accepted place,
+      "Back to the scan's own start" + Publish, a fresh context at the scan's own start, 422 wall / 404 unknown, no page
+      error; v1516-admin-copy on a second live-data copy (the admin's other tabs: Scenes, size row, default course,
+      publish, the pilot's view; ports 6184/6185) PASS. /api/admin/starts without a password configured answers 503
+      locally (the live API has one: 401 expected there). dist/admin sha256 in dist-admin.sha256.
+      Gates on the final tree (U:\Temp\gsfpv-gates-20261221-004940): typecheck, vitest (891 s, a6-reference and
+      int4-c17-seams within), api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0. packages/sonic-fpv
+      82 files, 1474 tests PASS. apps/api, deploy/nginx, packages/sim-core, the package pin and a6-reference.test.ts
+      unchanged since 7f6b7a69 (S1). Pictures: int4-car17-admin-offer-live-copy.png (looked at: tabs Scenes, Drawing,
+      Ideas, Outreach, Recordings, Courses, Starts (1); the help says nothing changes for others until Accept and
+      Publish; one Lublin offer with place, "No ground under it", heading, distance, release 04963f14, "Clear of the
+      walls", Accept / Edit / Reject), int4-car17-offer-line.png. No large-text moment in this car's lanes. S2 DONE.
+      Left for S3: deploy/live-checks.sh gets int4-c17-plants-a and -b (the probe, read only) and the start-offer
+      route check; their negative control on the live site (b135f6ba: path (b) is expected to FAIL there).
+- [x] S2 the seams and the one full check (see the lines above).
+- [x] S3 the hand-over int4-car17.json. Run 1 (2026-12-21): `git fetch origin` brought 570ec08d and ade93cd5 (t6-lead
+      notes, docs/wip/t6-lead.md only: no code), merged 7262928f. deploy/nginx.conf had NO /api/starts block (the lane
+      left it to the lead; ship_handover.py turns 'nginx' into release-nginx.sh, which pushes the candidate's own
+      nginx.conf): added `location = /api/starts` (a2b10be4: POST only, the real-IP lines of /api/tracks, 4k, X-Forwarded-For
+      $remote_addr, Cookie and Authorization cleared) with apps/api/tests/test_nginx_starts.py (4 tests; NEG: b135f6ba's
+      config gives 2 failures 1 error); gates api-unittest and leaks PASS (U:\Temp\gsfpv-gates-20261221-011425), architecture
+      PASS. Live checks added: int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes; `bash -n` ok, no duplicate name.
+      Negative control on the live site (b135f6ba, U:/Temp/gsfpv-train4/int4/c17/live-neg): p-start-server-routes FAILs
+      (GET /api/starts 200 HTML, want 403); int4-c17-plants-a 5/5 PASS and int4-c17-plants-b 5/5 PASS (shares 1.000 x3,
+      0.818 x2): they do NOT fire there (S2's guess that (b) fails on b135f6ba was wrong: the seam broke only in the merge,
+      b135f6ba has no spare path). A build of HEAD with 7f6b7a69's unrepaired plan.ts (walls in dist/walls, :6186) gave
+      (b) 5/5 PASS as well (shares 0.846-1.000): the page's five Builds at the drone's own start place do not meet the
+      seeds the seam test found; their negative control stays the vitest one (int4-c17-seams with the old line FAILs,
+      gen-plants-sweep on 8c3d58c8 FAILs). That NEG dist was deleted.
+      Left for S3 (exact): 'Deploy order', 'Live checks', 'How a pilot uses it', 'Proved on the pilot's path', 'For the
+      answer to the pilots', 'Not verified' parts for Car 17 (the page probes' missing page NEG named there); one line in
+      Cost notes; write U:/Temp/gsfpv-train4/int4-car17.json with sha = the head after that commit, api ["starts.py",
+      "starts_admin.py", "server.py", "admin.py"], rooms false, nginx true, package_sha "", live_only = car 14's names +
+      int4-c17-plants-a,int4-c17-plants-b,p-start-server-routes,p-start-accept,p-start-scan-starts (car 14's list has the
+      last two already), held [].
+      Run 2 (2026-12-21): `git fetch origin` found nothing new on origin/main. New read-only live check
+      int4-c17-admin-file (8759fa88: GET of the public admin/index.html, sha256 = dist-admin.sha256 of the checked build;
+      NEG on the live site b135f6ba FAILs, PASS on the local release dist at :6190); the plants checks' comment in
+      live-checks.sh corrected (guards, not a negative control). 'Deploy order', 'Live checks', the owner's part (nothing),
+      'How a pilot uses it', 'Proved on the pilot's path' (a)-(c), 'For the answer to the pilots', 'Not verified' and the
+      Cost note written for Car 17. Gates on the final tree: architecture, catalog, leaks, api-unittest PASS
+      (U:\Temp\gsfpv-gates-20261221-013210 and -013215; since S2's full gates only deploy/, apps/api/tests, docs and
+      evidence changed: `git diff 04963f14 HEAD -- apps packages` = test_nginx_starts.py). U:/Temp/gsfpv-train4/int4-car17.json
+      written for the commit that ticks this box: api starts.py, starts_admin.py, server.py, admin.py; rooms false; nginx
+      true; package_sha ""; live_only car 14's 43 names + int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes,
+      int4-c17-admin-file (47, each a name of live-checks.sh); held [].
+
+Car 18 (train 6 header; job int4-car18, work copy C:/dev/gsfpv-v13-int, branch train4 on car 17's head 9dd6a562, the
+`sha` of int4-car17.json; `git fetch origin` found nothing on origin/main that is not in HEAD: no merge).
+
+- [x] S1 the merges: 82c28963 fix-overlap-open (73e3b096, review 'Verdict: SHIP'). Car 17 held no lane (held []), so
+      no held lane is merged. No conflict; the lane head is an ancestor of HEAD; pnpm -r typecheck rc 0; vitest
+      edit-press, tracks2-fixes, walls-first, a6-reference: 4 files 36 PASS. Nothing held.
+- [x] S2 the seams (editor key x m90-gen Shift+G / Ctrl+Shift+G, x car 16's Exit, x fix-editor-bar top row; loaded,
+      generated and link course), the one full check, editor-bar-overlap 2 runs of 20/20 on the release build.
+      Seam broken and repaired (99db7355): a Shift+B kept for the default (or a link's) course, then the Generate window
+      (Shift+G, Ctrl+Shift+G, the menu) opened, the list in without that course: pressFallback made a random course behind
+      the open window and the window's Build was only answered by the progress (busy). Now edit-press.ts keptPress drops the
+      kept press while the window is open, and the window drops it when it opens (the editor still opens on the next course
+      laid). Seam test int4-c18-seams 10/10 (NEG OK on 82c28963's course.ts); edit-press, tracks2-fixes, walls-first PASS;
+      apps/fly typecheck rc 0.
+      Path (a) as read-only live checks (a3020405): int4-c18-press-once and int4-c18-press-20s in deploy/live-checks.sh
+      (fix-overlap-open-probe.mjs got REQUIRE_LOCK=1: the mouse click must have locked the pointer before the press, and the
+      lock is in each run's line). Gates on 355fb871 (U:\Temp\gsfpv-gates-20261221-041614): typecheck, vitest (887 s,
+      a6-reference and int4-c18-seams within), api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0; after
+      a3020405 (live-checks.sh, the probe) loadq-hold (reads live-checks.sh) and a6-reference again PASS.
+      The build and the probes: U:/Temp/gsfpv-train4/int4/probes-c18.sh, logs-c18/summary.txt (started 04:36).
+      Build of a717094c (1st): sonic-fpv 82 files, 1474 tests PASS (package unchanged); editor-press-early 2/2 PASS (list
+      held 8 s: the line, then the editor on d752c7bd-ca576231 after 26-33 s with the API copy's list); editor-bar-overlap
+      run 1 19/20, run 2 17/20: FAIL 'bar over' the top-row buttons at 1280x720 in en (both), pl and ru (run 2): measured
+      about 3.0 s after the editor opened, when the held 'Editor open.' gives way to the two-row hint (bar bottom 58, the row
+      still at 54 for the one-row bar; es measured just before the change). zz-line.mjs (c18/) showed the row follows one
+      frame later (ResizeObserver: 58 / 64). Seam editor line x fix-editor-bar top row repaired (30e33fc0): top-bar.ts
+      setLine places bar and row in its own task; int4-c18-seams 12/12 (NEG OK on 82c28963's top-bar.ts), the bar's seven
+      test files 64/64, apps/fly typecheck rc 0. The run was stopped there (old evidence in logs-c18/ev-a); a new build and
+      every probe follow (logs-c18b).
+      Build of 5cd7f90e (release.json sha 5cd7f90e, the nine walls, API on a fresh copy of the live data :6181, served on
+      :6180; logs U:/Temp/gsfpv-train4/int4/logs-c18b, evidence/2026-12-21/int4-car18/): editor-press-early 2/2 PASS (es
+      desktop + phone, list held 8 s: at the press serverTracks -1, the line, the editor on d752c7bd-ca576231 27 s later);
+      editor-bar-overlap run 1 20/20 and run 2 20/20 PASS (each 1280x720 desktop run measured the two-row hint: bar bottom
+      58, the row moved to 64); m90-gen-accept PASS; fix-m90-gen-accept PASS; fix-editor-bar-mouse PASS (picture
+      int4-car18-editor-mouse.png, looked at: the editor bar Add gate .. Exit and 'Editor open.' above the top row, Motor
+      sound, Full screen, Messages, Share clear, the Course editor window under the row); live-checks.sh on :6180 with
+      LIVE_ONLY int4-c18-press-once, int4-c18-press-20s, m87-exit-path, m87-exit-linked, m87-default-ui, int4-c13-path,
+      gen4-generate-dialog, edit4b-course-life, int4-c17-plants-a, int4-c17-plants-b: all 10 PASS; accept-fly on
+      http://localhost:6180: B6 B7 B9 B10 B11 B12 B13 B14 B15 B16 all PASS. Path (a) (int4-c18-press-once/-20s): en es pl ru,
+      fresh profile each, pointer locked by the mouse click at every press; at once (3.9-4.5 s after load, walls baking):
+      the line, then the editor on the link course 18-19 s later; 20 s later: open in 2 ms (ru 3.8 s, walls still coming,
+      the line first). No large-text moment in this car's lanes.
+      Gates on the final tree 6869c536 (U:\Temp\gsfpv-gates-20261221-052307): typecheck, vitest (852 s, a6-reference and
+      int4-c18-seams within), architecture, i18n, b18, leaks: all PASS, rc 0 (api-unittest and catalog: apps/api, settings
+      and keys unchanged since their PASS on 355fb871). packages/sim-core, apps/api, deploy/nginx, the package pin and
+      a6-reference.test.ts unchanged since car 17's head 9dd6a562. dist deleted. S2 DONE.
+      Left for S3 (exact): `git fetch origin` and merge of origin/main (code: rebuild, B6-B16 and the probes again);
+      'Deploy order' (page only: api [], rooms false, nginx false, package_sha ""; the release proves the page by
+      release.json's sha), 'Live checks' (car 17's 47 names + editor-press-early, int4-c18-press-once, int4-c18-press-20s;
+      their negative control on the live site: editor-press-early must FAIL there, the two path checks are guards),
+      'How a pilot uses it', 'Proved on the pilot's path' (a) with the local runs above, 'For the answer to the pilots',
+      'Not verified', one Cost note; U:/Temp/gsfpv-train4/int4-car18.json with held [].
+- [x] S3 the hand-over, int4-car18.json. `git fetch origin` brought d8b4b352 (docs/wip/t6-lead.md only: no code),
+      merged 4f91c9e6; a second fetch before the hand-over found nothing new. One release build of the merged head
+      (product code = 5cd7f90e's, so B6-B16 and the probes of S2 stand): its admin/index.html is e47e4f16..., not car
+      17's pinned 8644af89... (the shared chunk api-*.js carries the four course.edit.coming texts), so
+      int4-c17-admin-file would have FAILed after the release. The admin of this build on a copy of the live data:
+      v1516-admin-copy PASS, p-start-server-accept LIVE_COPY 12/12 PASS; the check's pin moved to
+      evidence/2026-12-21/int4-car18/dist-admin.sha256 (7c2639aa), PASS on the local dist, FAIL on live (NEG). Live
+      negative control of editor-press-early (FAIL 2/2) and int4-c18-press-once (FAIL 3/4); -20s a guard (PASS 4/4).
+      Gates architecture, i18n, catalog, leaks PASS (U:\Temp\gsfpv-gates-20261221-054857); loadq-hold and a6-reference
+      PASS (6 tests). Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path (a)/(b), For the
+      answer to the pilots, Not verified, Cost note written for Car 18. U:/Temp/gsfpv-train4/int4-car18.json written
+      for the commit that ticks this box: api []; rooms false; nginx false; package_sha ""; live_only car 17's 47 names
+      + editor-press-early, int4-c18-press-once, int4-c18-press-20s (50, each a name of live-checks.sh); held [].
+
+Car 19 (train 6 header; job int4-car19, work copy C:/dev/gsfpv-v13-int, branch train4 on car 18's head 1dc97357, the sha of
+int4-car18.json, released; `git fetch origin` at S1 found nothing on origin/main that is not in that head).
+
+- [x] S1 the merges: car 18 held [] (no held lane to take); fix-early-keys (5dee6009, review 'Verdict: SHIP' at S1)
+      merged d3a81747, two conflicts: apps/fly/src/app/builtin/course.ts (the edit-press import: both names, courseComing
+      and keptPress), deploy/live-checks.sh (both blocks: car 18's int4-c18-press-once/-20s and the lane's
+      actions-press-early). pnpm install --frozen-lockfile rc 0, pnpm -r typecheck rc 0, gen-catalog up to date. Every
+      lane of the order (fix-early-keys; fix-overlap-open of car 18) is an ancestor of HEAD.
+- [x] S2 the seams (waiting actions against car 18's editor key: one way of waiting; m90-gen-accept; gap-gen-asked-course
+      step 5; p-start-server; plants; loaded, generated, link course), the one full check, the probes on the build.
+      Seams (c500345a): one way of waiting holds (listAct asks edit-press courseComing, the editor key's question); the
+      Generate window opens during a load and takes pressHere() at the press; a room's course replaces a load or a making.
+      Review minors repaired: (2) kept-press.ts savedOffer: the 'course saved by pilots' offer not while a room's or the
+      link's course is on its way (firstOffer, which marks the scene, asked only after); (1) actions-press-early takes the
+      walls box (bake-status with text, walls-busy) as an answer. int4-c19-seams 8/8, NEG on d3a81747's course.ts +
+      kept-press.ts: 2 fail.
+      The one full check on 62910b4d (U:/Temp/gsfpv-train4/int4/probes-c19.sh, logs-c19/summary.txt; release.json sha
+      62910b4d, sonic 9ac7876, the nine walls; API on a fresh copy of the live data :6181, served on :6180; evidence
+      evidence/2026-12-21/int4-car19/): sonic-fpv 82 files, 1474 tests PASS; gap-gen-accept 5 of 5 PASS (step 5: the
+      guest lays the host's 4242 pro wide); p-save-msg-accept 3 of 3 PASS; actions-press-early 3 of 3 PASS, each 10/10
+      cases (with the walls box as an answer); editor-bar-overlap 20/20 PASS; seams: editor-press-early (car 18's key,
+      list held 8 s) PASS, m90-gen-accept PASS (the place at the press), fix-m90-gen-accept PASS; live-checks.sh on
+      :6180 with LIVE_ONLY int4-c18-press-once, int4-c18-press-20s, m87-exit-path, m87-exit-linked, m87-default-ui,
+      int4-c13-path, gen4-generate-dialog, edit4b-course-life, int4-c17-plants-a, int4-c17-plants-b: 10 of 10 PASS (a
+      loaded, generated and link course; car 17's plants); accept-fly B6 B7 B9-B16 all PASS; p-start-server-accept
+      LIVE_COPY 12/12 PASS on the same dist (the accepted start, the lane changed store.ts). Gates on 62910b4d
+      (U:\Temp\gsfpv-gates-20261221-084951): typecheck, vitest (815 s, int4-c19-seams and kept-press within),
+      api-unittest, architecture, i18n, catalog, b18, leaks: all PASS, rc 0; a6-reference.test.ts PASS (hash unchanged:
+      no sim-core, input or collision file changed). No picture: no step of this car's lane judges a picture (no
+      large-text moment in it). dist of 62910b4d kept for S3's path runs (product code unchanged since: reuse it when the
+      S3 fetch brings no code). S2 DONE.
+      Left for S3 (exact): `git fetch origin` and merge of origin/main (code: rebuild, B6-B16 and the probes again); a
+      path probe for (a) (en/es/pl/ru fresh profile, list held 8 s, mouse click with pointer lock at 1536x730, then key P
+      (pause.toggle: the pause menu) and 'Generate a course', Shift+G with Build at the press, 'Load a course' = the menu's
+      'Fly the course saved for this scene') and (b) (a room guest's adopt while the list loads), run on the local build,
+      added to deploy/live-checks.sh and live_only, its live negative control; Deploy order (page only: api [], rooms
+      false, nginx false, package_sha ""), Live checks (car 18's 50 names + actions-press-early + the path checks), How a
+      pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not verified; int4-car19.json.
+- [x] S3 the hand-over. `git fetch origin` brought nothing (origin/main = car 18's head 1dc97357), so no rebuild: apps,
+      packages and scripts are byte for byte those of the S2 build 62910b4d. Path probe int4-c19-path (c7a86a14, 7132a17e)
+      16/16 PASS on that build; the admin of that build on a copy of the live data 17/17, its pin moved (7132a17e).
+      Repaired in the checks (511bcd95): int4-c19-path and actions-press-early held the list 8 s from its REQUEST. The new
+      page asks the list 0.5 s after the opening and the live page took 5 to 78 s to 'ready', so on the released page the
+      list would have been in before the press and int4-c19-path would have failed by chance. Both now hold it until 8 s
+      after the PRESS. Control, a hold shorter than the page's start (LIST_DELAY_MS=1000): the old probe FAILs ('the list
+      was in before the press', answered 1553 ms, press 3195 ms), the new one PASSes. After the repair, by
+      live-checks.sh on :6180: int4-c19-path 16/16, actions-press-early 10/10. Live negative control: see Live checks.
+      Deploy order, Live checks, How a pilot uses it, Proved on the pilot's path, For the answer to the pilots, Not
+      verified written; U:/Temp/gsfpv-train4/int4-car19.json written for this head. dist deleted.
+
+Car 20 (train 7, the faults of message 92; job int4-car20, same work copy and branch, on car 19's head 043980f6, the sha of
+int4-car19.json, released as 79a57eff; an earlier run on 2026-12-21 found no lane ready):
+
+- [x] S1 the merges (run of 2026-12-22 13:39 UTC): origin/main 2b93b936 (the live checks on GitHub's machines: pages.yml,
+      live-checks.sh, probes, notes; no file of apps or packages), then m92-type, m92-start, m92-log, fix-c19-checks. All five
+      are ancestors of the head. `pnpm -r typecheck` rc 0 after the last merge; 13 test files of the lanes and their
+      neighbours, a6-reference among them: 159 of 160, the one failure was a seam (below), repaired, then 45 of 45 in its 4 files.
+- [x] S2 the seams and the one full check (run of 2026-12-22 14:40 to 15:45 UTC), on the four lanes. Held: m92-gen (below).
+      Seams: see Seams, Car 20; one was BROKEN BY THE MERGE and is repaired (no key ran over the open pause menu).
+      Page probes on GitHub's machines (no browser on this computer), all 5 runs of this car used:
+      51073950867 (first look: the path probe's own faults, the broken seam), 51076309614 (the path probe again), 51090960948
+      (the full check, 12 jobs, on cd8c78b0), 51095342372 (what failed there on a time limit, each alone, on a9beefc0: 11 of 11).
+      - int4-c20-path 27/27 (full check) and again as a live line; live before the release: FAIL (the negative control).
+      - m92-start-accept gen, loaded, link, hand, menu, crash, pad: PASS; m92-type-accept all five parts PASS; m92-log-accept
+        PASS twice; tutor-say-start, tutor-air-first-flight, actions-press-early, editor-press-early, int4-c18-press-once,
+        editor-bar-overlap, editor-bar-mouse, m90-gen-accept, gap-gen-asked-course, gen4-generate-dialog, int4-c19-path,
+        int4-c13-path, edit4b-course-life, n-save-dialog, p-start-accept, p-drone-accept PASS; p-start-server-accept 12/12.
+      - In the full check three probes FAILED on a time limit of 3 to 5 s while the pause menu's drone card held a machine
+        without a graphics card (m92-type flight and windows, m92-log, p-drone-accept's load): the probes wait now, each
+        passed alone. No file of apps or packages changed after the full check's commit.
+      - Here: gates typecheck, vitest (6768 passed, a6-reference among them, its hash as car 19 left it), api-unittest,
+        architecture, i18n, catalog, leaks PASS; b18 FAIL only for docs/wip/t6-lead.md (the lead's file, on origin/main already).
+        The sound package's own tests: 1474 passed. One release build a9beefc0, its admin page's sha256 pinned.
+      - accept-fly said PASS in the full check over five failed items (B6, B10, B11, B14, B15): the script ended with 0 whatever it
+        found, on every machine and in every car before. The live page 79a57eff failed the same five in the lead's trial
+        51063457847, so nothing of this car broke them: the drawing without a graphics card is too slow for them, and B6 asks for
+        WebGPU. Repaired in the check: exit 1 on a failed item; with NO_CARD=1 the flight items run undrawn and B6 does not ask for
+        WebGPU. Run 51099475665: 10 of 10 twice on 9e686f4a and once on live, 8 minutes instead of 26. The other checks' logs were
+        read for the same fault: none has it.
+      - m87-exit-path, m87-exit-linked, m87-default-ui PASS (full check).
+      - Picture U:/Temp/gsfpv-train4/shots/int4-car20-form-over-editor.png (undrawn scan): the report form over the course editor,
+        both fields hold the typed text, the cross is free; the editor's bar shows faintly through the form's head.
+      For S3: no page run is left of this car's five. When origin/main brings code by then, say so and end with the exact list.
+      Admin: v1516-admin-copy did not run (it needs a copy of the live data, not for a public machine): Not verified.
+- [x] S3 the hand-over (run of 2026-12-22 16:00 UTC): origin/main is still 9041439d, already in this head, so nothing was
+      merged or run again. Hand-over U:/Temp/gsfpv-train4/int4-car20.json: page only, 55 live checks, held m92-gen.
+
+Car 21 (train 7, the faults the path walker found, message 93; job int4-car21, same work copy and branch, on car 20's head
+60d5c86fa1291b7e4f47dcd1b5721a5ec7e798e0, the sha of int4-car20.json; origin/main a383c912 is in the head, nothing new came in):
+
+- [x] S1 the merges (runs of 2026-12-22 20:55 and 21:10 UTC): m93-paths, m92-gen, m93-fix, m94-save (see Progress, Car 21);
+      all four are ancestors of the head. `pnpm -r typecheck` rc 0 after every merge and on f0630c5f (the last code). Tests: 46
+      files of the lanes and their neighbours after the last merge, 359 passed, 0 failed. gen-catalog --check up to date.
+      f0630c5f: the small repairs the header gave to this car, 67 tests in 6 files, NEG OK as one set (four source files of
+      HEAD~1 together: the tests fail; not run repair by repair).
+- [x] S2 the seams and the one full check (run of 2026-12-22 22:14; the page code is final at 70ebfcbc, after it only probes, tests,
+      evidence and this file). Cloud runs, 5 of 5 used, none is left for S3: a 51172653648 and b 51172714452 on 807e5b4a, c 51178992110 and
+      d 51181083852 on 70ebfcbc, e 51186103942 on f01925ed. Every job's last lines: evidence/2026-12-22/int4-car21/s2-page-runs.json.
+      1. The three seams have tests (int4-c21-seams.test.ts). One fault of the page repaired (the trail while a scene loads).
+      2. All eight gates PASS: typecheck, vitest, api-unittest, architecture, i18n, catalog, leaks on 6ac737e6; b18 there refused one
+         word of this file, PASS after its repair (only this file changed). a6-reference holds car 20's hash (its file, sim-core, the API, the rooms
+         and the sound package are not in the car's diff); the sound package's own tests rc 0.
+      3. Every lane's probe PASS: m93-fix-accept (all cases, the system's own keys too), m92-type, m92-gen (s1, fix, plain), m92-start (7
+         sources), m94-save (18 cases), int4-c20-path 4 of 4 alone, edit4b-course-life 3 of 3, accept-fly B6 B7 B9 to B16 10 of 10, the four new
+         live checks against the build served as a site.
+      4. The gate of 60 walks (and 20 walks round the start): no blocker and no major. The paths of m93-findings.md: none came again
+         (B1 to B6 and M1 3 times each, the others twice). The far start of seed 4062: 0 of 3. The save question of seed 7111: 0 of 3.
+         The gate itself is RED by its own rule for four minor faults, see "Held faults, car 21".
+      5. gen-quality, quick set, a press against 79a57eff: PASS, 0 breaks, 24 asks. m92-gen stays in.
+      S3 begins with `git fetch` and origin/main. If main brings page code, the probes need new runs: ask the lead, this lane's five are used.
+- [x] S3 the hand-over (run of 2026-12-22 23:58). origin/main brought nothing new. m92-gen's newer head 9a19742c (its fifth review: SHIP; a note
+      only) is merged, so all four lane heads are ancestors. No page code changed since 70ebfcbc, no page run was made (5 of 5 were used).
+      One release build here (57a93e36, 2620 files) for the admin page's hash: the pin in deploy/live-checks.sh moved to it, PASS on the
+      build, FAIL on the live site (car 20's page, the negative control). U:/Temp/gsfpv-train4/int4-car21.json written.
+      All eight gates again on b97205ad (only the b18 record and this file changed after it), PASS, vitest in two parts: the full run had 601
+      files passed and 6 failed, all 6 because the shell had no python on its PATH; with python those 6 and the other files that use it: 13 passed, 1
+      skipped, 0 failed. ship_handover.py --dry-run reads the hand-over: no flags, 59 live checks.
+
 ## Progress
 
 Car 1 (one line a lane, in the merge order)
@@ -712,7 +1213,221 @@ Car 12b (head of car 12: 7655a74c, from U:/Temp/gsfpv-train4/int4-car12.json).
   verified); int4-car12b.json: held none (fix-lvl12, fix-gen3, fix-gen4 all in), live_only car 12's 21 names plus
   fix-gen4-here, fix-gen4-here-switch, fix-gen4-here-editor. dist deleted.
 
+Car 15 (head of car 12b: a8a2739d, released; origin/main merged first as a fast-forward to 05ef0cf7: head-look ac84c462
+and its STATE notes, the supporters' pages up to 7b5bab91 and the press section 92dcd5b1, README 5d1ea0fb, the untrusted
+intake scanner 5de49445 (tools/security, .gitleaksignore), the sound lane plans 2c38ba59, the train 6 plan 88d41c41, its
+lead handoff 52e3ab53 and gate-hitch note 05ef0cf7). All five review files said 'Verdict: SHIP' when S1 started.
+
+- fix-probes7: merged 779e3409, no conflict (4 files: the seven repaired probes, live-checks.sh bodies).
+- m87-fit: merged ce0fab58, no conflict.
+- m87-exit: merged e6500251, no conflict.
+- m87-share: merged e4b79509 (b9af0fad); one conflict in apps/fly/src/app/builtin/course.ts, the 'checked' branch of
+  the worker's answer: m87-fit's one rule (fitShown, never hidden) kept, m87-share's 'shared' case kept and mapped through
+  fitShown(verdict, 'named'), m87-share's 'again' keeps a hidden course hidden (and silent); m87-share's old refusals
+  (TR-3 next row, 'moved', 'refused') dropped as m87-fit removed them. loadShared's CheckJob had no craftRadiusM (m87-fit
+  made it required): added craftOf() (seam (a)). fly typecheck rc 0; the tests of all three lanes 12 files 103 PASS.
+  It also changes apps/api/server.py (the share record, expected) and deploy/nginx.conf (one location line: /s/<id>.json
+  reaches the API): NOT expected by the header, named for the hand-over.
+- gate-hitch: merged 62edbd06, no conflict; gate-hitch.test.ts PASS.
+- After the last merge: every lane head an ancestor of HEAD; packages/sonic-fpv at 9ac7876 (origin/main's pin);
+  pnpm -r typecheck rc 0.
+- S2 run 1: origin/main had nothing new. Repairs: seam (b) b25ff969, m87-exit x edit4s 8097555f, b18 402a713e; probe
+  m87-exit-path LINKED=1 eb5894fe. Probes on the build: see 'Seams' (Car 15). Left: see Status.
+- S3: origin/main had nothing new (no merge). m87-exit-path got the live read-only guard; m87-exit-path and
+  m87-exit-linked added to deploy/live-checks.sh; hand-over parts written; int4-car15.json (nginx true, api server.py).
+
+Car 16 (car 15's head 3ac3ddb6, released; origin/main merged first: 289a80fe and its four notes-only commits, files
+.gitleaksignore, docs/wip/app-usage.md, docs/wip/t6-lead.md, docs/wip/train5-lead.md; no code)
+- held lanes of int4-car15.json: none.
+- m87-default-admin (5dbd37c3, review SHIP): merged clean.
+- m87-scale (2bfeab75 = reviewed head 9bf3c639 + its review commit, round 2 SHIP after fix-m87-scale): merged clean;
+  packages/sonic-fpv still at 9ac7876 (the lane's old move to 53a5675 was undone on its branch).
+- m87-default-page (bbf4bd9e, review SHIP): one conflict in apps/fly/src/app/builtin/course.ts loadServer's wall wait:
+  car 15's progress key 'progress.walls.thenLoad' and the lane's `quiet` argument both kept (63b8eafb).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; pnpm -r typecheck
+  rc 0; the lanes' and car 15's course tests (18 files, 157 tests) PASS.
+- S2: origin/main had nothing new. Seam probe int4-c16-seams.mjs; seam (e) repaired e86e0849 (PauseMenu.relabel);
+  car 15's walls-first pin updated for the merged `quiet` argument; final build 83345d2a: every probe and accept-fly PASS.
+
+Car 13:
+- origin/main b036c349 fast-forward (docs only).
+- p-start (1ddb5993, review SHIP): one conflict in tools/bench/test/menu4-menus.test.ts, the pinned menu counts: car 16's
+  m87-default-page row at sim and p-start's start row at first and sim both kept, [10, 21, all] (96417d0a); 5/5 PASS.
+- p-drone (4b52bf28, review SHIP): clean (fe9b79c3).
+- view-lod7 (5908db28, review SHIP): clean (bf5c868e).
+- gen5-lublin (01bc4eb9, review SHIP): clean (941d59c3).
+- m90-gen (9a037d34): held, review 'Verdict: HOLD' (BLOCKER frozen flight after Esc and a second Shift+G during a
+  browser walls build; MAJOR the drone jumps to the spawn while walls are built).
+- After the last merge: every lane head an ancestor of HEAD; pin 9ac7876; gen-catalog up to date; typecheck rc 0.
+- S2 run 1: seams repaired 55f33fb3 (p-start x courses, p-drone x Settings, Data); the full check is left (Status).
+- S3: no merge (origin/main in HEAD); held in the hand-over: m90-gen (HOLD at S1).
+
+
+Car 14 (head of car 13: 21fd3b0a, from U:/Temp/gsfpv-train4/int4-car13.json).
+- origin/main f8982917 merged (8c3d58c8, f8982917 lead notes; 21fd3b0a was already in): docs/wip/t6-lead.md and
+  tools/bench/test/sonic-world.test.ts.
+- m90-gen (50710cca, review SHIP round 2, with fix-m90-gen): 3603e5e2. Conflicts: deploy/live-checks.sh both blocks;
+  packages/prefs/src/schema.ts json kinds 'pose' (p-start) and 'gaps' (m90-gen); packages/prefs/test/defs.test.ts 96
+  settings (scene.start + course.gaps); packages/tracks/src/plan.ts imports CourseGaps and ScanKind, `gaps ? GAP_SIZES :
+  routeSizes(...).filter(tiny)` (the filter only drops 'scale' sizes, GAP_SIZES are 'gap'). vitest prefs+tracks 693 PASS.
+- fix-editor-bar (v1516-verify b33c0da9, review SHIP): b7c7aa4c. Conflict: deploy/live-checks.sh both blocks
+  (m90-gen-accept; m87-share-recipient, editor-bar-overlap); `bash -n` ok, no duplicate run name.
+- p-start-server (3391a065): held, no review file when S1 began (the lane is at its S2, not reviewed).
+- S2: seam test int4-c14-seams (23119d0e); the full check on 23119d0e, all PASS (overlap PASS on the second run, the
+  first lost the GPU); see Status.
+- S3: no merge (origin/main in HEAD); p-start-server held again (review 'Verdict: HOLD', in progress); live check
+  editor-bar-mouse added (deploy/live-checks.sh), its negative control FAILs on the live site; hand-over int4-car14.json.
+
+Car 17 (one line a lane, in the merge order; car 14's head b135f6ba)
+
+- p-start-server (440f7304, review SHIP): 99e1ba9a, no conflict.
+- gen-plants (878b337e, review SHIP): bd4d89b2. Conflicts: plan.ts atSize (gapsHold kept beside the leafy/spare lap),
+  b-repo-b18.json (ours). Typecheck rc 0.
+- S2: seam gen-plants x m90-gen broken (a plants course with the pilot's distances over the leaves) and repaired
+  (b5abe7da), seam test int4-c17-seams 9/9 (NEG OK); the full check on the final tree all PASS; see Status.
+
+Car 18 (one line a lane, in the merge order; car 17's head 9dd6a562)
+
+- fix-overlap-open (73e3b096, review SHIP): 82c28963, no conflict. Typecheck rc 0.
+- S2: two seams broken and repaired (99db7355 Shift+B x the Generate window; 30e33fc0 the bar's line x the top row), seam
+  test int4-c18-seams 12/12 (NEG OK); every probe on the build 5cd7f90e PASS; see Status and Seams.
+- S3: origin/main d8b4b352 (notes) merged; int4-c17-admin-file re-pinned to this build's admin file after the admin ran
+  on a live-data copy; hand-over int4-car18.json, held [].
+
+Car 19 (one line a lane, in the merge order; car 18's head 1dc97357)
+
+- (car 18 held no lane.)
+- fix-early-keys (5dee6009, review SHIP): d3a81747, conflicts in course.ts (import: both) and live-checks.sh (both blocks).
+  Typecheck rc 0.
+- S2: seams hold (one way of waiting, the place at the press, the adopt); review minors 1 and 2 repaired (c500345a),
+  int4-c19-seams 8/8 (NEG OK); every probe on the build 62910b4d PASS, gates rc 0; see Status.
+
+Car 20 (one line a lane, in the merge order; car 19's head 043980f6)
+
+- origin/main (2b93b936): 5f3baabc, no conflict.
+- m92-type (7be5691b, review SHIP): bdb338b6, no conflict.
+- m92-start (0cd79ec4, review SHIP): 1ef4d504, no conflict.
+- m92-log (52b3f8c9, review SHIP): 6e1d180d, conflicts in course.ts (imports: both) and app/keys.ts (typing from key-owner.ts;
+  the trail notes an action after the window rule let it run, so a held-back hotkey is not in the report as if it ran).
+- fix-c19-checks (aaf57b1b, review SHIP): 48cd1ba6, no conflict. Typecheck rc 0.
+- m92-gen: HELD, not in this car, by the lead's order of 15:30 UTC (Deploy order, Car 20). Before it S2 asked every 4 minutes from 14:07 to 15:07 UTC: fix-m92-gen ended at about 15:05, its new
+  review had only started, no verdict within the 60 minutes of the header's point 2a. Paths (b) and the generator's part of (d)
+  are left out of the proof. Its seams wait for the car that takes it: SECTIONS=start,generator int4-c20-path.mjs asks for its
+  section; packages/tracks/src/route.ts is changed by m92-start and by it.
+- origin/main (9041439d, the Sponsor button, .github/FUNDING.yml only): cd8c78b0, no conflict.
+
+Car 21 (one line a lane, in the order they were merged; car 20's head 60d5c86f)
+
+- origin/main (a383c912): in the head already, nothing came in.
+- m93-paths (dd77ef58, second review SHIP): 67a911ec, by the first run of this car.
+- m92-gen (32fe63dc): c0e4625e. Its newest review file says HOLD: the fourth check held bc637cee for one finding, repaired in
+  32fe63dc; the file of the fifth check said only 'in progress' at 21:12 UTC. Taken by the lead's decision of 21:10 UTC.
+  Conflicts: course.ts (imports), diagnostics.ts and the four feedback locales (trail and generator: both), hook.ts (both), route.ts
+  (the same repair twice, m92-start's RouteWalls kept).
+- m93-fix (d3522d5f, second review SHIP): f1834ea7. Conflicts: course.ts (imports, the link's state, the box's press, the address),
+  key-owner.ts (the same line twice), keys.ts (imports). See Seams.
+- m94-save (6c447eba, review SHIP): a6a31581. Conflicts: course.ts, diagnostics.ts, gen-record.ts, flight-link.ts. See Seams.
+- Held: no lane of the order. m92-gen and m94-save are both in, as the lead's order of 15:25 UTC asks.
+- f0630c5f, the header's small repairs:
+  - app/escape.ts forgets a held Escape when the window loses the focus (review of m93-fix, minor 1); what waited for its keyup is
+    dropped, a click in the scene captures the mouse again;
+  - the editor's save question of a course with warnings closes at the first Escape, as its cross: nothing is saved (warn.ts
+    escTarget 'save', panel.ts closeOffer). By unit test and by reading; the replay of seed 7111 is S2's;
+  - the walker's minors 1 to 3 (steps.ts `aim`: a press beside its button is made once more, then not judged; --paths ends with 2
+    when a path was not walked to its end; edSave answers the save question with Save as it is). Minor 4 is the gate itself (S2);
+  - edit4b-probe presses the graphics card notice until it is gone, at most 6 times, and records how often (`noticePresses`). Can the
+    page lose the press? By reading: the button is a plain click handler, and a failed run's record (out-live-3) has the notice still over the
+    floor after the one press. My reading is that the strip moved from under the mouse; no pointer log proves it. Since m94-save
+    the edit view hides the notice, so nothing was changed on the page.
+
 ## Seams
+
+Car 21 (S1; none of these has run in a page yet)
+
+- m92-gen x m92-log, BROKEN BY THE MERGE AND REPAIRED: the generator wrote its record as a field of its own into the report. It
+  is a section of the one registry now (course.ts trail.section('generator', generatorRecord); int4-c20-seams.test.ts asks for it).
+- m92-gen x m93-fix: m92-gen's `flyAndBuild` (the box's press that flies the drone to a place with room and builds there) began its
+  making only after 300 ms, so an Escape in between ended nothing. It begins with the press and looks at the cancel round, as
+  m93-fix's own press did; it goes through `makeHere`, so the drone is held. No test of its own yet.
+- m92-gen x m93-fix: the course is known by the request that lays it again (`laidAs`, `hook.link`) and the address goes through
+  `nameInAddress`, which adds `laid=` when the size was changed.
+- m93-fix x m94-save: both found 'laid at another scene size'. One predicate, `resized` by `sameLaid`; the link line keeps m93-fix's
+  `mixed`, as m94-save's 'For the lead' asks. A saved course's id in the address gets no `laid=`. No test of its own yet.
+- m92-type x m93-fix: the key rule has two questions now (a form, any window over the flight); int4-c20-seams.test.ts gives both.
+- m92-gen's end of a build at a scene change (endJob, endWorkers, stopProgress in the 'session' handler) stands after the merges.
+
+Car 21 (S2; what the runs of the merged page found)
+
+- m92-log x m92-gen, A FAULT OF THE PAGE, REPAIRED: while a scene loads the old session is gone, and the trail asked its drone for the
+  pose once a second: a TypeError in the page (no 'sim' to read) again and again until the next scene stood. It is on the
+  live site since car 20. app/trail/flight.ts asks for the runner first; test in int4-c21-seams.test.ts, NEG OK; on the page the scene
+  change during a making 0 of 2 before, 2 of 2 after, and kload without an error.
+- m92-gen x m93-fix's probe: a press has up to three workers now (the planner, the grown course, a spare planner heard only when the
+  map is late). The probe's played refusal answered the first one only, mostly the spare, so the press went on and laid a course: no
+  box to test (m3g, n2, kbox). Now every worker of the press refuses. This is the probe's stub, not the page: the checks are the same.
+- New case m3f: the box that offers to fly to the nearest place with room (the one a press shows since m92-gen): Escape ends what its
+  button started, also pressed at once, before the respawn.
+- m93-fix x m92-type's probe: the report form keeps what the pilot wrote and the tab he left. The probe asked for an empty text at key
+  B, and had left the form on the cooperation's tab. It asks now that his own text is there, the focus in it and no b added.
+- The first press in a pause menu that has just opened timed out twice on GitHub's machines (int4-c20-path 'the pause menu opens the
+  form', 5 s, though the form was open a moment later; m92-type 'pause.rooms opens', beside four other pages). Alone the first passed
+  4 of 4. The second, alone, 3 of 3.
+- Two jobs of run b (accept-fly, edit4b) measured nothing: their lines had no GPU_LOCK and waited for a lock that cannot be made on
+  Linux. Cancelled, run again beside the gate.
+
+Held faults, car 21 (found by the 60 walks, all minor, none new with this car: the code of each is as in car 20; for the next lane)
+
+- K: key M is not answered while a problem message is up. Shortest steps (3 of 3): scan 287fe02f (no walls, a computer without WebGPU), the game keys,
+  Shift+T (the message 'Building walls needs WebGPU' comes), key M: the line 'The game keys fly in angle mode' is not seen. Without the
+  message it is (0 of 3). By reading, not proved: ui/messages.ts render() folds every line under a tall problem box at 1536x730. It
+  would then hold for every short line, not only key M's.
+- A: a click for a new gate that falls on an arrow of the chosen gate does nothing. Shortest steps: Shift+G, Shift+B, Add gate, a click on
+  the red arrow of START (1 of 3 by the short path, 2 of 2 by the walk of seed 33); beside the arrows it works (0 of 3). The line
+  goes on asking for the place, so the next click helps. course/editor/view-mouse.ts: the handles take the press before `adding` is asked.
+- J: Add here where nothing can join the course says so and what to do ('Fly nearer to the course ... Or choose Here'): seeds 15, 28, 34. The
+  walker calls it no-course; it has a way on, but no button for it. The lead decides whether it goes into known.json.
+- D: Delete on the chosen gate right after a test flight said nothing, seed 30, once; not again on its replay.
+- The fourth name of the red gate, no-share-link (seed 14), was the walker's: the link stands in its picture, later than 6 s on a machine
+  without a card. It waits 18 s there now: 0 of 2.
+- Paths by the shortest steps: tools/bench/src/explore/car21.json (`--paths --list src/explore/car21.json`), faults 14, 55, 4062, 7111 beside the evidence.
+- Not walked to their end, so no proof by the walker: B1 (its last press is in a box that does not come any more, a course does), N5 (5 of 8
+  steps; the same thing passes in m93-fix-accept t1, 60 steps), Q1 (the cube of the gate bar, 9 of 12, no fault seen).
+
+Car 20 (S1, then S2)
+
+- BROKEN BY THE MERGE AND REPAIRED, m92-type x the pause menu (S2): m92-type counts a window with a field as a form, and the
+  pause menu holds the video's size (a select): with the menu up no key ran any more, not key P (go on flying) and none of the
+  keys shown beside its items. Found by m92-start-accept's case `menu` (Shift+B over the menu). app/key-owner.ts: the pause menu
+  is no form; the select with the focus keeps its keys. int4-c20-seams.test.ts (NEG OK), int4-c20-path steps `menu`.
+- m92-type x every hotkey of the keymap x the trail: behind the form none runs and none is in the trail, without it the trail
+  names exactly the ones that ran, a key the edit view holds back is not named (int4-c20-seams.test.ts).
+- m92-type x car 19's waiting press: Shift+B while the list is on its way, then key B: the editor opens behind the form on the
+  link's course, the text typed before and after is whole, 19 keys beside the text run nothing (int4-c20-path `early`).
+- m92-start x a link, a loaded, a generated course in one page, and the three in SECTION start of one report (int4-c20-path).
+- Checks repaired: m92-type-accept arms again while the motors stand; m92-log-accept presses Start flying when the card is up;
+  m92-start-accept runs a case it could not carry out once more on an address too.
+- with-site.mjs: a release build as a site with an API on the live catalogue and saved courses, for the probes that take an address.
+
+- m92-start x m92-log: one registry. The start record is `trail.section('start', ...)` in app/builtin/course.ts; the direct
+  field in app/diagnostics.ts is gone; hook.starts stays for the probes. m92-start.test.ts holds the wiring.
+- m92-type x m92-log: the trail's keydown listener (app/trail/page.ts) is in the list of m92-type.test.ts: it only reads.
+
+Car 19 (fix-early-keys x car 18's editor key, m90-gen, the room's adopt, the saved-course offer; c500345a)
+
+- One way of waiting: course.ts listAct asks listPress with edit-press.ts courseComing(pressState()), the question car
+  18's editor key (Shift+B) asks; in every state with a course on its way both wait with a line and neither makes a random
+  course (int4-c19-seams). On the build: editor-press-early PASS beside actions-press-early 10/10.
+- m90-gen: openGenerateDialog takes pressHere() before the window opens and before a direct build; a load no longer holds
+  the window back (busyForDialog 'load' false). m90-gen-accept and fix-m90-gen-accept PASS on the build.
+- The room's adopt (gap-gen-asked-course step 5): overLoad replaces a load and a making for a room's course; gap-gen-accept
+  5 of 5 PASS. Broken and repaired: the offer 'This scene has a course saved by pilots: Shift+T flies it' showed while the
+  room's (or the link's) course was on its way (review minor 2): kept-press.ts savedOffer, firstOffer asked only after it.
+- actions-press-early took only the generator's box as an answer: a scene whose walls are made in the page answered with
+  the walls box (review minor 1): bake-status with text and walls-busy count now.
+- p-start-server's accepted start: store.ts's early list touches no start; p-start-server-accept LIVE_COPY 12/12 PASS.
+- Car 17's plants, a loaded, generated and link course: int4-c17-plants-a/-b, m87-exit-path/-linked, m87-default-ui,
+  int4-c13-path, gen4-generate-dialog, edit4b-course-life PASS on the build.
+
 
 Car 1
 
@@ -1161,6 +1876,158 @@ Car 12b (S2, release build of 09f173d0 on port 6181, render off).
   d1f3525d, n-route2's review, fix-gen4's review (U:/Temp/gsfpv-train4/*/gq*/table.tsv): not new in this car, 0.5 s of
   CPU sharing put it over. Owner: Add here's no-join search on 887f27aa (packages/tracks extend.ts, lane w1-dialog).
 
+Car 15 (S2 run 1; release build of eb5894fe's product = b25ff969 in dist with the nine walls, port 6180, local API on a
+copy of U:/Temp/gsfpv-train6/live-copy on 6181; evidence/2026-12-20/int4-car15/, logs U:/Temp/gsfpv-train4/int4/logs-c15).
+- (a) m87-share's link of a saved ROUTE course x m87-fit's load check: loadShared and loadServer(direct) post the same
+  CheckJob with craftRadiusM (S1's craftOf) and both answers go through fitShown, which never hides ('named' line).
+  m87-share-accept MODE=saved (A loads the owner's saved course of d752c7bd, Share; B a fresh profile opens both links):
+  9 of 9 PASS (B.fly and B.picture: courseOn, beforeGate1, throughGate1).
+- (b) one walls wait, one line: m87-share's link and m87-fit's saved course both wait through the one wallsFirst (a second
+  ask while the walls come is dropped, wallsWait). Repaired b25ff969: the walls box's closing line said 'Now the course is
+  being built' under a LOADED course (named by m87-fit and m87-exit); wallsFirst now takes the line that follows, a saved
+  or shared course says 'Now the course is loaded and checked against the walls.' (progress.walls.thenLoad, en es pl ru).
+  walls-first.test.ts new case, NEG on 33b11466 fires. m87-fit-accept on d752c7bd without published walls: open, menu,
+  progress (32 step lines in the one walls box, 'Step 3 of 3, 81 %, 0:14 on this step'), shown (24 gates, source server,
+  the warning line, refused none) PASS.
+- (c) m87-exit's Exit on a course that came by link: m87-exit-path got LINKED=1 (eb5894fe). Run on the link
+  course=d752c7bd-ca576231 (walls published in dist): linkedOn, round 1 (change, Exit asks, Esc stays, Leave closes) PASS,
+  1.courseKept PASS (24 gates, source server). Round 3 FAILED: the editor opened again restored the changes just left
+  ('Your unsaved course from 06:43 is back') and Exit with no new change asked again. The same restore shows on the lane's
+  own head (evidence/2026-12-20/m87-exit/path-head.json 2.open), hidden there because round 2 saves. Seam m87-exit x
+  edit4s, repaired 8097555f: Leave without saving is a confirmed loss (exitEditor drop -> keeper.beforeLoss('exit-leave'),
+  a DROP_STEP: the course stays in Versions, marked dropped, never restored over the next open); a page that hides or Esc
+  still keeps its draft as before. tools/bench/test/int4-c15-exit-drafts.test.ts 3 tests, NEG on 5516a487 fires (2 fail).
+  Re-run on the release build of d7b4cbcc (S2 run 2): m87-exit-path LINKED=1 13/13 PASS (3.open clean, 3.onePressCloses,
+  3.courseKept), plain on 70b50d42 15/15 PASS; edit4s-drafts and edit4b-course-life PASS on the same build (the drop
+  step did not break the drafts' own checks).
+- (d) the course chip and the pause row after each: 1.courseKept read the chip 'Course f3mv7m · Intermediate' and the
+  pause row 'Course: hide' after Leave; run 2: 3.courseKept the same after the one-press close.
+- Pictures (five, each looked at once, U:/Temp/gsfpv-train4/shots/int4-car15-*.png): share-recipient (the link's course
+  on, chip 'Course f3mv7m', walls line 'Now the course is loaded and checked against the walls', 'Click to fly'),
+  fit-step3 (24 gates, the warning line, same walls line), gate-hitch-link (in flight, Gate 9 of 24, timer running),
+  exit-linked and exit-plain (the dialog Stay / Leave without saving / Save). Seen, not of this car: in the editor
+  at 1920x913 the editor's top bar overlaps the top-row buttons (sound, full screen, mail, Share half covered), same
+  bar text since edit4b 893e3a9f, no car 15 lane touched the bar; on the recipient's first second four notes stack
+  over the START plate (they fade as ux4a's messages do; 'flies it at once' still PASS by the probe).
+- (e) gate-hitch's warm-up runs in stage.show (view.ts preparePlates + warmPaints), the one draw every course source goes
+  through. gate-hitch-accept by the saved course's link (COURSE=d752c7bd-ca576231, the link m87-share now sends) PASS:
+  8 passes, made at passes 0, worst 33.7 ms; by the pause menu's Load (COURSE=server, m87-fit's path) PASS: 8 passes,
+  made 0, worst 33.8 ms (its JSON also carries a screenshot error: SHOT=0 is not a path, my slip; verdict PASS).
+- fix-probes7's seven by deploy/live-checks.sh against the build: edit4b-course-life, edit4s-drafts, gap-gen-asked-course
+  PASS; lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog FAIL: the two PAGE DEFECTs the lane named (engine
+  2.24.2 has no evaluateNodeDistances; Lublin's Here course near the ground), not repaired by any lane of this car.
+- b18 on the merged tree: the scanner's letters escaped (402a713e: old and new scanner give byte-identical JSON on five
+  Cyrillic/Polish corpora, its 9 tests pass), sound2-plan's placeholder in code. Still FAIL on four Russian plans that
+  came from origin/main 2c38ba59 (docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md,
+  sonic-keys-plan.md, 111 KB of Russian prose): translating them is a job of its own, not done here.
+
+Car 16 (the seams of the header, point 4; probe tools/bench/scripts/int4-c16-seams.mjs, mouse 1536x730 x1.25, release
+build, local API on a copy of U:/Temp/gsfpv-train6/live-copy with a made-up test password; evidence/2026-12-20/int4-car16)
+- (d) the admin's scene editor of d752c7bd holds both rows: 'Default scene size' (data-row=scale) 61 px from the editor's
+  top, above the 'Default course' row; size 1.5 typed, a course picked (two draft writes, 200), ONE Publish (200): the
+  public catalogue carries scale 1.5 and defaultCourse d752c7bd-82adfc8d. Neither lane's draft write drops the other's
+  field. PASS.
+- (a) a fresh profile opens fly/?scene=d752c7bd (no course=): the default course on, the drone before gate 1 (next 0),
+  the button 'Course: on' (aria-pressed true), the page's size 1.5 (the admin's size and the default course arrive
+  together; the course is not lost by the rescale). PASS.
+- (c) car 15's load check: the default course goes through loadServer(index, only=true, quiet=true), whose check posts
+  craftRadiusM (m87-fit) and maps the verdict through fitShown(verdict, 'named'): never refused. On the build: source
+  'server', plan 'load', no refusal line, no problem. PASS (run 1's FAIL was the probe's regex catching the throttle hint's
+  'cannot start'; fixed in the probe).
+- (b) car 15's share link for a saved course, fly/?scene=d752c7bd&course=d752c7bd-ca576231, on the scene whose default
+  is 82adfc8d: the link's course is shown and on, the plan says skip 'link'. By the code: defaultPlan skips any course=
+  in the address; the first scene comes with the Flight (no 'session' swap that would drop course= before the list comes
+  in); a share record's course (course=s.<id>) keeps course= until its check lays it. PASS. Not tried in a browser: a
+  course=s.<id> share record (the live copy has none with a course).
+- (e) DEFECT found and repaired (e86e0849): with a mouse the pilot frees the pointer with key Esc, which opens the pause
+  menu; a click on the top row's Course button beside the open menu turned the course off, but the menu (drawn once at
+  its open) still said 'Course: hide', and its row then turned the course ON. PauseMenu.relabel() (apps/fly/src/app/menu.ts)
+  brings the open menu's labels and disabled states to the items' state in place (focus and scroll kept);
+  course.ts calls it from toggle() and, while the menu is up, each frame (a load that ends under the menu enables its
+  rows). tools/bench/test/int4-c16-menu-relabel.test.ts 2/2 PASS, both FAIL on 2569295e's menu.ts, context.ts, course.ts (negative control
+  by hand: neg_control.py is not on this machine). On the build of the final head: see run 1b below.
+
+Car 13 (p-start, p-drone, view-lod7, gen5-lublin on car 16's head):
+- p-start x the generator's anchor and the dialog's Here: course/anchor.ts pilotAnchor takes the spawn only while the
+  drone is parked ON it, else the drone's place; with a kept start the spawn is that start, so a parked drone is where
+  he is either way. No change. A generated or loaded course still calls placeAtStart (spawnFrom 'course').
+- p-start x car 16's courses: DEFECT repaired (55f33fb3). With a course on (default, linked, loaded), "Start here"
+  moved key R's start off gate 1 to his place and "Use the scan's own start" sent the craft to the scan's start, against
+  the rule "the scan's start and Start here apply when no course is on"; and hiding the course left key R at the course's
+  straight. Now the row keeps or drops the start for the time without a course (the line says key R starts before gate 1
+  while a course is on) and course.ts draw() with no course calls startWithoutCourse (the pilot's kept start when it
+  passes the checks, else the scan's). int4-c13-seams.test.ts.
+- p-start x rooms: a guest's course goes through the same course path (placeAtStart); useKeptStart at the session's
+  start yields to it whichever comes first. By the code; the rooms checks run in the full check.
+- p-start x tutorial and sound pages: a built-in world refuses a pilot's start ('world') and has its own scene id (no
+  kept start can exist for it); the sound mode sets the spawn itself (sonic/mode.ts). The four checks run in the full check.
+- p-start x scans whose walls are not baked: a start kept before the walls exist is not checked; when they arrive and
+  the place is not free, session setCollision falls back to findSpawn (spawnFrom 'scan') while scene.start stays kept
+  (review finding 4, not reproduced): left as is, named under Not verified.
+- p-drone x Settings, Camera, Drones: the Drones page's rows read and write the same store setting (camera.uptiltDeg per
+  drone, pilotSet) and refresh on the store's onChange; nothing else writes the uptilt. No change.
+- p-drone x the file of all settings: DEFECT (the review's minor) repaired (55f33fb3): Settings, Data opening a drone
+  file now says "This is the file of one drone, <name>: only its settings change" and shows the drone file's Replace /
+  Merge line; planImport already kept it to that drone.
+- p-start x Lublin's first view (2f1ddf5f), FOR THE LEAD, not repaired: the scan's start stands under a building's roof
+  the walls do not hold (the review's finding 1). The pilot stands on the ground with room to take off (walls: 80 m free
+  above; int4-c13-path a.ground, a.takeoff PASS), but his first view is a dark blur of close splats until he flies out
+  (U:/Temp/gsfpv-train4/shots/int4-car13-lublin-start.png; view-lod's own picture of the same start is the same, while
+  70b50d42's start picture on the same build is sharp, so it is the place, not the renderer). The 2D splat mass map
+  counts the roof's splats, so decision 1 keeps the tile. A repair needs height in the start's rule (a splat height
+  layer in packages/tracks splat-density, which the generator reads too: gen-quality again) or fuller walls of 2f1ddf5f.
+  Until then a Lublin pilot can fly out once and press Start here (proven: b.startHere, b.reload).
+
+- Car 14, m90-gen x p-start (car 13) x courses: fix-m90-gen's takeQueuedHere (walls taken for a waiting action keep a
+  flying craft where it is) starts a new life at the pressed place but leaves session.spawn alone, so key R after the
+  walls arrive goes to the start in force: the pilot's own (spawnFrom 'pilot'), the course's straight before gate 1
+  ('course') or the scan's own ('scan'). Tested: tools/bench/test/int4-c14-seams.test.ts, 3/3 PASS, NEG 3/3 FAIL.
+- Car 14, fix-editor-bar x m90-gen: both change apps/fly/src/fly.css in other rules (the editor's top row and phone
+  buttons; .gen-gaps and the 844x390 compact .gen-dialog); proven on the build by editor-bar-overlap and m90-gen-accept.
+- Car 14, p-start-server: held (no review when S1 began), so none of the header's start-offer seams apply to this head.
+
+Car 17
+
+- gen-plants x m90-gen (the pilot's min and max gate distance on a plant tray at x15): BROKEN, REPAIRED in plan.ts
+  layByRoute atSize (b5abe7da): with distances the over-the-leaves spare is never kept, so the answer keeps his
+  distances AND the leaves, or the not-fit box. Proven: int4-c17-seams (3 plants cases, NEG OK), m90-gaps 75/75,
+  gen-plants-sweep, the page's path (b) 5/5 Builds. The place at the press holds too (the seam test's pressed anchor 6 m
+  away; m90-press 6/6; m90-gen-accept live check PASS on the build).
+- gen-plants x the room guest's adopted course: gap-gen-accept step 5 PASS on the build (the host's pro wide course laid).
+- gen-plants x Lublin: gen5-lublin-city 12/12 on the repair.
+- p-start-server x the order of starts (course > the pilot's own > the accepted > the scan's own), x walls taken in
+  flight (m90-gen): int4-c17-seams 3 cases PASS; no source change needed.
+- p-start-server, the orders of page and API against the catalogue: API first then page (the deploy order) and the
+  other window both hold: b135f6ba's catalogue reader ignores defaultStart (the entry read whole), the new page without
+  the new API keeps the scan's own start and says "failed" for an offer (404, 405, an HTML 200), noting nothing.
+- p-start-server x the admin's other tabs on a copy of the live data: v1516-admin-copy PASS, p-start-server-accept on
+  the live catalogue copy 12/12.
+
+Car 18 (the seams of the header, point 4; fix-overlap-open's Shift+B against the others; car 17 held no lane)
+
+- Shift+B x m90-gen's Generate window (Shift+G, Ctrl+Shift+G: the same action course.generate, ctrlToo; the menu's
+  Generate): BROKEN, REPAIRED (99db7355). A press kept for the default course (or a link's) on its way, then the window
+  opened, the list in without that course: pressFallback made a random course behind the open window, and the window's
+  Build was then only answered by the progress (generate() busy): the pilot's choice lost, the editor on a random course.
+  Now course/edit-press.ts keptPress (named state KeptPressState) drops a kept press while the window is open, and the
+  window drops it when it opens; the editor still opens on the course laid next (reopenAfter). int4-c18-seams, NEG OK.
+  On the build: m90-gen-accept, fix-m90-gen-accept, gen4-generate-dialog PASS.
+- The editor bar's line x fix-editor-bar's top row (1280x720): BROKEN, REPAIRED (30e33fc0). editor-bar-overlap failed
+  at 1280x720 in en (run 1) and en, pl, ru (run 2): the check measures 1280x720 about 3.0 s after the editor opened,
+  when the held 'Editor open.' gives way to the two-row hint; the bar grew to 58 px, the row stood at 54 for the one-row
+  bar, and the ResizeObserver moved it to 64 only a frame later (U:/Temp/gsfpv-train4/int4/c18/zz-line.mjs). top-bar.ts
+  setLine now places bar and row in its own task. int4-c18-seams, NEG OK; editor-bar-overlap 2 x 20/20 on 5cd7f90e,
+  every 1280x720 desktop run measured with the two-row hint (bar 58, row 64).
+- Shift+B x car 16's Exit: a course laid clears a kept press (setTrack), so the editor's Exit never leads to a second
+  random course and Shift+B after Exit opens at once (editPress 'open'); m87-exit-path (loaded course) and
+  m87-exit-linked (link course) PASS on the build.
+- Shift+B on a loaded, a generated and a link course: open at once when laid with walls; waiting with the line while the
+  link's list or walls come (path (a) at once: the line, then the editor on THAT course 18-19 s later, en es pl ru);
+  editor-press-early 2/2, edit4b-course-life, int4-c13-path, m87-default-ui, car 17's plants paths a and b PASS.
+- Shift+B x the early key queue (course-early.ts EARLY_ACTIONS keeps course.edit pressed before the course chunk): the
+  replayed press goes through the same editPress, so it waits for a link's course instead of making a random one; no
+  change needed (covered by path (a) at once, pressed 3.9-4.5 s after load).
+
 ## Deploy order
 
 Car 1 (from the merged lanes' 'For the lead' and `git diff origin/main HEAD -- apps/api deploy packages/sonic-fpv`)
@@ -1371,6 +2238,263 @@ deploy/live-checks.sh (fix-gen3 and fix-gen4's n-route2-accept comment, car 12b'
    rooms/race.ts), packages/i18n fly/course (two keys, four locales). fix-lvl12 is a probe repair only
    (tools/bench/scripts/n-level2-accept.mjs). sim-core untouched (SIM_CORE_VERSION stays, a6-reference.test.ts
    unchanged and its hash held in S2's gates).
+
+Car 15 (what changed since car 12b's head a8a2739d, released: `git diff a8a2739d HEAD -- apps/api apps/rooms deploy
+packages/sonic-fpv packages/sim-core tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/server.py,
+apps/api/tests/test_share_course.py, deploy/nginx.conf, deploy/README.md (the /s/ row) and deploy/live-checks.sh
+(gate-hitch, car 15's m87-exit-path and m87-exit-linked); S3's `git fetch origin` found nothing on origin/main that is
+not in HEAD; the live site answered release 7b5bab91 on 2026-12-20)
+
+1. Walls: no walls go out before the page (the build used the nine release walls; m87-fit's d752c7bd walls are
+   published by the lead by hand AFTER the release, step 7 below; the hand-over script does not publish walls).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: apps/api/server.py (lane m87-share: an optional "course" in POST /api/share, share_course; the share
+   page's fly link carries &course= and &tf=; GET /s/<id>.json serves a hand-built track a share carries, share_track,
+   at most SHARE_TRACK_MAX 24 KB; no new environment variable, the records stay in data/share/). Restart the API before
+   the page (tests: apps/api/tests/test_share_course.py, in the api-unittest gate, PASS in S2).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: YES, one line of deploy/nginx.conf (lane m87-share; the header expected none): the share location becomes
+   `location ~ "^/s/[A-Za-z0-9_-]{11}(\.jpg|\.json)?$" {` (was `(\.jpg)?$`), so /s/<id>.json reaches the API. Reload
+   nginx before the page (`nginx -t` first). Without it a shared hand-built course does not load at the recipient (a
+   saved course and a generated course travel in the link itself and do not need it).
+6. The page: one release of this head. m87-fit (a saved course always loads, never hidden by the walls check; the walls
+   progress names its step and the time on it: course/worker.ts, course/load-check.ts, course/progress.ts, walls.ts,
+   packages/tracks editor.ts trackProblems), m87-exit (the editor's Exit: one press with no change; the Save / Leave
+   without saving / Stay dialog after a change: course/editor*, course.ts closeEdit and saveMine's onSaved), m87-share
+   (Share carries the course: course/hook.ts, share.ts, share/flight-link.ts, boot.ts applySharedTransform,
+   packages/scenes shared-settings.ts 'tf'), gate-hitch (no work made at a gate pass: course/view.ts preparePlates and
+   warmPaints), car 15's seams (walls line of a loaded course b25ff969; Leave without saving drops the draft 8097555f);
+   packages/i18n fly/course and fly/share in four locales. fix-probes7 is probe repairs only. sim-core untouched
+   (SIM_CORE_VERSION stays, a6-reference.test.ts unchanged since 66ca8d49 and its hash held in S2's gates).
+7. Lead, by hand, after the release (m87-fit's 'For the lead', verbatim): Publish the walls of d752c7bd (the scan with
+   the owner's two saved courses), so no browser builds them. Today walls are published as files, not as a catalogue
+   flag: the page always asks `/walls/<id>/v<N>/scene.voxel.json` after the shipped place (apps/fly/src/session/loader.ts
+   wallsPlaces), nginx serves them from releases/walls/ on the hub (deploy/nginx.conf `location ^~ /walls/`), put there
+   by deploy/release-walls.sh. Baked here with
+   `node tools/walls/bake-published.mjs U:/Temp/gsfpv-train6/m87-fit/walls d752c7bd` (level 0, 2,000,000 Gaussians, core box
+   keeps 99.86 %, 5 cm, 40 s) and `node tools/walls/wire-size.mjs U:/Temp/gsfpv-train6/m87-fit/walls --write`
+   (the .gz). Files and sha256: scene.voxel.json 641 B 58f4105e16971daa..., scene.voxel.bin 40,937,772 B
+   1662b5096841a82a..., scene.voxel.bin.gz 20,904,666 B 9ca4bd5dae0344e1... (manifest.json sha256 of json+bin 209c0099...).
+   Steps on the hub machine: (1) copy the folder U:/Temp/gsfpv-train6/m87-fit/walls (manifest.json + d752c7bd/v1/) to
+   the deploy PC; (2) `bash deploy/release-walls.sh <that folder> d752c7bd` (it checks room, sends bin, .gz, json through
+   temporary names, compares local, hub and served sha256; every line must say no STOP); (3) check
+   `curl -sI https://gsfpv.flyreelstudio.eu/walls/d752c7bd/v1/scene.voxel.json` answers 200; (4) in the admin set the
+   scene's walls flag (catalogue `collision`) to true, so the scene pages say 'walls' (apps/api/scenepages.py reads it;
+   the page itself finds the file without it). The scan version is v1 (catalogue `version`); a new version needs a new
+   bake. The two saved courses were checked on exactly these walls (Claims 2).
+   Then (car 15, not m87-fit's text): `LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>` (see Live checks:
+   it needs these walls published).
+
+Car 16 (what changed since car 15's head 3ac3ddb6, released (the live site answered release 289a80fe = 3ac3ddb6 plus
+notes on 2026-12-20): `git diff 3ac3ddb6 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/admin.py, apps/api/tracks_admin.py,
+apps/api/tests/test_default_course.py, deploy/README.md (the catalogue entry's field defaultCourse) and
+deploy/live-checks.sh (m87-default-ui, m87-default-page); S3's `git fetch origin` brought origin/main fbf5e923 (three
+lead notes: docs/wip/t6-lead.md, docs/wip/t6-plan.md only), merged as fa7377da: no code, the gates are enough)
+
+1. Walls: nothing to publish. The build used the nine release walls and d752c7bd's, and d752c7bd's walls are already
+   on the live site (the lead published them after car 15, docs/wip/t6-lead.md 2026-12-20 07:40 UTC).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: apps/api/admin.py and apps/api/tracks_admin.py (lane m87-default-admin): the catalogue entry's
+   optional `defaultCourse` (a course id), kept in a saved draft only when it names a visible course of that scene
+   (admin.py clean_scene), published into GET /api/catalog by Publish; the Tracks tab's Make default / Remove default;
+   hiding or deleting the default course clears it from the draft (answer `defaultCleared`). server.py unchanged
+   (TracksAdmin.register wires the check), no new environment variable. Restart the API BEFORE the page: an old API
+   drops `defaultCourse` from a draft the new admin saves. Tests: apps/api/tests/test_default_course.py (api-unittest
+   gate, PASS in S2).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. m87-default-admin (admin bundle: the 'Default course' row in the Scenes tab's
+   Edit, admin/default-course-picker.ts, admin.css; the Tracks tab's mark and buttons, admin/tracks/default-course.ts,
+   tab.ts), m87-scale (admin Scenes: 'Default scene size' the second row of Edit with its hint; the in-flight Reset
+   forgets the pilot's own size instead of storing the default, app/builtin/scale.ts), m87-default-page (packages/scenes
+   catalog.ts reads defaultCourse; the page loads the scene's default course ON at open, course/default-course.ts; the
+   top row's Course on/off = the action of key Shift+T, off remembered per scene in the browser
+   (packages/prefs migrate.ts MACHINE_LOCAL_KEYS); the pause menu's 'Courses of this scene', course/course-switch.ts,
+   app/menu-levels.ts), car 16's seam e86e0849 (the open pause menu's 'Course: show / hide' row follows the on-screen
+   button, app/menu.ts relabel); packages/i18n admin, admin/tracks, fly/course in four locales. sim-core untouched
+   (SIM_CORE_VERSION stays, a6-reference.test.ts unchanged since 66ca8d49, its hash held in S2's gates).
+7. After the release, the owner (agents do not enter the live admin) picks the default course of d752c7bd and
+   publishes (What the owner should try, Car 16 (a)); then `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh
+   <outdir>` (with DEFAULT_COURSE / OTHER_COURSE when he picked d752c7bd-ca576231, see Live checks).
+
+Car 13 (what changed since car 16's head 83e5fe76, released (the live site answered release 83e5fe76, sonic 9ac7876 on
+2026-12-20): `git diff 83e5fe76 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives only deploy/live-checks.sh (p-start-accept, p-drone-accept,
+int4-c13-path); S3's `git fetch origin` found nothing on origin/main that is not in HEAD: no merge)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls and d752c7bd's (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: none (apps/api unchanged; no restart needed).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged).
+6. The page: one release of this head. p-start (packages/collision start.ts: the scan's start in the well scanned part;
+   session/start-map.ts, session/index.ts; app/builtin/start-here.ts: the pause menu's 'Start here' and 'Use the scan's
+   own start', the start kept per scan in this browser, packages/prefs defs/scene.ts, levels.ts), p-drone (ui/drone.ts,
+   drone-settings.ts, drone-file.ts, drone-tune.css: the Drones page's own settings with the camera uptilt first, the
+   line where the data is kept, 'Save this drone to a file' / 'Load a drone from a file'; packages/prefs io.ts,
+   schema.ts), view-lod7 (packages/render-pc view-lod.ts on engine 2.24.2), gen5-lublin (packages/tracks plan.ts,
+   autofix.ts: Lublin's 'city above'), car 13's seams 55f33fb3 (start-here.ts with a course on, course.ts
+   startWithoutCourse, ui/settings/data.ts a one-drone file); packages/i18n fly/start and fly/dronepage in four locales;
+   llms.txt and features.json regenerated. sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged
+   since 66ca8d49, its hash held in S2's gates).
+7. After the page: `LIVE_ONLY=<live_only of int4-car13.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 13).
+
+Car 14 (what changed since car 13's head 21fd3b0a, released (the live site answered release 21fd3b0a, sonic 9ac7876 on
+2026-12-20): `git diff 21fd3b0a HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives only deploy/live-checks.sh (m90-gen-accept,
+m87-share-recipient, editor-bar-overlap, editor-bar-mouse); S3's `git fetch origin` found nothing on origin/main that is
+not in HEAD: no merge. p-start-server, the lane that would change the API, is held: none of its files is in this head)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls and d752c7bd's (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files: none. apps/api is byte for byte car 13's (no new public request, no restart). Nothing has to prove a
+   new API answering, because none is shipped; the release script's usual API answer (unchanged) is enough.
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx unchanged; no new path, no body size).
+6. The page: one release of this head. m90-gen with fix-m90-gen (packages/tracks plan.ts, request.ts, generate.ts,
+   worker.ts: 'Distance between gates' in the Generate dialog with the level's values, a link code .d<min>-<max>; Here
+   keeps the drone at the pressed place until the course shows, takeQueuedHere; course.ts, generate-dialog.ts,
+   app/context.ts, app/keys.ts, packages/prefs keymap.ts (Ctrl+Shift+G), defs/course.ts course.gaps, defs/levels.ts,
+   schema.ts json kind 'gaps'; fly.css .gen-gaps), fix-editor-bar (the course editor's top bar goes under the top-row
+   buttons instead of over them: fly.css, the editor's place(), the lone sound button 44 px on phones); packages/i18n
+   fly/course in four locales; llms.txt and features.json regenerated (gen-catalog up to date). sim-core untouched
+   (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's gates).
+7. After the page: `LIVE_ONLY=<live_only of int4-car14.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 14).
+
+Car 17 (what changed since car 14's head b135f6ba, released (the live site answered release b135f6ba, sonic 9ac7876 on
+2026-12-21): `git diff b135f6ba HEAD -- apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core
+tools/bench/test/a6-reference.test.ts tools/rc-bridge` gives apps/api/starts.py (new), starts_admin.py (new), server.py,
+admin.py, the tests apps/api/tests/test_starts.py, test_starts_api.py, test_nginx_starts.py (new) and
+test_admin_routes.py, deploy/nginx.conf (`location = /api/starts`) and deploy/live-checks.sh; S3's `git fetch origin`
+brought 570ec08d and ade93cd5 (docs/wip/t6-lead.md only: no code), merged 7262928f; a second fetch in S3 run 2 found
+nothing new)
+
+1. Walls: nothing to publish. No lane re-baked walls; the build used the nine release walls (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API files, restarted BEFORE the page: apps/api/starts.py, starts_admin.py, server.py, admin.py (hand-over 'api';
+   the tests are not deployed: ship_handover.py passes basenames to release-api.sh, which copies them to the API's root).
+   New public request POST /api/starts (a pilot offers a start: body at most 1024 bytes; 6 an hour a client address, 1
+   stored a scan a client a day, 120 an hour all clients, 20 waiting a scan, disk guard 1 GB; no address stored); the
+   owner's /api/admin/starts... behind the admin session; data DATA_DIR/starts/offers.json, made on the first offer.
+   No config.env change is needed: STARTS_WALLS_DIR is optional (unset, an offer is stored "unchecked" and the admin's
+   Starts tab checks the walls itself, as proven on the live-data copy with STARTS_WALLS_DIR set and by the lane without
+   it); mounting releases/walls read-only and setting it is a later hardening, not a step of this release. An old page
+   against the new API is fine (nobody offers); a new page against the old API gets 404 and says "failed" (S2's seam
+   test), so the API goes first. What proves the new API answers: release-api.sh's sha256 equality of the four files on
+   both ends, then /api/health 200 within 40 s with no traceback in the log after the restart (no read-only HTTP route
+   tells old from new: the old API also answers /api/admin/starts with 401).
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: YES (hand-over nginx true: release-nginx.sh pushes this head's deploy/nginx.conf, nginx -t, reload). The new
+   block, just before the owner bot's webhook block:
+   `location = /api/starts { limit_except POST { deny all; } set_real_ip_from 10.0.0.0/8; set_real_ip_from 172.16.0.0/12;
+   set_real_ip_from 192.168.0.0/16; set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For; real_ip_recursive on;
+   client_max_body_size 4k; proxy_pass $api_upstream/api/starts; proxy_set_header X-Forwarded-For $remote_addr;
+   proxy_set_header Cookie ""; proxy_set_header Authorization ""; add_header X-Content-Type-Options nosniff always;
+   add_header Referrer-Policy no-referrer always; }` (the review's finding 2: the per-address limit holds only with these
+   real-IP lines and $remote_addr, never $proxy_add_x_forwarded_for; apps/api/tests/test_nginx_starts.py pins it, NEG on
+   b135f6ba's config fails). The admin routes go through the existing `^~ /api/admin/`. Proof after the reload:
+   p-start-server-routes (GET /api/starts 403 from the block; before it the static site answered 200 HTML).
+6. The page: one release of this head. gen-plants (packages/tracks plan.ts layByRoute: a plants tray at the owner's size
+   keeps >= 80 % of the gates under the leaves' top on every seed, PLANTS_UNDER_TOP) with car 17's seam b5abe7da (plan.ts
+   atSize: with the pilot's own gate distances no over-the-leaves spare: distances AND leaves, or the not-fit box);
+   p-start-server (the pause menu's 'Offer this start to everyone', app/builtin/start-offer.ts, start-here.ts,
+   session/index.ts useAcceptedStart / SpawnFrom 'accepted', app/menu-levels.ts; packages/scenes catalog.ts reads
+   defaultStart; the admin's 'Starts (n)' tab, admin/starts/*.ts, admin/main.ts, admin.css; packages/prefs migrate.ts gsfpv.startOffers.v1 machine-local; packages/i18n fly/start and admin/starts
+   in four locales). sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's
+   gates). The product code (apps/fly, packages) is byte for byte that of the S2 release build 04963f14 (`git diff
+   04963f14 HEAD -- apps packages` = apps/api/tests/test_nginx_starts.py only). What proves the new page answers:
+   release-train.sh's live release.json naming this head; the admin page: int4-c17-admin-file (the live
+   admin/index.html sha256 = 8644af89..., the file checked on the live-data copy).
+7. After the page: `LIVE_ONLY=<live_only of int4-car17.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 17).
+   Nothing is left for the owner: offers appear in the admin's Starts tab when pilots send them.
+
+Car 18 (what changed since car 17's head 9dd6a562, released: the live site answered release.json
+{"sha":"9dd6a562","sonic":"9ac7876"} and admin/index.html 8644af89... on 2026-12-21. `git diff --stat 9dd6a562 HEAD --
+apps/api apps/rooms deploy packages/sonic-fpv packages/sim-core tools/bench/test/a6-reference.test.ts` gives
+deploy/live-checks.sh only; S3's `git fetch origin` brought d8b4b352 (docs/wip/t6-lead.md only: no code), merged
+4f91c9e6)
+
+1. Walls: nothing to publish. No lane re-baked walls; the builds used the nine release walls (live).
+2. The sound package: nothing. The pin of packages/sonic-fpv stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live);
+   package_sha is empty.
+3. The API: nothing (hand-over api []; apps/api unchanged). No restart.
+4. Rooms: no (apps/rooms and apps/api/rooms unchanged).
+5. nginx: no (deploy/nginx.conf unchanged since car 17's head, which the live nginx already runs; hand-over nginx false).
+6. The page: one release of this head. fix-overlap-open (apps/fly course/edit-press.ts editPress: a Shift+B pressed
+   while a link's course is on its way waits, shows course.edit.coming and opens the editor on that course; hook.ts,
+   app/builtin/course.ts; packages/i18n fly/course course.edit.coming in four locales) with car 18's two seams
+   (99db7355 keptPress: no random course behind the open Generate window; 30e33fc0 top-bar.ts setLine places bar and
+   row in one task). sim-core untouched (SIM_CORE_VERSION stays; a6-reference.test.ts unchanged, its hash held in S2's
+   gates). The product code is byte for byte that of the S2 release build 5cd7f90e (`git diff 5cd7f90e HEAD -- apps
+   packages scripts` empty). What proves the new page answers: ship.sh's checks, then release-train.sh's live
+   release.json naming this head (the `sha` of int4-car18.json, 8 characters); the admin page: int4-c17-admin-file,
+   whose pin car 18 moved to its own build (live admin/index.html sha256 = e47e4f16..., evidence/2026-12-21/int4-car18/
+   dist-admin.sha256; the shared chunk api-*.js now carries the four new texts, so the admin page names another hash).
+   Before the release that check FAILs on the live site (8644af89...): the negative control.
+7. After the page: `LIVE_ONLY=<live_only of int4-car18.json> bash deploy/live-checks.sh <outdir>` (Live checks, Car 18).
+   Nothing is left for the owner.
+
+Car 19 (what changed since car 18's head 1dc97357, released: the live site answers release.json {"sha":"1dc97357",
+"sonic":"9ac7876"} on 2026-12-21. `git diff --stat 1dc97357 HEAD -- apps/api apps/rooms deploy packages/sonic-fpv
+packages/sim-core packages/input packages/collision tools/bench/test/a6-reference.test.ts` gives deploy/live-checks.sh
+only)
+
+1. Walls: nothing to publish.
+2. The sound package: nothing. The pin stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live); package_sha is empty.
+3. The API: nothing (api []). fix-early-keys' diagnosis: the API did not block the list, the page asked it late. No restart.
+4. Rooms: no.
+5. nginx: no (deploy/nginx.conf unchanged; no 'For the lead' names it).
+6. The page: one release of this head. fix-early-keys: apps/fly course/kept-press.ts (new), course/store.ts,
+   course/hook.ts, app/builtin/course.ts, app/builtin/course-lazy.ts, app/flight.ts; three texts in packages/i18n
+   fly/course in four locales. What proves the new page answers: ship.sh's checks, then release-train.sh's live
+   release.json naming this head (the `sha` of int4-car19.json, 8 characters); the admin page: int4-c17-admin-file, pin
+   c2dab512... (evidence/2026-12-21/int4-car19/dist-admin.sha256; the shared chunk carries the new texts, so the admin
+   page names another hash).
+7. After the page: `LIVE_ONLY=<live_only of int4-car19.json> bash deploy/live-checks.sh <outdir>`.
+
+Car 20 (what changed since car 19's release 79a57eff, live: release.json {"sha":"79a57eff","sonic":"9ac7876"} on
+2026-12-22 16:00 UTC. `git diff --name-only 79a57eff..HEAD -- apps/api apps/rooms deploy packages/sonic-fpv
+packages/render-pc packages/scenes packages/sim-core packages/collision packages/input
+tools/bench/test/a6-reference.test.ts` gives deploy/live-checks.sh only)
+
+1. Walls: nothing to publish.
+2. The sound package: nothing. The pin stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live); package_sha is empty.
+3. The API: nothing (api []). m92-log keeps a report within the present caps by itself. No restart.
+4. Rooms: no.
+5. nginx: no (deploy/nginx.conf unchanged; no 'For the lead' names a line).
+6. The page: one release of this head. m92-type (app/key-owner.ts, app/keys.ts, devices/keyboard.ts, the forms), m92-start
+   (app/builtin/course.ts, course/start-log.ts, packages/tracks/src/route.ts), m92-log (app/trail/*, app/diagnostics.ts, one
+   text of the report form and one of the privacy page in four locales), fix-c19-checks (sonic/speech-turns.ts).
+   What proves the new page answers: ship.sh's checks, then release-train.sh's live release.json naming this head (the `sha`
+   of int4-car20.json, 8 characters); the admin page by int4-c17-admin-file, pin 1a7a5057...
+   (evidence/2026-12-22/int4-car20/dist-admin.sha256).
+7. After the page, on GitHub's machines: cloud_pages.py live with the live_only of int4-car20.json.
+This car does not change how a scan is drawn: the diff over packages/render-pc and packages/scenes is empty.
+Held: m92-gen (the lead, 2026-12-22 15:30 UTC: its link marks make a course's id longer and an id over 80 characters cannot
+be saved; lane m94-save repairs that, both go out with car 21). It is not in this head.
+
+Car 21 (what changed since car 20's release 60d5c86f, live: release.json {"sha":"60d5c86f","sonic":"9ac7876"} on 2026-12-22 23:00 UTC.
+The same `git diff --name-only` as for car 20, from 60d5c86f, gives deploy/live-checks.sh only)
+
+1. Walls: nothing to publish.
+2. The sound package: nothing. The pin stays 9ac7876dee42b8a874e51e6d46eb7cf8d70c3a48 (live); package_sha is empty.
+3. The API: nothing (api []). 4. Rooms: no. 5. nginx: no.
+6. The page: one release of this head: m92-gen, m93-fix, m94-save, m93-paths (a tool and docs, nothing of it on the page) and this car's
+   repairs (app/escape.ts, course/editor/warn.ts and panel.ts, app/trail/flight.ts).
+   What proves the new page answers: ship.sh's checks, release.json naming this head (the `sha` of int4-car21.json, 8 characters), the
+   admin page by int4-c17-admin-file, pin f6e6eb62... (evidence/2026-12-22/int4-car21/dist-admin.sha256).
+7. After the page, on GitHub's machines: cloud_pages.py live with the live_only of int4-car21.json.
+Going back to car 20's page: links made by the new page with a fitted course (they begin with g5) are not read by the old one.
+Held: no lane. Open faults: "Held faults, car 21" under Seams (4 minor), and minors 1 to 3 of m92-gen's fifth review, all three older than
+this car and each with its repair named (U:/Temp/gsfpv-train4/reviews/m92-gen.md): on a scene change a link's Add here part (`linkAdds`) and
+"open the editor after" (`reopenAfter`) outlive the scene, and a course that comes while the next scene loads throws (course.ts:958).
+They were not repaired here: the page would have changed after its last page run.
 
 ## Live checks
 
@@ -1766,6 +2890,252 @@ tutor-air-first-flight); no car 12b lane touches them.
 
 live_only (int4-car12b.json, one line): car 12's names, then fix-gen4-here,fix-gen4-here-switch,fix-gen4-here-editor.
 
+Car 15. After the API restart, the nginx reload and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>`
+with the names below (the hand-over's live_only), then the whole file as usual.
+
+fix-probes7's seven repaired checks (bodies in deploy/live-checks.sh; S2 run 1 and 2 on the release build through
+LIVE_ONLY): edit4b-course-life PASS, edit4s-drafts PASS, gap-gen-asked-course PASS, tutor-say-start PASS;
+lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gen4-generate-dialog FAIL on the build too, and WILL FAIL after the
+release: the two PAGE DEFECTs fix-probes7 named honestly (playcanvas 2.24.2 has no evaluateNodeDistances, so the view's
+priority rule is off; Lublin 2f1ddf5f's Here course lies near the ground), no lane of car 15 repairs them. They are in
+live_only because the header asks for the seven; their FAIL is known, not a new break of this release.
+
+gate-hitch (lane gate-hitch, read-only, drawn, GPU lock, about 3 min; the owner's saved course of d752c7bd read by GET):
+PASS on the release build by the course's link and by the pause menu's Load (S2 seam (e)); FAILs before the lane.
+
+New in deploy/live-checks.sh (car 15 S3, m87-exit's 'For the lead': "m87-exit-path.mjs against the live site, rounds 1
+and 3 must PASS; round 2 is skipped on live"). The probe got the read-only guard of the other live checks for a
+non-localhost address (every request but GET, HEAD and OPTIONS, and analytics, aborted and listed as 'blocked'); no save
+button is pressed (round 2 skipped); each honours LIVE_ONLY through run(); a failed step exits 1:
+- m87-exit-path (scan 70b50d42, render off): negative control against the live site (release 7b5bab91, before car 15):
+  FAIL at 1.exitAsks ('no dialog at the first Exit with changes'), blocked 3 x POST /api/e (the page's events, aborted).
+- m87-exit-linked (scan d752c7bd with &course=d752c7bd-ca576231, LINKED=1: the course stays on, chip and 'Course: hide'
+  after every close): negative control against the live site: FAIL at L.linkedOn (the course did not come on in
+  480 s: gates 0, source none; the old page; why it stayed off was not read further), blocked 3 x POST /api/e.
+The positive side with the guard on: the release build of d7b4cbcc (product = HEAD's) with the nine walls and
+d752c7bd's, local API on a copy of the live data, addressed as http://DESKTOP-7GARTHI:6180 so the probe takes it for a
+live site (live true; round 2 skipped), through `LIVE_ONLY=m87-exit-path,m87-exit-linked bash deploy/live-checks.sh`:
+both PASS, LIVE CHECKS: PASS (m87-exit-path 10 steps, m87-exit-linked 13 steps, course on with 24 gates, source server;
+each blocked 3 x POST /api/e and nothing else; U:/Temp/gsfpv-train4/int4/logs-c15s3).
+The same build with d752c7bd's walls withheld (as the live site will be between the release and the lead's step 7):
+m87-exit-linked FAIL at L.linkedOn (480 s, gates 0, source none; logs-c15s3b). With ?render=off the scan is never
+downloaded (session/index.ts drawScan), so the page cannot build the walls itself and the linked course waits for them:
+a limit of the logic-only test mode, not of the page (drawn, the same course without published walls comes on: S2's
+m87-fit-accept and gate-hitch by the link). So m87-exit-linked is NOT in live_only: the lead runs it
+(`LIVE_ONLY=m87-exit-linked bash deploy/live-checks.sh <outdir>`) after publishing d752c7bd's walls (Deploy order 7);
+the comment above it in deploy/live-checks.sh says so. m87-exit-path (70b50d42, release walls) is in live_only.
+
+Not live checks (they write on the server, or need a dist folder): m87-share-accept (stores a share record; ran on the
+local build with a local API on a copy of the live data, 9/9 PASS) and m87-fit-accept (serves a dist folder itself;
+4/4 PASS on the local build). After the release the lead checks those two paths by hand (the owner's (a) and (b)
+below; for (b) a fresh share link, which creates one share record on the live site, the owner's own action).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start); no car 15 lane touches them.
+
+live_only (int4-car15.json, one line): car 12b's 24 names, then edit4b-course-life,edit4s-drafts,gap-gen-asked-course,
+tutor-say-start,lod-view-on-2f1ddf5f,lod-view-on-70b50d42,gen4-generate-dialog,gate-hitch,m87-exit-path (m87-exit-linked after
+the walls of d752c7bd, see above).
+
+Car 16. After the API restart and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's
+live_only (car 15's 33 names, then m87-exit-linked and m87-default-ui), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 16 S3, the lanes' 'For the lead'). Both use the lane's probe
+tools/bench/scripts/m87-default-page-accept.mjs, which got the read-only guard of the other live checks for an http(s)
+address (every request but GET, HEAD and OPTIONS, and analytics, aborted and listed as 'blocked' in the JSON) and a
+MODE=ui; the mouse at 1536x730 x1.25, render off, a fresh profile, under the GPU lock; each honours LIVE_ONLY through
+run(); a failed step exits 1:
+- m87-default-ui (no default needed): scan d752c7bd shows the top row's Course button (the scene has saved courses),
+  the pause menu's 'Courses of this scene' lists both of the owner's courses (the catalogue's default first and marked
+  when there is one, none marked when there is none; the catalogue must be readable); nothing is loaded or saved.
+  In live_only.
+- m87-default-page (the lane's whole path: the default on at open, the button off, a reload keeps it off, the button on,
+  the list loads the other course): needs the owner's pick of a default for d752c7bd in the admin and its Publish, so it
+  is NOT in live_only: run `LIVE_ONLY=m87-default-page bash deploy/live-checks.sh <outdir>` after Deploy order 7; when
+  he picks d752c7bd-ca576231, add `DEFAULT_COURSE=d752c7bd-ca576231 OTHER_COURSE=d752c7bd-82adfc8d`.
+Negative control against the live site (release 289a80fe, before car 16): m87-default-ui FAIL at shown and list (no
+button, no list row), m87-default-page FAIL at all five steps; blocked only POST /api/e (the page's events, aborted).
+Positive side with the guard on: the release build of 83345d2a (product = HEAD's) with the nine walls and d752c7bd's,
+served as http://localhost:6180 (an http address, so the probe runs as on a live site), local API on a copy of the live
+data: without a default m87-default-ui PASS (rows ca576231, 82adfc8d, none marked; the first run read the catalogue
+before the API was up and still passed, so the check now fails when the catalogue is unreadable, and the rerun PASS);
+on the seam copy (default d752c7bd-82adfc8d, size 1.5) m87-default-ui PASS (82adfc8d first and marked) and
+m87-default-page 5/5 PASS; blocked only POST /api/e. Logs U:/Temp/gsfpv-train4/int4/logs-c16s3, JSONs
+evidence/2026-12-20/int4-car16/s3/.
+m87-exit-linked (car 15's check, left out of car 15's live_only until d752c7bd's walls were published): the walls are
+live now (t6-lead 2026-12-20 07:40 UTC) and the check PASSes against the live site (release 289a80fe, 12:22 UTC), so it
+joins live_only: car 16 changed course.ts and the pause menu's Course row, which it watches.
+Not live checks: the admin paths (m87-default-admin-accept, m87-scale-accept, int4-c16-seams: they log in and Publish)
+ran only on the local build (S2, all PASS); the owner checks them by hand (What the owner should try, Car 16 (a)-(c)).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start); no car 16 lane touches them.
+
+Car 13. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car 16's
+35 names, then p-start-scan-starts, p-start-accept, p-drone-accept, int4-c13-path), then the whole file as usual.
+
+New in deploy/live-checks.sh (car 13, 0237247d; the lanes' 'For the lead' and point 8 of the header). Each is read only
+(every non-GET request to /api/ and the usage counter /api/e aborted in the browser; a local setting and a downloaded
+file are not a save on the server), runs under the GPU lock ('locked'), honours LIVE_ONLY through run(), and exits 1
+on a failed step:
+- p-start-accept (lane p-start, scripts/p-start-accept.mjs, the keyboard): Lublin 2f1ddf5f, the scan's start good,
+  fly 20 m, key R to the start, 'Start here', key R to his place, a reload keeps it, 'Use the scan's own start'.
+- p-drone-accept (lane p-drone, scripts/p-drone-accept.mjs, the mouse at 1536x730): Esc, Drones; the drone's own
+  settings with camera uptilt first, set to 0; the line where the data is kept; 'Save this drone to a file'; Settings
+  and the Drones page one value; 'Load a drone from a file' in a fresh browser context.
+- int4-c13-path (car 13, scripts/int4-c13-path.mjs, the MOUSE at 1536x730, the pointer locked by a click): the pilot's
+  path (a), (b), the pause rows at 1366x768 and 844x390, and with d752c7bd's course linked the start before gate 1.
+- p-start-scan-starts (lane p-start, already in the file, no lock): every catalogue scan's start is Node's start of the
+  well scanned part within 1 m.
+Negative control against the live site (release 83e5fe76 = car 16, 2026-12-20 16:00-16:20 UTC; JSONs in
+evidence/2026-12-20/int4-car13/s3-neg/): p-start-accept FAIL at startHere, resetToMine, reload, useScanStart (lock,
+startGood, fly20, resetToStart PASS); p-drone-accept FAIL at all five steps (no own settings on the Drones page);
+int4-c13-path FAIL at a.ground (the live page does not yet tell where the start came from: spawnFrom null; the place
+itself is the same, 1.5 m over the ground, 80 m free above), b.startHere, b.crashBack, b.reload, b.useScanStart,
+course.keep (a.lock, a.takeoff, both rows PASS). p-start-scan-starts PASSES on the live site already: no catalogue
+scan's start is moved by the map today (movedByMapM 0 on every row, Lublin included), so it is a guard of the rule
+for later scans and walls, not a negative control. Positive side: all four PASS on the release build of 3d0e9b69
+served as http://localhost:6180 (S2 runs 2 and 3; Status, Car 13).
+The sound start screen and the tutorial's first step keep their read-only checks (gap-sound-start,
+tutor-air-first-flight, tutor-say-start, in live_only); gap-sound-start and tutor-air-first-flight PASSED on the build
+of 3d0e9b69 (p-start's seam: a lesson
+world keeps its own start). view-lod7's lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gen5-lublin's
+gen4-generate-dialog are in live_only (car 16's names) and PASSED on that build.
+
+Car 14. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car 13's
+39 names, then m90-gen-accept, m87-share-recipient, editor-bar-overlap, editor-bar-mouse), then the whole file as usual.
+Each is read only (every request but GET, HEAD and OPTIONS, and analytics, aborted in the browser; no save pressed),
+honours LIVE_ONLY through run() and exits 1 on a failed step:
+- m90-gen-accept (lane m90-gen, the mouse at 1536x730, render off, d752c7bd): Ctrl+Shift+G, Shift+G, Here, Build, the
+  drone at the pressed place until gate 1 is by it, the distance row with the level's values, 10 to 20 m held, the
+  link's .d10-20.
+- m87-share-recipient (the acceptance of cars 15 and 16 kept, profile B, a friend's fresh browser): the fly link and the
+  picture link of share record qK3GxKyXtMU; the course on with its chip, the drone before gate 1, gate 1 passed.
+- editor-bar-overlap (lane fix-editor-bar, render off, four languages, five sizes): Shift+B, the editor's bar meets no
+  top-row button, OSD line or the editor's window; phone buttons 44 px.
+- editor-bar-mouse (new in car 14, the pilot's path of fix-editor-bar, the MOUSE at 1536x730 x1.25, pointer locked by a
+  click, under the GPU lock): Shift+B, then a click on Motor sound, Full screen, Messages, Share and the editor's Exit;
+  each lands on that very button and the page answers.
+Negative control on the live site (release 21fd3b0a = car 13, 2026-12-20; S2 and S3): m90-gen-accept FAIL (steps 3-5,
+no distance row), editor-bar-overlap FAIL ('bar over' the row at 1536x730), editor-bar-mouse FAIL at 3.share,
+3.share.editorKept, 4.exit (evidence/2026-12-20/int4-car14/s3-neg/editor-bar-mouse.json); m87-share-recipient PASSES on
+the live site already (a guard of cars 15 and 16's released path, not a control). Positive side: all four PASS on the
+release build of 23119d0e served as http://localhost:6180 (S2; editor-bar-mouse is the same script as S2's
+fix-editor-bar-mouse 8/8). The sound start screen and the tutorial's first step keep their read-only checks
+(gap-sound-start, tutor-air-first-flight, tutor-say-start in live_only); both PASSED on 23119d0e (S2, live-checks.sh on
+:6180). Nothing in this head offers a start to the server (p-start-server held), so no check of that is added.
+
+Car 17. After the API restart, the nginx reload and the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>`
+with the hand-over's live_only (car 14's 43 names, then int4-c17-plants-a, int4-c17-plants-b, p-start-server-routes,
+int4-c17-admin-file; all 47 are names of deploy/live-checks.sh, the two lod-view-on-* made by its loop), then the whole
+file as usual. Each new one is read only (the two drawn ones abort every request but GET, HEAD and OPTIONS, and the
+page's visit counter, and list them as blocked; the two curl ones send GET only; nothing is offered, saved or logged in),
+honours LIVE_ONLY through run() and exits 1 on a failed step:
+- int4-c17-plants-a (lane gen-plants, path (a); scripts/int4-c17-plants-path.mjs MODE=leaves, the MOUSE at 1536x730
+  x1.25, pointer locked by a click, under the GPU lock): micro-greens ab5efa0e at Scene size x15, key P, Beginner, Here,
+  Build, five times; each course keeps >= 80 % of its gates under the leaves' top (share per Build in the JSON).
+- int4-c17-plants-b (path (b), MODE=gaps GAPS=3-8): the same with the pilot's own gate distances 3 and 8 m typed into the
+  dialog; each Build a course with every leg within 3-8 m AND the leaves, or the not-fit box.
+- p-start-server-routes (lane p-start-server; curl): GET /api/starts 403 (nginx's POST-only block), GET
+  /api/admin/starts 401 JSON (no session), GET /api/catalog 200 JSON.
+- int4-c17-admin-file (curl): the live admin/index.html's sha256 equals evidence/2026-12-20/int4-car17/dist-admin.sha256
+  (8644af89..., the admin file of the build checked on the live-data copy; it names the hashed bundles).
+Kept and covering what changed: gap-gen-asked-course (gen-plants: gap-gen-accept step 3 plants share >= 0.8, step 5 the
+room guest's adopted course), p-start-accept and p-start-scan-starts (the start order with the catalogue's new
+defaultStart: none is published until the owner accepts one), int4-c13-path (the pilot's own start and 'Use the scan's
+own start'), m90-gen-accept (the pilot's distances), gen4-generate-dialog (Lublin's course).
+Negative control on the live site (release b135f6ba, 2026-12-21; U:/Temp/gsfpv-train4/int4/c17/live-neg and adm-neg):
+p-start-server-routes FAIL (GET /api/starts 200 HTML; the other two already as wanted), int4-c17-admin-file FAIL (live
+b9b1823d..., checked 8644af89...). int4-c17-plants-a and -b PASS 5/5 there (shares 1.000 x3, 0.818 x2 in (b)), and a
+build of HEAD with the unrepaired plan.ts of 7f6b7a69 passed (b) 5/5 too: the page's five Builds from the drone's own
+start do not meet the seeds that broke, so these two are guards of the pilot's path, and their negative control is the
+vitest one (int4-c17-seams with the old line FAILs 3 cases; gen-plants-sweep FAILs on 8c3d58c8).
+Positive side: int4-c17-plants-a 5/5 and -b 5/5 on the release build of 04963f14 served as http://localhost:6180 (S2,
+evidence/2026-12-20/int4-car17/plants-path-a.json, -b.json); int4-c17-admin-file PASS on that build's dist served as
+http://127.0.0.1:6190 (S3 run 2, adm-pos); p-start-server-routes can only pass behind the new nginx block (the local
+python API is not behind nginx): its parts are tested by test_nginx_starts.py (the block) and the API tests (401
+without a valid admin session, test_starts_api.py). The sound start screen and the tutorial's first step keep their read-only
+checks (gap-sound-start, tutor-air-first-flight, tutor-say-start in live_only); gap-sound-start and
+tutor-air-first-flight PASSED on 04963f14 (S2, live-checks.sh on :6180, 16/16). The offer itself, the admin's Starts
+tab and a private window at the accepted place are NOT live checks (they would store an offer or enter the live admin):
+they ran on a copy of the live data (p-start-server-accept LIVE_COPY 12/12, S2).
+
+Car 18. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only (car
+17's 47 names, then editor-press-early, int4-c18-press-once, int4-c18-press-20s; all 50 are names of
+deploy/live-checks.sh, the two lod-view-on-* made by its loop; U:/Temp/gsfpv-train4/int4/c18s3/live_only.txt), then
+the whole file as usual. The three new ones are read only (scripts/fix-overlap-open-probe.mjs aborts every request but
+GET, HEAD and OPTIONS and lists them as blocked; nothing is saved, offered or logged in; render off, no GPU lock),
+honour LIVE_ONLY through run() and exit 1 on a failed run:
+- editor-press-early (lane fix-overlap-open): es, desktop 1536x730 and phone 390x844, the link course d752c7bd-ca576231,
+  the course list's answer held 8 s, Shift+B pressed while the list is on its way: the page answers 'waits' and the
+  editor opens on THAT course.
+- int4-c18-press-once and int4-c18-press-20s (car 18, path (a)): en, es, pl, ru, a fresh profile each, the mouse click
+  locks the pointer (REQUIRE_LOCK=1), Shift+B at once / 20 s later: the editor opens on THAT course (an early press:
+  the page's 'waits' answer, then the editor).
+- int4-c17-admin-file (kept name; its pin moved to car 18's build, Deploy order, Car 18 item 6): the live
+  admin/index.html sha256 = e47e4f16... (evidence/2026-12-21/int4-car18/dist-admin.sha256). The admin of that very
+  build ran on a copy of the live data (U:/Temp/gsfpv-train6/live-copy, test password) before the pin was written:
+  v1516-admin-copy PASS (login, Scenes size row, default course, Publish, the pilot's view, Tracks default marks;
+  evidence/2026-12-21/int4-car18/v1516-admin-copy.json) and p-start-server-accept LIVE_COPY 12/12 PASS (the Starts tab;
+  p-start-server-accept-live-copy.json). The admin's own bundle differs from the live one only by the import name of
+  the shared chunk api-*.js, which gained the four course.edit.coming texts (U:/Temp/gsfpv-train4/int4/c18s3, diff).
+Kept and covering what changed: editor-bar-overlap (its command line unchanged; fix-editor-bar-overlap.mjs now presses
+once the link's course is up), editor-bar-mouse, m87-exit-path, m87-exit-linked (the editor's Exit), gen4-generate-dialog
+and m90-gen-accept (the Generate window with Shift+B's keptPress), edit4b-course-life, int4-c13-path. The sound start
+screen and the tutorial's first step keep gap-sound-start, tutor-air-first-flight and tutor-say-start (no sound or
+tutorial file changed in this car).
+Negative control on the live site (release 9dd6a562, 2026-12-21; U:/Temp/gsfpv-train4/int4/c18s3/live-neg):
+editor-press-early FAIL 2/2 ('editor not open', at the press serverTracks -1, no answer from editPress); int4-c18-press-
+once FAIL 3/4 (en: the editor never opened, the old bug itself; pl, ru: no 'waits' answer from the old page; es pressed
+after the list came, PASS); int4-c18-press-20s PASS 4/4 (a guard: pressed after the list, as before the lane);
+int4-c17-admin-file FAIL (live 8644af89..., checked e47e4f16...). Positive side: the three probes PASS on the release
+build of 5cd7f90e served as http://localhost:6180 (S2: editor-press-early 2/2, int4-c18-press-once 4/4,
+int4-c18-press-20s 4/4); int4-c17-admin-file PASS on this head's dist served as http://127.0.0.1:6190 (c18s3/adm-pos).
+The live page loaded slowly in headless Chrome (the press 6-73 s after the load); WAIT_MS=90000 counts from the press.
+
+Car 19. After the page: `LIVE_ONLY=<names> bash deploy/live-checks.sh <outdir>` with the hand-over's live_only: car 18's
+50 names, then actions-press-early and int4-c19-path (all are names of deploy/live-checks.sh, the two lod-view-on-* made
+by its loop). The new ones are read only (every request but GET, HEAD and OPTIONS is aborted in the browser), draw
+nothing (render off, no GPU lock), honour LIVE_ONLY through run() and exit 1 on a failure:
+- actions-press-early (the lane's): ten presses on the link course d752c7bd-ca576231, five with the list held until 8 s
+  after the press, five with the course's file held 8 s.
+- int4-c19-path (the car's, paths (a) and (b)): en, es, pl, ru x four cases, 16 fresh profiles, about 6 min on the local
+  build, longer on a slow live page.
+- int4-c17-admin-file (kept name): its pin moved to c2dab512....
+Negative control on the live site (release 1dc97357, 2026-12-21, U:/Temp/gsfpv-train4/int4/logs-c19s3/live2 and /hold):
+int4-c19-path FAIL, 4 of 16: 'load' in every language ('menu item disabled': the old page's 'Fly the course saved for
+this scene' does nothing until the list is in); with the hold counted from the press again FAIL in en and ru. The other
+twelve PASS on the old page too: without a course link nothing was loading that could drop them. They are guards; the
+control for those presses is actions-press-early (live 3 of 3 cases run FAIL: gen-key-load, adopt-list, load-list; the
+local build of the page before the lane 8 of 10 FAIL). int4-c17-admin-file FAIL (live e47e4f16..., checked c2dab512...).
+Positive side on the build 62910b4d served as http://localhost:6180: int4-c19-path 16/16, actions-press-early 10/10,
+int4-c17-admin-file PASS.
+
+Car 20. After the page: the hand-over's live_only: car 19's 52 names, then m92-type, m92-start, int4-c20-path. The new ones
+are read only (every request but GET, HEAD and OPTIONS is aborted in the browser, no report is sent), undrawn, honour
+LIVE_ONLY through run() and exit 1 on a failure. Each ran as its own line of live-checks.sh on a GitHub machine against
+this car's build a9beefc0 (run 51095342372): m92-type 64 of 64 steps in 45 s, m92-start 5 of 5 cases in 223 s, int4-c20-path
+27 of 27 steps in 82 s.
+- m92-log has no read-only check: only a sent report shows the trail, and none is sent to live. The first real report after the
+  release shows it (report-read.mjs prints a TIMELINE).
+- Changed names: accept-fly ends with an error on a failed item now (before it said PASS whatever it found); tutor-say-start
+  hears the whole list of keys (about 70 s longer); actions-press-early says 'measured: N of 10'.
+- Negative control on live 79a57eff before the release: int4-c20-path FAIL (evidence path-live-79a57eff.json: the form opened by
+  key B has no focus, typed letters are not in the text, the editor does not open on the link's course); tutor-say-start FAILS
+  on live before the release every time (fix-c19-checks); int4-c17-admin-file must FAIL there, the pin is the new build's.
+- NOT JUDGED on those machines (no graphics card): lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gate-hitch.
+
+Car 21. After the page: the hand-over's live_only: car 20's names, then m93-fix, m92-gen-accept, m94-save, paths-explore-quick. The new ones are
+read only (every request but GET, HEAD and OPTIONS stays in the probe's browser; m94-save reads the course out of the request it holds back),
+undrawn, honour LIVE_ONLY through run() and exit 1 on a failure. Each passed as its own line of live-checks.sh on a GitHub machine against
+this car's build served as a site (s2-page-runs.json): m93-fix in runs c and e (FAIL in run b, before the probe's repair), m92-gen-accept
+and m94-save in run b, paths-explore-quick in runs b and e (8 of 8 walks, no fault).
+- paths-explore-quick is a random walk over 8 fixed seeds: the four minor faults held by this car are not on them. A red one names the fault
+  and its seed on its last line; exit 2 means it could not run or saw too little, not that the page is wrong.
+- Changed: int4-c17-admin-file has this build's pin. edit4b-course-life (red on the site after car 20) presses the graphics card notice until it is
+  gone; 3 of 3 in S2.
+- Negative controls: int4-c17-admin-file FAIL on the live site before the release (1a7a5057... live, f6e6eb62... wanted). m92-gen-accept is 0 of 7
+  on 79a57eff (its lane), and the walker found the faults of m93-findings.md there. The other new lines were not run on car 20's page as lines.
+- NOT JUDGED on those machines (no graphics card): lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gate-hitch.
+
 ## What the owner should try
 
 Car 1, in the order of his messages (tails4: train 2's leftovers; menu4: brief line 373; head4: the head tracking plan;
@@ -2124,6 +3494,388 @@ Car 12b (the site is https://gsfpv.flyreelstudio.eu after the release)
 For the answer to the pilots: nothing in this car. R-20261202-0001 and R-20261202-0002 are about DJI Goggles 3, not
 about the course; car 12 answered them.
 
+Car 15 (the site is https://gsfpv.flyreelstudio.eu after the release)
+
+(a) Your saved course loads (m87-fit): open the scan d752c7bd, press key Esc, click "Course: fly the course saved for
+    this scene". Until the lead has published this scan's walls, the box says which step of the walls it is on and how
+    long it has been on it ("Step 3 of 3, 81 %, 0:14 on this step"), then "Now the course is loaded and checked against
+    the walls". Your course shows, all its gates. No "does not fit the walls here, so it is not shown" any more: when a
+    gate is tight, one line says which gate, and the course stays.
+(b) Share carries the course (m87-share): build a course or load one, press Share, copy the link and open it in a
+    private window. The course is already on (its name on the chip, the start plate in front of you): click and fly it
+    at once, nothing to load or choose.
+(c) The editor's Exit (m87-exit): press key Shift+B, drag a gate by its arrow, press Exit: a box asks Save / Leave
+    without saving / Stay. Leave without saving closes the editor and your course stays as it was. Open the editor
+    again and press Exit without changing anything: it closes on the first press. The same on a course that came by a
+    link.
+(d) No freeze at the rings (gate-hitch): fly a course through its rings, for example your saved course of d752c7bd: the
+    picture no longer stops for a second at each ring; the gate counter and the timer run on.
+
+For the answer to the pilots: nothing in this car. R-20261219-0001..0003 are the owner's own reports.
+
+Car 16 (the site is https://gsfpv.flyreelstudio.eu after the release; the catalogue is cached up to 60 s, so a private
+window opened at once after Publish may still show the old state: wait a minute)
+
+(a) The scene's default course: admin, Scenes, d752c7bd, Edit. The row 'Default course' lists the scene's saved courses
+    (title, who, date, gates); pick one, Publish. Open the scene in a private window: the course is already on, the drone
+    before gate 1, and the top row's button says 'Course: on'. Click it: 'Course: off', the course is gone; open the page
+    again: it stays off for this scene in this browser; click once more: on again.
+(b) The Tracks tab: admin, Tracks: the default course carries the mark 'Default course of this scene'. 'Make default'
+    on another course, or 'Remove default' on the marked one; each says it is in the draft: Publish in the Scenes tab
+    makes it live. Hiding or deleting the default course removes it from the draft too.
+(c) The default scene size: admin, Scenes, Edit a scene: 'Default scene size (0.25-100)' is the second row, its hint
+    names the keys [ and ]. Set it (for example 1.5), Publish, private window: the scene opens at that size. A pilot who
+    set his own size with the keys keeps his own; his Reset in flight brings back your size.
+(d) Another course of the same scene: on the page press key Esc, click 'Courses of this scene': the list shows the
+    scene's courses, the default first and marked 'default'; click another: it loads and is on.
+
+For the answer to the pilots: nothing in this car.
+
+Car 17: nothing (owner, 2026-12-20: the agents check everything themselves). The admin's Starts tab was run on a copy
+of the live data (Proved on the pilot's path, Car 17 (c)); offers reach the tab when pilots send them.
+
+Car 18: nothing (owner, 2026-12-20). Path (a) runs in the car's own headless browser and again after the release as
+the read-only live checks int4-c18-press-once and int4-c18-press-20s; no admin step in this car.
+
+Car 20: nothing (owner, 2026-12-20 and 2026-12-21: the agents check everything themselves). The paths ran in the car's own
+headless browser and run again after the release as live checks.
+
+## How a pilot uses it
+
+Car 13 (a guide for the release note; every step below ran in the car's own headless browser, see Proved on the pilot's
+path; nothing here is a step for the owner)
+
+- Where a flight begins. Open a scan: the drone stands in the well scanned part of the scan, on the ground, with open
+  air above it (today this moves two scans' starts, d10c5638 by 5.4 m and ab5efa0e by 2.7 m; the others
+  already stood there). At Lublin (2f1ddf5f) the start lies under a part of a roof the scan barely holds, so the first view is
+  dark: take off and fly out, and the street is there.
+- Your own start. Fly to a place you like, press Esc and click 'Start here' (beside 'Choose a scan'; on a short
+  window turn the mouse wheel once to reach it). From then on key R, a crash's 'Back to
+  start' and your next visit to this scan start at that place, in this browser only. 'Use the scan's own start' in the
+  same menu undoes it. A place inside a wall, over nothing or in a crash is refused, and the line says why.
+- With a course on (the scene's default course, a linked one, one you loaded or generated) the drone still starts before
+  gate 1; your own start comes back when the course is hidden.
+- The drone's own settings. Esc, Drones: under the list, 'This drone's settings' with Camera uptilt first. 0 ° is a level
+  camera for cinematic flying; it is the same value as Settings, Camera, so a change in one place shows in the other.
+  'Show all settings' opens all of them for this drone.
+- Where your data is kept: the line on the Drones page says your drones and settings live in this browser on this
+  computer. 'Save this drone to a file' writes one file (in the downloads folder); on another computer or in another
+  browser, 'Load a drone from a file' brings the drone back with its settings. Settings, Data still saves and loads the
+  file of all settings, and a one-drone file opened there says that only that drone changes.
+- Courses at Lublin: the course generator (Shift+G) builds a city course over the roofs again, not a tiny lap down in
+  the street.
+- The far parts of large scans are drawn in less detail, so the view stays smooth (the view LOD now works on the
+  current engine).
+
+Car 14 (a guide for the release note; every step below ran in the car's own headless browser with the mouse at
+1536x730, see Proved on the pilot's path; nothing here is a step for the owner)
+
+- A course where you are. Fly to the place you want a course and press Ctrl+Shift+G (or Shift+G): the Generate window
+  opens and the drone waits right there. Click Here, then Build: the course is laid at the place where you pressed the
+  key, with gate 1 next to you, and the drone stays put until the course is ready. For another place, fly there and
+  press the key again.
+- How far apart the gates are. In the same window, the row 'Distance between gates: from ... m to ... m' shows your
+  level's values. Type your own (for example 10 and 20) and build: every two neighbouring gates are within those
+  distances, and the course's link carries them (its code ends in .d10-20). If the scan has no room
+  for your distances near you, the window says so; a bigger scene size (Shift+]) gives more room.
+- The course editor no longer hides your buttons. With the editor open (Shift+B), Motor sound, Full screen, Messages and
+  Share in the top-right corner stay visible and clickable; the editor's bar sits under them. On a phone the buttons
+  are a finger's size (44 px).
+- Not in this release: offering your start to everyone (it is still being reviewed). Your own 'Start here' works as
+  before, in your browser.
+
+Car 17 (a guide for the release note; every step below ran in the car's own headless browser with the mouse at
+1536x730, see Proved on the pilot's path; nothing here is a step for the owner)
+
+- Courses between the leaves of a plant tray. Open the micro-greens scan (ab5efa0e), click into the scene, press Esc and
+  drag Scene size to x15. Press key P (or 'Generate a course' in the pause menu), pick Beginner and Here, and press Build:
+  the course comes in a few seconds with its gates under the top of the leaves, on every press of Build (each press is
+  a new course). Before, about one press in eight laid the first gates flat above the leaves.
+- With your own gate distances (the row 'Distance between gates', for example 3 and 8 m): every two neighbouring gates
+  keep your distances and the gates stay between the leaves; when the tray has no room for both, the window says so
+  instead of laying a course over the leaves. A wider range or another place gives room.
+- Offer your start to everyone. Fly to a good place, press Esc, click 'Start here' (your own start, as before). Press
+  Esc again and click 'Offer this start to everyone': 'Sending your start...', then 'Sent. The author of the site will
+  look at it; once accepted, every pilot starts here. Your own start already works for you.' One offer a scan a day:
+  a second one the same day says you can offer another one tomorrow, and nothing is sent.
+- When the author accepts an offer, every pilot who opens that scan starts at that place, in any browser. Your own
+  'Start here' still wins for you; 'Use the scan's own start' in the pause menu brings you to the accepted start.
+
+Car 18 (a guide for the release note; every step below ran in the car's own headless browser with the mouse at
+1536x730, see Proved on the pilot's path, Car 18; nothing here is a step for the owner)
+
+- The course editor opens on key Shift+B every time. Open a course link (a scan with &course=...), click into the scene
+  and press Shift+B, even at once while the scan is still loading: when the course is not on the screen yet, a short
+  line says 'The course is on its way: the editor opens as soon as it is here.' and the editor opens on THAT course by
+  itself a few seconds later. Pressed when the course is already there, the editor opens at once. Before, a press while
+  the link's course was still on its way could make a random course and leave the editor shut, with no word.
+- With the Generate window open (Shift+G, Ctrl+Shift+G or the menu), an earlier Shift+B no longer makes a random course
+  behind the window: the course you build there is the one the editor opens on.
+- The editor's bar stays above the top-row buttons (Motor sound, Full screen, Messages, Share) also at 1280x720 when its
+  hint grows to two rows a few seconds after the editor opens.
+
+Car 19 (a guide for the release note; every step ran in the car's own headless browser, see Proved on the pilot's path,
+Car 19; nothing here is a step for the owner)
+
+- You can act as soon as you see the scan; you do not have to wait for its courses. The page now asks for the scene's
+  courses while the scan is still loading, so they are usually there when you are.
+- Key Shift+G, or key P and 'Generate a course': the window opens at once, also while a course is loading. Click Here,
+  then Build: the course is laid where you were when you pressed the key.
+- Key P, 'Fly the course saved for this scene', 'Courses of this scene', or key Shift+T, pressed too early: a short line
+  says the list is on its way, and what you pressed happens when it is here. You get the course you asked for, not a
+  random one.
+- Joining a room while the page loads: you get the host's course, and it stays.
+
+Car 20 (a guide for the release note; every step ran in the car's own headless browser, see Proved on the pilot's path,
+Car 20; nothing here is a step for the owner)
+
+- Report a bug at any moment: key B in the air, the pause menu, or the Feedback button. Type as you like: every letter
+  lands in the text, the drone and the course stand still, no hotkey runs. The cross closes the form. The same holds for the
+  other fields of the page.
+- Edit the start gate: key Shift+B, drag START with the mouse, press Fly. The drone stands before your START gate, facing
+  through it, on a generated, a saved and a linked course, also after a crash.
+- Send a bug report with the technical details ticked: it now carries your steps of the last 15 minutes (the keys and buttons
+  you used, the lines the page showed, where the drone was). What you type is never written down. Without the tick nothing
+  of it is sent.
+- Fly by Sound: key K says the whole list of keys to its end; the lesson waits for it.
+
+Car 21 (a guide for the release note; every step ran in headless browsers, see Proved on the pilot's path, Car 21, and the lanes' probes;
+nothing here is a step for the owner)
+
+- Stop a course that is being made: key Esc. It stops whatever started it (Shift+B, Shift+T, the Generate window, the editor's Add here), no
+  course comes later, and you fly on.
+- Close windows: one key Esc a window, the one on top first. The cross of a long window stays in sight.
+- With messages, the key list, Share or Settings open the hotkeys do nothing behind them.
+- Shift+G, distances between gates: type "from" and "to" in any order. The course has the distances you typed; when a number had to be
+  changed, a line says which one and why.
+- Shift+G, "Gates": the number of gates you want. Where the place is too tight for what you asked, you get the course that fits and a line that
+  says what was changed. Where nothing fits near you, a button flies you to the nearest place with room and builds there.
+- Shift+B, Generate, Add here: add parts at other places. A course of several parts can be saved and shared.
+- Key P, another level: a new course of that level, also over a saved course.
+- In the editor key Space flies your course, key Esc leads back to editing. After a crash the next test flight begins upright at START.
+
+## Proved on the pilot's path
+
+Car 13 (each path by a headless browser with the MOUSE at 1536x730, the pointer locked by a click in the scene)
+
+- (a) Lublin 2f1ddf5f, on the ground inside the scan with room to take off: int4-c13-path a.ground (spawnFrom scan,
+  1.5 m over the walls' ground, 80 m free above, still for 1 s) and a.takeoff (climb 7.19 m): PASS on the local release
+  build 3d0e9b69 (S2 run 2, evidence/2026-12-20/int4-car13/int4-c13-path.json, 10/10). p-start-accept (the keyboard
+  path of the lane) PASS on the same build (S2 run 3, live-checks.sh on http://localhost:6180). The first view there is
+  dark under a roof (Seams, Car 13, for the lead; Not verified).
+- (b) fly, Esc, Start here; a crash; reload; Use the scan's own start: int4-c13-path b.startHere, b.crashBack (a crash
+  at 7.4 m/s into a wall 41 m off, the toast names 'R Back to start', key R: at his place, 0 m off, heading equal),
+  b.reload, b.useScanStart; course.keep with d752c7bd's course linked: PASS on 3d0e9b69 (same JSON).
+- (c) the Drones page: camera uptilt first, set to 0 (uptilt 20 -> 0), the line where the drones are kept (in view, not
+  clipped, nothing over it), Save this drone to a file, Load a drone from a file in a fresh browser context (a private
+  window): the drone and its settings are back: p-drone-accept 6/6 PASS on 3d0e9b69 (S2 run 3,
+  evidence/2026-12-20/int4-car13/p-drone-accept.json).
+- The pause menu's rows at 1366x768 and 844x390, nothing lying over another: int4-c13-path rows.1366x768, rows.844x390
+  PASS on 3d0e9b69.
+- After the release, the same three as read-only live checks: int4-c13-path, p-start-accept, p-drone-accept (and
+  p-start-scan-starts, the starts of all catalogue scans) in deploy/live-checks.sh and in live_only. Before the release
+  each FAILs on the live site (the negative control, Live checks, Car 13).
+- No admin step in this car (no lane touches the admin).
+
+For the answer to the pilots (Car 13; one answer an item, in plain words)
+
+- N-20261023-0001, the start in a bad place: a scan now starts you in its well scanned part, on the ground with free air
+  above. If you prefer another place, fly there, press Esc and click 'Start here': key R, the crash's Back to start and
+  your next visit start there (in this browser). 'Use the scan's own start' in the same menu takes it back.
+- R-20261121-0002 (its second part), Lublin outside the scan: we checked Lublin's start: you stand inside the scan, on
+  the street's ground, with open air above (the drone takes off from there). The first view is dark, because the
+  start is under the edge of a roof the scan holds only in part; take off and fly out a little, and the street opens.
+  Then press Esc, 'Start here', and Lublin will start you at that place from then on. A brighter
+  start for Lublin itself is on the developers' list; until then, your own start does the job.
+- R-20261115-0001, the camera angle: press Esc, Drones. Under your drone, 'Camera uptilt' is the first setting; 0 ° is a
+  level camera. Each drone keeps its own value, and it is the same as Settings, Camera. The line under it says your
+  drones are kept in this browser; 'Save this drone to a file' and 'Load a drone from a file' move a drone with all its
+  settings to another computer.
+
+Car 14 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene)
+
+- The header's paths (a) offer a start to everyone, (b) the owner's admin of offered starts, (c) a private window
+  starting at the accepted place, (d) the way back to the scan's own start: NOT this head's. Their lane p-start-server is
+  held (review 'Verdict: HOLD', in progress, when S1 began and again at S3), so nothing of it is in this head and no run
+  of it was made; the car that merges it proves them. The way back to the scan's own start of car 13 ('Use the scan's
+  own start') is unchanged and its check int4-c13-path PASSED on 23119d0e (S2, live-checks.sh on :6180).
+- m90-gen, a course at the pressed place with chosen distances: m90-gen-accept 6/6 PASS on the local release build of
+  23119d0e (lock; flight at 10 m/s; Ctrl+Shift+G opens the window; Shift+G, Here, Build: the drone at the pressed place
+  until gate 1 is by it; Shift+] then the row with the level's values; 10 and 20 typed: every gap within, link .d10-20),
+  evidence/2026-12-20/int4-car14/m90-gen-accept.json; fix-m90-gen-accept 3/3 PASS (fix-m90-gen-accept.json).
+- fix-editor-bar, the top-row buttons with the editor open: fix-editor-bar-mouse 8/8 PASS on 23119d0e (Shift+B; a click
+  on Motor sound, Full screen, Messages, Share and Exit each lands on that button and the page answers;
+  fix-editor-bar-mouse.json; picture U:/Temp/gsfpv-train4/shots/int4-car14-editor-mouse.png looked at: the editor bar
+  under the top row, nothing covered); editor-bar-overlap 20/20 PASS (four languages, five sizes, editor-bar-overlap-2.json).
+- The acceptance of cars 15 and 16 kept: m87-share-recipient (fly row) 3/3 PASS; the admin path of car 16 on a copy of
+  the live data with this car's test password (v1516-admin-copy) 17/17 PASS. No admin file changed in this head
+  (apps/api byte for byte car 13's), so no released admin file needs a sha256 comparison.
+- After the release, the same as read-only live checks: m90-gen-accept, editor-bar-overlap, editor-bar-mouse,
+  m87-share-recipient (deploy/live-checks.sh, live_only). Before the release the first three FAIL on the live site (the
+  negative control, Live checks, Car 14).
+
+For the answer to the pilots (Car 14; in plain words)
+
+- N-20261023-0001, choosing the start: since the last release you can choose your own start: fly to a place you like,
+  press Esc and click 'Start here'; key R, a crash's Back to start and your next visit start there (in this browser).
+  'Use the scan's own start' takes it back. Offering your start to everyone, so the scan's author can make it the start
+  for all pilots, is built but still under review; it is not in this release, and we will tell you when it is.
+- The owner's message 90, courses: press Ctrl+Shift+G (or Shift+G) where you want the course; Here and Build lay it at
+  that place and the drone waits there. The row 'Distance between gates' lets you set the shortest and longest distance
+  between neighbouring gates.
+
+Car 17 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene;
+first on the local release build of 04963f14 (product code = this head's), served as http://localhost:6180, API on a
+copy of the live data; again after the release as read-only live checks in live_only)
+
+- (a) micro-greens ab5efa0e at Scene size x15 (the pause menu's slider), key P, 'Generate a course', Beginner, Here
+  (compact), Build, five times: int4-c17-plants-path MODE=leaves 5/5 PASS, gates 12/13/12/12/12, share under the
+  leaves' top 1.000, 1.000, 1.000, 1.000, 0.846 (evidence/2026-12-20/int4-car17/plants-path-a.json). Live:
+  int4-c17-plants-a.
+- (b) the same with the pilot's own distances 3 and 8 m typed into 'Distance between gates': MODE=gaps 5/5 PASS, five
+  courses, every leg within 3-8 m, share 1.000 each (plants-path-b.json). Live: int4-c17-plants-b. The seam behind it
+  (distances AND leaves or the not-fit box, b5abe7da) is pinned by tools/bench/test/int4-c17-seams.test.ts.
+- (c) p-start-server on a copy of the live data (U:/Temp/gsfpv-train6/live-copy, the live catalogue; Lublin 2f1ddf5f
+  v1; a test password of the run; ports 6182/6183): p-start-server-accept LIVE_COPY 12/12 PASS
+  (p-start-server-accept-live-copy.json): (1) a pilot flies 26 m, 'Start here', 'Offer this start to everyone': 201,
+  'Sending your start...', 'Sent. ...'; a second offer the same day refused by the page (nothing sent) and by the API;
+  (2) the owner's admin: tab 'Starts (1)' with the offer (picture, place, heading, distance, release, 'Clear of the
+  walls'), Edit + 'Accept with these numbers', Publish; (3) a fresh browser context (the private window) opens the scan
+  at the accepted place; (4) the way back: 'Back to the scan's own start' + Publish, a fresh context at the scan's own
+  start; plus 422 for a start in a wall, 404 for an unknown scan, no page error. The admin's other tabs with it:
+  v1516-admin-copy on a second live-data copy PASS (Scenes, size row, default course, Publish, the pilot's view). The
+  released admin file: int4-c17-admin-file compares the live admin/index.html's sha256 with the checked one
+  (8644af89..., dist-admin.sha256); PASS on the local dist, FAIL on the live site before the release (NEG). Live after
+  the release, read only: p-start-server-routes, int4-c17-admin-file, p-start-accept, p-start-scan-starts,
+  int4-c13-path (the offer, the admin and the accepted start are not run on the live site: they would store an offer
+  or enter the live admin).
+- gap-gen-accept on the build 5/5 PASS (step 3: 13 gates under the leaves; step 5 the room guest adopts the host's pro
+  wide course, 24 gates); accept-fly B6 B7 B9-B16 10/10 PASS (S2).
+
+For the answer to the pilots (Car 17; in plain words)
+
+- Plant tray courses (micro-greens): at a big scene size (x15) the course generator now keeps the gates between the
+  leaves every time you press Build; before, about one press in eight put the first gates on top of the leaves. If you
+  set your own gate distances and the tray has no room for them between the leaves, the window tells you so instead of
+  laying a course over the plants: widen the distances or fly to another spot and press Build again.
+- N-20261023-0001, offering your start to everyone: now in the release. Fly to the place, press Esc, 'Start here', then
+  Esc and 'Offer this start to everyone'. The author of the site sees your offer and can accept it; then every pilot
+  who opens that scan starts there. You can offer one start per scan a day; your own start works for you right away.
+
+Car 18 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene
+(REQUIRE_LOCK=1: a run without the lock FAILs); first on the local release build of 5cd7f90e (product code = this
+head's: `git diff 5cd7f90e HEAD -- apps packages scripts` is empty), served as http://localhost:6180 with the API on a
+fresh copy of the live data; again after the release as read-only live checks in live_only)
+
+- (a) the owner's link course d752c7bd-ca576231 opened in a fresh profile in each of en, es, pl, ru, key Shift+B:
+  at once (int4-c18-press-once, pressed 3.9-4.5 s after the load, 0.7 s after the click, walls still baking): PASS
+  4/4, the page answered 'waits' (the short line 'The course is on its way: the editor opens as soon as it is here.'),
+  then the editor opened on THAT course 18-19 s later; 20 s later in a second fresh profile (int4-c18-press-20s): PASS
+  4/4, the editor open 2 ms after the press (ru 3.8 s: its walls still coming, the line first). Evidence
+  evidence/2026-12-21/int4-car18/int4-c18-press-once.json, int4-c18-press-20s.json. The race itself, with the list's
+  answer held 8 s (es, desktop and phone): editor-press-early 2/2 PASS (editor-press-early.json), FAIL on the live
+  site before the release (Live checks, Car 18: the negative control). Live after the release: int4-c18-press-once,
+  int4-c18-press-20s, editor-press-early.
+- (b) car 17 held no lane: no further path.
+- With it on the same build: editor-bar-overlap 2 runs of 20/20 (en es pl ru x 1536x730, 1920x1080, 1280x720, phone
+  844x390 and 390x844); editor-bar-mouse (fix-editor-bar-mouse) PASS with its picture int4-car18-editor-mouse.png;
+  m87-exit-path, m87-exit-linked, gen4-generate-dialog, m90-gen-accept, fix-m90-gen-accept PASS; accept-fly B6 B7
+  B9-B16 10/10 PASS (S2).
+
+For the answer to the pilots (Car 18; in plain words)
+
+- The course editor key Shift+B now works every time on a course link. If you press it while the course is still
+  loading, you see a short line that the course is on its way, and the editor opens on that course by itself as soon
+  as it is there. Before, an early press could quietly make a random course instead and the editor stayed shut.
+- If you open the course generator (Shift+G) right after pressing Shift+B, the generator's course is the one you get;
+  no random course appears behind its window.
+
+Car 19 (each path by a headless browser with the MOUSE at 1536x730 x1.25, a fresh profile per case, the pointer locked by
+a click in the scene (a run without the lock FAILs), the scene's list still held at the press (a run with the list in
+FAILs); run int4-c19-path on the local release build 62910b4d, product code = this head's; result 16/16 PASS,
+evidence/2026-12-21/int4-car19/int4-c19-path.json. After the release the same run is the live check int4-c19-path)
+
+- (a) in each of en, es, pl, ru, d752c7bd, the press at once after the click:
+  - key P opens the pause menu (it is no course key), the mouse on 'Generate a course': the window is up within 5 ms of
+    the click and stays. PASS 4/4. No short line shows, because nothing waits: the window itself is the answer.
+  - key Shift+G: the window at once (no line, the same reason); the mouse on Here and Build: the course is laid 0.4 m
+    from the place of the press and stays when the list comes in. PASS 4/4.
+  - key P, 'Fly the course saved for this scene': the short line within 5 ms, then the asked course d752c7bd-ca576231,
+    no other course before it. PASS 4/4. On the live page before the release: FAIL 4/4.
+- (b) a room guest joining while the list loads: the host's course (seed 4242, pro, wide) is laid and stays after the list
+  is in. PASS 4/4. Driven through course.adopt, the call the room code makes (Not verified). On a link course,
+  actions-press-early adopt-list and adopt-load PASS.
+- (c) car 18 held no lane: no further path. The admin (its file changed by the shared texts only): the released
+  admin/index.html is compared by sha256 with the one that ran on a copy of the live data with a test password
+  (v1516-admin-copy 17/17, p-start-server-accept 12/12).
+
+For the answer to the pilots (Car 19; in plain words)
+
+- If you pressed a course key while the page was still loading, sometimes nothing happened, or you got a random course.
+  That is repaired. The course generator (key Shift+G) opens at once. 'Fly the course saved for this scene' tells you the
+  list is on its way and then loads that course by itself.
+- If you join a room while the page is loading, you get the host's course and it stays.
+
+Car 21 (each path by a headless browser, the mouse at 1536x730 x1.25, on this car's release build with the live site's walls, its catalogue
+and saved courses and a LOCAL API, on GitHub's machines; again as a read-only live check after the release: S3 names them)
+
+- (a) A making stopped by Escape: nothing comes later and the drone answers. Shift+B and Shift+T: m93-fix-accept m3b, m3t (run a), with the
+  system's own Escape kmaket, kmakeb, kmakeg (run a, twice each). The button 'Build with the level's distances': m3g (run c, 2 of 2; the
+  refusal is played to the page). The button that flies to the nearest place: m3f (runs c and e, 2 of 2 each; the same). The editor's
+  Course, Generate, Add here: m3e (run e, 3 of 3): the editor stays open on the course as it was.
+- (b) Gaps typed 'from' first over a smaller 'to' are the gaps of the course: m4 (run a, 2 of 2), the walker's M4 0 of 2 (run d).
+- (c) One Escape a window, the topmost first: m6, n2, n3, t1 to t3, kwin, kedit, kbox, kload, kroom (runs a and c), M2, M2b, N3 0 of 2 (run d).
+- (d) Hotkeys behind messages, the key list, share and settings do nothing: m6 (run a, 2 of 2), M6, M6b 0 of 2 (run d).
+- (e) The 60 walks: run d, seeds 1 to 60, and 20 round the start; no blocker, no major, four minor names (Held faults, car 21).
+
+After the release, read only, on the live site: (a) m93-fix (m3b, m3t, m3g, m3f, m3e); (b) m93-fix (m4) and m92-gen-accept; (c) and (d) m93-fix;
+(e) paths-explore-quick, 8 walks (the 60 walks are the gate on the build, not a live check). The system's own Escape (the k cases) runs on the
+build only.
+
+For the answer to the pilots (Car 21; in plain words)
+
+- Esc now really stops a course that is being made, however you started it. No course appears afterwards.
+- Esc closes one window at a time, the top one first. Keys no longer do things behind an open window.
+- The distances you type between gates are the distances you get. If a number cannot be used, the page tells you which one and why.
+- "No course fits here" with free space around you should be rare now: the page makes the course that fits and says what it changed, or offers
+  to fly you to the nearest place with room.
+- You can set the number of gates in the Generate window.
+- A course you put together from several places can be saved and shared.
+- Still open: with a problem message on the screen a short line, such as the one of key M, may not be seen; in the editor a click for a new gate that
+  lands on the arrows of the chosen gate does nothing, so click beside them.
+
+Car 20 (each path by a headless browser with the MOUSE at 1536x730 x1.25, the pointer locked by a click in the scene, on
+GitHub's machines, undrawn, on a release build of this car with a copy of the live catalogue and d752c7bd's saved courses and a
+LOCAL API; runs 51073950867 to 51099475665, see Status; files in evidence/2026-12-22/int4-car20. No file of apps or
+packages changed after the full check's build cd8c78b0. After the release the read-only parts run on live)
+
+- (a) the report form: by key B in the air with the pointer locked, by the pause menu, by the top Feedback button, over the
+  open course editor, and the site's own form: the sentence with W A S D and every hotkey is in the text, the drone, the
+  gates and the windows are as before, no hotkey is in the trail. int4-c20-path steps early, menu, top (path.json, 27/27)
+  and m92-type-accept 64/64 (live-line-m92-type.json): PASS.
+- (b) NOT PROVED, left out with its lane: m92-gen is held (Deploy order, Car 20). The generator's faults of message 92 (going
+  round without end, 'no course fits here' where there is room, no field for the number of gates) are still on the page.
+- (c) START dragged by the mouse in the editor, then Fly: the drone 1.5 m before the START gate, 0 m beside its line, 0 degrees
+  off, for the link's, a loaded and a generated course (path.json). m92-start-accept: gen, loaded, link, a course laid by hand,
+  over the pause menu's drone card, a controller, after a crash: PASS. The header asks for 'within 1 m of the start gate': the
+  drone is NOT within 1 m, it stands on the course's start straight, 1.5 m on level Pro and longer on easier levels, as every
+  course starts; the probes accept up to 2.5 m before the gate and 1 m beside the line. The case by hand needed its second try
+  in one run: the probe found free points for one gate only, a window lay over the others.
+- (d) the report sent to the LOCAL API and read by report-read.mjs: all 22 steps of (a) and (c) in order, SECTION start with
+  the three edits and the three flights, no typed word inside, 47762 bytes (path.json, steps report); m92-log-accept PASS. The
+  generator's section is left out with (b).
+- (e) tutor-say-start PASS and actions-press-early 10 of 10, measured, on this car's build. On LIVE they run after the release:
+  both are in live_only. Until then (e) is proven on the build only.
+
+For the answer to the pilots (Car 20; in plain words)
+
+- Typing in the bug report no longer flies the drone. While a form is open the keys belong to its text, and the drone waits.
+- After you move the start gate the drone starts right before it, facing through it. Before, it could start far away.
+- When you send a bug report with the technical details, we now see the steps that led to the fault, so you need not write them
+  all down. We never see what you typed into other fields.
+- The course generator's faults (it went on without end, or said no course fits) are not repaired in this release. That repair
+  is being finished and comes with the next one.
+
 ## Not verified
 
 Car 1
@@ -2304,6 +4056,111 @@ Car 11 (n-level2)
   car): both for a later car. gen-quality quick has one break left (887f27aa add beginner wide 120.14 s over 120 s, an
   old row at the plan's deadline; owner lane w1-dialog, see Seams). Only the course reports are in scope here: the
   goggles reports R-20261202-0001/0002 were answered by car 12.
+- Car 15: b18 FAILs on the final tree naming only the four Russian plans the lead committed to origin/main (2c38ba59,
+  docs/wip/in-direction-spec.md, in-keys-plan.md, sonic-beacon-plan.md, sonic-keys-plan.md); origin/main fails the same
+  way; not ours, not repaired (the common prompt's B18 note); every other gate PASS.
+- Car 15 (S3): no person, no phone and no real controller took part; every probe ran headless (render off but
+  gate-hitch and the walls build), the mouse simulated. The share path (m87-share-accept) and the saved course path
+  (m87-fit-accept) ran only on the local release build with a local API on a copy of the live data, never on the live
+  site (they write, or serve a dist themselves): the lead's hand checks after the release are their first live run.
+  The new nginx line was not run in a real nginx (no nginx here); the local server passed /s/<id>.json straight to the
+  API. m87-fit's walls of d752c7bd were never published or fetched from the hub; once the lead publishes them, path (a)
+  shows no walls progress at all (expected). The live check gate-hitch (drawn) will meet d752c7bd without published
+  walls if it runs before the lead's step 7: its browser then builds the walls first; that order was not timed here.
+  gate-hitch measured frames on this machine's GPU; on a weaker GPU a stall
+  elsewhere can still hold the picture up to HOLD_MAX_MS 1000 ms (renderer.ts, gate-hitch's note, not repaired: the
+  renderer's owner). lod-view-on-2f1ddf5f, lod-view-on-70b50d42, gen4-generate-dialog fail as PAGE DEFECTs (see Live
+  checks). Seen, not of this car: the editor's top bar overlaps the top-row buttons at 1536x730 and 1920x913; four
+  notes stack over the START plate at the link recipient's first second.
+- Car 16: no person, phone or real controller took part; the page probes ran headless at 1536x730 x1.25 with the mouse
+  (render off: the scan not drawn), the admin paths only on a local API with a copy of the live data and a test
+  password (agents do not enter the live admin). The live check m87-default-page waits for the owner's pick of a
+  default for d752c7bd: it has not run against the live site with a default. Open minors of the reviews, not repaired
+  in this car: the owner's courses show as 'generator' in the admin list (the review's default-course.ts:35); a bad course
+  id is dropped from a draft without a reason given (admin.py); a default course that fails to load still flashes
+  'Loading the course saved for this scene...' (course.ts); a default beyond the first page of the courses list is
+  skipped silently (course/default-course.ts); a Reset in a second tab of the same scene makes the other tab store the
+  default as the pilot's own size (scale.ts, older than m87-scale); the catalogue's max-age=60 delays a new default up
+  to a minute. b18 FAILs on the final tree naming only the four Russian plans of origin/main 2c38ba59 (as car 15).
+- Car 13: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the pilots who
+  wrote N-20261023-0001, R-20261121-0002 and R-20261115-0001 are the real check. Lublin's first view (2f1ddf5f) is a
+  dark blur of close splats: the scan's start stands under the edge of a roof the walls do not hold (p-start review
+  finding 1; the live site places the same start, so not a regression). The pilot stands on the ground with 80 m free
+  above and takes off (int4-c13-path a.ground, a.takeoff), but a bright first view needs a splat height layer in the
+  start's rule or fuller walls of 2f1ddf5f: for the lead (Seams, Car 13). p-start review finding 4 (a start kept
+  before a scan's walls arrive, then not free: the session falls back to the scan's start while the kept start stays)
+  was read in the code, not reproduced. Lublin's walls have no street floor (the walls' lane). At 730 px the pause
+  menu's 'Start here' rows lie below the window's edge (one wheel turn; the probe scrolls to them); nothing lies over
+  another (rows.1366x768, rows.844x390). es, pl, ru texts of fly/start and fly/dronepage were checked for keys and
+  placeholders by the tests, not read by a native speaker. m90-gen is held (review HOLD when S1 began; it says SHIP
+  now: the next car's). The view LOD (view-lod7) was measured on this machine's GPU only.
+- Car 14: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the owner, who
+  wrote message 90, are the real check. p-start-server (the start offered to everyone, the owner's review in the
+  admin, the new public request of the API) is held and was not run or checked by this car at all: its misuse review,
+  the catalogue in both orders of page and API, the admin's other tabs with it and the paths (a)-(d) are the next car's.
+  m90-gen's scan sweep (m90-gaps.test.ts with M90_SCANS=1, 72 plans) was run by the lane, not by this car. The first
+  editor-bar-overlap run of S2 lost the GPU in one case (pl desktop) while another drawn check ran beside it; the second
+  run passed 20/20; a lost GPU on a pilot's machine is not covered by the probe. es, pl, ru texts of fly/course were
+  checked by the tests for keys and placeholders, not read by a native speaker.
+- Car 17: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the pictures): the testers and the pilot of
+  N-20261023-0001 are the real check. The leaves are not drawn in headless Chrome: "between the leaves" is read from
+  the plan's numbers (underTopShare), not seen. int4-c17-plants-a and -b have no live negative control (they pass on
+  b135f6ba and on a build with the unrepaired plan.ts: the page's Builds from the drone's own start miss the seeds that
+  broke); the vitest seam and sweep tests are their control. Plants trays at other owner's sizes than x15 were not
+  swept on the page. The offer, the admin's Starts tab and the accepted start ran on a COPY of the live data, never on
+  the live site (a live run would store an offer); the deployed nginx block's real-IP behaviour (finding 2 of the
+  review) is pinned by test_nginx_starts.py against the file, not measured behind the hub's front proxy;
+  p-start-server-routes only proves the block answers 403 to a GET. STARTS_WALLS_DIR is not set by this release: live
+  offers are stored "unchecked" and the admin's tab checks the walls (proven on the copy with the variable set and by
+  the lane without it). No Telegram card tells the owner of a new offer (not built). gen4-place-audit: 9 nearCore
+  FAILs of 39e63ce9 x1 compact, the same on 7f6b7a69 before the repair, no plants or distances involved: not this
+  car's. es, pl, ru texts of fly/start and admin/starts were checked by the tests for keys and placeholders, not read
+  by a native speaker.
+- Car 18: no person, no phone, no screen reader and no real controller or ears took part; every path ran in a headless
+  browser with a simulated mouse at 1536x730 x1.25 (render off but for the picture): the testers are the real check.
+  The race of the press with a slow course list is forced in editor-press-early by holding the list's answer 8 s; the
+  real API's speed on a pilot's line was not measured. int4-c18-press-once and -20s are guards of the path (the list is
+  not held there). The short line lasts about 6 s (review minor 3): a list slower than that shows nothing more until the
+  editor opens; not changed. The probe sees the page's answer through the editPress hook, not the line's text (minor 2).
+  es, pl, ru texts of course.edit.coming were checked by the tests for keys, not read by a native speaker.
+
+- Car 19: no person, no phone, no real controller took part; every path ran in a headless browser with a simulated mouse,
+  render off (no picture was judged). The slow list is forced by the probe (held until 8 s after the press). The new
+  page has not run on the live site yet: int4-c19-path and actions-press-early do that after the release. The room
+  guest was driven through course.adopt; two browsers in a real room were not. The live page took 5 to 78 s to 'ready'
+  in headless Chrome on this machine; the cause was not looked for. While a course is being loaded or made (not the
+  list), the menu's 'Fly the course saved for this scene' is still disabled, as before the lane (course.ts, enabled:
+  !busy); not changed. es, pl, ru texts were checked by the tests for keys, not read by a native speaker.
+
+- Car 20: no person, no phone, no screen reader, no real controller and no ears took part; every path ran in a headless browser
+  with a simulated mouse, the controller was a stub. The runs were on machines without a graphics card: no picture of the drawn
+  scan was judged. lod-view-on-2f1ddf5f, lod-view-on-70b50d42 and gate-hitch are NOT JUDGED there; this car does not change how
+  a scan is drawn (packages/render-pc and packages/scenes unchanged).
+  The new page has not run on the live site yet: the live checks do that after the release. Path (b) and the generator's section
+  of the report: left out, m92-gen is held. v1516-admin-copy did not run (it needs a copy of the live data); no file of
+  apps/fly/src/admin changed and p-start-server-accept did the admin's own steps 12 of 12 on a local copy.
+  Gate b18 failed in S2 only for docs/wip/t6-lead.md, the lead's file on origin/main.
+  From the lanes' notes, seen and not repaired: a drag in the editor on a course of 13 gates may stand still 1 to 5 s a step while
+  the path is drawn again; the line 'You are at the start gate' lies over the START banner. On a scan at a size other than 1
+  a generated link may lay another course than before (route.ts asks the right walls now); at size 1 nothing changes. es, pl, ru
+  texts were checked by the tests for keys, not read by a native speaker.
+
+Car 21 (S2):
+- No person, no phone, no real controller, no graphics card took part. The pictures of the drawn scan were not judged; three pictures of the
+  walker were looked at (U:/Temp/gsfpv-train4/shots/int4-car21-share.png, -add-gate.png, -key-m.png), all with the scan not drawn.
+- The refusal boxes of m3g, m3f, n2 and kbox are played to the page: today's generator seldom refuses.
+- The four new live checks passed against the build served as a site, not yet against the live site.
+- m92-start's crash case was carried out at its second try (no crash in 4 dives at the first).
+
+Car 21 (S3):
+- The new page has not run on the live site yet: the live checks do that after the release. No page run was made in S3; the page code is the one S2 tested.
+- The admin page of this build was not opened: no file of apps/fly/src/admin changed, its hash moved with the shared chunk of texts. p-start-server-accept
+  and v1516-admin-copy did not run in this car.
+- Minors 1 to 3 of m92-gen's fifth review (Deploy order, Car 21) are on the page. A link with a g5 course was not opened on the older page.
+- es, pl, ru texts were checked by the tests for keys, not read by a native speaker.
 
 ## Cost notes
 
@@ -2401,3 +4258,50 @@ Car 11 (n-level2)
 - Car 12b S2 run 2: the most replies went to waiting on long runs and to two own slips (p-save-msg-accept run with a URL instead of 'dist'; accept-fly wrapped in the GPU lock it takes itself: a deadlock); cheaper: a one-line usage table of every probe's mode and whether it takes the lock.
 - Car 12b S2 run 1: the most replies went to the g3 address table (the CDN 403 on eb5f51dc's voxels until the baked walls were used, the -0 in JSON); cheaper: a shared Node helper that opens the baked walls (gen-quality's openWalls exported).
 - Car 12b S3: the most replies went to finding car 12's parts in the long status file to mirror them; cheaper: one hand-over template per car with its slots (deploy, live, owner, not verified).
+- Car 15 S1: five merges, one course.ts conflict (m87-fit x m87-share 'checked' branch) and one missing field it exposed; cheap because the plan's region list named the clash in advance; cheaper: lanes of one file branched from each other's head.
+- Car 15 S2 run 1: the most replies went to the shell (node 20 and no python on PATH: export PATH=/c/Users/andri/node-v22:/c/Python313:$PATH first), to lock rules (lod-view-probe and accept-fly take C:/dev/.gpu-lock themselves: run them after letting it go) and to a found seam that forced a second build; cheaper: a probes script template per car with the PATH and lock rules built in, and SHOT paths never 0.
+- Car 15 S2 run 1 INCIDENT: probes-c15.sh's note() ran 'touch C:/dev/.gpu-lock' after the lock was let go, which made an empty FILE of that name: every lane's mkdir failed from 06:57:40 to 07:17 (accept-fly waited too). Found by the lock's age, the empty file removed at 07:17; the running script still held the old note() and made the file again at 07:23:33 after accept-fly (removed at once, about 6 min). note() now touches only an existing directory. Rule for scripts: never touch the lock path, only mkdir/rmdir.
+- Car 15 S2 run 2: cheap (about 25 calls): the exact left list of run 1 and its probe script made the rebuild one script; the most wall time went to waiting on the gates (vitest 19 min); cheaper: a lead-owned exemption or translation of the four Russian plans on origin/main, so b18 does not fail every car.
+- Car 15 S3: about 35 calls; the most wall time went to three 8-minute probe runs (the 480 s course wait of the linked check, twice a FAIL); cheaper: a lane that adds a live check names the published walls it needs, and m87-exit-path a shorter COURSE_MS for a link course when the walls are not published.
+- Car 16 S1: cheap (about 15 calls): three SHIP lanes, one one-line conflict that the plan's region list predicted; cheaper: nothing worth changing.
+- Car 16 S2: about 45 calls; the most wall time went to the two 27-minute probe runs and the 20-minute vitest (a product repair after run 1 forced the full rerun); cheaper: the lane probes run in a lane-review build already, so an integration-only repair could rerun just the course probes and the seam probe.
+- Car 16 S3: about 30 calls; the most wall time went to the negative control (the two new checks wait 60 s per failing step on the old site, 9 min); cheaper: a probe in MODE=ui stops at the first failed step on a live address.
+- Car 13 S1: about 15 calls; the most went to finding the status file's insertion points in a 2700-line file; cheaper: a small script that appends a car block to Status/Progress by name.
+- Car 13 S2 run 1: about 45 calls; the most went to reading the lanes' seams in code and to a test fixture guess (a setting id that does not exist); cheaper: the agent map could list one global setting per type for tests, and `python` is not on the bash PATH here (use py or the Edit tool).
+- Car 13 S2 run 2: about 50 calls; the most went to making a crash happen by the keys (above the roofs no wall in reach, a ground touch at the game keys' descent is a landing): aim by the session's queryRay at the nearest wall at about 3 m over the ground. Cheaper: a shared probe helper crashInto(page) next to capture() and fly().
+- Car 13 S3: about 40 calls; the most went to finding out what each lane really changed for the pilots' answers (p-start
+  moved no catalogue start, Lublin's included; gen5-lublin's 'city above' means courses over the roofs) and to waiting
+  on the live negative control (three locked probes, ~20 min); cheaper: each lane's 'For the lead' could carry a
+  two-line 'what a pilot sees now' that the car copies, and S2 could run the live negative control while the gates run.
+- Car 13 S2 run 3: about 30 calls; the most went to waiting for the gates twice (a vitest hook timeout under another session's GPU load) and to judging the Lublin picture; cheaper: gates.py could rerun only the failed vitest files alone before failing, and a bash without node-v22 on PATH breaks vitest (export it first).
+- Car 14 S1: 12 calls; the most went to the four m90-gen conflicts; cheaper: a lane that adds a setting could note the other open lanes that also add one (the pinned count).
+- Car 14 S2: about 30 calls; the most went to finding each probe's arguments and data (share link, admin secret, ports); cheaper: each lane's 'For the lead' could give the exact local command line of its acceptance probe.
+- Car 14 S3: about 30 calls; the most went to finding where each part of the status file ends and to re-reading car 13's parts for the format; cheaper: a car template per S3 part (Deploy order, Live checks, Proved...) the car fills in.
+- Car 17 S1: 19 calls; the most went to finding which file skipped 72 tests (m90-gaps needs M90_SCANS=1); cheaper: vitest could print the skip reason per file in its summary.
+- Car 17 S2: about 60 calls; the most went to waiting for long runs (m90-gaps 30 min, gates 17 min, the live checks 21 min) and one probe rerun for its own read-only filter (/api/e); cheaper: a shared list of the page's analytics paths for probes, and m90-gaps' scan part split so a seam run picks one scan.
+- Car 17 S3 run 1: about 45 calls; the most went to finding how ship_handover.py reads 'nginx' (a bool for release-nginx.sh, found only through train4.json) and a page NEG build that needed Node 22 and the walls in dist; cheaper: the hand-over keys' meaning in train4-common.md, and build-release.mjs checking the Node version and copying the walls itself.
+- Car 17 S3 run 2: about 40 calls; the most went to reading old cars' parts for the format and to a local static server for the admin-file check (python is not on Git Bash's PATH: exit 127, and gates.py needs it on PATH for api-unittest and leaks); cheaper: Python311 on the shell's PATH, and a template of the S3 parts in train4-common.md.
+- Car 18 S1: 9 calls; the most went to reading car 17's parts for the format; cheaper: a one-lane merge with held [] needs nothing more.
+- Car 18 S2: about 60 calls; the most went to waiting on the 15 min vitest gate (twice: a seam repair after the first run) and the hour of probes, and to the 1280x720 overlap diagnosis; cheaper: run the release build and editor-bar-overlap BEFORE the gates, so a seam the probes find is repaired before the one gate run.
+- Car 18 S3: about 50 calls; the most went to the admin-file pin car 17 left (a shared chunk with new texts changes the admin page's hash: build, live-data admin run, re-pin) and to the 10 min live negative control; cheaper: S2 should hash dist/admin/index.html against the pinned file on its build, and a pin check should name the shared chunks it depends on; the build needs node-v22 on PATH (Git Bash's node is v20).
+- Car 19 S1: 14 calls; the most went to the two conflicts (an import line and two appended live-check blocks) and the Windows shell (no 'python', use 'py'); cheaper: a lane cut from the previous car's lane should merge the released head before review.
+- Car 19 S2: about 50 calls; the most went to finding what 'key P' is (pause.toggle, not a course key) and node 20 on Git
+  Bash's PATH (vitest needs node-v22 first); cheaper: a line in agent-map.md naming key P = the pause menu and the PATH.
+
+- Car 19 S3: three runs; the most went to waiting on the path probe (16 pages, 6 min) run in sequence with the others.
+  Cheaper: one process a language at the same time, and a hold counted from the press from the start.
+
+- Car 20 S1: about 10 calls; the most went to reading the four reviews and notes. Cheaper: nothing much; the lanes named their seams.
+- Car 20 S2: the wait for m92-gen (an hour) and time limits of 3 to 5 s in old probes took the most. Cheaper: a probe that opens the
+  pause menu waits 45 s for it from the start; a job a probe, not four checks behind each other in one job.
+- Car 20 S3: about 10 calls, no page run (origin/main brought nothing new); the most went to finding each section's place in a
+  status file of 4000 lines. Cheaper: one status file a car.
+- Car 21, S1: about 25 replies. The most went to the two lanes that repaired the same fault in the same lines (m93-fix, m94-save), read
+  before their 'For the lead', which named the join. Cheaper: read every lane's 'For the lead' before its merge; print a probe's JSON
+  by its failed steps only; neg_control.py needs npx.cmd on Windows, not npx.
+- Car 21, S2: about 50 replies. The most went to telling faults of the page from faults of the probes after the merge (one of the page, four of the
+  probes), and one cloud run lost two jobs to a missing GPU_LOCK. Cheaper: with-site.mjs should set GPU_LOCK itself; a lane that
+  changes what a page answers runs the probes of the lanes it merged; `gen-quality.ts --list` is no option, it starts a real run.
+- Car 21, S3: about 15 replies, no page run. The most went to finding the parts in this file and to one release build that failed because the shell's
+  node is 20 (the simulator's build needs 22: put C:/Users/andri/node-v22 first in PATH).
+  The same shell had no python (Programs/Python/Python311 of the user): put both in PATH before the gates. Cheaper: cloud_pages.py brings back dist/admin's hash.

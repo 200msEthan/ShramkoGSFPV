@@ -28,6 +28,7 @@ import type { AppEvents, FlightContext, PauseReason, SceneRef, SceneSwitcher, Wa
 import { SceneHost } from './scene-host';
 import { PauseStack } from './pause-stack';
 import { KeyRouter } from './keys';
+import { EscapeRule } from './escape';
 import { PauseMenu } from './menu';
 import { prefsLevels } from './menu-levels';
 import { InputHost, expectResume, ownInput, resumeInput, release } from './input';
@@ -35,6 +36,7 @@ import { Quality } from './quality';
 import { drawingFor } from './drawing';
 import { wallsHost } from './walls';
 import { FEATURES } from './features';
+import { preloadCourse } from './builtin/course-lazy';
 import { startTestMode, latencyHarness, voxelSwitches, logicOnly, logicOnlyTag } from './test-modes';
 import { hook, keepEvent } from './test-hook';
 import { saveLog, verifyLastLog, trajectoryText } from './logs';
@@ -53,6 +55,7 @@ class Flight implements FlightContext {
     scene: SceneRef;
     readonly events = new Bus<AppEvents>();
     readonly keys: KeyRouter;
+    readonly escape = new EscapeRule();
     readonly controls: Controls;
     readonly crash: CrashView;
     readonly hud = new Hud();
@@ -87,6 +90,7 @@ class Flight implements FlightContext {
         // the sound mode's keys (T U I Z G) are on the page only when it was entered through ?sonic= (v12-optin)
         this.keys = new KeyRouter({ state: () => (this.crash.active ? 'crash' : 'flight'), shiftIsFlying: () => this.input.keyboard.shiftFlies(), sonic: () => sonicEntry() !== null });
         this.keys.block(() => !!document.querySelector('.screen.radio'));
+        this.escape.attach();
         this.menu = new PauseMenu(ui, this.keys, this, prefsLevels(prefs));
         this.input = new InputHost(this);
     }
@@ -193,6 +197,8 @@ export async function fly(ui: HTMLElement, canvas: HTMLCanvasElement, link: Scen
     const wallsOn = wallsWanted(prefs, sceneId);
     // ?render=off: logic only, the scan is never downloaded or drawn (test-modes.ts)
     const drawScan = !logicOnly();
+    // lane fix-early-keys: the course feature and the scene's course list come while the scan loads, not after it
+    if (!world) preloadCourse(sceneId);
     try {
         session = await FlightSession.start(canvas, {
             sceneId,

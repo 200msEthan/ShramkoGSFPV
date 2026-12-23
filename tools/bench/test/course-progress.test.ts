@@ -51,7 +51,7 @@ describe('the walls build line', () => {
         expect(v.pct).toBeGreaterThan(20);
         expect(v.pct).toBeLessThan(40);
         const line = progressLine(v, EN);
-        expect(line).toContain('Walls: reading the scan. Step 2 of 3');
+        expect(line).toContain('Walls: reading the scan, 0:30 on this step. Step 2 of 3');
         expect(line).toContain('0:30 so far');
         // left: the rest of the read (72.8 - 30 s) and the voxelising (29.5 s) = 72.3 s, said as 1:30
         expect(line).toContain('about 1:30 left');
@@ -71,6 +71,50 @@ describe('the walls build line', () => {
         const v = p.view();
         expect(v.elapsedS).toBe(40);
         expect(progressLine(v, EN)).toContain('a lighter way');
+    });
+    it('m87-fit: the line says how long the running step itself has taken (message 87: "step 3 of 3 hangs 2 minutes")', () => {
+        const c = fakeNow();
+        const p = new ProgressClock('walls', steps, c.now);
+        c.go(1_000);
+        p.enter('read');
+        c.go(20_000);
+        p.enter('voxelize');
+        c.go(125_000);
+        const v = p.view();
+        expect([v.n, v.stepS, v.elapsedS]).toEqual([3, 125, 146]);
+        const line = progressLine(v, EN);
+        expect(line).toContain('building the walls on your graphics card, 2:05 on this step. Step 3 of 3');
+        expect(line).toContain('2:26 so far');
+        for (const lang of ['es', 'pl', 'ru']) expect(progressLine(v, tOf(lines(lang)))).toContain('2:05');
+    });
+    it('m87-fit: a walls step that ends early hands the rest of its estimate to the next (d752c7bd as measured)', () => {
+        // m87-fit walls-time probe, release build, this PC: 1,997,828 Gaussians, size 1.0 s, read 2.9 s, voxelize 19.0 s
+        const d752 = wallsSteps(1_997_828, LADDER_S_PER_MILLION);
+        const run = (carry: boolean) => {
+            const c = fakeNow();
+            const p = new ProgressClock('walls', d752, c.now, { carry });
+            c.go(1_000);
+            p.enter('read');
+            const before = p.view().pct;
+            c.go(2_883);
+            p.enter('voxelize');
+            const atVox = p.view();
+            c.go(15_000);
+            return { before, atVox, mid: p.view() };
+        };
+        const plain = run(false);
+        const carried = run(true);
+        // the old split: the read was guessed at 13.5 s, the walls at 5.5 s, so 15 s into the walls the line already said
+        // 'longer than usual' (it ran so for 13.5 s of the 19); with the rest handed on it still counts down
+        expect(plain.mid.leftS).toBeNull();
+        expect(carried.mid.leftS).not.toBeNull();
+        expect(carried.mid.leftS!).toBeLessThanOrEqual(5);
+        // the total holds: the percent never goes back, and the time left at the start of the walls step is the rest of the total
+        expect(carried.atVox.pct).toBeGreaterThanOrEqual(carried.before);
+        const total = d752.reduce((a, s) => a + s.estMs, 0);
+        expect(carried.atVox.leftS).toBe(Math.ceil((total - 1_000 - 2_883) / 1000));
+        // a course's steps are not one total: without the option nothing is handed on
+        expect(plain.atVox.leftS).toBe(Math.ceil(d752[2].estMs / 1000));
     });
     it('the line is re-drawn often enough: never silent for more than two seconds', () => {
         expect(PROGRESS_TICK_MS).toBeLessThanOrEqual(2000);
@@ -116,13 +160,13 @@ describe('the course line', () => {
     it('free space, then the gates; a second try is named', () => {
         const c = fakeNow();
         const p = new ProgressClock('course', courseSteps(null), c.now);
-        expect(progressLine(p.view(), EN)).toContain('Course: finding the free space. Step 1 of 2');
+        expect(progressLine(p.view(), EN)).toContain('Course: finding the free space, 0:00 on this step. Step 1 of 2');
         c.go(900);
         p.enter('lay', 46_000);
         c.go(10_000);
         const v = p.view();
         expect(v.leftS).toBe(36);
-        expect(progressLine(v, EN)).toContain('placing the gates and obstacles. Step 2 of 2');
+        expect(progressLine(v, EN)).toContain('placing the gates and obstacles, 0:10 on this step. Step 2 of 2');
         c.go(40_000);
         p.enter('lay', 46_000);
         expect(progressLine(p.view(), EN)).toContain('try 2');
@@ -183,8 +227,9 @@ describe('words', () => {
     it('every progress line exists in en, es, pl, ru with the same placeholders', () => {
         const en = lines('en');
         const keys = Object.keys(en).filter((k) => k.startsWith('progress.'));
-        // 18 + gen4b B2's progress.step.analyse + lane w1-forbid's progress.step.density (the wait for the scan's mass map)
-        expect(keys.length).toBe(20);
+        // 18 + gen4b B2's progress.step.analyse + lane w1-forbid's progress.step.density (the wait for the scan's mass map) + car 15 progress.walls.thenLoad (a loaded course)
+        // + lane fix-m90-gen progress.step.wallsFirst (the course box's first step while the walls are built here)
+        expect(keys.length).toBe(22);
         for (const lang of ['es', 'pl', 'ru']) {
             const d = lines(lang);
             for (const k of keys) {
@@ -287,6 +332,22 @@ describe('gen4b B2: the course box', () => {
             expect([q('.gen-pct')!.textContent, q('.gen-left')!.textContent]).toEqual(['100 %', 'Done']);
             box.close();
             expect([q('[data-testid=gen-progress]'), box.model()]).toEqual([null, null]);
+        });
+    });
+
+    it('lane fix3-m92-gen, the time ended a press: each way on is a button of its own, pressed once', async () => {
+        await withPage((pb, doc) => {
+            const parent = doc.createElement('div') as unknown as HTMLElement;
+            const q = (sel: string) => (parent as unknown as { querySelector: (s: string) => { click: () => void } | null }).querySelector(sel);
+            const went: unknown[] = [];
+            const box = new pb.CourseBox(parent, { cancel: () => undefined, grow: (to) => went.push(to), other: (go) => went.push(go) });
+            const m = pb.noCourseInTimeModel(60, { at: [9, 9, 9], m: 80 }, 2, EN);
+            for (const by of ['grow', 'place', 'size']) {
+                box.show(m);
+                q(`[data-action=gen-noroom-${by}]`)!.click();
+                expect(box.model()).toBeNull();
+            }
+            expect(went).toEqual([null, { by: 'place', at: [9, 9, 9] }, { by: 'size', to: 2 }]);
         });
     });
 

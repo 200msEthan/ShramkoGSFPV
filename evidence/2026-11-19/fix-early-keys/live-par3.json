@@ -1,0 +1,163 @@
+{
+ "site": "https://gsfpv.flyreelstudio.eu",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "par": 3,
+ "date": "2026-12-21T03:27:59.080Z",
+ "pages": [
+  {
+   "round": 1,
+   "i": 1,
+   "readyMs": 5543,
+   "listMs": 5995,
+   "rows": 2,
+   "courseMs": 7469,
+   "track": "d752c7bd-ca576231",
+   "api": [
+    {
+     "url": "/api/catalog",
+     "start": 623,
+     "wait": 49,
+     "end": 680
+    },
+    {
+     "url": "/api/e",
+     "start": 689,
+     "wait": 0,
+     "end": 712
+    },
+    {
+     "url": "/api/e",
+     "start": 5065,
+     "wait": 0,
+     "end": 5238
+    },
+    {
+     "url": "/api/tracks?scene=d752c7bd",
+     "start": 5449,
+     "wait": 188,
+     "end": 5641
+    },
+    {
+     "url": "/api/tracks/d752c7bd-ca576231/v1",
+     "start": 5669,
+     "wait": 48,
+     "end": 5722
+    }
+   ],
+   "listAt": {
+    "url": "/api/tracks?scene=d752c7bd",
+    "start": 5449,
+    "wait": 188,
+    "end": 5641
+   }
+  },
+  {
+   "round": 1,
+   "i": 2,
+   "readyMs": 6993,
+   "listMs": 7624,
+   "rows": 2,
+   "courseMs": 9070,
+   "track": "d752c7bd-ca576231",
+   "api": [
+    {
+     "url": "/api/catalog",
+     "start": 731,
+     "wait": 48,
+     "end": 784
+    },
+    {
+     "url": "/api/e",
+     "start": 794,
+     "wait": 0,
+     "end": 817
+    },
+    {
+     "url": "/api/e",
+     "start": 6585,
+     "wait": 0,
+     "end": 6681
+    },
+    {
+     "url": "/api/tracks?scene=d752c7bd",
+     "start": 6861,
+     "wait": 383,
+     "end": 7248
+    },
+    {
+     "url": "/api/tracks/d752c7bd-ca576231/v1",
+     "start": 7273,
+     "wait": 46,
+     "end": 7325
+    }
+   ],
+   "listAt": {
+    "url": "/api/tracks?scene=d752c7bd",
+    "start": 6861,
+    "wait": 383,
+    "end": 7248
+   }
+  },
+  {
+   "round": 1,
+   "i": 3,
+   "readyMs": 18852,
+   "listMs": 23511,
+   "rows": 2,
+   "courseMs": 24933,
+   "track": "d752c7bd-ca576231",
+   "api": [
+    {
+     "url": "/api/catalog",
+     "start": 672,
+     "wait": 47,
+     "end": 724
+    },
+    {
+     "url": "/api/e",
+     "start": 732,
+     "wait": 0,
+     "end": 755
+    },
+    {
+     "url": "/api/e",
+     "start": 18671,
+     "wait": 0,
+     "end": 18783
+    },
+    {
+     "url": "/api/tracks?scene=d752c7bd",
+     "start": 19898,
+     "wait": 3404,
+     "end": 23307
+    },
+    {
+     "url": "/api/tracks/d752c7bd-ca576231/v1",
+     "start": 23332,
+     "wait": 46,
+     "end": 23383
+    }
+   ],
+   "listAt": {
+    "url": "/api/tracks?scene=d752c7bd",
+    "start": 19898,
+    "wait": 3404,
+    "end": 23307
+   }
+  }
+ ],
+ "blocked": [
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e",
+  "POST https://gsfpv.flyreelstudio.eu/api/e"
+ ],
+ "summary": [
+  "r1p1: ready 5543 list 5995 course 7469 | list asked 5449 server 188 end 5641",
+  "r1p2: ready 6993 list 7624 course 9070 | list asked 6861 server 383 end 7248",
+  "r1p3: ready 18852 list 23511 course 24933 | list asked 19898 server 3404 end 23307"
+ ]
+}

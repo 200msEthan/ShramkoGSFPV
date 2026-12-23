@@ -1,0 +1,1030 @@
+{
+ "lane": "m92-gen",
+ "stage": "S1",
+ "code": "79a57eff",
+ "page": [
+  {
+   "scene": "d752c7bd",
+   "name": "no-level",
+   "at": "open2",
+   "level": "pro",
+   "gaps": [
+    5,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s"
+   ],
+   "seconds": 35.2,
+   "returns": 0,
+   "gates": 0,
+   "before": 0,
+   "box": "No course of this level fits round the drone here. Fly to a more open place, press key Esc, then key Shift+G. Or build it over the whole scan\u00d7CloseBuild over the whole scan",
+   "problem": "not here",
+   "plan": {
+    "ok": false,
+    "reason": "not-here"
+   }
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "gaps-pro",
+   "at": "savedA",
+   "level": "pro",
+   "gaps": [
+    10,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s"
+   ],
+   "seconds": 35.6,
+   "returns": 0,
+   "gates": 0,
+   "before": 0,
+   "box": "No course with 10 to 17 m between gates fits here. Change the distance between gates, or build with the level's own distances\u00d7CloseBuild with the level's distances (1 to 17 m)",
+   "problem": "gaps",
+   "plan": {
+    "ok": false,
+    "reason": "gaps"
+   }
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "circle-level",
+   "at": "open3",
+   "level": "beginner",
+   "gaps": null,
+   "pass": false,
+   "why": [
+    "took over 20 s"
+   ],
+   "seconds": 40.6,
+   "returns": 0,
+   "gates": 11,
+   "before": 0,
+   "box": null,
+   "problem": null,
+   "plan": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "circle-saved",
+   "at": "open3",
+   "level": "medium",
+   "gaps": [
+    7,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "took over 20 s"
+   ],
+   "seconds": 45.3,
+   "returns": 0,
+   "gates": 6,
+   "before": 24,
+   "box": null,
+   "problem": null,
+   "plan": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "add-saved",
+   "at": "open3",
+   "level": "medium",
+   "gaps": [
+    7,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s",
+    "the progress line went back 19 times"
+   ],
+   "seconds": 60.2,
+   "returns": 19,
+   "gates": 24,
+   "before": 24,
+   "box": null,
+   "problem": null,
+   "plan": null
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "high-air",
+   "at": "open4",
+   "level": "medium",
+   "gaps": null,
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s"
+   ],
+   "seconds": 60.2,
+   "returns": 0,
+   "gates": 0,
+   "before": 0,
+   "box": null,
+   "problem": null,
+   "plan": null
+  },
+  {
+   "scene": "d752c7bd",
+   "name": "add-other",
+   "at": "open2",
+   "level": "pro",
+   "gaps": [
+    5,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s",
+    "the progress line went back 17 times"
+   ],
+   "seconds": 60.2,
+   "returns": 17,
+   "gates": 24,
+   "before": 24,
+   "box": null,
+   "problem": null,
+   "plan": null
+  },
+  {
+   "scene": "eb5f51dc",
+   "name": "start-medium",
+   "at": null,
+   "level": "medium",
+   "gaps": [
+    7,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "took over 20 s"
+   ],
+   "seconds": 26.5,
+   "returns": 0,
+   "gates": 7,
+   "before": 0,
+   "box": null,
+   "problem": null,
+   "plan": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  {
+   "scene": "eb5f51dc",
+   "name": "start-pro",
+   "at": null,
+   "level": "pro",
+   "gaps": [
+    10,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s"
+   ],
+   "seconds": 31.5,
+   "returns": 0,
+   "gates": 0,
+   "before": 0,
+   "box": "No course with 10 to 17 m between gates fits here. Change the distance between gates, or build with the level's own distances\u00d7CloseBuild with the level's distances (1 to 17 m)",
+   "problem": "gaps",
+   "plan": {
+    "ok": false,
+    "reason": "gaps"
+   }
+  },
+  {
+   "scene": "70b50d42",
+   "name": "start-medium",
+   "at": null,
+   "level": "medium",
+   "gaps": [
+    7,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "took over 20 s"
+   ],
+   "seconds": 43.9,
+   "returns": 0,
+   "gates": 6,
+   "before": 0,
+   "box": null,
+   "problem": null,
+   "plan": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  {
+   "scene": "70b50d42",
+   "name": "start-pro",
+   "at": null,
+   "level": "pro",
+   "gaps": [
+    10,
+    17
+   ],
+   "pass": false,
+   "why": [
+    "no course on the screen",
+    "took over 20 s"
+   ],
+   "seconds": 45.1,
+   "returns": 0,
+   "gates": 0,
+   "before": 0,
+   "box": null,
+   "problem": null,
+   "plan": null
+  }
+ ],
+ "plan": [
+  {
+   "place": "open1",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 4212,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 11,
+   "laps": 3,
+   "firstM": 6.7,
+   "legMin": 3.8,
+   "legMax": 4.5,
+   "ver": "6.bc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 4782,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 11,
+   "laps": 3,
+   "firstM": 0.3,
+   "legMin": 6.8,
+   "legMax": 7.4,
+   "ver": "6.bc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 4917,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 11,
+   "laps": 3,
+   "firstM": 0.3,
+   "legMin": 5.3,
+   "legMax": 6.3,
+   "ver": "6.bc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open4",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 6909,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 12,
+   "laps": 3,
+   "firstM": 7.1,
+   "legMin": 3.2,
+   "legMax": 4.4,
+   "ver": "6.bc.v2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open1",
+   "level": "beginner",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 26666,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 5,
+   "laps": 1,
+   "firstM": 6.7,
+   "legMin": 15.7,
+   "legMax": 17,
+   "ver": "6.bc.o2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open4",
+   "level": "beginner",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 26103,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 5,
+   "laps": 1,
+   "firstM": 6.7,
+   "legMin": 15.7,
+   "legMax": 17,
+   "ver": "6.bc.o2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "beginner",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 28532,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 5,
+   "laps": 1,
+   "firstM": 0.7,
+   "legMin": 15.7,
+   "legMax": 17,
+   "ver": "6.bc.o2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "beginner",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 29552,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 5,
+   "laps": 1,
+   "firstM": 0.3,
+   "legMin": 14.3,
+   "legMax": 15.4,
+   "ver": "6.bc.o1",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 34937,
+   "steps": {
+    "analyse": 1,
+    "free": 1,
+    "lay": 1
+   },
+   "gates": 6,
+   "laps": 3,
+   "firstM": 8.5,
+   "legMin": 2.9,
+   "legMax": 9,
+   "ver": "5.bc",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open1",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 5484,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 6.9,
+   "legMin": 3,
+   "legMax": 3.8,
+   "ver": "6.mc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 6542,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.5,
+   "legMin": 8,
+   "legMax": 10,
+   "ver": "6.mc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 6303,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 12,
+   "laps": 3,
+   "firstM": 0,
+   "legMin": 3,
+   "legMax": 12.2,
+   "ver": "6.mc.v1",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "medium",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 2626,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.3,
+   "legMin": 10.9,
+   "legMax": 13.8,
+   "ver": "6.mc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "medium",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 4143,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.8,
+   "legMin": 12,
+   "legMax": 14.8,
+   "ver": "6.mc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "pro",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 8160,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 13,
+   "laps": 3,
+   "firstM": 0,
+   "legMin": 3.3,
+   "legMax": 13.9,
+   "ver": "6.pc.v2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "pro",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 8836,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 13,
+   "laps": 3,
+   "firstM": 0,
+   "legMin": 3.3,
+   "legMax": 13.9,
+   "ver": "6.pc.v2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open3",
+   "level": "beginner",
+   "gaps": "none",
+   "count": 0,
+   "ok": false,
+   "reason": "not-here",
+   "ms": 59651,
+   "steps": {
+    "analyse": 1,
+    "free": 8,
+    "lay": 23
+   },
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open1",
+   "level": "medium",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 26801,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 6,
+   "laps": 1,
+   "firstM": 6.9,
+   "legMin": 10,
+   "legMax": 10.6,
+   "ver": "6.mc.o2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "beginner",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 34466,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open1",
+   "level": "pro",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 7224,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 13,
+   "laps": 3,
+   "firstM": 6.9,
+   "legMin": 2.1,
+   "legMax": 8.5,
+   "ver": "6.pc.v2",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedB",
+   "level": "pro",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 22613,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 7198,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.5,
+   "legMin": 1.5,
+   "legMax": 2,
+   "ver": "6.mc.v0",
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "pro",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 27634,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "open1",
+   "level": "pro",
+   "gaps": "10-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 21642,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "base-a.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "medium",
+   "gaps": "7-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 2519,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.3,
+   "legMin": 10.2,
+   "legMax": 12.9,
+   "ver": "6.mc.v0",
+   "run": "b1.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "medium",
+   "gaps": "7-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 15897,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "b1.jsonl"
+  },
+  {
+   "place": "open3",
+   "level": "medium",
+   "gaps": "7-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 20674,
+   "steps": {
+    "analyse": 1
+   },
+   "run": "b1.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "pro",
+   "gaps": "5-17",
+   "count": 0,
+   "ok": false,
+   "reason": "gaps",
+   "ms": 39507,
+   "steps": {
+    "analyse": 1,
+    "free": 7,
+    "lay": 15
+   },
+   "run": "b2.jsonl"
+  },
+  {
+   "place": "savedA",
+   "level": "pro",
+   "gaps": "5-17",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 14564,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 9,
+   "laps": 1,
+   "firstM": 0,
+   "legMin": 6.6,
+   "legMax": 7.9,
+   "ver": "6.pc.o1",
+   "run": "b3.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 7274,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.5,
+   "legMin": 1.5,
+   "legMax": 2,
+   "ver": "6.mc.v0",
+   "run": "c1.jsonl"
+  },
+  {
+   "place": "open3",
+   "level": "medium",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 7864,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 8,
+   "laps": 3,
+   "firstM": 0.4,
+   "legMin": 1.5,
+   "legMax": 2,
+   "ver": "6.mc.v0",
+   "run": "c1.jsonl"
+  },
+  {
+   "place": "open2",
+   "level": "pro",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 4104,
+   "steps": {
+    "analyse": 1
+   },
+   "gates": 13,
+   "laps": 3,
+   "firstM": 0.4,
+   "legMin": 0.6,
+   "legMax": 2.3,
+   "ver": "6.pc.v2",
+   "run": "c1.jsonl"
+  },
+  {
+   "place": "open3",
+   "level": "pro",
+   "gaps": "none",
+   "count": 0,
+   "ok": true,
+   "reason": null,
+   "ms": 24588,
+   "steps": {
+    "analyse": 1,
+    "free": 2,
+    "lay": 1
+   },
+   "gates": 4,
+   "laps": 3,
+   "firstM": 7.5,
+   "legMin": 1.5,
+   "legMax": 2.5,
+   "ver": "5.pc.e2",
+   "run": "c1.jsonl"
+  }
+ ],
+ "fits": [
+  {
+   "place": "open3",
+   "level": "beginner",
+   "3-8": 1,
+   "5-17": 2,
+   "7-17": 2,
+   "10-17": 2,
+   "15-30": 2
+  },
+  {
+   "place": "open3",
+   "level": "medium",
+   "3-8": 6,
+   "5-17": 4,
+   "7-17": 3,
+   "10-17": 3,
+   "15-30": 2
+  },
+  {
+   "place": "open3",
+   "level": "pro",
+   "3-8": 6,
+   "5-17": 4,
+   "7-17": 3,
+   "10-17": 3,
+   "15-30": 2
+  },
+  {
+   "place": "open2",
+   "level": "beginner",
+   "3-8": 1,
+   "5-17": 1,
+   "7-17": 1,
+   "10-17": 1,
+   "15-30": 2
+  },
+  {
+   "place": "open2",
+   "level": "medium",
+   "3-8": 2,
+   "5-17": 1,
+   "7-17": 2,
+   "10-17": 2,
+   "15-30": 3
+  },
+  {
+   "place": "open2",
+   "level": "pro",
+   "3-8": 2,
+   "5-17": 1,
+   "7-17": 2,
+   "10-17": 2,
+   "15-30": 6
+  },
+  {
+   "place": "open4",
+   "level": "beginner",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 18
+  },
+  {
+   "place": "open4",
+   "level": "medium",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 21
+  },
+  {
+   "place": "open4",
+   "level": "pro",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 22
+  },
+  {
+   "place": "open1",
+   "level": "beginner",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 23,
+   "10-17": 18,
+   "15-30": 12
+  },
+  {
+   "place": "open1",
+   "level": "medium",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 24
+  },
+  {
+   "place": "open1",
+   "level": "pro",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 22
+  },
+  {
+   "place": "savedA",
+   "level": "beginner",
+   "3-8": 24,
+   "5-17": 23,
+   "7-17": 18,
+   "10-17": 14,
+   "15-30": 9
+  },
+  {
+   "place": "savedB",
+   "level": "beginner",
+   "3-8": 24,
+   "5-17": 23,
+   "7-17": 16,
+   "10-17": 15,
+   "15-30": 6
+  },
+  {
+   "place": "savedA",
+   "level": "medium",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 20,
+   "15-30": 12
+  },
+  {
+   "place": "savedA",
+   "level": "pro",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 24,
+   "15-30": 14
+  },
+  {
+   "place": "savedB",
+   "level": "medium",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 23,
+   "10-17": 18,
+   "15-30": 12
+  },
+  {
+   "place": "savedB",
+   "level": "pro",
+   "3-8": 24,
+   "5-17": 24,
+   "7-17": 24,
+   "10-17": 19,
+   "15-30": 13
+  }
+ ],
+ "proLayoutsThatHold": {
+  "seeds": 40,
+  "lap": {
+   "10-17": 3,
+   "7-17": 25,
+   "5-17": 30,
+   "3-8": 25
+  },
+  "open": {
+   "10-17": 40,
+   "7-17": 40,
+   "5-17": 40,
+   "3-8": 40
+  }
+ }
+}

@@ -52,6 +52,9 @@ export const FREEZE_NOTE_S = 25;
 export function mayFreeze(stepKey: string): boolean {
     return stepKey === 'read' || stepKey === 'voxelize';
 }
+/** ESTIMATE (lane fix-m90-gen): the course box's first step when the scan's walls are built in this browser first; walls
+ *  built here took 17.9 s on d752c7bd (review of m90-gen) and 19 s (m87-fit), rounded up. The walls box shows their own steps */
+export const WALLS_FIRST_MS = 20_000;
 /** ESTIMATE: asking the scan its size (one small request) */
 export const SIZE_MS = 1_000;
 
@@ -91,6 +94,24 @@ export function courseSteps(tryMs: number | null): Step[] {
 
 /** ESTIMATE (gen4 design risk 'Time': analyzeScan on Lublin must stay under about 5 s in the worker): the scan analysis */
 export const ANALYSE_MS = 3_000;
+/** lane m92-gen (ESTIMATE, Node on d752c7bd: 0.1 to 3.3 s a try): a press's course grown round the place */
+export const GROW_EST_MS = 3_000;
+/** lane m92-gen (the owner's message 92): a press's answer comes this long after the job reached the worker; the page's watchdog
+ *  (PRESS_LIMIT_MS) ends at 16 s from the press with the first course found, so it is on the screen within 20 s on a busy
+ *  machine too (COURSE_WARN_MS of them are the warning a flying pilot gets) */
+export const PRESS_WORK_MS = 13_000;
+export const PRESS_LIMIT_MS = 16_000;
+/** lane fix3-m92-gen: a press that has no course at PRESS_LIMIT_MS goes on instead of refusing: the planner and the search beside it have
+ *  this long from the press, and the page ends it at PRESS_HARD_MS whatever they do. MEASURED: the site's planner needs 19 to 48 s
+ *  at 7a475d38's own start on machines of 4 cores */
+export const PRESS_MORE_MS = 57_000;
+export const PRESS_HARD_MS = 60_000;
+/** lane fix-m92-gen: a press waits this long for the scan's mass map, then its course is laid without it (the read goes on for
+ *  the next one): on a machine of 4 cores the read took up to 17 s of the press's 20 */
+export const PRESS_MAP_MS = 7_000;
+/** lane fix2-m92-gen: a plain press whose map is not there after this long is planned without it beside the wait (press-parts.ts
+ *  SparePlan): without the map the planner needs up to 9 s (39e63ce9, beginner), and 6 of the 13 were left after PRESS_MAP_MS */
+export const PRESS_SPARE_MS = 500;
 
 /** Lane gen4b B2: the steps of a course the pilot asked for in the dialog (planCourse): the analysis first. */
 export function planSteps(tryMs: number | null): Step[] {
@@ -121,6 +142,9 @@ export interface ProgressView {
     /** the course: which try of the obstacles (1 on the first) */
     readonly attempt: number;
     readonly elapsedS: number;
+    /** m87-fit (the owner's message 87: "step 3 of 3 hangs 2 minutes"): seconds spent in the running step, so the line
+     *  says how long this very step has taken, not only the whole build */
+    readonly stepS: number;
     /** seconds left by the estimate; null when the step already runs past its estimate */
     readonly leftS: number | null;
     readonly pct: number;
@@ -138,10 +162,16 @@ export class ProgressClock {
     /** G4: the highest percent shown so far; the line never goes back (message 51: "try 3 ... 75 %, then try 4 ... 63 %") */
     private shown = 0;
 
-    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number) {
+    /** m87-fit: the steps share one measured total (the walls build, wallsSteps): a step that ends before its estimate hands
+     *  the rest to the next step, so the total holds while its split (a guess) moves to what this scan really costs */
+    private readonly carry: boolean;
+
+    /** `since`: lane fix-m90-gen, the build began earlier (the walls step of the same making): the time so far counts from it */
+    constructor(public what: ProgressWhat, steps: readonly Step[], private readonly now: () => number, o: { carry?: boolean; since?: number } = {}) {
         this.steps = steps.slice();
-        this.t0 = now();
+        this.t0 = o.since ?? now();
         this.ti = this.t0;
+        this.carry = o.carry === true;
     }
 
     /** The step `key` starts now (a new estimate when given); a key not in the plan is ignored. Entering the running step
@@ -155,6 +185,14 @@ export class ProgressClock {
             const f = est > 0 ? Math.min(1, (this.now() - this.ti) / est) : 1;
             this.stepBase += (1 - this.stepBase) * f;
         } else if (j !== this.i) {
+            if (this.carry && j === this.i + 1 && estMs === undefined) {
+                // the finished step keeps what it took, the next one gets the rest of its estimate (measured on d752c7bd,
+                // m87-fit: estimated read 13.5 s and walls 5.5 s, took 2.9 s and 19.0 s; the total, 19 of 21.9 s, was right)
+                const took = Math.max(0, this.now() - this.ti);
+                const rest = Math.max(0, this.steps[this.i]!.estMs - took);
+                this.steps[this.i] = { key: this.steps[this.i]!.key, estMs: Math.min(this.steps[this.i]!.estMs, took) };
+                this.steps[j] = { key: this.steps[j]!.key, estMs: this.steps[j]!.estMs + rest };
+            }
             this.tries = 1;
             this.stepBase = 0;
         }
@@ -184,7 +222,7 @@ export class ProgressClock {
         if (this.done) {
             this.shown = 100;
             const last = this.steps[this.steps.length - 1] ?? { key: '', estMs: 0 };
-            return { what: this.what, key: last.key, n: this.steps.length, m: this.steps.length, attempt: this.tries, elapsedS: Math.floor((now - this.t0) / 1000), leftS: 0, pct: 100 };
+            return { what: this.what, key: last.key, n: this.steps.length, m: this.steps.length, attempt: this.tries, elapsedS: Math.floor((now - this.t0) / 1000), stepS: Math.floor(Math.max(0, now - this.ti) / 1000), leftS: 0, pct: 100 };
         }
         const step = this.steps[this.i] ?? { key: '', estMs: 0 };
         const inStep = Math.max(0, now - this.ti);
@@ -203,6 +241,7 @@ export class ProgressClock {
             m: this.steps.length,
             attempt: this.tries,
             elapsedS: Math.floor((now - this.t0) / 1000),
+            stepS: Math.floor(inStep / 1000),
             leftS: over ? null : Math.ceil((step.estMs - inStep + later) / 1000),
             pct: this.shown
         };
@@ -229,9 +268,9 @@ export function stepText(v: ProgressView, t: T): string {
     return t(`progress.step.${v.key}`);
 }
 
-/** The line on the screen: what, which step, n of m, percent, the time so far and what is left. */
+/** The line on the screen: what, which step and the time spent on it, n of m, percent, the time so far and what is left. */
 export function progressLine(v: ProgressView, t: T): string {
-    const p = { what: t(`progress.what.${v.what}`), step: stepText(v, t), n: v.n, m: v.m, pct: v.pct, elapsed: clock(v.elapsedS) };
+    const p = { what: t(`progress.what.${v.what}`), step: stepText(v, t), stepTime: clock(v.stepS), n: v.n, m: v.m, pct: v.pct, elapsed: clock(v.elapsedS) };
     return v.leftS === null ? t('progress.lineOver', p) : t('progress.line', { ...p, left: clock(roundLeft(v.leftS)) });
 }
 

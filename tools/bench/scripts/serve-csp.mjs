@@ -95,7 +95,7 @@ createServer((req, res) => {
         const target = process.env.API_PROXY;
         if (!target) { res.writeHead(204).end(); return; }
         const headers = { 'x-forwarded-for': '198.51.100.1' };
-        for (const k of ['content-type', 'content-length', 'cookie', 'x-csrf', 'if-none-match', 'x-track-token']) if (req.headers[k] && !(session?.noCookie && k === 'cookie')) headers[k] = req.headers[k];
+        for (const k of ['content-type', 'content-encoding', 'content-length', 'cookie', 'x-csrf', 'if-none-match', 'x-track-token']) if (req.headers[k] && !(session?.noCookie && k === 'cookie')) headers[k] = req.headers[k];
         // X-Track-Token: the owner's token of a course's new version (nginx passes it, proxy_pass's default; lane n-save)
         // /api/session/ in nginx clears Cookie and Authorization and passes every other header (proxy_pass's default): the upload's
         // X-Session-Token and X-Chunk-Sha256 must reach the API here as they do there
@@ -103,6 +103,16 @@ createServer((req, res) => {
         const up = httpRequest(new URL(req.url, target), { method: req.method, headers }, (r) => { res.writeHead(r.statusCode ?? 502, r.headers); r.pipe(res); });
         up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
         req.pipe(up);
+        return;
+    }
+    // nginx `location ~ ^/s/<id>(.jpg|.json)?$` (lane m87-share): a shared link's page, picture and course, GET only, no cookie
+    if (/^\/s\/[A-Za-z0-9_-]{11}(\.jpg|\.json)?$/.test(p)) {
+        const target = process.env.API_PROXY;
+        if (!target) { res.writeHead(404).end(); return; }
+        if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(403).end(); return; }
+        const up = httpRequest(new URL(p, target), { method: req.method }, (r) => { res.writeHead(r.statusCode ?? 502, { ...r.headers, 'x-content-type-options': 'nosniff' }); r.pipe(res); });
+        up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+        up.end();
         return;
     }
     if (p === '/') { res.writeHead(302, { location: '/en/' }).end(); return; }

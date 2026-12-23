@@ -5,6 +5,7 @@
 // blocks of the walls go, and Apply, Off and the scan's own height. Closing it ends the preview.
 // app/builtin/ceiling.ts turns heights above the start into the scan's own coordinates and back.
 import { h } from './dom';
+import { typing } from '../app/key-owner';
 import { t, locale } from '../i18n';
 import './ceiling.css';
 
@@ -102,7 +103,7 @@ export function ceilingPanel(parent: HTMLElement, host: CeilingPanelHost): Ceili
         render();
     });
     const onKey = (e: KeyboardEvent): void => {
-        if (e.key !== 'Escape' || !root.isConnected) return;
+        if (e.key !== 'Escape' || !root.isConnected || typing(e.target)) return; // a form over it closes first
         e.preventDefault();
         e.stopPropagation();
         close();

@@ -29,12 +29,15 @@ LOCK="${GPU_LOCK:-C:/dev/.gpu-lock}"
 HELD=0
 trap '[ "$HELD" = 1 ] && rmdir "$LOCK" 2>/dev/null' EXIT
 FAILED=0
+UNJUDGED=0
 
 # run <name> <command...>: the whole output into <outdir>/<name>.log, one line on the terminal
+# NO_CARD=1: a machine without a graphics card (.github/workflows/pages.yml): a check of the drawing itself says NOT JUDGED
 # LIVE_ONLY=name1,name2: only the named checks run (a repaired check is run again without the other twenty)
 run() {
   local name=$1; shift
   if [ -n "${LIVE_ONLY:-}" ]; then case ",$LIVE_ONLY," in *",$name,"*) ;; *) return 0;; esac; fi
+  if [ "${NO_CARD:-}" = 1 ]; then case "$name" in lod-view-*|gate-hitch) echo "$name NOT JUDGED (needs a graphics card)"; UNJUDGED=$((UNJUDGED + 1)); return 0;; esac; fi
   "$@" > "$OUT/$name.log" 2>&1
   local rc=$?
   if [ $rc -eq 0 ]; then echo "$name PASS"; else echo "$name FAIL (exit $rc, see $OUT/$name.log)"; FAILED=1; fi
@@ -326,6 +329,10 @@ run menu4-first-minute locked node scripts/menu4-first-minute-probe.mjs "$SITE/e
 # tails4-review-start.mjs (header: opens three scans in the page, one click into the scene, sticks still, render off; it
 # reads the start the page placed): on 2f1ddf5f, d10c5638 and ab5efa0e the drone starts near the ground, free of the walls.
 run tails4-start-moved locked node scripts/tails4-review-start.mjs "$SITE/en" "$OUT/tails4-start-moved.json"
+# p-start (docs/wip/p-start.md, decision 1) p-start-live-starts.mjs (header: opens every catalogue scan in the page, presses
+# nothing, render off: no GPU lock; Node reads the scans' public CDN files): the start the page placed is the start of the well scanned
+# part (placeStart, then goodStart over the splat mass map) and its tile's rank is >= FORBID_SHARE.
+run p-start-scan-starts npx tsx scripts/p-start-live-starts.mjs "$SITE/en" "$OUT/p-start-scan-starts.json"
 # hot-sog3 (docs/wip/hot-sog3.md): SuperSplat scans in SOG version 3 open and are DRAWN (engine 2.24.2). Reads only
 # (hot-sog3-scans.mjs header: opens /fly/?scene=<id>, presses nothing): each id passes when the page is ready, the engine
 # draws splats and over 5 % of the picture differs from the clear colour, with no console error and no CSP report.
@@ -425,7 +432,9 @@ run gap-sound-start node scripts/gap-sound-accept.mjs "$SITE" "$OUT/gap-sound-st
 # a new throwaway browser profile; read-only on any site (nothing is saved, sent or created on the site; n-share-accept
 # aborts every request to /api/ other than GET and lists it). Each exits non-zero on a failed step.
 # tutor-say-accept.mjs: the sound start screen says the title and its main button once (no list, no "Item n of N"), Tab
-# says only "All lessons", Start flying starts a lesson, a step says only its instruction, K says the keys when asked,
+# says only "All lessons", Start flying starts a lesson, a step says only its instruction, K pressed into a lesson's line says
+# the WHOLE list of keys (24 lines, about 90 s, nothing between them, the lesson held to its end; train 7, fix-c19-checks:
+# before, the lesson's line cut the list after 7 lines and the step failed only by chance), then that line again,
 # the Guide row keeps the buttons and is remembered over a reload.
 run tutor-say-start node scripts/tutor-say-accept.mjs "$SITE" "$OUT/tutor-say-start.json"
 # tutor-air-accept.mjs: the tutorial's first steps by the mouse - Start flying, the headphone check, moving within 60 s
@@ -486,7 +495,7 @@ run w1-forbid-map node scripts/w1-forbid-map.mjs "$SITE/en" "$OUT/w1-forbid-map.
 forbidaccept() {
   local c="${FORBID_CACHE:-U:/Temp/gsfpv-train4/w1-forbid/cache}"
   for f in "$c/forbid-v2-eb5f51dc.json" "$c/density-eb5f51dc.json"; do
-    [ -s "$f" ] || { echo "missing $f (run tools/bench/src/gen-quality.ts once to make it)"; return 2; }
+    [ -s "$f" ] || npx tsx scripts/forbid-cache.ts "$c" eb5f51dc || return 2
   done
   node scripts/w1-forbid-accept.mjs "$SITE/en" "$OUT/w1-forbid-accept.json" "$c/forbid-v2-eb5f51dc.json" "$c/density-eb5f51dc.json"
 }
@@ -519,7 +528,7 @@ nroute2() {
   local c="${FORBID_CACHE:-U:/Temp/gsfpv-train4/w1-forbid/cache}" s
   for s in eb5f51dc 887f27aa; do
     for f in "$c/forbid-v2-$s.json" "$c/density-$s.json"; do
-      [ -s "$f" ] || { echo "missing $f (run tools/bench/src/gen-quality.ts once to make it)"; return 2; }
+      [ -s "$f" ] || npx tsx scripts/forbid-cache.ts "$c" $s || return 2
     done
   done
   local rc=0
@@ -573,7 +582,189 @@ run fix-gen4-here-editor env VIA=editor node scripts/fix-gen4-here.mjs "$SITE/en
 # pilot: the drone's camera with its uptilt (a radio); easy: the game scheme's gimbal. Before the lane: 'ready' FAILs.
 run head-look-pilot env PLAY=pilot node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-pilot.json"
 run head-look-easy env PLAY=easy node scripts/head-look-probe.mjs "$SITE/en" "$OUT/head-look-easy.json"
+# Lane gate-hitch (the owner's message 89 of 2026-12-20: "the screen freezes for a second at every ring").
+# probe-gate-hitch.ts (about 3 min), drawn (GPU lock), scan d752c7bd with the owner's saved course (read by GET), his
+# settings (level medium, spread wide, uptilt 21, crash on), WebGPU uncapped; the scripted pilot flies 10 gates. Read-only:
+# every request but GET, HEAD and OPTIONS is aborted and listed. FAILs when a pass makes a canvas, texture, canvas copy,
+# pipeline or shader module, or a frame or a held screen within 0.5 s of a pass is over 50 ms. Before the lane: FAILs
+# (every pass made a number plate: a canvas, a texture and its copy).
+run gate-hitch locked env COURSE=d752c7bd-ca576231 GATES=10 OWNER=1 BENCH_UNCAPPED=1 npx tsx src/probe-gate-hitch.ts "$OUT/gate-hitch.json"
+# Lane m87-exit (the owner's message 87: "I press Exit and it does not exit"), train 4 integration car 15.
+# m87-exit-path.mjs (about 3 min each), the mouse at 1536x730 x1.25, render off, wrapped in the GPU lock. Read-only on a
+# live site: round 2 (the save) is skipped there, every request but GET, HEAD and OPTIONS, and analytics, is aborted and
+# listed ('blocked' in the JSON). Round 1: move a gate, Exit asks Save / Leave without saving / Stay, Esc stays, Leave
+# closes; round 3: no change, one Exit press closes. m87-exit-linked opens the owner's saved course of d752c7bd by its
+# link (read by GET) and also wants the course on, with its chip and 'Course: hide', after every close (seam (c)).
+# Before the lane: round 1 FAILs (Exit did not close or ask). m87-exit-linked needs the published walls of d752c7bd
+# (/walls/d752c7bd/v1/, deploy/release-walls.sh): with render off the scan is never downloaded, so the page builds no
+# walls and the linked course never comes on (L.linkedOn FAILs after 480 s). Run it after those walls are published.
+run m87-exit-path locked env QUERY='&render=off' SHOT="$OUT/m87-exit-path.png" node scripts/m87-exit-path.mjs "$SITE/en" 70b50d42 "$OUT/m87-exit-path.json"
+# Train 6 car 16 (the owner's message 87: the scene's default course). m87-default-page-accept.mjs (about 2 min), the
+# mouse at 1536x730 x1.25, render off, a fresh profile, scan d752c7bd (the owner's two saved courses, read by GET).
+# Read-only on a live site: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed ('blocked').
+# m87-default-ui (MODE=ui, no default needed): the flight screen's Course on/off button is shown and the pause menu's
+# 'Courses of this scene' lists the scene's courses (the catalogue's default first when there is one); nothing is loaded.
+# Before car 16: 'shown' FAILs (no button). m87-default-page (the lane's whole path): the catalogue's default course of
+# d752c7bd (d752c7bd-82adfc8d expected) is on at open, the button turns it off, a reload keeps it off, the button turns
+# it on, the list loads the other course. It needs the owner's pick in the admin (Scenes, d752c7bd, 'Default course',
+# Publish) and the published walls of d752c7bd: run it after that step, it is not in the hand-over's live_only. When the
+# owner picks the other course, give its id first: DEFAULT_COURSE=d752c7bd-ca576231 OTHER_COURSE=d752c7bd-82adfc8d.
+run m87-default-ui locked env MODE=ui node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd - d752c7bd-ca576231 "$OUT/m87-default-ui.json" "$OUT/m87-default-ui.png"
+run m87-default-page locked node scripts/m87-default-page-accept.mjs "$SITE" d752c7bd "${DEFAULT_COURSE:-d752c7bd-82adfc8d}" "${OTHER_COURSE:-d752c7bd-ca576231}" "$OUT/m87-default-page.json" "$OUT/m87-default-page.png"
+run m87-exit-linked locked env LINKED=1 QUERY='&render=off&course=d752c7bd-ca576231' SHOT="$OUT/m87-exit-linked.png" node scripts/m87-exit-path.mjs "$SITE/en" d752c7bd "$OUT/m87-exit-linked.json"
+# Train 5 car 13 (the pilots' items N-20261023-0001, R-20261121-0002 B, R-20261115-0001). All three read only: a local
+# setting is not a save on the server; every non-GET request to /api/ and the usage counter /api/e are aborted in the
+# browser (each probe's header). p-start-accept.mjs (lane p-start): Lublin 2f1ddf5f by the keyboard, the scan's start in
+# the well scanned part, key R, 'Start here' kept over a reload, 'Use the scan's own start'. p-drone-accept.mjs (lane
+# p-drone): the Drones page by the mouse, the camera angle first, set to 0 the view is level, the line about where the
+# data is kept, 'Save this drone to a file' and 'Load a drone from a file' in a fresh browser context. int4-c13-path.mjs
+# (car 13, the pilot's path by the MOUSE at 1536x730): Lublin on the ground with room to take off, Start here, a crash and
+# key R back at his place, a reload, the scan's own start, the pause rows at 1366x768 and 844x390 with nothing lying over
+# another, and with d752c7bd's course linked: the course keeps the start before gate 1. Before car 13 each fails at its
+# first own step (no 'Start here', no Drones page settings): the negative control.
+run p-start-accept locked npx tsx scripts/p-start-accept.mjs "$SITE/en" "$OUT/p-start-accept.json"
+run p-drone-accept locked node scripts/p-drone-accept.mjs "$SITE" "$OUT/p-drone-accept.json"
+run int4-c13-path locked env COURSE=d752c7bd:d752c7bd-ca576231 node scripts/int4-c13-path.mjs "$SITE/en" "$OUT/int4-c13-path.json"
+# Train 6 car 13 (lane m90-gen, the owner's message 90): m90-gen-accept.mjs (about 3 min), the mouse at 1536x730 x1.25,
+# render off, on d752c7bd. Read-only: every request but GET, HEAD and OPTIONS, and analytics, is aborted and listed
+# ('blocked' in the JSON); no save button is pressed (the typed distances stay in the headless browser's own storage).
+# Ctrl+Shift+G opens the Generate dialog; Shift+G, Here, Build: the drone stays at the pressed place until the course shows
+# and gate 1 is by it; Shift+] (x2), the row 'Distance between gates' with the level's values; 10 to 20 m: every gap within,
+# the link carries .d10-20. Before the lane: steps 3-5 FAIL and step 6 cannot run (no distance row).
+run m90-gen-accept locked node scripts/m90-gen-accept.mjs "$SITE/en" "$OUT/m90-gen-accept.json"
+# Train 6, the acceptance of cars 15 and 16 (Checks to keep). m87-share-recipient: profile B only (a friend's fresh
+# browser) opens the fly link and the picture link of the share record qK3GxKyXtMU made by that acceptance; every POST is
+# stopped, so nothing is written. The course comes on with its chip, the drone before gate 1, gate 1 passed, the clock runs.
+run m87-share-recipient locked env MODE=built B_ROWS=fly,picture B_GATES=11 B_FLY="$SITE/en/fly/?scene=d752c7bd&course=g4.a4dlrk.bc.5.6.4.m2" B_PICTURE="$SITE/s/qK3GxKyXtMU" node scripts/m87-share-accept.mjs "$SITE" "$OUT/m87-share-recipient.json"
+# Train 6 lane fix-editor-bar (the same acceptance: at 1536x730 the course editor's hint lay over Motor sound, Full
+# screen, Messages and Share). fix-editor-bar-overlap.mjs (about 10 min, render off, no GPU lock), read-only (every
+# request but GET, HEAD and OPTIONS aborted): in en, es, pl, ru, at 1536x730 x1.25, 1920x1080, 1280x720 and as a touch
+# phone at 844x390 and 390x844, key Shift+B opens the editor on the owner's link course d752c7bd-ca576231; the editor bar
+# meets no top-row button, the OSD mode line or the editor's window, every button's centre answers itself, the phone's
+# buttons are 44 px. Before the lane: FAIL 'bar over' the row's buttons at 1536x730 (the negative control).
+# Train 6 lane fix-overlap-open: the key is pressed once, only when the link's course is on the screen (else FAIL 'link
+# course not shown'); the bar is measured, the race with the course list is not (that is editor-press-early below).
+run editor-bar-overlap env QUERY="&course=d752c7bd-ca576231" node scripts/fix-editor-bar-overlap.mjs "$SITE" "$OUT/editor-bar-overlap.json" d752c7bd
+# Train 6 lane fix-overlap-open (the release's editor-bar-overlap "editor bar not shown"): key Shift+B pressed once on the
+# link course's page d752c7bd-ca576231 while the scene's course list is still on its way (the probe holds the list's answer
+# 8 s, as a slow API did in the release run; read-only, every request but GET, HEAD and OPTIONS aborted), es, desktop
+# 1536x730 and phone 390x844: the page answers the press (course.editPress 'waits', a short line) and the editor opens on
+# THAT course. Before the lane: FAIL 'editor not open' (a random g4.* course was made, the press forgotten, no line).
+run editor-press-early env LANGS=es LIST_DELAY_MS=8000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/editor-press-early.json"
+# Train 6 car 18 (the pilot's path of fix-overlap-open by the MOUSE at 1536x730 x1.25): the link course d752c7bd-ca576231
+# opened in a fresh profile in each of en, es, pl, ru, a mouse click in the scene locks the pointer (REQUIRE_LOCK: else
+# FAIL), key Shift+B once, at once (0.7 s after the click) and in a second fresh profile 20 s later: the editor opens on
+# THAT course each time (an early press: the short line, then the editor). Read-only, as editor-press-early. The list is
+# not held here (the real speed of the API): a guard of the path; the race itself is editor-press-early's negative control.
+run int4-c18-press-once env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-once.json"
+run int4-c18-press-20s env LANGS=en,es,pl,ru PROFILES=desktop REQUIRE_LOCK=1 PRESS_DELAY_MS=20000 WAIT_MS=90000 node scripts/fix-overlap-open-probe.mjs "$SITE" "$OUT/int4-c18-press-20s.json"
+# Train 6 lane fix-early-keys (the release's gap-gen-asked-course 'dialog false' and 'adopt false', p-save-msg-accept
+# 'Warnings: 3'): every course action that needs the scene's list or a course on its way, pressed EARLY on purpose on the
+# link course's page d752c7bd-ca576231, one fresh page each (10 cases): key Shift+G, Ctrl+Shift+G and the menu's 'Generate
+# a course' while the link course loads (its file held 8 s), a room's course (adopt) while the list is held 8 s and while
+# the course loads, key Shift+T, the menu's 'Fly the course saved for this scene' and 'Courses of this scene' and key
+# Shift+B while the list is held. Each is done (or answered by a line within 2.5 s and then done), never dropped, never a
+# random or the link course in place of the asked one. Read-only (every request but GET, HEAD and OPTIONS aborted).
+# Before the lane: FAIL 8 of 10 on 73e3b096's page (a local release build: dropped, disabled items, the link course over
+# the room's course) and 3 of 3 cases run on live 2026-12-21 (gen-key-load, adopt-list, load-list).
+# The page's language is PAGE_LANG (en), never the shell's LANG: car 19's release measured the site's 404 page ten times. The
+# verdict says `measured: 10 of 10`; a page that is not the simulator ends the run at once.
+run actions-press-early env LIST_DELAY_MS=8000 COURSE_DELAY_MS=8000 WAIT_MS=60000 node scripts/actions-press-early.mjs "$SITE" "$OUT/actions-press-early.json"
+# Train 6 car 19 (the pilot's path of fix-early-keys by the MOUSE at 1536x730 x1.25): scene d752c7bd without a course link,
+# a fresh profile per case in each of en, es, pl, ru, the scene's list held till 8 s after the press (a probe-side hold: the
+# server is not touched), the pointer locked by a click in the scene, then at once: (a) key P and the mouse on 'Generate a
+# course': the dialog; key Shift+G, the mouse on Here and Build: a course laid at the place of the press (<= 1.5 m) that the
+# list's arrival does not replace; key P and 'Fly the course saved for this scene': a line, then the list's first course,
+# never another; (b) a room guest's adopt (the host's course, seed 4242 pro wide) while the list loads: the host's course
+# stays. Read-only (every request but GET, HEAD and OPTIONS aborted; Build makes a course in the page, nothing is saved).
+# Before the lane (live 1dc97357, 2026-12-21): FAIL (the negative control, see docs/wip/train4-int.md, Live checks, Car 19).
+run int4-c19-path env LANGS=en,es,pl,ru LIST_DELAY_MS=8000 WAIT_MS=60000 REQUIRE_LOCK=1 node scripts/int4-c19-path.mjs "$SITE" "$OUT/int4-c19-path.json"
+# Train 7 car 20 (the owner's message 92), all three read-only: every request but GET, HEAD and OPTIONS is aborted, no report
+# is sent, nothing is saved; render off, no GPU lock.
+# m92-type: the report form by the top button, by key B in the air (pointer locked, W held), by the pause menu, over the course
+# editor with a stubbed gamepad, and the site's own Feedback form: a sentence with every letter, digit and hotkey lands in the
+# text, the drone, the edit camera, the gates and the windows stay as they were. Before the lane: FAIL.
+run m92-type env node scripts/m92-type-accept.mjs "$SITE" "$OUT/m92-type.json"
+# w-load-weak (lane c24-load): the same shared link opened by a new profile and drawn: the walls (40.9 MB) are in the flight within
+# 90 s and the course is on within 180 s, also where a drawn frame takes over a second (no graphics card). fae71f52: FAIL.
+run w-load-weak locked node scripts/w-load-weak.mjs "$SITE" "$OUT/w-load-weak.json"
+# c24-course (lane c24-load), render off, about a minute, every request but GET, HEAD and OPTIONS aborted: an address whose course
+# cannot be read says so; a second visit asks the walls by their ETag; key Shift+G while the next scene loads is kept for that scene,
+# and goes when that load is cancelled.
+run c24-course node scripts/c24-course-probe.mjs "$SITE" "$OUT/c24-course.json"
+# m92-start: on the owner's scan d752c7bd the START gate edited by the mouse, then Fly: the drone at START, facing through it,
+# for a generated, a link and a controller's course, over the pause menu's drone card, and after a crash in Fly by Sound.
+run m92-start env PAGES=1 CASE_MS=600000 node scripts/m92-start-accept.mjs "$SITE/en" "$OUT/m92-start.json"
+# int4-c20-path: one pilot, one page on d752c7bd: key Shift+B while the course list is held in the browser, key B and a sentence
+# typed while the editor opens behind the form, then START dragged and flown on the link's, a loaded and a generated course, the
+# form again by the menu and by the button, closed without sending.
+run int4-c20-path node scripts/int4-c20-path.mjs "$SITE" "$OUT/int4-c20-path.json"
+# Train 7 car 21 (the owner's message 93: walk the pilots' paths, find what does not work before they meet it), all four read-only:
+# every request but GET, HEAD and OPTIONS stays in the probe's browser, nothing is saved, shared or sent; render off, no GPU lock.
+# m93-fix: Escape ends every making (Shift+B, Shift+T, the box's 'Build with the level's distances') and nothing comes later, the
+# typed distances are kept, no hotkey acts behind an open window, one Escape a window, every cross in sight, Space flies in the editor.
+run m93-fix env RUNS=1 node scripts/m93-fix-accept.mjs "$SITE" "$OUT/m93-fix.json"
+# m92-gen-accept: the seven presses of the pilots' reports on d752c7bd: a course within 20 s of each, a line where it was fitted.
+run m92-gen-accept env JOBS=1 node scripts/m92-gen-accept.mjs "$SITE/en" "$OUT/m92-gen-accept.json" s1
+# m94-save: Save pressed on a course of three parts, the request kept in the browser: the course in it is one the server takes; and
+# another level picked in the pause menu over a saved course makes a course of that level.
+run m94-save env SITE="$SITE" node scripts/m94-save-accept.mjs - "$OUT/m94-save.json" sent:d752c7bd:10-17:3,sent:70b50d42:12-13:3,level:now
+# paths-explore-quick: the path walker (docs/course-flows.md), eight walks of 12 steps, at most 20 page loads; about 12 minutes.
+run paths-explore-quick npx tsx src/explore-paths.ts --site "$SITE" --gate quick --pages 1 --max-loads 20 --out "$OUT/paths-explore-quick"
+# Train 5 car 14 (the pilot's path of fix-editor-bar by the MOUSE at 1536x730 x1.25): the pointer locked by a click in the
+# scene of 70b50d42, Shift+B opens the course editor, then a mouse click on Motor sound, Full screen, Messages, Share and
+# the editor's Exit: each click lands on that very button and the page answers. Read-only (every request but GET, HEAD
+# and OPTIONS aborted). Before the lane: FAIL at the first top-row button the editor's bar covers (the negative control).
+run editor-bar-mouse locked env SHOT="$OUT/editor-bar-mouse.png" node scripts/fix-editor-bar-mouse.mjs "$SITE" "$OUT/editor-bar-mouse.json"
+# Train 6 car 17 (lane gen-plants, the pilot's path by the MOUSE at 1536x730 x1.25, about 4 min each): the micro-greens tray
+# ab5efa0e at Scene size x15, five Builds by key P, Beginner, Here, Build; (a) every course keeps >= 80 % of its gates under
+# the leaves' top (the share per Build in the JSON); (b) the same with the pilot's own gate distances 3-8 m typed into the
+# dialog: every leg within them AND the leaves, or the not-fit box. Read-only: every request but GET, HEAD and OPTIONS (and
+# the page's visit counter) is aborted and listed; no save button is pressed. They are guards, not a negative control:
+# on the live site before the lane (b135f6ba) both passed 5/5 (the page's five Builds at the drone's own start do not
+# meet the seeds that broke); the negative control is the vitest one (int4-c17-seams, gen-plants-sweep).
+run int4-c17-plants-a locked env MODE=leaves node scripts/int4-c17-plants-path.mjs "$SITE/en" "$OUT/int4-c17-plants-a.json"
+run int4-c17-plants-b locked env MODE=gaps GAPS=3-8 node scripts/int4-c17-plants-path.mjs "$SITE/en" "$OUT/int4-c17-plants-b.json"
+# Train 6 car 17 (lane p-start-server): the routes of a start offer, read-only (GET only, nothing is offered): GET
+# /api/starts is refused by nginx's own POST-only block (403; before the block the static site answered 200 HTML), the
+# owner's /api/admin/starts wants a session (401 JSON), the catalogue still answers JSON. The offer itself, the admin and
+# the accepted start are proven on a copy of the live data (p-start-server-accept LIVE_COPY), never here.
+startroutes() {
+  local a b c
+  a=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$SITE/api/starts")
+  b=$(curl -s -m 30 -o /dev/null -w '%{http_code} %{content_type}' "$SITE/api/admin/starts")
+  c=$(curl -s -m 30 -o /dev/null -w '%{http_code} %{content_type}' "$SITE/api/catalog")
+  echo "GET /api/starts: $a (want 403); GET /api/admin/starts: $b (want 401 json); GET /api/catalog: $c (want 200 json)"
+  [ "$a" = 403 ] && [[ "$b" == 401*json* ]] && [[ "$c" == 200*json* ]]
+}
+run p-start-server-routes startroutes
+# Train 6 car 17: the released admin page is byte for byte the one car 17 checked on a copy of the live data (its sha256
+# in evidence/2026-12-20/int4-car17/dist-admin.sha256; the hashed bundle names sit in it). One GET of the public HTML,
+# no login. Before the release the live admin/index.html is another file (the negative control).
+# Car 18 moved the pin to its own build (evidence/2026-12-21/int4-car18/dist-admin.sha256): fix-overlap-open's four
+# course.edit.coming texts sit in the shared chunk api-*.js, so the admin page names another hash (the admin's own
+# bundle is the same code but for that import); the admin of that build ran on a copy of the live data
+# (v1516-admin-copy, p-start-server-accept LIVE_COPY) before the pin was written.
+# Car 19 moved the pin to its build 62910b4d (evidence/2026-12-21/int4-car19/dist-admin.sha256): fix-early-keys' texts sit
+# in the same shared chunk; v1516-admin-copy 17/17 and p-start-server-accept LIVE_COPY 12/12 ran on that very dist first.
+# Car 20 moved the pin to its build a9beefc0 (evidence/2026-12-22/int4-car20/dist-admin.sha256): one text of the report form
+# sits in the same shared chunk; no file of apps/fly/src/admin changed; p-start-server-accept (the admin's own steps) 12/12.
+# Car 21 moved the pin to its build 57a93e36 (evidence/2026-12-22/int4-car21/dist-admin.sha256): the texts of the generator and of
+# the report form sit in the same shared chunk; no file of apps/fly/src/admin changed.
+# Car 23 moved the pin to its build 7f71d20e (evidence/2026-12-23/int4-car23/dist-admin.sha256): one new text of the generator, the
+# same shared chunk; the page is the live one but for the names of its bundles, no file of apps/fly/src/admin changed.
+# Car 24 moved the pin to its build c24-ship (evidence/2026-12-23/int4-car24/dist-admin.sha256): one new text of the loading card, the
+# same shared chunk; no file of apps/fly/src/admin changed.
+adminfile() {
+  local want got
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-23/int4-car24/dist-admin.sha256")
+  got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
+  echo "admin/index.html sha256 live $got, checked $want"
+  [ -n "$want" ] && [ "$got" = "$want" ]
+}
+run int4-c17-admin-file adminfile
 
-if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS"; exit 0; fi
-echo "LIVE CHECKS: FAIL"
+NOTE=""; [ "$UNJUDGED" = 0 ] || NOTE=" ($UNJUDGED not judged: no graphics card)"
+if [ "$FAILED" = 0 ]; then echo "LIVE CHECKS: PASS$NOTE"; exit 0; fi
+echo "LIVE CHECKS: FAIL$NOTE"
 exit 1

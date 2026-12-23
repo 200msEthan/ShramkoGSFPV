@@ -70,7 +70,7 @@ const PARTS = () => {
     const dlg = document.querySelector('[data-testid=gen-dialog]');
     if (!dlg) return null;
     const rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
-    const parts = Array.from(dlg.querySelectorAll('button, h2, p')).filter((el) => el.offsetParent !== null).map((el) => ({ tag: el.tagName.toLowerCase(), act: el.getAttribute('data-action'), text: (el.textContent || '').trim().slice(0, 40), ...rect(el) }));
+    const parts = Array.from(dlg.querySelectorAll('button, h2, p, input')).filter((el) => el.offsetParent !== null).map((el) => ({ tag: el.tagName.toLowerCase(), act: el.getAttribute('data-action'), text: (el.textContent || '').trim().slice(0, 40), ...rect(el) }));
     return { W: innerWidth, H: innerHeight, dialog: rect(dlg), scrolls: dlg.scrollHeight > dlg.clientHeight + 1, parts };
 };
 

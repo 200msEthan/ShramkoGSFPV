@@ -201,6 +201,11 @@ try {
     if (!opened) { how = 'the pause menu course item (Shift+G opened nothing)'; opened = (await menuDialog(page)).dialog; }
     await sleep(300);
     const q1 = await page.evaluate(READ);
+    // car 22: this check is about the scan's map, whose read starts with the dialog: Build is pressed with the map read. A press
+    // before that waits a few seconds, then lays the course without it (density.ts mapWithin, the address says '.n'): a slow
+    // machine met that by chance
+    const read = await poll(page, 120000, (q) => !!q.density && q.density.state === 'ready');
+    console.log(`the map: ${read.density && read.density.state}, ${read.ms} ms after the dialog`);
     const p1 = [await press(page, 'gen-where-here'), await press(page, 'gen-build')];
     const s1 = await poll(page, COURSE_MS, courseUp);
     const drone = at.drone;
@@ -265,7 +270,8 @@ try {
     const fresh = url ? await openPage(ctx2, `${url}${url.includes('?') ? '&' : '?'}${PARAMS}`) : null;
     const s3 = fresh ? await poll(fresh, COURSE_MS, (q) => courseUp(q) && q.gates >= s2.gates) : null;
     check(3, "link: the address says the map was used ('.m2'); a fresh context waits for the map and lays the same gates",
-        !!course && /\.m2$/.test(course) && !!s3 && digest(s3) === d2 && !!s3.density && s3.density.state === 'ready' && s3.density.hash === hash,
+        // car 22: the marks of a fitted course may follow the map's (m92-gen: distances, number of gates, tries)
+        !!course && /\.m2(\.d\d+-\d+)?(\.c\d+)?(\.t[0-9a-z-]*)?$/.test(course) && !!s3 && digest(s3) === d2 && !!s3.density && s3.density.state === 'ready' && s3.density.hash === hash,
         { share: hasShare, course, gates: s3 ? s3.gates : 0, same: !!s3 && digest(s3) === d2, map: s3 && s3.density, ms: s3 ? s3.ms : null });
     await ctx2.close();
 } catch (e) { out.fail = String(e).slice(0, 300); console.log('FAIL', out.fail); failed = true; }

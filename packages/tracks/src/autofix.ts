@@ -24,6 +24,7 @@ import { toTrackV1 } from './format';
 import { SAME_PLACE_M, SAVE_WARNING_KINDS } from './editor';
 import type { SaveWarning, SaveWarningKind } from './editor';
 import { LEVELS } from './request';
+import { isRouteCourse, routeFlyable } from './route';
 import type { CourseLevel } from './request';
 
 /** What the fixer sees of the scan: the flown walls (flownCollision), the scene transform, the check's margin (flown m). */
@@ -31,6 +32,8 @@ export interface FixWalls {
     readonly col: VoxelCollision;
     readonly transform: readonly [number, number, number, number];
     readonly margin: number;
+    /** the flight's craft (bound radius m): a route course's gates are judged by its route for this craft (routeForgives) */
+    readonly craftRadiusM?: number | null;
 }
 /** a gate's place and turn in the course's own frame (as TrackGate.pos and .quat) */
 export interface GatePose {
@@ -292,8 +295,21 @@ function nearestInGrid(col: VoxelCollision, p: Vec3): Vec3 {
     return [f * c[0]!, f * c[1]!, c[2]!];
 }
 
+/**
+ * Lane gen5-lublin S3: the gates of a route course (isRouteCourse) whose 'wrong-way' the route forgives, by the rule the
+ * editor's check holds the course to (editor.ts routeAccepted): the route's own leg into the gate is flyable at the course's
+ * level for the craft. The editor's Add accepts a gate in a route leg's middle by that rule (check-core addClear on
+ * wallsCheck); the straight legs around a hairpin miss it, so without this the Save list called the same gate wrong-way
+ * (int4-car11-seams pro). null for any other course: its gates are judged by their straight legs as before.
+ */
+function routeForgives(c: Course, w: FixWalls): ReadonlySet<number> | null {
+    const track = toTrackV1(c);
+    if (!isRouteCourse(track)) return null;
+    return routeFlyable(track, w.col, w.transform, w.craftRadiusM ?? null).gatesIn;
+}
+
 /** the warnings of gate `i` where it stands (gates before it count for crowding) */
-function gateKinds(c: Course, i: number, w: FixWalls, f: Faults = faults(c, i, w)): SaveWarningKind[] {
+function gateKinds(c: Course, i: number, w: FixWalls, f: Faults = faults(c, i, w), forgiven: ReadonlySet<number> | null = null): SaveWarningKind[] {
     const out = new Set<SaveWarningKind>();
     const g = c.gates[i]!;
     if (f.outside) out.add('in-scan');
@@ -302,7 +318,7 @@ function gateKinds(c: Course, i: number, w: FixWalls, f: Faults = faults(c, i, w
     else if (f.wall) out.add(buried(w.col, centre) ? 'under-ground' : 'in-scan');
     const crowd = crowding(c, i, g.pos, true);
     if (crowd) out.add(crowd);
-    if (f.wrongWay) out.add('wrong-way');
+    if (f.wrongWay && !forgiven?.has(i)) out.add('wrong-way');
     if (f.legIn) out.add('leg-blocked');
     return SAVE_WARNING_KINDS.filter((k) => out.has(k));
 }
@@ -313,10 +329,10 @@ function gateKinds(c: Course, i: number, w: FixWalls, f: Faults = faults(c, i, w
  * keeps its turn) and its leg out is not blocked where it was clear. Its leg in must be clear too; when no such place is
  * found within FIX_LEG_MAX_M past the nearest place that suits otherwise, that place is taken (the leg stays a leftover).
  */
-function repairGate(c: Course, i: number, w: FixWalls, level: CourseLevel, maxM: number): { pose: GatePose; kinds: SaveWarningKind[] } | null {
+function repairGate(c: Course, i: number, w: FixWalls, level: CourseLevel, maxM: number, forgiven: ReadonlySet<number> | null): { pose: GatePose; kinds: SaveWarningKind[] } | null {
     const g = c.gates[i]!;
     const was = faults(c, i, w);
-    const kinds = gateKinds(c, i, w, was);
+    const kinds = gateKinds(c, i, w, was, forgiven);
     if (kinds.length === 0) return null;
     const centre = toFlown(g.pos, w.transform);
     // a gate beyond the reach is searched for from the nearest point of the grid
@@ -348,8 +364,10 @@ export function courseWarnings(c: Course, w: FixWalls): SaveWarning[] {
     const out: SaveWarning[] = [];
     const start = c.start ? toFlown(c.start.pos, w.transform) : null;
     if (start && gridDistance(w.col, start) <= NEAR_GRID_M && sphereOverlaps(w.col, start[0], start[1], start[2], w.margin)) out.push({ kind: 'blocked-start', gates: [] });
+    const each = c.gates.map((_, i) => faults(c, i, w));
+    const forgiven = each.some((f) => f.wrongWay) ? routeForgives(c, w) : null;
     c.gates.forEach((g, i) => {
-        for (const kind of gateKinds(c, i, w)) out.push({ kind, gates: kind === 'leg-blocked' ? [i > 0 ? c.gates[i - 1]!.id : 'start', g.id] : [g.id] });
+        for (const kind of gateKinds(c, i, w, each[i], forgiven)) out.push({ kind, gates: kind === 'leg-blocked' ? [i > 0 ? c.gates[i - 1]!.id : 'start', g.id] : [g.id] });
     });
     const rank = (x: SaveWarning): number => SAVE_WARNING_KINDS.indexOf(x.kind);
     const at = (x: SaveWarning): number => (x.gates.length === 0 ? -1 : c.gates.findIndex((g) => g.id === x.gates[x.gates.length - 1]));
@@ -366,10 +384,11 @@ export function fixAll(course: Course, walls: FixWalls, level: CourseLevel, opts
     const maxM = opts.maxM ?? FIX_ALL_MAX_M;
     const s = walls.transform[0];
     const moves: GateMove[] = [];
+    const forgiven = routeForgives(course, walls);
     let now = course;
     for (let i = 0; i < course.gates.length; i++) {
         if (opts.only !== undefined && i !== opts.only) continue;
-        const r = repairGate(now, i, walls, level, maxM);
+        const r = repairGate(now, i, walls, level, maxM, forgiven);
         if (!r) continue;
         const g = now.gates[i]!;
         const samePos = r.pose.pos.every((v, k) => v === g.pos[k]);

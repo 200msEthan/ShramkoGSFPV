@@ -22,3 +22,6 @@ export * from './splat-density';
 export * from './plan';
 export * from './route';
 export * from './extend';
+export * from './grow';
+export * from './bridge';
+export * from './adapt';

@@ -12,6 +12,9 @@ export const PAUSE_LEVELS: Readonly<Record<string, MenuLevel>> = {
     'pause.continue': 'first',
     'pause.restart': 'first',
     'pause.scene': 'first',
+    'pause.startHere': 'first',
+    // lane p-start-server: the step after Start here, offering that start to everyone
+    'pause.offerStart': 'first',
     'pause.radio': 'first',
     'pause.howtofly': 'first',
     'pause.settings': 'first',
@@ -25,6 +28,8 @@ export const PAUSE_LEVELS: Readonly<Record<string, MenuLevel>> = {
     'pause.replays': 'sim',
     'pause.course': 'sim',
     'pause.course.toggle': 'sim',
+    // lane m87-default-page: the scene's courses are as easy to reach as the course's on and off (the owner's message 87)
+    'pause.course.list': 'sim',
     'pause.sound': 'sim',
     'pause.rooms': 'sim',
     'pause.sonic': 'sim',

@@ -17,40 +17,55 @@
 import type { SonicObject, TrackFile } from '@shramko/sonic-fpv';
 import { t } from '../../i18n';
 import { tell } from '../../ui/messages';
+import { busyForDialog, KeptListPress, listPress, overLoad, savedOffer, type BusyWith, type CourseAsker, type ListAction } from '../../course/kept-press';
 import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
-import { withWalls } from '../../walls-first';
+import { WallsWait, withWalls } from '../../walls-first';
+import { linkUnread, sharedCourseId } from '../../share/flight-link';
+import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
 import { CourseRun, courseLife } from '../../course/run';
 import { CourseStage } from '../../course/view';
 import { CourseHud, lapClock } from '../../course/hud';
-import { courseElements, gateRole, gateRoles, lapEnd, lapSplashMode, noCourseSize, soundGates } from '../../course/finish';
+import { courseElements, gateRole, gateRoles, lapEnd, lapSplashMode, NO_COURSE_SIZES, noCourseSize, soundGates } from '../../course/finish';
 import { aimOf } from '../../course/guide';
 import type { GuideCamera } from '../../course/guide';
 import { coveredBy } from '../../course/cover';
-import { bestKey, courseOfLink, editOfLink, firstOffer, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
+import { bestKey, courseOfLink, editOfLink, firstOffer, laidOfLink, readBest, servedOfLink, withCourse, writeBest } from '../../course/link';
 import { CourseStore, type CourseRow } from '../../course/store';
-import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker } from '../../course/worker';
-import { COURSE_WARN_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
-import { CourseBox, START_LINE_MS, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
+import { courseOff, defaultCourseOf, defaultPlan, rememberCourseOff } from '../../course/default-course';
+import { courseComing, editPress, keepPress, keptPress, type EditPressState } from '../../course/edit-press';
+import { courseListPanel, listEntries, switchButton, switchOnIndex, switchState } from '../../course/course-switch';
+import type { CheckJob, CourseGrid, CourseJob, FromCourseWorker, PlanNote, ScanJob } from '../../course/worker';
+import { generatorRecord, recordGeneration } from '../../course/gen-record';
+import { adaptLine } from '../../course/adapt-line';
+import { fitShown } from '../../course/load-check';
+import { PressParts, SparePlan, besideFits, nothingInTime, pressAnswer, sinceOrigin } from '../../course/press-parts';
+import type { PressWork } from '../../course/press-parts';
+import { COURSE_WARN_MS, PRESS_HARD_MS, PRESS_LIMIT_MS, PRESS_MAP_MS, PRESS_MORE_MS, PRESS_SPARE_MS, PRESS_WORK_MS, PROGRESS_TICK_MS, ProgressClock, SpeechPacer, WALLS_FIRST_MS, courseSteps, isParked, planSteps, progressLine, spokenLine } from '../../course/progress';
+import { CourseBox, START_LINE_MS, noCourseInTimeModel, noRoomModel, progressBoxModel, startLine } from '../../course/progress-box';
 import { sayVia } from '../say-via';
 import type { CueEvent } from '@shramko/sonic-fpv';
 import { soundCourseSeed } from './sonic-flight';
 import { S } from '@gsfpv/sim-core';
-import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, courseStartPose, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, flownCollision, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck } from '@gsfpv/tracks';
-import type { CourseAsk, CourseRequest, FixWalls, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
-import { FROM_PILOT, pilotAnchor } from '../../course/anchor';
-import type { AnchorFrom } from '../../course/anchor';
-import { askedForbid, densityNow, densityState, densitySteps, sceneDensity, withMap } from '../../course/density';
+import { MAX_GATES_EDIT, REQUEST_DEFAULTS, courseAsk, courseLinkId, craftScaleOf, levelGaps, courseWarnings, fixAll, saveVerdict, checkTrack, densityFootprint, edit, isRouteCourse, route, routeGates, flownStart, marginOf, nearestWall, openEditor, pieceSpec, toTrackV1, upgradeTrack, wallsCheck, storedTrack } from '@gsfpv/tracks';
+import type { CourseAnchor, CourseAsk, CourseGaps, CourseRequest, FixWalls, LayAnswer, SaveVerdict, StoreBlocker } from '@gsfpv/tracks';
+import { CoursePress, FROM_PILOT, anchorOf, carried, laidFrame, sameLaid } from '../../course/anchor';
+import type { AnchorFrom, LaidFrame } from '../../course/anchor';
+import { askedForbid, densityNow, densityState, densitySteps, mapWithin, sceneDensity, withMap } from '../../course/density';
 import type { SceneDensity } from '../../course/density';
-import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
+import { COURSE_LEVELS, DEFAULT_WHERE, GenerateDialog, gapsModel, levelGapsOf, levelLine, notHereModel, pressAction, wideOf, type GenerateFrom } from '../../course/generate-dialog';
 import { chipLevel, chipText, levelRow } from '../../course/level-switch';
 import { PauseMenu } from '../menu';
 import { dialogOpen } from '../../devices/keyboard';
+import { keysTakenFromEditor, typing, windowOpen } from '../key-owner';
 import { CheckQueue, addClear, checkOnPage } from '../../course/editor/check-core';
 import type { AddTry, FromCheckWorker } from '../../course/editor/check-core';
 import { aimAt, gateCamera, type GateView } from '../../course/editor/camera';
+import { closeInOrder } from '../../course/editor/close';
+import { exitEditor } from '../../course/editor/exit-ask';
+import { askExit, exitAskOpen } from '../../course/editor/exit-dialog';
 import { FRAME_GLIDE_MS, frameGate } from '../../course/editor/frame';
 import type { FixAnswer } from '../../course/editor/fixes';
 import { GateGhosts } from '../../course/editor/flash';
@@ -96,6 +111,11 @@ import { shareArrows, STAGE_NAME, type ScaleNode } from '../../course/editor/arr
 import { EDIT_ARROW_SHARE } from '../../course/editor/handle-look';
 import { readBests } from '../../course/link';
 import { AdminClient, ApiError, adminHinted } from '../../admin/api';
+import { startWithoutCourse } from './start-here';
+import { ArmWatch, StartLog, courseEnds, courseStart } from '../../course/start-log';
+import type { StartSource } from '../../course/start-log';
+import { trail } from '../trail/trail';
+import { trailEditor } from '../trail/editor';
 import { TracksAdminClient } from '../../admin/tracks/api';
 
 /** Lane quiet (Q3): the course is ready, said with the narrator off by the short chime (sonic/quiet-cues.ts, the walls ready alike). */
@@ -113,6 +133,9 @@ function randomSeed(): number {
     crypto.getRandomValues(a);
     return a[0]! & 0x7fffffff;
 }
+
+/** lane fix-early-keys: builtin/course-lazy.ts preloadCourse asks the scene's list through the chunk while the scan loads */
+export { askListEarly } from '../../course/store';
 
 export const course: Feature = {
     id: 'course',
@@ -138,12 +161,17 @@ export const course: Feature = {
         // review of lane gap-gen: a room's asked course (its 'g2.' id, rooms/race.ts adoptOf) is laid with the asker's level
         // and spread, a 'g1.' course by the old generator as its link is: every racer lays the host's course, not their own ask
         hook.adopt = (c) => {
+            // lane fix-early-keys: the room's course replaces a load or a making in progress (it was dropped while the link
+            // course loaded) and the link's course does not come over it later (it replaced it when the list came in)
+            chosen('room');
             linkAdds = [];
             if ('id' in c) return void loadServer(0, true, c);
             if ('request' in c) {
                 // lane w1-anchor: the host's anchor too (in the course's id), so every racer's course grows from the same place
                 const { seed, anchor, ...asked } = c.request;
                 request = asked;
+                // lane m92-gen: the parts the host added follow in turn, as a link's do
+                linkAdds = [...(c.adds ?? [])];
                 return generate(seed >>> 0, 'request', { kind: 'named', anchor });
             }
             generate(c.seed >>> 0, 'legacy');
@@ -166,15 +194,41 @@ export const course: Feature = {
         /** what the next generate() asks the worker for (the dialog's choice; a link's or a room's seed keeps it) */
         let request: CourseAsk = remembered();
         /** the dialog's open: where from, and the seed its build keeps (the editor's 'regen-same'); null: a new seed */
-        let dialogFor: { from: GenerateFrom; seed: number | null } | null = null;
+        let dialogFor: { from: GenerateFrom; seed: number | null; at: AnchorFrom } | null = null;
+        // lane m90-gen (the owner's message 90): the place of a course is read at the press (Shift+G, the menu's Generate,
+        // the editor's, Fly by Sound's direct press); a dialog's build keeps the flight paused ('course') until the course
+        // is laid, fails or Esc cancels it, so the drone is still at the pressed place when the gates appear
+        const presses = new CoursePress({ pause: () => ctx.pause('course'), resume: () => ctx.resume('course') });
+        const pressHere = (): AnchorFrom => presses.press(ctx.session.runner.sim.s, ctx.session.spawn, ctx.session.transform);
+        /** lane c24-load: a course press made while the next scene loads (the flight it would read is gone): kept for that scene */
+        let keptForScene: (() => void) | null = null;
+        const waitsForScene = (again: () => void): boolean => {
+            if (!ctx.session.disposed) return false;
+            keptForScene = again;
+            ctx.hud.flash(t('course.scan.coming'), 5000);
+            return true;
+        };
         const genDialog = new GenerateDialog(ctx.ui, t, {
             pick: (p) => {
                 if (p.level) ctx.prefs.set('course.level', p.level);
+                // lane m90-gen S3: the pilot's distance between gates (null: Reset, the level's own again)
+                if (p.gaps === null) ctx.prefs.reset('course.gaps');
+                else if (p.gaps) ctx.prefs.set('course.gaps', p.gaps);
+                // lane m92-gen: the number of gates is remembered like the distances (Reset: the level's own)
+                if (p.count === null) ctx.prefs.reset('course.count');
+                else if (p.count !== undefined) ctx.prefs.set('course.count', p.count);
             },
-            build: (r, add) => {
+            build: (r, add, said) => {
                 const f = dialogFor;
                 dialogFor = null;
+                // lane fix-early-keys: the build replaces a course that is only being loaded (the link's, the default one)
+                chosen('pilot');
+                // the 'course' pause is held before the dialog's own is released: no frame flies in between (a press while a
+                // job runs is answered by its progress, generate() 'wait', and holds nothing)
+                if (!busy) presses.hold();
                 ctx.resume('panel');
+                // lane m93-fix (M4): the window is gone, so what it changed in the typed distances is said here
+                if (said) ctx.hud.flash(said, 8000);
                 request = r;
                 if (f?.from === 'editor') {
                     // the dialog said the unsaved changes are lost; the editor opens again on the new course
@@ -182,7 +236,7 @@ export const course: Feature = {
                     reopenAfter = true;
                 }
                 // lane w1-dialog, Add here: the course shown is kept and the new gates join it (packages/tracks extend.ts)
-                generate(f?.seed ?? (f?.from === 'flight' ? pressSeed() : randomSeed()), 'request', FROM_PILOT, add ? run?.track ?? null : null);
+                generate(f?.seed ?? (f?.from === 'flight' ? pressSeed() : randomSeed()), 'request', f?.at ?? pressHere(), add ? run?.track ?? null : null);
                 // lane n-level2 S3 (the owner's eye, 2026-11-20): from the editor the old gates go at once while the progress
                 // box counts; Add here keeps them (course/editor/regen-wait.ts)
                 if (f?.from === 'editor') waitInEditor(regenStart(ed ? trackNow() : null, add, busy, hook.source, hook.seed));
@@ -199,9 +253,22 @@ export const course: Feature = {
         let worker: Worker | null = null;
         let job = 0;
         let busy = false;
+        /** lane fix-early-keys: a load's file is being fetched (busy, before its check sets `checking`) */
+        let fetching = false;
+        /** lane fix-early-keys: the pilot (or the pilot's room) asked for a course since the scene opened: the link's course and
+         *  the scene's default course are no longer laid by themselves over it (course/kept-press.ts) */
+        let pilotChose = false;
+        /** lane fix-early-keys: a press that needs the scene's list, kept until the list comes in */
+        const keptList = new KeptListPress();
         let saving = false;
         // lane gen4b B2: 'g1.' rebuilds the old generator's course, 'g2.' the asked one (level and spread from the link)
         let linkCourse = courseOfLink(liveSearch());
+        /** lane m92-start: who asked for the course in use, for the start's record: a link, a room, or null (this pilot) */
+        let askedBy: 'link' | 'room' | null = new URLSearchParams(liveSearch()).has('course') ? 'link' : null;
+        /** lane m93-fix (M8): the scene's placement the link's course was laid in, when the size was changed after it */
+        const linkLaid = laidOfLink(liveSearch());
+        /** lane m93-fix (M8): the placement the job in the worker lays its course in */
+        let jobLaid: LaidFrame | null = null;
         /** lane w1-dialog: the Add here parts of the link's course still to lay, in order, each kept-and-joined to the last */
         let linkAdds: CourseRequest[] = [];
         /** lane w1-dialog: the course the job in the worker joins its gates to (Add here), null for a new course */
@@ -217,10 +284,14 @@ export const course: Feature = {
         /** a served course the link names (the admin's "Open in the editor", T4-admin) and whether its editor opens */
         let linkServer = servedOfLink(liveSearch());
         const linkEdit = editOfLink(liveSearch());
+        /** lane m87-share: the share record whose hand-built course the link names (`course=s.<share id>`, share/shared-course.ts) */
+        let linkShared = sharedCourseId(new URLSearchParams(liveSearch()).get('course'));
+        const linkScene = ctx.session.scene?.id ?? null;
         let pending: number | null = null;
         let checking: TrackFile | null = null;
-        /** what a 'check' job is for: the server's row `index`, or a course already shown that is re-proven (TR-5) */
-        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null } = { kind: 'server', index: 0 };
+        /** what a 'check' job is for: the server's row `index`, a course already shown that is re-proven (TR-5, `on`: shown or
+         *  hidden by the pilot, kept), or a share record's course (lane m87-share) */
+        let checkFor: { kind: 'server'; index: number; only?: boolean } | { kind: 'again'; source: CourseHook['source']; seed: number | null; on: boolean; saved: string | null } | { kind: 'shared' } = { kind: 'server', index: 0 };
         /** the walls the shown course was proven on (a new walls object: re-prove, lane review TR-5) */
         let provenOn: unknown = null;
         let watchdog: ReturnType<typeof setTimeout> | null = null;
@@ -291,6 +362,8 @@ export const course: Feature = {
         /** the course the editing started from or was last saved as (the base of a fork or of a new version) */
         let edSource: TrackFile | null = null;
         let edChanged = false;
+        /** lane m92-start: what made the last change, for the start's record */
+        let editedBy: string = 'open';
         /** lane edit4s (E6): the drafts of the edited course in this browser (course/editor/parts/keep.ts) */
         let keeper: DraftKeeper | null = null;
         let keepHook: Record<string, unknown> = {};
@@ -305,6 +378,7 @@ export const course: Feature = {
          */
         const markChanged = (by: ChangeBy, { draft = true }: { draft?: boolean } = {}): void => {
             edChanged = true;
+            editedBy = by;
             if (draft) keeper?.changed(by);
             // lane edit4s (E7), n-save: the Save dialog and the line after Fix all, made for the course before this change, go
             if (by !== 'fix') {
@@ -312,9 +386,13 @@ export const course: Feature = {
                 panel?.fixedLine(null);
             }
         };
-        /** the step that dropping unsaved changes was asked for ('exit', 'regen', 'row:<id>'); doing it again goes on */
+        /** the step that dropping unsaved changes was asked for ('regen', 'row:<id>'); doing it again goes on (Exit: exit-ask.ts) */
         let askedFor: string | null = null;
         let reopenAfter = false;
+        /** lane fix-overlap-open: what the action waiting for the walls is (a load must not be replaced by a press's random course) */
+        let wallsFor: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse';
+        /** lane fix-overlap-open: an edit press kept for a course on its way (course/edit-press.ts); if none comes, the press makes one */
+        let pressKept = false;
         let unblock: (() => void) | null = null;
         // the edit tokens of the pilot's own courses live in localStorage (store.ts myTokens, review TK-7)
         const edHook = hook.editor!;
@@ -322,9 +400,19 @@ export const course: Feature = {
         const drone = (): string => ctx.session.presetId;
         const tick = (): number => ctx.session.runner.sim.tick;
         const keyOf = (tr: TrackFile): string => bestKey(tr, drone());
+        /** lane m94-save: laid in another placement of the scene than the one flown now: its recipe lays another course here */
+        const resized = (tr: TrackFile): boolean => {
+            const laid = laidFrame(tr);
+            return laid !== null && !sameLaid(laid, flownTransform());
+        };
         /** the course= link names a course only until the scene changes or a served course is shown (lane review TR-14 b) */
         const dropLink = (): void => {
             if (new URLSearchParams(liveSearch()).has('course')) history.replaceState(history.state, '', withCourse(location.href, null));
+        };
+
+        /** lane m93-fix (M8): the address names the generated course on the screen so that a reload lays this very course */
+        const nameInAddress = (id: string | null, track: TrackFile): void => {
+            history.replaceState(history.state, '', withCourse(location.href, id, resized(track) ? laidFrame(track) : null));
         };
 
         const sync = (): void => {
@@ -339,11 +427,48 @@ export const course: Feature = {
             hook.beaconPoints = run?.path.length ?? 0;
         };
 
+        // lane m92-start: where a flight of the course starts, and its record for bug reports (course/start-log.ts)
+        const starts = new StartLog();
+        hook.starts = () => starts.view();
+        trail.section('start', () => starts.view());
+        // lane m92-gen: the generator's own record: the last makings, their tries and what was changed
+        trail.section('generator', generatorRecord);
+        const startOf = (track: TrackFile): ReturnType<typeof courseStart> => courseStart(track, flownTransform(), ctx.prefs.get('course.level'), craftOf(), ctx.session.collision);
+        /** where the course in use came from, for the record: a room's and a link's name themselves (askedBy) */
+        const startSource = (): StartSource => (hook.source === 'none' ? 'none' : (askedBy ?? hook.source));
+        /** a flight of the course begins: StartLog.begin says where, and keeps the record */
+        const flightStarts = (from: 'editor' | 'flight', track: TrackFile, how: 'begin' | 'respawned' = 'begin'): void => {
+            const at = startOf(track);
+            if (at) starts[how](ctx.session, at, { course: track.id, source: startSource(), from, drone: droneAt() });
+        };
+        const droneAt = (): [number, number, number] => {
+            const p = ctx.session.runner.sim.s;
+            return [p[S.px] ?? 0, p[S.py] ?? 0, p[S.pz] ?? 0];
+        };
+        /** the edit view is up: the motors are off and the drone waits at START (StartLog.wait) */
+        const waitAtStart = (track: TrackFile): void => {
+            if (ctx.session.sim?.armed) {
+                stopKeyboardArm();
+                ctx.input.stopMotors();
+            }
+            const at = startOf(track);
+            if (at) starts.wait(ctx.session, at, droneAt());
+        };
+        const arms = new ArmWatch();
+        /** each frame of a flight outside the editor: the arm is where the flight begins, a respawn's start is looked at too */
+        const watchArm = (): void => {
+            const sim = ctx.session.sim;
+            const now = arms.frame(!!sim?.armed && !sim.crashed);
+            if (now && run && hook.on) flightStarts('flight', run.track, now === 'arm' ? 'begin' : 'respawned');
+        };
+
         const draw = (): void => {
             if (!run || !hook.on) {
                 stage.hide();
                 hud.update(null, 0);
                 shownNext = -2;
+                // integration car 13: no course on, key R's start is the pilot's own start or the scan's again
+                startWithoutCourse(ctx.session, ctx.prefs);
                 sync();
                 return;
             }
@@ -355,8 +480,8 @@ export const course: Feature = {
             const pathCourse = { track: run.track, craftRadiusM: ctx.session.params?.boundRadius, walls: col ? { col, transform: flown } : null };
             stage.show(run.gates, gateRoles(run.gates.length, run.track.laps > 1), (role) => t(`course.gate.${role}`), (x, y, z) => col?.queryRay(x, y, z, 0, -1, 0, 80)?.y ?? null, pathCourse);
             // lane n-route (t7 Decision 6): the craft starts the level's straight before gate 1, facing it
-            const start = courseStartPose(run.track, flown, ctx.prefs.get('course.level'), ctx.session.params?.boundRadius, col);
-            if (start) ctx.session.placeAtStart(start);
+            const start = startOf(run.track);
+            if (start) ctx.session.placeAtStart(start.pose);
             shownNext = -2;
             frame();
         };
@@ -386,6 +511,7 @@ export const course: Feature = {
             const wasEditing = ed !== null;
             if (wasEditing) closeEdit(true);
             setRun(track, source, seed);
+            if (track) pressKept = false;
             if (track && (wasEditing || reopenAfter)) {
                 reopenAfter = false;
                 openEdit();
@@ -399,6 +525,8 @@ export const course: Feature = {
             hook.seed = track ? seed : null;
             hook.on = !!track;
             hook.saved = null;
+            // lane c24-load: with no course no link lays it (a room or a share named the course of the scene that went)
+            if (!track) hook.link = null;
             // lane n-level2 S2: the course chip names the course and, for a generated one, its own level
             const lv = track ? chipLevel(track) : null;
             hud.setChip(track ? chipText(track.title, lv, t) : '', lv);
@@ -475,38 +603,81 @@ export const course: Feature = {
         // old HUD note hid itself 2 s after a late tick
         /** lane fix-gen3: the seed of a Here ask answered 'not-here' while its box shows (its press builds it over the whole scan) */
         let notHereSeed: number | null = null;
+        /** lane m90-gen: the box shown is the gaps box (planCourse 'gaps'): its press drops the pilot's distances */
+        let gapsBox = false;
+        /** lane m92-gen: the nearest place that holds a course when none fits within reach (the 'far' box's one press flies the
+         *  drone there and builds the same ask), flown m; null: no such box */
+        let farPlace: CourseAnchor | null = null;
         const box = new CourseBox(ctx.ui, {
             cancel: () => cancelBuild(),
             grow: (to) => {
+                if (farPlace !== null) {
+                    const p = farPlace;
+                    farPlace = null;
+                    return flyAndBuild(p);
+                }
                 if (notHereSeed !== null) {
                     const seed = notHereSeed;
                     notHereSeed = null;
-                    request = wideOf(request);
-                    return generate(seed);
+                    // lane m90-gen: the gaps box's press: the same ask with the level's own distances (the dialog keeps his)
+                    request = gapsBox ? levelGapsOf(request) : wideOf(request);
+                    gapsBox = false;
+                    // lane m90-gen: the box's press is a press too; its place is read now
+                    return makeHere(seed);
                 }
                 // the no-room box's one press: the size it named (generate() sets it first), else another layout
                 resizeTo = to;
                 if (to !== null) resizeFrom = ctx.hook.scale?.size() ?? 1;
-                generate(randomSeed());
+                makeHere(randomSeed());
+            },
+            other: (go) => {
+                if (go.by === 'place') return flyAndBuild(go.at);
+                resizeTo = go.to;
+                resizeFrom = ctx.hook.scale?.size() ?? 1;
+                makeHere(randomSeed());
             }
         });
+        /** the drone flown to a place that holds a course, and the ask built there */
+        const flyAndBuild = (p: readonly [number, number, number]): void => {
+            // lane m93-fix (M3): the making begins with the press, so an Escape before the respawn's tick ends it too
+            const round = presses.round;
+            presses.begin();
+            ctx.session.placeAtStart({ pos: [p[0], p[1], p[2]], yawDeg: 0 });
+            // the respawn puts the drone there at the next tick; the press is read after it
+            window.setTimeout(() => { if (round === presses.round) makeHere(randomSeed()); }, 300);
+        };
         hook.box = () => box.model();
         // lane w1-forbid: the scan's mass map (read on the first course asked with it, or when the dialog opens)
         hook.density = () => (ctx.session.scene ? densityState(ctx.session.scene.contentUrl) : null);
+        /** lane fix-m90-gen: the box's line under the step (the walls' arrival moved the drone), null: none */
+        let progNote: string | null = null;
+        /** lane fix-m90-gen: when this making's box opened on the walls build (its first step), null: no walls step */
+        let wallsSince: number | null = null;
         const showProgress = (): void => {
             if (!prog) return;
             const v = prog.view();
-            hook.progress = progressLine(v, t);
+            hook.progress = progNote ? `${progressLine(v, t)} ${progNote}` : progressLine(v, t);
             // t7-base join: gen4b's box carries the progress (it stays until the answer); ux4a's keyed progress line would
             // show the same steps twice, so the box alone shows them
-            box.show(progressBoxModel(v, t));
+            box.show(progressBoxModel(v, t, progNote));
             if (pacer.due(v)) sayLine(spokenLine(v, t));
         };
-        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts) */
-        const startProgress = (asked: boolean, map = false): void => {
+        /** `map`: lane w1-forbid, the course waits for the scan's mass map first (its own step, course/density.ts); `walls`:
+         *  lane fix-m90-gen, the scan's walls are built first (the step WALLS_FIRST_MS), and the course's steps that follow
+         *  them go on in the same box (the walls' step keeps the time it took) */
+        const startProgress = (asked: boolean, map = false, walls = false): void => {
             clearInterval(progTimer);
-            const steps = asked ? planSteps(null) : courseSteps(null);
-            prog = new ProgressClock('course', map ? densitySteps(steps) : steps, () => performance.now());
+            const course = asked ? planSteps(null) : courseSteps(null);
+            const steps = map ? densitySteps(course) : course;
+            const now = performance.now();
+            if (walls) {
+                wallsSince = now;
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: WALLS_FIRST_MS }, ...steps], () => performance.now());
+            } else if (wallsSince !== null) {
+                prog = new ProgressClock('course', [{ key: 'wallsFirst', estMs: Math.max(1, now - wallsSince) }, ...steps], () => performance.now(), { since: wallsSince });
+                prog.enter(steps[0]!.key);
+                wallsSince = null;
+            } else prog = new ProgressClock('course', steps, () => performance.now());
             pacer = new SpeechPacer(() => performance.now());
             progTimer = window.setInterval(showProgress, PROGRESS_TICK_MS);
             showProgress();
@@ -515,6 +686,8 @@ export const course: Feature = {
             clearInterval(progTimer);
             prog?.finish();
             prog = null;
+            progNote = null;
+            wallsSince = null;
             hook.progress = null;
             if (box.model()?.kind === 'progress') box.close();
         };
@@ -528,12 +701,16 @@ export const course: Feature = {
         /** `text` goes on the HUD note (null: the caller shows its own box); `spoken` is said, by default the same text */
         const fail = (problem: string, text: string | null, spoken: string | null = text): void => {
             stopProgress();
+            presses.laid(); // lane m90-gen: an answer without a course lets the flight go on
+
             hook.problem = problem;
             endWait('fail'); // lane n-level2 S3: the editor's old course back after a failed Generate
             reopenAfter = false; // review TK-4: a failed load or generation does not open the editor later
+            pressKept = false;
             // lane ux4a: a problem stays until the pilot closes it (or the next course line takes its place); gen4b: a null
             // text means the caller shows its own box
             if (text !== null) tell({ text, kind: 'problem', key: COURSE_LINE, from: 'course' });
+            if (text !== null && ed) sayWhole(text, true); // lane m92-gen: the edit view hides the note
             // lane onecourse fixes (review OC-1): a pilot by sound hears why no course came and what to press (the text names Shift+G)
             // lane quiet2 (review QW-2): with the narrator off one short falling sound says no course came (no gate is there to miss)
             if (spoken !== null) sayLine(spoken, { kind: 'wrong-side' });
@@ -548,12 +725,58 @@ export const course: Feature = {
             if (watchdog !== null) clearTimeout(watchdog);
             watchdog = null;
         };
+        /** lane m92-gen: the press being made (its time, ask, the first course the worker sent); null: no press job */
+        let pressJob: { job: number; t0: number; at: string; add: boolean; early: LayAnswer | null; parts: PressParts | null; /** lane fix3-m92-gen: the limit is over without a course and it goes on */ longer: boolean } | null = null;
+        /** lane fix2-m92-gen: the second worker of a plain press, for the grown course (press-parts.ts); it ends with the press */
+        let sideWorker: Worker | null = null;
+        /** lane fix2-m92-gen: a plain press that waits for the mass map, planned without it meanwhile; `timer`: it starts PRESS_SPARE_MS on */
+        let spare: { timer: number; worker: Worker | null; plan: SparePlan } | null = null;
+        const endSpare = (): void => {
+            if (spare) window.clearTimeout(spare.timer);
+            spare?.worker?.terminate();
+            spare = null;
+        };
+        const endGrown = (): void => {
+            sideWorker?.terminate();
+            sideWorker = null;
+        };
+        /** the workers a press has beside the page's own */
+        const endSide = (): void => {
+            endGrown();
+            endSpare();
+        };
+        const endWorkers = (): void => {
+            worker?.terminate();
+            worker = null;
+            endSide();
+        };
+        /** lane m92-gen: the press's entry in the generator's record (course/gen-record.ts) */
+        const recordPress = (end: string, plan: PlanNote | null | undefined): void => {
+            const p = pressJob;
+            if (!p) return;
+            pressJob = null;
+            const r = hook.request;
+            recordGeneration({
+                at: p.at, asked: { level: r?.level ?? request.level, spread: r?.spread ?? request.spread, gaps: r?.gaps ?? null, count: r?.count ?? null, add: p.add },
+                place: r?.anchor ?? null, tries: plan?.tries ?? [], changed: plan && plan.ok ? plan.changed ?? null : null, end, ms: Math.round(performance.now() - p.t0)
+            });
+        };
         const arm = (ms: number): void => {
             disarm();
             watchdog = setTimeout(() => {
                 watchdog = null;
-                worker?.terminate();
-                worker = null;
+                const p = pressJob && pressJob.job === job ? pressJob : null;
+                // lane m92-gen: a press that runs late ends with the best course found, never with nothing while one is there
+                const early = !p ? null : p.parts ? (p.longer ? p.parts.late() : p.parts.limit()) : p.early;
+                // lane fix3-m92-gen: without a course it goes on, once, to PRESS_HARD_MS; the box says so
+                if (p && !p.longer && !early?.ok) {
+                    p.longer = true;
+                    goesOn();
+                    return arm(Math.max(1_000, PRESS_HARD_MS - (performance.now() - p.t0)));
+                }
+                endWorkers();
+                if (p) return onMessage(pressAnswer(job, nothingInTime(p.add, early), Math.round(performance.now() - p.t0), true));
+                recordPress('timeout', null);
                 job++;
                 busy = false;
                 checking = null;
@@ -561,70 +784,194 @@ export const course: Feature = {
             }, ms);
         };
 
+        /** lane fix3-m92-gen: the press has no course at its limit and goes on: the same progress line says so and how to stop it */
+        const goesOn = (): void => {
+            const said = t('course.gen.longer');
+            progNote = progNote ? `${progNote} ${said}` : said;
+            showProgress();
+            sayLine(said);
+        };
+
         /** lane gen4b B2: the progress box's Cancel: the worker is ended (its answer would come too late), nothing changes */
-        const cancelBuild = (): void => {
-            if (!busy || checking) return;
-            disarm();
-            worker?.terminate();
-            worker = null;
-            job++;
-            busy = false;
+        /** lane fix-m90-gen (review finding 3): Esc or the box's Cancel while a press waits for the walls (no job yet): the
+         *  box closes, nothing is built (generate's live check), the flight goes on and the hook says 'cancelled' */
+        const cancelWait = (): void => {
+            job++; // lane m93-fix (M3): a course announced and not laid yet (COURSE_WARN_MS) is not laid either
             stopProgress();
+            cancelled();
+        };
+        /** lane m93-fix (M3): the end of every cancelled making: nothing of it comes later, not the editor that waited for its
+         *  course either; the pilot has the flight back and is told */
+        const cancelled = (): void => {
+            presses.cancel();
+            reopenAfter = false;
+            pressKept = false;
+            linkAdds = [];
             hook.problem = 'cancelled';
             endWait('cancel');
             ctx.hud.flash(t('course.gen.cancelled'), 4000);
+            sayLine(t('course.gen.cancelled'));
+        };
+        const cancelBuild = (): void => {
+            if (checking) return;
+            if (!busy) {
+                if (presses.making) cancelWait();
+                return;
+            }
+            disarm();
+            endWorkers();
+            job++;
+            busy = false;
+            stopProgress();
+            cancelled();
         };
 
-        const onWorker = (e: MessageEvent<FromCourseWorker>): void => {
-            const m = e.data;
-            if (m.job !== job) return;
+        /** lane fix-early-keys: what the page is busy with (a course is checked only when it was loaded, shared or re-proven) */
+        const busyWith = (): BusyWith => (!busy ? 'none' : checking !== null || fetching ? 'load' : 'make');
+        /** lane fix-early-keys: the job in progress ends without a word (a course asked over it takes its place) */
+        const endJob = (): void => {
+            const was = busyWith();
+            disarm();
+            job++;
+            busy = false;
+            checking = null;
+            fetching = false;
+            if (was !== 'make') return;
+            endWorkers();
+            stopProgress();
+            presses.cancel();
+        };
+        /** lane fix-early-keys: the pilot or the room asks for a course: a load in progress gives way (overLoad), and the link's
+         *  or the default course is not laid over it later. False: the pilot's own making goes on (its progress answers). */
+        const chosen = (who: CourseAsker): boolean => {
+            askedBy = who === 'room' ? 'room' : null;
+            pilotChose = true;
+            const how = overLoad(busyWith(), who);
+            if (how === 'replace') endJob();
+            return how !== 'wait';
+        };
+
+        const onWorker = (e: MessageEvent<FromCourseWorker>): void => onMessage(e.data);
+        /** lane fix2-m92-gen: a part of the press is in: its answer once it is settled (null: the other part is waited for) */
+        const onPart = (a: LayAnswer | null): void => {
+            if (!a || !pressJob) return;
+            // lane fix3-m92-gen: the planner may still be at work when the other part's course ends the press
+            if (pressJob.parts?.planning) endWorkers();
+            onMessage(pressAnswer(job, a, Math.round(performance.now() - pressJob.t0)));
+        };
+        const onMessage = (m: FromCourseWorker): void => {
+            // lane c23-gen: while the next scene loads the flight of the old one is gone already (FlightSession.dispose) and 'session' comes only
+            // when the new one is up: a course that comes in between belongs to neither, and 'session' ends its making
+            if (m.job !== job || ctx.session.disposed) return;
             if (m.t === 'progress') {
                 prog?.enter(m.step, m.estMs);
                 showProgress();
                 return;
             }
+            if (m.t === 'early') {
+                // lane m92-gen: kept for the watchdog; the answer (or the limit) shows it
+                if (pressJob?.parts) return onPart(pressJob.parts.growing(m.answer));
+                if (!pressJob) return;
+                pressJob.early = m.answer;
+                // one worker for all, past the limit: its first course ends the press
+                if (pressJob.longer && m.answer.ok) {
+                    endWorkers();
+                    onMessage(pressAnswer(job, m.answer, Math.round(performance.now() - pressJob.t0)));
+                }
+                return;
+            }
+            if (m.t === 'planning') return onPart(pressJob?.parts?.planLonger() ?? null);
+            if (m.t === 'planned') return onPart(pressJob?.parts?.planned(m.part) ?? null);
+            if (m.t === 'grew') return onPart(pressJob?.parts?.grew(m.answer, m.rounds) ?? null);
+            if (m.t === 'error' && pressJob?.parts && !pressJob.parts.failed) {
+                // the planner's worker could not go on: the grown course is waited for (startSide hears its own worker)
+                const a = pressJob.parts.lost('plan');
+                if (a || !pressJob.parts.failed) return onPart(a);
+            }
+            endSide();
             if (m.t === 'track') hook.plan = m.plan ?? null;
             stopProgress();
             busy = false;
             disarm();
+            if (m.t === 'track') recordPress(m.track ? `${m.late ? 'early' : 'laid'} ${m.track.gates.length}` : m.plan && !m.plan.ok ? (m.plan.timeOut ? 'time' : m.plan.reason) : 'none', m.plan);
+            else if (m.t === 'error') recordPress(`error ${m.message.slice(0, 80)}`, null);
             if (m.t === 'error') {
                 checking = null;
                 return fail(m.message.slice(0, 200), t('course.failed'));
             }
             if (m.t === 'checked') {
+                presses.laid(); // lane m90-gen: a check that took a press's walls wait ends the hold too
                 const tr = checking;
                 const why = checkFor;
                 checking = null;
                 if (!tr) return;
-                if (why.kind === 'again') {
-                    // TR-5: the scene was rescaled or its walls changed under a shown course
-                    if (!m.ok) return fail(`moved: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                    setTrack(tr, why.source, why.seed);
+                // lane m87-fit (the lead's decision of 2026-12-20): a checked course is never hidden by the wall check; the
+                // editor's rule (a route course by its route) decides, and where a wall still touches it one warning line
+                // says so (fitShown). TR-5 'again': the scene was rescaled or its walls changed under a shown course.
+                hook.problem = m.issues.length > 0 ? `touches: ${m.issues.join('; ')}`.slice(0, 200) : null;
+                // lane m87-share (merged with m87-fit by car 15): a share record's course is the pilot's own new course here
+                // (not saved on this server); it is a course a link names, so fitShown's 'named' line, never a refusal
+                if (why.kind === 'shared') {
+                    setTrack(tr, 'new', null);
+                    dropLink();
+                    const named = fitShown(m.verdict, 'named');
+                    if (named) tell({ text: t(named.key, { n: tr.gates.length }), kind: named.kind, key: COURSE_LINE });
                     return;
                 }
-                // a course that does not fit the pilot's own walls is never shown (the server cannot see walls); TR-3: the next
-                // saved course is tried instead of stopping at the newest
-                // lane n-save: a course the pilot named (a row's Open, a link) is shown even so: it was saved as it is with
-                // warnings (the owner's wish 1 of 2026-11-20); the editor names them and Save fixes them in one press
-                if (!m.ok && why.only) {
+                const shown = fitShown(m.verdict, why.kind === 'again' ? 'again' : why.only ? 'named' : 'saved');
+                if (why.kind === 'again') {
+                    setTrack(tr, why.source, why.seed);
+                    // lane m94-save: a course already saved stays saved at the new size (the gates are the same in the scan)
+                    hook.saved = why.saved;
+                    // lane m93-fix (M8): a recipe in the address says where it was laid; a saved course's id needs no such word
+                    const id = new URLSearchParams(liveSearch()).get('course');
+                    if (why.source === 'generated' && id !== null && servedOfLink(liveSearch()) === null) nameInAddress(id, tr);
+                    // lane m87-share (point 4): a course the pilot hid stays hidden after a rescale or new walls, and silent
+                    if (!why.on) {
+                        hook.on = false;
+                        draw();
+                        return;
+                    }
+                } else {
                     setTrack(tr, 'server', tr.generator?.seed ?? null);
                     dropLink();
-                    tell({ text: t('course.edit.saveOpenedWarned', { n: tr.gates.length }), kind: 'info', key: COURSE_LINE });
-                    return;
                 }
-                if (!m.ok) {
-                    if (!why.only && why.index + 1 < rows.length) return void loadServer(why.index + 1);
-                    return fail(`refused: ${m.issues.join('; ') || 'not clear'}`.slice(0, 200), t('course.server.refused'));
-                }
-                setTrack(tr, 'server', tr.generator?.seed ?? null);
-                dropLink();
-                tell({ text: t('course.server.loaded', { n: tr.gates.length }), kind: 'done', key: COURSE_LINE });
+                if (shown) tell({ text: t(shown.key, { n: tr.gates.length }), kind: shown.kind, key: COURSE_LINE });
+                return;
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'far' && m.plan.timeOut) {
+                // lane fix3-m92-gen: the time ended the search: never "nothing fits". What helps is offered, each by its button
+                const size = ctx.hook.scale?.size() ?? 1, larger = ctx.hook.scale ? NO_COURSE_SIZES.find((s) => s > size) ?? null : null;
+                const near = m.plan.near ? { at: m.plan.near, m: m.plan.nearM ?? 0 } : null;
+                const model = noCourseInTimeModel(Math.round(m.ms / 1000), near, larger, t);
+                fail('time', null, model.text);
+                box.show(model);
+                return;
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'far' && m.plan.near) {
+                // lane m92-gen: not even the least course fits within reach: one line, and one press that flies the drone to
+                // the nearest place that holds one and builds there (none found anywhere: the no-room box below, a larger size)
+                const text = t('course.adapt.far', { m: m.plan.nearM ?? 0 });
+                fail('far', null, text);
+                farPlace = m.plan.near;
+                box.show({ kind: 'noRoom', text, action: t('course.adapt.farGo', { m: m.plan.nearM ?? 0 }), to: null, close: t('course.gen.close') });
                 return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'no-join') {
                 // lane w1-dialog: Add here found no join; the course shown stays as it was and the line says what to do
                 linkAdds = [];
                 return fail('no join', t('course.addNone'));
+            }
+            if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'gaps' && m.plan.gaps) {
+                // lane m90-gen: no course with his distances where asked; the box names them and its press builds the same
+                // ask with the level's own (never laid without them by itself)
+                const level = hook.request?.level ?? request.level;
+                const model = gapsModel(t, m.plan.gaps, levelGaps(level, craftScaleOf(craftOf())));
+                fail('gaps', null, model.text);
+                notHereSeed = hook.request?.seed ?? randomSeed();
+                gapsBox = true;
+                box.show(model);
+                return;
             }
             if (!m.track && m.plan && !m.plan.ok && m.plan.reason === 'not-here') {
                 // lane fix-gen3: no course of the level round the drone; the box says so and its one press builds the same
@@ -660,18 +1007,29 @@ export const course: Feature = {
             // link, or it holds MAX_ADDS parts; the address then carries the scene alone and the course travels when saved)
             const kept = keepFor;
             keepFor = null;
-            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id ? tr.id : null) : courseLinkId(hook.request)) : tr.id;
+            // lane m92-gen: a press's course is named by the request that lays it again (the fitted one, adapt.ts)
+            const laidAs = m.plan && m.plan.ok ? m.plan.request : undefined;
+            // lane m93-fix (M8): a part added at another scene size than the kept course's: one address cannot name both sizes
+            const mixed = kept !== null && !sameLaid(laidFrame(kept), jobLaid);
+            const linkId = m.plan && hook.request ? (kept ? (tr.id !== kept.id && !mixed ? tr.id : null) : courseLinkId(laidAs ?? hook.request)) : tr.id;
+            const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
+            hook.adapted = adapted;
             const show = (): void => {
-                if (mine !== job) return;
+                if (mine !== job || ctx.session.disposed) return;
+                presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
-                history.replaceState(history.state, '', withCourse(location.href, linkId));
+                // lane m92-gen: the course is known by what lays it again, not by what was asked (a room's guest builds it)
+                if (laidAs) hook.request = laidAs;
+                hook.link = linkId;
+                nameInAddress(linkId, tr);
                 // a link's next Add here part is laid on this course before the course is announced
                 const next = linkAdds.shift();
                 if (next) {
                     const { seed, anchor, ...asked } = next;
                     request = asked;
-                    return generate(seed, 'request', { kind: 'named', anchor }, tr);
+                    const frame = laidFrame(tr);
+                    return generate(seed, 'request', { kind: 'named', anchor, ...(frame ? { frame } : {}) }, tr);
                 }
                 // the end of G3: the line says where the start gate is from the craft; the guide arrow points at it. ux4a: it
                 // is the course's keyed line (it takes the place of a problem line); it stays the service's reading time, at least START_LINE_MS
@@ -679,12 +1037,18 @@ export const course: Feature = {
                 const sim = ctx.session.runner.sim.s;
                 const far = g1 ? Math.hypot(g1.pos[0] - sim[S.px]!, g1.pos[1] - sim[S.py]!, g1.pos[2] - sim[S.pz]!) : 0;
                 hook.startLine = startLine(far, tr.gates.length, t);
-                tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // lane m92-gen: what the page changed from the ask and why, in one line before where the start is
+                if (adapted) tell({ text: `${adapted} ${hook.startLine}`, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                else tell({ text: hook.startLine, kind: 'done', key: COURSE_LINE, minMs: START_LINE_MS });
+                // the edit view hides the flight's note: the editor's own line says it there
+                if (adapted && ed) sayWhole(adapted, false);
+                if (adapted) sayLine(adapted);
                 // lead's decision P2: the spoken line names the chord in words ("Shift and key T"), the written one keeps Shift+T
                 sayLine(t('course.readySpoken', { n: tr.gates.length }), COURSE_READY_CUE);
             };
             // G1-progress: a course that arrives while the drone flies is announced before its gates appear
-            if (isParked(ctx.session.runner.sim.s, ctx.session.spawn)) return show();
+            // lane m90-gen: so is one made while the flight waits paused at the pressed place
+            if (presses.held || isParked(ctx.session.runner.sim.s, ctx.session.spawn)) return show();
             const soon = t('progress.course.soon', { n: tr.gates.length, s: Math.round(COURSE_WARN_MS / 1000) });
             hook.progress = soon;
             tell({ text: soon, kind: 'progress', key: COURSE_LINE });
@@ -702,6 +1066,16 @@ export const course: Feature = {
                     // (it waited for the 150 s watchdog before, the line saying "Shift+G builds another one")
                     worker?.terminate();
                     worker = null;
+                    // lane fix2-m92-gen: a press's other worker still lays its course
+                    const parts = pressJob?.parts;
+                    if (parts) {
+                        const a = parts.lost('plan');
+                        if (a || !parts.failed) {
+                            if (pressJob) arm(Math.max(1_000, (pressJob.longer ? PRESS_HARD_MS : PRESS_LIMIT_MS) - (performance.now() - pressJob.t0)));
+                            return onPart(a);
+                        }
+                    }
+                    endSide();
                     job++;
                     busy = false;
                     checking = null;
@@ -711,9 +1085,47 @@ export const course: Feature = {
             return worker;
         };
 
+        /** lane fix2-m92-gen: the worker of the grown part of a plain press; one that does not start leaves the press to the planner */
+        const startSide = (msg: CourseJob | ScanJob): void => {
+            endGrown();
+            const side = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+            sideWorker = side;
+            const lost = (): void => {
+                if (sideWorker !== side) return;
+                endGrown();
+                const parts = pressJob?.job === msg.job ? pressJob.parts : null, a = parts?.lost('grow') ?? null;
+                if (a) return onPart(a);
+                if (parts?.failed) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+            };
+            side.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : onWorker(e));
+            side.onerror = lost;
+            side.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+        };
+
+        /** lane fix2-m92-gen: the planner without the map, while the press waits for that (`jobOf`: null when there is nothing to lay).
+         *  One that ends without a word before the map is given up leaves the press to the planner's own worker */
+        const startSpare = (jobOf: () => CourseJob | null): void => {
+            endSpare();
+            const mine = { timer: 0, worker: null as Worker | null, plan: new SparePlan((m) => onMessage(m)) };
+            spare = mine;
+            mine.timer = window.setTimeout(() => {
+                const msg = jobOf();
+                if (!msg) return endSpare();
+                const w = mine.worker = new Worker(new URL('../../course/worker.ts', import.meta.url), { type: 'module' });
+                const lost = (): void => {
+                    if (spare !== mine) return;
+                    const taken = mine.plan.taken;
+                    endSpare();
+                    if (taken) onMessage({ t: 'error', job: msg.job, message: 'worker error' });
+                };
+                w.onmessage = (e: MessageEvent<FromCourseWorker>) => (e.data.t === 'error' ? lost() : mine.plan.hear(e.data));
+                w.onerror = lost;
+                w.postMessage(msg, [msg.nodes.buffer, msg.leaf.buffer]);
+            }, PRESS_SPARE_MS);
+        };
+
         /** A copy of the flown walls for the worker (its buffers are transferred). */
-        const walls = (): { grid: CourseGrid; nodes: Uint32Array; leaf: Uint32Array } | null => {
-            const col = ctx.session.collision;
+        const walls = (col = ctx.session.collision): { grid: CourseGrid; nodes: Uint32Array; leaf: Uint32Array } | null => {
             if (!col) return null;
             return {
                 grid: { flip: col.flipXY, min: [col.gridMinX, col.gridMinY, col.gridMinZ], res: col.voxelResolution, n: [col.numVoxelsX, col.numVoxelsY, col.numVoxelsZ], leafSize: col.leafSize, treeDepth: col.treeDepth },
@@ -893,21 +1305,36 @@ export const course: Feature = {
          * Walls W3 (the owner's rule): a course needs walls, so on a scan without them they come first (published at once,
          * else the build with its progress line in the walls box), then `go` runs; no line that says walls are missing.
          */
-        let wallsWait = false;
-        const wallsFirst = (go: () => void): void => {
-            if (wallsWait) return;
-            wallsWait = true;
+        // lane fix-m90-gen (review finding 1): the latest press's job runs when the walls are in; a press cancelled by Esc
+        // meanwhile builds nothing (generate's live check), and the press after it is never dropped
+        const wallsWait = new WallsWait();
+        /** lane fix-m90-gen: where the walls' arrival left a craft that waits for its course (the box's line says it) */
+        const arrived = (): void => {
+            const a = ctx.hook.walls?.arrival ?? null;
+            if (ctx.hook.walls) ctx.hook.walls.arrival = null;
+            if (!a || a.kind === 'kept' || !presses.held) return;
+            progNote = a.kind === 'moved' ? t('course.wallsMoved', { m: String(Math.max(0.01, Math.round(a.m * 100) / 100)) }) : t('course.wallsSpawn');
+            showProgress();
+        };
+        // seam m87-share x m87-fit (car 15): `then` names what follows the walls in the one walls line; a saved or shared
+        // course is loaded and checked, not built, so its line says so (the build's line stayed under a loaded course)
+        const wallsFirst = (go: () => void, then: 'progress.walls.thenCourse' | 'progress.walls.thenLoad' = 'progress.walls.thenCourse'): void => {
             hook.problem = null;
+            wallsFor = then;
+            if (!wallsWait.want(go)) return;
             const wh = ctx.hook.walls;
             void withWalls({
                 has: () => !!ctx.session.collision,
                 // the lead line goes into the walls box above the progress (a HUD note would cover the box)
-                build: wh ? () => wh.build(t('course.wallsFirst'), t('progress.walls.thenCourse')) : null,
+                build: wh ? () => wh.build(t('course.wallsFirst'), t(then)) : null,
                 scene: () => ctx.session.scene.id,
                 // a failed build keeps the course waiting: the walls button brings the walls and then the course
                 later: wh ? (f) => wh.whenIn(f) : undefined
-            }, go).then((r) => {
-                wallsWait = false;
+            }, () => {
+                arrived();
+                wallsWait.run();
+            }).then((r) => {
+                wallsWait.ended();
                 // the walls box says what to press (out of room: close tabs and press again)
                 if (r === 'failed') fail('walls not built', wh?.line || t('bake.failed'));
             });
@@ -915,7 +1342,11 @@ export const course: Feature = {
 
         /** `how`: 'request' lays the dialog's ask (planCourse), 'legacy' a 'g1.' link's seed by the old generator (from the
          *  spawn, as those links laid it); `from`: where a 'request' course grows from (lane w1-anchor, course/anchor.ts) */
-        const generate = (seed: number, how: 'request' | 'legacy' = 'request', from: AnchorFrom = FROM_PILOT, keep: TrackFile | null = null): void => {
+        const generate = (seed: number, how: 'request' | 'legacy' = 'request', from: AnchorFrom = FROM_PILOT, keep: TrackFile | null = null, round: number = presses.round): void => {
+            // lane m90-gen: a press cancelled (Esc) while its job waited for the walls or the scene size builds nothing; lane
+            // m93-fix (M3): nor does a job without a press (`round`: the one it was asked in)
+            if (!presses.live(from, round)) return;
+            if (!busy) presses.begin();
             // course4 review CU-4: the press after 'no course fits' sets the Scene size the line named, waits until the
             // scene has it (scale.ts pending), then builds
             const sc = ctx.hook.scale;
@@ -927,13 +1358,21 @@ export const course: Feature = {
                 sc.set(to);
                 const wait = (n: number): void => {
                     if (sc.pending() !== 1 && n < 50) return void window.setTimeout(() => wait(n + 1), 200);
-                    generate(seed, how, from, keep);
+                    generate(seed, how, from, keep, round);
                 };
                 return wait(0);
             }
             const s = ctx.session;
-            const w = walls();
-            if (!w) return wallsFirst(() => generate(seed, how, from, keep));
+            // lane m93-fix (M8): a link's course is laid in the placement it was laid in first, then shown in the one flown now
+            const frame = from.kind === 'named' ? from.frame ?? null : null;
+            const col = frame ? s.wallsAt({ s: frame[0], t: [frame[1], frame[2], frame[3]] }) : s.collision;
+            const w = walls(col);
+            if (!w) {
+                // lane fix-m90-gen (review finding 3): the walls are the first step of the making a pilot waits for: the
+                // course's box shows from the press on, and Esc or its Cancel ends the wait (cancelWait)
+                if (presses.held && !busy && !prog) startProgress(how === 'request', false, true);
+                return wallsFirst(() => generate(seed, how, from, keep, round));
+            }
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (busy) {
                 // lane quiet2 (review QW-2): with the narrator off the press is answered by the package's "wait" sound
@@ -944,25 +1383,33 @@ export const course: Feature = {
             hook.problem = null;
             box.close();
             notHereSeed = null;
+            gapsBox = false;
+            farPlace = null;
             pending = seed;
-            // lane w1-anchor: the pilot's place is read now, after a resize and the walls (a size changes the flown frame)
-            const anchor = from.kind === 'named' ? from.anchor : pilotAnchor(ctx.session.runner.sim.s, s.spawn);
+            // lane m92-gen: a pilot's press (the key, the dialog, the editor's Add), not a link or a room: fitted to the place and
+            // answered within PRESS_LIMIT_MS of the press
+            const press = how === 'request' && from.kind !== 'named';
+            // lane w1-anchor, m90-gen: the place of the press, carried into the frame of now (a resize after the press moves
+            // the flown world round the drone); a link's or a room's named place stays as it is
+            const anchor = anchorOf(from, ctx.session.runner.sim.s, s.spawn, s.transform);
             // lane w1-forbid: a course asked now is laid with the scan's mass map; a link's or a room's keeps the filter it names
             const forbid = askedForbid(from.kind === 'named', request);
             hook.request = how === 'request' ? { seed, ...request, anchor, ...(forbid ? { forbid } : {}) } : undefined;
             const scan = s.scene;
             // the map covers the flown walls' footprint (tracks densityFootprint; the walls are there: w above)
-            const foot = ctx.session.collision ? densityFootprint(ctx.session.collision) : null;
+            const foot = col ? densityFootprint(col) : null;
             const map = hook.request?.forbid === 'mass' && foot ? densityNow(scan.contentUrl, foot) : undefined;
             const waitMap = hook.request?.forbid === 'mass' && map === undefined;
             startProgress(how === 'request', waitMap);
             hook.plan = null;
             keepFor = how === 'request' ? keep : null;
+            const laid: LaidFrame = frame ?? flownTransform();
+            jobLaid = laid;
             const msg: CourseJob = {
                 t: 'generate', job: ++job, ...w,
-                spawn: [s.spawn[0], s.spawn[1], s.spawn[2]],
+                spawn: frame ? carried(s.spawn, flownTransform(), frame) : [s.spawn[0], s.spawn[1], s.spawn[2]],
                 seed, scene: { id: s.scene.id, version: s.scene.version },
-                transform: flownTransform(),
+                transform: [...laid],
                 created: new Date().toISOString(),
                 // course4 review CU-1: Fly by Sound asks its course through this generate() too (lane onecourse); the ear
                 // pilot was measured on single upright gates only, so the competition elements are for the eyes' mode
@@ -972,18 +1419,63 @@ export const course: Feature = {
                 request: hook.request,
                 keep: keepFor ?? undefined
             };
+            pressJob = press ? { job: msg.job, t0: performance.now(), at: new Date().toISOString(), add: keepFor !== null, early: null, parts: null, longer: false } : null;
+            // lane fix2-m92-gen: a plain ask is laid by the site's planner, the grown course beside it in a worker of its own
+            const w2 = press && !keepFor && !request.gaps && request.count === undefined && besideFits(navigator.hardwareConcurrency) ? walls() : null;
+            if (pressJob && w2) pressJob.parts = new PressParts({ seed, ...request, anchor, ...(forbid ? { forbid } : {}) });
+            // a press that waits for the map: its workers read the scan meanwhile
+            const read = pressJob !== null && waitMap && foot !== null, none = { nodes: new Uint32Array(0), leaf: new Uint32Array(0) };
+            if (read) {
+                const scanOf = (x: typeof w): ScanJob => ({ t: 'scan', job: msg.job, ...x, transform: msg.transform });
+                ensureWorker().postMessage(scanOf(w), [w.nodes.buffer, w.leaf.buffer]);
+                if (w2) startSide(scanOf(w2));
+                if (w2) startSpare(() => {
+                    const own = walls(), t0 = pressJob?.t0;
+                    if (!own || t0 === undefined || !hook.request) return null;
+                    return { ...msg, ...own, request: withMap(hook.request, null), press: { limitMs: PRESS_WORK_MS - (performance.now() - t0), moreMs: PRESS_MORE_MS - (performance.now() - t0), work: 'plan', postedAt: sinceOrigin() } };
+                });
+            }
             const post = (got: SceneDensity | null): void => {
                 if (hook.request) hook.request = withMap(hook.request, got);
-                ensureWorker().postMessage({ ...msg, request: hook.request, density: got?.density }, [w.nodes.buffer, w.leaf.buffer]);
-                arm(GENERATE_LIMIT_MS);
+                // lane m92-gen: a press's time counts from the press (the map's read included)
+                const spent = pressJob ? performance.now() - pressJob.t0 : 0;
+                const asked: CourseJob = { ...msg, ...(read ? { ...none, read: true } : {}), request: hook.request, density: got?.density };
+                const part = (work: PressWork): Pick<CourseJob, 'press'> => (pressJob ? { press: { limitMs: Math.max(4_000, PRESS_WORK_MS - spent), moreMs: PRESS_MORE_MS - spent, work, postedAt: sinceOrigin() } } : {});
+                const parts = pressJob?.parts ?? null;
+                if (parts && hook.request) parts.asked = hook.request;
+                // the map did not come: the course planned without it since the press began is the planner's part
+                const begun = !got && spare?.worker ? spare : null;
+                if (!begun) endSpare();
+                // a worker that ended while the scan was read has said so (PressParts.lost)
+                if (!read) ensureWorker();
+                if (!begun) worker?.postMessage({ ...asked, ...part(parts ? 'plan' : 'whole') } satisfies CourseJob, [asked.nodes.buffer, asked.leaf.buffer]);
+                if (parts && w2) {
+                    const side: CourseJob = { ...asked, ...(read ? { nodes: new Uint32Array(0), leaf: new Uint32Array(0) } : w2), ...part('grow') };
+                    if (read) sideWorker?.postMessage(side);
+                    else startSide(side);
+                }
+                arm(pressJob ? Math.max(5_000, PRESS_LIMIT_MS - spent) : GENERATE_LIMIT_MS);
+                // last: a course that is ready already ends the press here
+                if (begun) begun.plan.take();
             };
             if (!waitMap) return post(map ?? null);
             // the map is read once a scene (its own progress step); Cancel ends the wait, the read goes on for the next course
             const mine = job;
             if (!foot) return post(null);
-            void sceneDensity(scan.contentUrl, scan.contentKind, foot).then((got) => {
+            const reading = sceneDensity(scan.contentUrl, scan.contentKind, foot);
+            // a press waits PRESS_MAP_MS for it at most: its course comes in time, with the map or without
+            void (pressJob ? mapWithin(reading, PRESS_MAP_MS) : reading).then((got) => {
                 if (mine === job) post(got);
             });
+        };
+
+        /** Lane m93-fix (M3): a making the pilot asked for without the dialog (Shift+B or Shift+T with no course, the course box's
+         *  press): the drone waits at the place of the press, as after the dialog's Build. Fly by Sound flies on, as it did. */
+        const makeHere = (seed: number): void => {
+            if (waitsForScene(() => openGenerateDialog('flight'))) return;
+            const at = pressHere();
+            if (!busy && !ctx.sonic) presses.hold();
+            generate(seed, 'request', at);
         };
 
         /** A course on the screen proven again on the walls and scale of now (lane review TR-5); hidden until it holds. */
@@ -991,14 +1483,14 @@ export const course: Feature = {
             const tr = run?.track;
             const w = walls();
             if (!tr) return;
-            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed };
+            const again = { kind: 'again' as const, source: hook.source, seed: hook.seed, on: hook.on, saved: hook.saved };
             setTrack(null, 'none', null);
             if (!w) return;
             job++;
             busy = true;
             checking = tr;
             checkFor = again;
-            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job, ...w, track: tr, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };
@@ -1006,26 +1498,30 @@ export const course: Feature = {
         /** The newest course the server keeps for this scene (or the next when it is refused): fetched, held to the contract, proven on our walls, then shown. */
         /** `only`: the course a link named; when it fails, the next saved course is NOT tried instead */
         /** `direct`: a course and version a link names, loaded without the list (review TK-5) */
-        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }): Promise<void> => {
+        /** `quiet`: the scene's default course (lane m87-default-page): one that cannot be fetched is ignored without a message */
+        const loadServer = async (index = 0, only = false, direct?: { id: string; version: number }, quiet = false): Promise<void> => {
             const row = direct ?? rows[index];
             if (!row || (busy && index === 0)) return;
             const w = walls();
-            if (!w) return wallsFirst(() => void loadServer(index, only, direct));
+            if (!w) return wallsFirst(() => void loadServer(index, only, direct, quiet), 'progress.walls.thenLoad');
             busy = true;
+            fetching = true;
             hook.problem = null;
             ctx.hud.flash(t('course.server.loading'), 2500);
             const mine = ++job;
             const got = await store.load(row);
             if (mine !== job) return;
+            fetching = false;
             if (!got.ok || got.track.scene.id !== ctx.session.scene.id) {
                 busy = false;
+                if (quiet) return pressFallback();
                 if (!only && index + 1 < rows.length) return loadServer(index + 1);
                 if (!got.ok) return fail(got.problem, t('course.server.failed'));
                 return fail('another scene', t('course.server.refused'));
             }
             checking = got.track;
             checkFor = { kind: 'server', index, only };
-            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform() };
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform(), craftRadiusM: craftOf() };
             ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
             arm(CHECK_LIMIT_MS);
         };
@@ -1043,10 +1539,31 @@ export const course: Feature = {
                 return fail(`save: ${r.problem.detail}`, t(w.key, w.args));
             }
             lastSaveProblem = null;
-            if (run?.track === tr) hook.saved = r.id;
+            if (run?.track === tr) {
+                hook.saved = r.id;
+                // lane m94-save: a course no recipe lays again is named by its saved id, so a reload opens it
+                if (hook.link === null || resized(tr)) history.replaceState(history.state, '', withCourse(location.href, `${r.id}.v${r.version}`));
+            }
             hook.problem = null;
             ctx.hud.flash(t('course.save.done'), 4000);
             void refresh(true);
+        };
+
+        /** lane m87-default-page: the scene's default course is looked at once per scene open, when its list first comes in */
+        let defaultAsked = false;
+        /** true when the scene's default course (the catalogue's defaultCourse) is being loaded, on, the drone before gate 1 */
+        const openDefault = (): boolean => {
+            if (defaultAsked) return false;
+            defaultAsked = true;
+            const scene = ctx.scene;
+            const plan = defaultPlan({
+                search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(scene.meta),
+                off: courseOff(scene.id), shown: run !== null || busy || pilotChose, rows
+            });
+            hook.defaultCourse = plan;
+            if (plan.kind !== 'load') return false;
+            void loadServer(plan.index, true, undefined, true);
+            return true;
         };
 
         const refresh = async (fresh = false): Promise<void> => {
@@ -1056,33 +1573,120 @@ export const course: Feature = {
             const had = hook.serverTracks;
             rows = got;
             hook.serverTracks = got.length;
-            if (had <= 0 && got.length > 0 && !run && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
-            // the link's served course, once the walls are there (a refresh before them leaves it for the next one)
-            if (linkServer !== null && ctx.session.collision) {
+            // lane fix-early-keys: a press kept for the list is done now; one that lays a course is the pilot's choice, and a
+            // course the pilot chose is not replaced by the link's course (the room's adopt was, when the list came in)
+            const kept = keptList.take();
+            if (kept && kept !== 'list') pilotChose = true;
+            if (pilotChose) linkServer = null;
+            if (kept) listAct(kept);
+            if (openDefault()) return;
+            // lane fix-overlap-open: an edit press kept for the list (no link course, no default course came): it makes one now
+            if (linkServer === null) window.setTimeout(pressFallback, 0);
+            if (had <= 0 && got.length > 0 && savedOffer({ laid: !!run, busy: busy || linkServer !== null, chose: pilotChose }) && firstOffer(scene)) ctx.hud.flash(t('course.server.offer'), 4000);
+            // the link's served course; lane m87-share: on a scan with no walls yet loadServer brings them first (wallsFirst, the
+            // walls box says the course comes after them), as a press would; it no longer waits for a 'session' event that a
+            // walls build never sends
+            if (linkServer !== null) {
                 const want = linkServer;
                 linkServer = null;
                 // review TK-5: the list holds only the first page of sort=top (no course with broken reports): a link with
                 // its version loads the course directly
+                // lane fix-overlap-open: a Shift+B pressed while the list was on its way is kept (it was `= linkEdit`, which
+                // forgot it: the editor never opened)
                 if (want.version !== null) {
-                    reopenAfter = linkEdit;
+                    reopenAfter = keepPress(reopenAfter, linkEdit);
                     return void loadServer(-1, true, { id: want.id, version: want.version });
                 }
                 const i = rows.findIndex((r) => r.id === want.id);
                 if (i < 0) return fail(`link: ${want.id} not listed`, t('course.link.missing'));
-                reopenAfter = linkEdit;
+                reopenAfter = keepPress(reopenAfter, linkEdit);
                 void loadServer(i, true);
             }
         };
 
-        const toggle = (): void => {
+        // lane m87-default-page S2: the pilot's on or off is remembered for this scene (course/default-course.ts): off, the
+        // scene's default course is not laid on the next open; with no course laid, on flies the default course first
+        const toggleNow = (): void => {
+            const scene = ctx.session.scene.id;
             if (!run) {
-                if (rows.length > 0) return void loadServer();
-                return generate(randomSeed());
+                chosen('pilot');
+                rememberCourseOff(scene, false);
+                // the default course is the admin's choice: when it fails, no other course comes in its place (as at the open)
+                const def = defaultCourseOf(ctx.scene.meta);
+                const i = switchOnIndex(rows, def);
+                if (rows.length > 0) return void loadServer(i, rows[i].id === def);
+                return makeHere(randomSeed());
             }
             hook.on = !hook.on;
+            rememberCourseOff(scene, !hook.on);
             run.reset();
             if (!hook.on) ctx.hud.flash(t('course.off'), 2500);
             draw();
+            // integration car 16, seam (e): the on-screen Course on/off pressed beside the open pause menu: its row follows
+            ctx.menu.relabel?.();
+        };
+        /**
+         * Lane fix-early-keys: the presses that need the scene's list (Shift+T with no course, the menu's 'Fly the course saved
+         * for this scene' and 'Courses of this scene'). Before the list is in, the press is kept with a short line and done when
+         * it comes (refresh); Shift+T with a course on its way says so and lets that course come (it laid a random one).
+         */
+        const listAct = (a: ListAction): void => {
+            const plan = listPress(a, { listPending: hook.serverTracks === -1, laid: run !== null, courseComing: busy || courseComing(pressState()) });
+            if (plan.kind !== 'now') {
+                if (plan.kind === 'keep') {
+                    keptList.keep(a);
+                    hook.pressWait = a;
+                }
+                ctx.hud.flash(t(plan.line), 4000);
+                return;
+            }
+            hook.pressWait = null;
+            if (a === 'toggle') return toggleNow();
+            // the list came in empty: what to press instead
+            if (rows.length === 0) return void ctx.hud.flash(t('course.list.none', { key: ctx.keys.caps('course.generate')[0]?.cap ?? 'Shift+G' }), 5000);
+            if (a === 'list') return openList();
+            if (chosen('pilot')) return void loadServer();
+            ctx.hud.flash(t('course.generating'), 2500);
+        };
+        const toggle = (): void => listAct('toggle');
+        // the top row's Course on/off (built by builtin/top.ts, installed before this lazy feature): after Share, before the gear
+        const switchCaps = (): string => ctx.keys.caps('course.toggle').map((c) => c.cap).join(', ');
+        const courseSwitch = switchButton({
+            label: (on) => t(on ? 'course.switch.on' : 'course.switch.off'),
+            name: (on) => t(on ? 'course.switch.hide' : 'course.switch.show', { key: switchCaps() })
+        }, () => toggle());
+        {
+            const top = ctx.ui.querySelector(':scope > .top-actions');
+            const after = top?.querySelector(':scope > .share-top');
+            const gear = top?.querySelector(':scope > .gear');
+            if (after) after.after(courseSwitch.el);
+            else if (gear) gear.before(courseSwitch.el);
+            else top?.prepend(courseSwitch.el);
+        }
+        const paintSwitch = (): void => courseSwitch.paint(switchState({
+            sound: pageQuery.get('sonic') !== null || !!ctx.sonic, editing: ed !== null, laid: run !== null, on: hook.on, busy, saved: rows.length
+        }));
+        // 'Courses of this scene' (the pause menu): the scene's saved courses, the default one first and marked; one press flies it
+        let closeList: (() => void) | null = null;
+        const openList = (): void => {
+            if (closeList || rows.length === 0) return;
+            ctx.pause('panel');
+            const done = (): void => {
+                closeList = null;
+                ctx.resume('panel');
+            };
+            closeList = courseListPanel(ctx.ui, listEntries(rows, defaultCourseOf(ctx.scene.meta)), {
+                title: t('course.list.title'),
+                author: (k) => t(k === 'admin' ? 'course.list.admin' : 'course.list.pilot'),
+                gates: (n) => t('course.list.gates', { n }),
+                isDefault: t('course.list.default')
+            }, (e) => {
+                done();
+                rememberCourseOff(ctx.session.scene.id, false);
+                // lane fix-early-keys: the pick replaces a course still being loaded (the link's, the default one)
+                if (!chosen('pilot')) return void ctx.hud.flash(t('course.generating'), 2500);
+                void loadServer(e.index, true);
+            }, done);
         };
 
         // lane review TR-7: the sound mode cannot fly a visual course yet (train 2), and Shift is its keyboard's 'down', so the
@@ -1103,6 +1707,12 @@ export const course: Feature = {
             if (earGates?.of !== r) earGates = { of: r, gates: soundGates(r.gates) };
             return earGates.gates;
         };
+        // lane m87-share: what a Share carries of a course built or changed by hand (share/flight-link.ts courseOfFlight)
+        hook.shareTrack = () => {
+            const tr = ed && edChanged ? toTrackV1(ed.course) : run?.track;
+            return tr ? storedTrack(tr) : null;
+        };
+        hook.resized = () => !!run && resized(run.track);
         hook.sound = {
             inUse: () => (run && hook.on ? { track: run.track, next: hook.next, gates: gatesByEar(run) } : null),
             generate: () => generate(pressSeed())
@@ -1113,18 +1723,27 @@ export const course: Feature = {
          * `seed`: the seed the build keeps (the editor's 'regen-same'). The editor lanes call this through hook.generateDialog.
          */
         const openGenerateDialog = (from: GenerateFrom, seed: number | null = null): void => {
-            const act = pressAction({ busy, sonic: !!ctx.sonic });
+            if (waitsForScene(() => openGenerateDialog('flight'))) return;
+            // lane fix-early-keys: a course being loaded does not stop the dialog (its build replaces the load); it went to the
+            // making's 'wait' answer, which has no line for a load: no dialog, no line
+            const act = pressAction({ busy: busyForDialog(busyWith()), sonic: !!ctx.sonic });
             // lane onecourse fixes (review OC-1): a press while a course is being made says how far it is (the progress line)
             if (act === 'wait') return void generate(seed ?? randomSeed());
+            // lane m90-gen: the place of the course is the pilot's place at this press
+            const at = pressHere();
             if (act === 'direct') {
+                chosen('pilot');
                 request = remembered();
-                return generate(seed ?? (from === 'flight' ? pressSeed() : randomSeed()));
+                return generate(seed ?? (from === 'flight' ? pressSeed() : randomSeed()), 'request', at);
             }
             if (genDialog.isOpen) return;
             // over another window (settings, a picker) a second one would stack; the pause menu and the editor give way
             if (dialogOpen() && !ctx.menu.isOpen && !ed) return;
             if (ctx.menu.isOpen) ctx.menu.close();
-            dialogFor = { from, seed };
+            dialogFor = { from, seed, at };
+            // int4 car 18: a Shift+B kept for a course on its way makes no random course after this window (course/edit-press.ts
+            // keptPress); the editor still opens on the course that is laid next (reopenAfter)
+            pressKept = false;
             ctx.pause('panel');
             const r = remembered();
             // int4 car 3: from 'editor' the Course menu's own question (edit4b life.ts) has named the unsaved changes and the
@@ -1132,9 +1751,30 @@ export const course: Feature = {
             const unsaved = from !== 'editor' && !!ed && edChanged;
             // lane w1-forbid: the map's read starts while the pilot chooses (the course then need not wait for it)
             if (ctx.session.scene && ctx.session.collision) void sceneDensity(ctx.session.scene.contentUrl, ctx.session.scene.contentKind, densityFootprint(ctx.session.collision));
-            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, unsaved });
+            genDialog.open({ level: r.level, where: DEFAULT_WHERE, voxelsOnly: r.anyQuality, shownGates: run?.gates.length ?? 0, pressKey: ctx.keys.caps('course.generate')[0]?.cap, gaps: ctx.prefs.get<CourseGaps | null>('course.gaps'), count: ctx.prefs.get<number | null>('course.count'), craftRadiusM: craftOf(), unsaved });
         };
         hook.generateDialog = (from) => openGenerateDialog(from);
+        // lane m90-gen: while a course is made, Esc cancels the making and the flight goes on (the progress box's Cancel does the
+        // same); the pause menu does not open over it. Lane m93-fix (M3): whatever started the making; its place among all that
+        // Escape takes away: app/escape.ts
+        ctx.escape.add('making', () => {
+            if (!presses.making && busyWith() !== 'make') return false;
+            if (busyWith() !== 'load') cancelBuild();
+            else cancelled(); // a load took the place of the making that waited: it goes on
+            return true;
+        });
+        // lane m93-fix (N2): the box that says why there is no course closes as its cross does
+        ctx.escape.add('answer', () => {
+            if (box.model()?.kind !== 'noRoom') return false;
+            box.close();
+            return true;
+        });
+        // lane m93-fix (N3): Escape in the editor's test flight is Back to editing; the pause menu stays on key P
+        ctx.escape.add('testFlight', () => {
+            if (!ed || mode !== 'fly') return false;
+            testFlight(false);
+            return true;
+        });
         hook.dialog = () => genDialog.model();
         // Shift+G makes a course in every mode, Fly by Sound too (D2): one key, one course in the scene; gen4b: through the dialog
         ctx.keys.on('course.generate', (e) => {
@@ -1147,11 +1787,21 @@ export const course: Feature = {
         // course anew at that level from the pilot's place, as the dialog's Here does (a shown course keeps its own level, so a
         // new one is laid, never a redraw); when the course shown has a lap time, one confirm line comes first.
         const buildAtLevel = (level: CourseRequest['level']): void => {
+            if (waitsForScene(() => buildAtLevel(level))) return;
+            // lane m94-save (N7): as the dialog's build does, the pick replaces a course that is only being loaded (it was
+            // dropped without a word); while the pilot's own course is being made that one goes on, and the line says so
+            if (!chosen('pilot')) {
+                if (ctx.menu.isOpen) ctx.menu.close();
+                return void ctx.hud.flash(t('course.generating'), 2500);
+            }
             ctx.prefs.set('course.level', level);
+            // lane m90-gen: the place is the one the pilot paused at; the flight waits there until the course is laid
+            const at = pressHere();
+            presses.hold();
             if (ctx.menu.isOpen) ctx.menu.close();
             const only = remembered().anyQuality;
             request = courseAsk(level, only ? 'wide' : 'compact', only);
-            generate(randomSeed(), 'request', FROM_PILOT, null);
+            generate(randomSeed(), 'request', at, null);
         };
         if (ctx.menu instanceof PauseMenu) {
             ctx.menu.addRow(() => levelRow({
@@ -1167,7 +1817,13 @@ export const course: Feature = {
         });
         ctx.menu.add({
             id: 'pause.course.load', action: null, labelKey: 'course.menu.load', order: 74, section: 'tools',
-            run: () => void loadServer(), enabled: () => rows.length > 0 && !busy
+            // lane fix-early-keys: before the list is in the item takes the press (listAct keeps it); it was disabled and silent
+            run: () => listAct('load'), enabled: () => (rows.length > 0 || hook.serverTracks === -1) && !busy
+        });
+        // lane m87-default-page S2: the list of the scene's courses; the item above ('fly the course saved for this scene') stays
+        ctx.menu.add({
+            id: 'pause.course.list', action: null, labelKey: 'course.menu.list', order: 74.5, section: 'tools',
+            run: () => listAct('list'), enabled: () => rows.length > 0 || hook.serverTracks === -1
         });
         ctx.menu.add({
             id: 'pause.course.save', action: null, labelKey: 'course.menu.save', order: 75, section: 'tools',
@@ -1177,6 +1833,9 @@ export const course: Feature = {
         // J1 (E5): the course's arrows at a third of their width in the edit view (not in its test flight), full again after
         let arrowsThin = false;
         ctx.events.on('frame', () => {
+            paintSwitch();
+            // integration car 16: a course laid or gone under the open pause menu (a load ends) enables its rows
+            if (ctx.menu.isOpen) ctx.menu.relabel?.();
             // review EJ-5: only the course stage's own roots (course/view.ts 'course-stage', children of the app's root), not
             // the whole scene graph every frame; EJ-4: an arrow near the edit eye thinner still (arrow-share.ts nearShare)
             const stages = (ctx.renderer.app.root as unknown as ScaleNode).children.filter((c) => c.name === STAGE_NAME);
@@ -1192,10 +1851,12 @@ export const course: Feature = {
             }
             // TR-5: the scale feature (session.setTransform) and the walls switch fire no 'session' event
             if (run && !busy && (run.stale(ctx.session.transform) || ctx.session.collision !== provenOn)) return proveAgain();
+            watchArm();
             frame();
         });
         // stage G3-respawn (message 51): a crash no longer ends the attempt; the new life decides (course/run.ts courseLife)
         ctx.events.on('life', (l) => {
+            arms.life();
             if (!run) return;
             const now = tick();
             run.afterLife(courseLife(l.reason, ctx.session.director?.last ?? null, now), now);
@@ -1215,8 +1876,20 @@ export const course: Feature = {
                 dialogFor = null;
                 ctx.resume('panel');
             }
+            // lane m90-gen: a press made in the scene that went builds nothing here, and its hold ends
+            presses.cancel();
             closeEdit(true);
-            job++;
+            // lane m87-default-page: the list was of the scene that went
+            if (closeList) {
+                closeList();
+                closeList = null;
+                ctx.resume('panel');
+            }
+            // lane m92-gen (fourth check, finding 1): the course being made was for the scene that went: its workers end and its box
+            // goes, also of a press that still waited for the walls (it stood on the new scene for good, its Cancel did nothing)
+            endJob();
+            endWorkers();
+            stopProgress();
             // course5 review CV-3, CV-4: a 'no course fits' size belongs to the scene it was said in
             resizeTo = null;
             noCourseAt.clear();
@@ -1226,10 +1899,32 @@ export const course: Feature = {
             rows = [];
             hook.serverTracks = -1;
             setTrack(null, 'none', null);
+            defaultAsked = false;
+            hook.defaultCourse = null;
+            pressKept = false;
+            // lane c23-gen: the parts of a link and the editor asked for belong to the scene that went: the next press laid the old scene's
+            // part on the new course, and the next course opened the editor by itself (tryLink below sets its own again)
+            linkAdds = [];
+            reopenAfter = false;
+            // lane fix-early-keys: a new scene: its list is asked anew, nothing chosen on it yet, a press kept for the old one goes
+            fetching = false;
+            pilotChose = false;
+            keptList.drop();
+            hook.pressWait = null;
             void refresh();
-            if (linkCourse !== null) tryLink();
-            else dropLink();
+            // lane m87-share: a share record's course belongs to the scene the page opened with
+            if (linkShared !== null && ctx.session.scene.id !== linkScene) linkShared = null;
+            if (linkCourse !== null || linkShared !== null) tryLink();
+            else {
+                askedBy = null;
+                dropLink();
+            }
+            const again = keptForScene;
+            keptForScene = null;
+            again?.();
         });
+        // the scene the press waited for does not come (Cancel, or it failed): the press goes with it, it is not for the scene that comes back
+        ctx.events.on('loadStopped', () => { keptForScene = null; });
         // ---------------- the editor (T3-editor-ui)
         const scale = (): number => ctx.session.transform.s;
         /**
@@ -1246,6 +1941,12 @@ export const course: Feature = {
             // review of ux4a: a refused key says what to press, it is no fault to send to the author (messages-logic.ts refusal)
             if (refused === 'key') tell(refusal(text, 'course-editor'));
             else if (refused === true) tell({ text, kind: 'problem', from: 'course-editor' });
+        };
+        /** lane m92-gen: the course's own line (what a press changed from the ask, why nothing came) while the editor is open */
+        const sayWhole = (text: string, refused: boolean): void => {
+            edHook.said = text;
+            panel?.say(text, refused);
+            top?.tellWhole(text, refused, START_LINE_MS);
         };
         /** train 3 H1: the gate a floor add put in, until the check's answer on it came */
         let addedId: string | null = null;
@@ -1279,7 +1980,7 @@ export const course: Feature = {
         /** lane n-save: the walls the fixer and the warnings see (null before the scan's walls are in) */
         const fixWalls = (): FixWalls | null => {
             const col = ctx.session.collision;
-            return col ? { col, transform: flownTransform(), margin: edMargin } : null;
+            return col ? { col, transform: flownTransform(), margin: edMargin, craftRadiusM: craftOf() } : null;
         };
         /**
          * Lane n-save (the owner's wish 1, t7-plan Decision 1): the Save verdict of the course where it stands. Blockers are
@@ -1397,9 +2098,13 @@ export const course: Feature = {
             run = new CourseRun(track, ctx.session.transform, null);
             provenOn = ctx.session.collision;
             hook.on = true;
+            // lane m92-start: a finished change of START or FINISH, before and after (a drag counts when it is let go)
+            if (!dragBase) starts.edited(courseEnds(track, flownTransform()), { course: hook.saved ?? track.id, source: startSource(), by: editedBy });
+            if (!dragBase) waitAtStart(track);
             // review CU-10: the editor shows START / FINISH as the flight does, and no number plate on the selected gate
             const col = ctx.session.collision;
-            const pathCourse = { track, craftRadiusM: craftOf(), walls: col ? { col, transform: flownTransform() } : null };
+            // lane m92-start: a gate held by a drag draws the path without the walls test (24 gates: 0.3 s a frame); let go, with it
+            const pathCourse = { track, craftRadiusM: craftOf(), walls: col && !dragBase ? { col, transform: flownTransform() } : null };
             stage.show(run.gates, gateRoles(run.gates.length, track.laps > 1), (role) => t(`course.gate.${role}`), (x, y, z) => col?.queryRay(x, y, z, 0, -1, 0, 80)?.y ?? null, pathCourse);
             stage.setNext(ed.selected, run.path, track.laps > 1, false);
             // stage F1-finish: the selected gate magenta, a failing gate red (tracks-plan 2.11)
@@ -1438,31 +2143,72 @@ export const course: Feature = {
         };
         /** lane editfix E4: the pressed key as the keymap writes it (event.code, so any layout): Shift+T, P, F3 */
         const keyName = (e: KeyboardEvent): string => (e.shiftKey ? 'Shift+' : '') + e.code.replace(/^(Key|Digit)/, '');
+        /** lane fix-overlap-open: the page's state as the edit press needs it (course/edit-press.ts) */
+        const pressState = (): EditPressState => {
+            const listPending = hook.serverTracks === -1;
+            const def = listPending && !defaultAsked ? defaultPlan({
+                search: liveSearch(), sound: pageQuery.get('sonic') !== null || !!ctx.sonic, id: defaultCourseOf(ctx.scene.meta),
+                off: courseOff(ctx.session.scene.id), shown: run !== null || busy, rows: [{ id: defaultCourseOf(ctx.scene.meta) ?? '' }]
+            }) : null;
+            return {
+                editing: ed !== null, sonic: !!ctx.sonic, walls: !!ctx.session.collision, laid: run !== null, busy,
+                loadWaitsWalls: wallsWait.waiting && wallsFor === 'progress.walls.thenLoad',
+                linkListPending: linkServer !== null && listPending,
+                linkWaiting: linkCourse !== null || linkShared !== null,
+                defaultPending: def?.kind === 'load'
+            };
+        };
+        /** lane fix-overlap-open: a kept press whose course did not come (the default course not listed or not loaded): the
+         *  press makes a course as it did before, and the editor opens on it */
+        const pressFallback = (): void => {
+            const plan = keptPress({
+                kept: pressKept, reopen: reopenAfter, served: !!run || busy || !!ed || wallsWait.waiting,
+                linkOnWay: linkServer !== null || linkCourse !== null || linkShared !== null, dialogOpen: genDialog.isOpen
+            });
+            if (plan === 'none') return;
+            pressKept = false;
+            if (plan === 'drop') return;
+            hook.editPress = 'generates';
+            makeHere(randomSeed());
+        };
         const openEdit = (): void => {
-            if (ed || ctx.sonic) return;
             const col = ctx.session.collision;
-            // walls W3: no walls or no course yet: both come by themselves and the editor opens on the new course
-            if (!col || !run) {
-                // review T2-4: pressed while a course is being made, the editor opens on it when it arrives
-                if (busy) {
-                    reopenAfter = true;
-                    if (!checking) ctx.hud.flash(t('course.generating'), 2500);
-                    return;
-                }
+            // walls W3: no walls or no course yet: both come by themselves and the editor opens on the new course.
+            // review T2-4: pressed while a course is being made, the editor opens on it when it arrives. lane fix-overlap-open:
+            // pressed while a link's, a share record's or the default course is on its way (list or walls), the press waits for
+            // it with a short line instead of making a random course that took its place (the editor never opened)
+            const plan = editPress(pressState(), checking !== null);
+            if (plan.kind === 'none') return;
+            if (plan.kind === 'wait') {
+                reopenAfter = true;
+                if (!busy) pressKept = true;
+                hook.editPress = 'waits';
+                if (plan.line) ctx.hud.flash(t(plan.line), plan.line === 'course.edit.coming' ? 4000 : 2500);
+                return;
+            }
+            if (plan.kind === 'generate') {
+                hook.editPress = 'generates';
                 hook.problem = null;
                 reopenAfter = true;
-                return generate(randomSeed());
+                return makeHere(randomSeed());
             }
+            if (!col || !run) return;
+            // lane m93-fix (M7): motors that were just being started (Space, then Shift+B at once) do not start under the editor
+            stopKeyboardArm();
+            hook.editPress = 'opened';
             // review T2-1: a smaller course (K1.2) is edited at the margin it was laid with, as the worker proves it
             edMargin = marginOf(run.track);
             const q = checksOn(col);
-            const fc = flownCollision(col, flownTransform());
+            // lane m92-start: session.collision is the walls as flown already; put through the transform again, a click and the
+            // camera met walls that are not there on a scan at another size than 1
             camRay = (o, d, max) => {
-                const h = fc.queryRay(o[0], o[1], o[2], d[0], d[1], d[2], max);
+                const h = col.queryRay(o[0], o[1], o[2], d[0], d[1], d[2], max);
                 return h ? Math.hypot(h.x - o[0], h.y - o[1], h.z - o[2]) : null;
             };
             edSource = run.track;
             ed = openEditor(upgradeTrack(run.track), keepProblems, 0);
+            editedBy = 'open';
+            starts.open(courseEnds(run.track, flownTransform()));
             q?.ask(ed.course, flownTransform(), edMargin);
             edChanged = false;
             askedFor = null;
@@ -1472,12 +2218,11 @@ export const course: Feature = {
             // lane editfix E2: opened in the air, the mode shows the edit view, not the flight (fly-mode.ts openStep)
             const os = openStep(!!ctx.session.sim?.armed);
             crashHold = os.hold;
-            if (os.respawn) ctx.session.respawnStart();
-            // lane editfix E4: a keyboard pilot's motors stop too, so one Space test-flies (keyboard.ts stopKeyboardArm)
-            if (os.respawn) stopKeyboardArm();
+            // lane editfix E4: the motors stop, so one Space test-flies; lane m92-start: a controller's too, and the drone waits at START
+            if (os.respawn) waitAtStart(run.track);
             // lane editfix E4 (finding 2 of E3): a flight key the edit view swallows (P, Shift+T ...) says why and what to press
             // review 1: Shift+B (this editor's own key) repeats the editor's line instead (course/editor/keys.ts keyOffLine)
-            unblock = ctx.keys.block(() => ed !== null && mode === 'edit', (a, e) => {
+            unblock = ctx.keys.block((e) => ed !== null && mode === 'edit' && !(e?.code === 'Escape' && windowOpen()), (a, e) => {
                 const l = keyOffLine(a, keyName(e));
                 say(t(l.key, l.vars), 'key');
             });
@@ -1504,7 +2249,7 @@ export const course: Feature = {
                 onDrag: (e) => (e.phase === 'cancel' ? dragCancel() : dragTo(e.pose, e.phase === 'end', e.handle)),
                 text: (k, v) => t(k, v),
                 onSpeed: (s) => ctx.hud.flash(t('course.edit.camSpeed', { v: s.toFixed(1) }), 1200),
-                typing: (target) => panel?.typing(target) ?? false,
+                typing: (target) => keysTakenFromEditor(target),
                 sizeText: (m) => t('course.edit.sizeTag', { m: m.toFixed(1) }),
                 moveText: (m) => t('course.edit.moveTag', { m: m.toFixed(1) }),
                 turnText: (d) => t('course.edit.turnTag', { d: Math.round(d) }),
@@ -1530,6 +2275,7 @@ export const course: Feature = {
             bus.provide('frameAll', () => frameAllGates());
             bus.provide('testFlight', (on) => testFlight(on));
             bus.provide('saveFlow', async () => command('save-mine'));
+            trailEditor(makeSeam(bus), gateFlownPose);
             partsOff = installParts(makeSeam(bus));
             chooser = new AddChooser(ctx.ui, {
                 choose: (what) => chooseAdd(what),
@@ -1613,49 +2359,44 @@ export const course: Feature = {
         /** `quiet`: the course is replaced right after (no redraw for flight) */
         function closeEdit(quiet = false): void {
             if (!ed) return;
-            // lane edit4s: a waiting draft is written before the editor's course goes
-            keeper?.dispose();
-            keeper = null;
-            bus?.emit('closed', {});
-            partsOff?.();
-            partsOff = null;
+            // lane m87-exit: every step runs even when one throws (logged to the console and the report); the top bar and the
+            // flight's camera go first, so a throw later on never leaves the bar on the screen with the editor half closed
+            closeInOrder([
+                { name: 'top bar', run: () => { const t0 = top; top = null; t0?.destroy(); } },
+                { name: 'camera', run: () => { ctx.session.cameraOverride = false; } },
+                { name: 'keys', run: () => { const u = unblock; unblock = null; u?.(); } },
+                { name: 'panel', run: () => { const p = panel; panel = null; p?.destroy(); } },
+                { name: 'gate bar', run: () => { const b = bar; bar = null; b?.destroy(); } },
+                { name: 'warnings bar', run: () => { const w = warnBar; warnBar = null; warns = null; w?.destroy(); } },
+                { name: 'add chooser', run: () => { const c = chooser; chooser = null; c?.destroy(); } },
+                // lane edit4s: a waiting draft is written before the editor's course goes
+                { name: 'drafts', run: () => { const k = keeper; keeper = null; k?.dispose(); } },
+                { name: 'parts', run: () => { bus?.emit('closed', {}); } },
+                { name: 'parts off', run: () => { const off = partsOff; partsOff = null; off?.(); } },
+                { name: 'view', run: () => { const v = view; view = null; v?.dispose(); } },
+                { name: 'drag frame', run: () => { dragBase = null; cancelAnimationFrame(dragFrame); } },
+            ]);
             bus = null;
             menus.clear();
             ed = null;
             reopenAfter = false; // review TK-4: a generation or load asked from the editor does not reopen it after Esc
-            panel?.destroy();
-            panel = null;
-            unblock?.();
-            unblock = null;
             edHook.open = false;
             edHook.view = null;
             camForward = null;
             camView = null;
-            view?.dispose();
-            view = null;
-            bar?.destroy();
-            bar = null;
-            warnBar?.destroy();
-            warnBar = null;
-            warns = null;
-            chooser?.destroy();
-            chooser = null;
-            top?.destroy();
-            top = null;
             mode = 'edit';
             (edHook as { flying?: boolean }).flying = false;
-            dragBase = null;
-            cancelAnimationFrame(dragFrame);
-            ctx.session.cameraOverride = false;
             // review TK-1: unsaved changes are dropped, the course flown is the one editing started from (or was saved as)
-            if (!quiet && edSource) {
-                run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
-                provenOn = ctx.session.collision;
-            }
-            if (!quiet && run) {
-                run.reset();
-                draw();
-            }
+            closeInOrder([{ name: 'course for flight', run: () => {
+                if (!quiet && edSource) {
+                    run = new CourseRun(edSource, ctx.session.transform, readBest(keyOf(edSource)));
+                    provenOn = ctx.session.collision;
+                }
+                if (!quiet && run) {
+                    run.reset();
+                    draw();
+                }
+            } }]);
         }
         /** lane editor3 E2: a click took gate `i` (the camera stays: the pilot put it there) */
         const pickAt = (i: number): void => {
@@ -1802,6 +2543,10 @@ export const course: Feature = {
             }
             if (st.change === 'to-fly') {
                 mode = 'fly';
+                // lane m92-start: the flight starts at the START gate as the pilot left it (a gate still held by a drag too)
+                const now = trackNow();
+                if (now && dragBase) run = new CourseRun(now, ctx.session.transform, null);
+                if (now) flightStarts('editor', now);
                 (edHook as { flying?: boolean }).flying = true;
                 // review ED-2: devices/keyboard.ts gives the flying keys back to the flight (EDIT_MODE)
                 panel?.root.classList.add('ce-flying');
@@ -1816,6 +2561,10 @@ export const course: Feature = {
                 run?.reset();
                 shownNext = -2;
                 bus?.emit('mode', { mode: 'fly' });
+            } else if (mode === 'edit' && st.change === null && sim?.armed) {
+                // lane m92-start: armed under the edit view (the respawn after a crash keeps the arm): it must not fly off there
+                const now = trackNow();
+                if (now) waitAtStart(now);
             } else if (st.change === 'to-edit') {
                 mode = 'edit';
                 (edHook as { flying?: boolean }).flying = false;
@@ -1931,12 +2680,29 @@ export const course: Feature = {
             say(text, true);
             return true;
         };
+        /** the dialog's Save: as the Save button (a missing name is asked for, the editor stays); true when the course is saved now */
+        const saveForExit = async (): Promise<boolean> => {
+            if (!ed || !panel) return false;
+            if (panel.askName()) {
+                say(t('course.edit.name'), true);
+                return false;
+            }
+            const { name, title } = panel.names();
+            // lane m87-exit S3: warnings open the Save dialog in the window first (n-save askSave); the save its Save as it is or
+            // Fix all leads to closes the editor then, so the pilot's one Exit still ends outside (a save done at once is closed
+            // by exitEditor)
+            let answeredLater = false;
+            await saveMine(name, title, false, () => {
+                if (answeredLater && ed) closeEdit();
+            });
+            answeredLater = true;
+            return !!ed && !edChanged;
+        };
         const command = (c: EditorCommand): void => {
             if (!ed || !panel) return;
-            if (c === 'exit') {
-                if (ask('exit', t('course.edit.unsaved'))) return;
-                return closeEdit();
-            }
+            // lane m87-exit S2: Exit (the top bar's button, key Esc) closes on the first press; unsaved changes ask Save / Leave
+            // without saving / Stay first (course/editor/exit-ask.ts)
+            if (c === 'exit') return void exitEditor({ changed: () => edChanged, ask: () => askExit(), save: saveForExit, close: () => closeEdit(), drop: () => keeper?.beforeLoss('exit-leave') });
             if (c === 'focus-window') return panel.focusName();
             if (c === 'save-all') return void saveAll();
             if (panel.askName()) return say(t('course.edit.name'));
@@ -1967,6 +2733,9 @@ export const course: Feature = {
                 view.adding = false;
                 top?.adding(false);
             }
+            // lane m94-save: the press is the fresh arm the hold after a crash waits for (fly-mode.ts); on long frames it came before
+            // the frame that saw the drone disarmed, and the flight did not begin
+            if (on) crashHold = false;
             setKeyboardArm(on);
             // a controller that arms with its own switch does not follow the button: the line says what to flip
             window.setTimeout(() => {
@@ -2063,10 +2832,7 @@ export const course: Feature = {
             flown: () => flownTransform(),
             scale: () => scale(),
             sceneId: () => edSource?.scene.id ?? run?.track.scene.id ?? '',
-            walls: () => {
-                const col = ctx.session.collision;
-                return col ? flownCollision(col, flownTransform()) : null;
-            },
+            walls: () => ctx.session.collision,
             ray: (o, d, max) => (camRay ? camRay(o, d, max) : null),
             project,
             apply: (a, by) => applyEdit(a, by),
@@ -2143,8 +2909,11 @@ export const course: Feature = {
             panel?.offerAgain(w.again);
             say(t(w.key, w.args), true);
         };
-        /** `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again */
-        const saveMine = async (nameIn: string, titleIn: string, asIs = false): Promise<void> => {
+        /**
+         * `asIs`: the pilot answered the Save dialog (Save as it is, or Fix all made its moves): the warnings are not asked again.
+         * `onSaved` (lane m87-exit S3): runs once when this save, or the one its Save dialog leads to, went through.
+         */
+        const saveMine = async (nameIn: string, titleIn: string, asIs = false, onSaved: (() => void) | null = null): Promise<void> => {
             if (!ed || !edSource || saving) return;
             await checked();
             if (!ed || !edSource) return;
@@ -2159,7 +2928,7 @@ export const course: Feature = {
             const v = verdictNow({ name, title });
             if (!v) return;
             if (v.blockers.length > 0) return blockedSave(v.blockers[0]!);
-            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true));
+            if (v.warnings.length > 0 && !asIs) return askSave(v, () => void saveMine(nameIn, titleIn, true, onSaved));
             const edited = toTrackV1(ed.course);
             const baseVersion = hook.track?.version ?? edSource.version;
             const token = serverId ? myTokens()[serverId] ?? null : null;
@@ -2188,6 +2957,7 @@ export const course: Feature = {
             say(t('course.edit.savedMine', { title, v: r.version }));
             await refresh(true);
             renderList();
+            onSaved?.();
         };
         const saveAll = async (): Promise<void> => {
             if (!ed) return;
@@ -2273,17 +3043,28 @@ export const course: Feature = {
             // lane editor3 E3: while the drone flies the keys belong to the flight; gen4b: the Generate dialog over the editor
             // takes its own keys (Enter, Esc)
             if (!ed || !panel || mode === 'fly' || genDialog.isOpen) return;
+            // lane m92-type (the owner's message 92): with the report form over the editor its key table took Backspace, the
+            // digits, [ ] and Delete out of the text and changed the course. A window over the editor, and any field that is
+            // not the editor's own (its name and title: keyRoute), keep their keys
+            if (windowOpen() || (typing(e.target) && !panel.typing(e.target))) return;
             // review of lane edit4a: Esc during a handle drag belongs to the edit view (view-mouse.ts onKey cancels the drag
             // and stops the key); this listener runs first, and its Esc would ask 'leave without saving' or leave the editor
             if (e.code === 'Escape' && view?.isDragging()) return;
             const target = e.target;
             const inWindow = target instanceof Node && panel.root.contains(target);
             // review of lane edit4b: an open question or Course menu takes its own keys (Esc closes it first)
-            const overlay = askOpen() || top?.menuOpen() === true;
+            const overlay = askOpen() || exitAskOpen() || top?.menuOpen() === true;
             const route = keyRoute(e, { typing: panel.typing(target), inWindow, onButton: target instanceof HTMLButtonElement, overlay });
             if (route === 'pass') return;
-            // the order key Esc closes things in (course/editor/warn.ts escTarget): the open question, armed adding, the editor
-            const escAt = e.code === 'Escape' ? escTarget((warnBar?.asking() ?? null) !== null, !!view?.adding) : null;
+            // the order key Esc closes things in (course/editor/warn.ts escTarget): the save question, the open question, armed
+            // adding, the editor
+            const escAt = e.code === 'Escape' ? escTarget((warnBar?.asking() ?? null) !== null, !!view?.adding, panel.offering()) : null;
+            if (escAt === 'save') {
+                e.preventDefault();
+                e.stopPropagation();
+                panel.closeOffer();
+                return;
+            }
             if (escAt === 'question') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2309,8 +3090,50 @@ export const course: Feature = {
         });
         ctx.menu.add({ id: 'pause.course.edit', action: 'course.edit', labelKey: 'course.edit.menu', order: 76, section: 'tools', run: () => openEdit(), enabled: () => run !== null && !busy });
 
+        /** lane m87-share: the course a share record carries (`course=s.<share id>`): fetched, held to the contract, proven on
+         *  the walls (brought first when the scan has none), then shown as the pilot's own new course */
+        const loadShared = async (sid: string): Promise<void> => {
+            const w = walls();
+            if (!w) return wallsFirst(() => void loadShared(sid), 'progress.walls.thenLoad');
+            if (busy) return;
+            busy = true;
+            fetching = true;
+            hook.problem = null;
+            ctx.hud.flash(t('course.server.loading'), 2500);
+            const mine = ++job;
+            const got = await loadSharedCourse(sharedCourseUrl(location.origin, sid), ctx.session.scene.id);
+            if (mine !== job) return;
+            fetching = false;
+            if (!got.ok) {
+                busy = false;
+                return fail(`shared: ${got.problem}`, t(got.problem === 'another scene' ? 'course.server.refused' : 'course.server.failed'));
+            }
+            checking = got.track;
+            checkFor = { kind: 'shared' };
+            // seam m87-share x m87-fit (car 15): the shared course is judged by the editor's rule for the craft flown now,
+            // as a saved course is (a route course by its route), so a route course that came by link is never refused
+            const msg: CheckJob = { t: 'check', job: mine, ...w, track: got.track, transform: flownTransform(), craftRadiusM: craftOf() };
+            ensureWorker().postMessage(msg, [w.nodes.buffer, w.leaf.buffer]);
+            arm(CHECK_LIMIT_MS);
+        };
+
+        /** The course the link names (a generated recipe or a share record's track), laid once the walls are in: lane m87-share,
+         *  a scan with no walls gets them first (wallsFirst), as a press would, instead of waiting for a 'session' event that a
+         *  walls build never sends. A saved course's id is refresh()'s. */
         const tryLink = (): void => {
-            if (linkCourse === null || !ctx.session.collision) return;
+            // lane fix-early-keys: a course the pilot (or the room) chose since the open is not replaced by the link's
+            if (pilotChose) {
+                linkShared = null;
+                linkCourse = null;
+                return;
+            }
+            if (linkShared !== null) {
+                const sid = linkShared;
+                linkShared = null;
+                return void loadShared(sid);
+            }
+            if (linkCourse === null) return;
+            if (!ctx.session.collision) return wallsFirst(tryLink);
             const link = linkCourse;
             linkCourse = null;
             if (link.kind === 'legacy') return generate(link.seed, 'legacy');
@@ -2319,9 +3142,15 @@ export const course: Feature = {
             request = asked;
             // lane w1-dialog: the parts laid by Add here follow in turn, each joined to the course before it (show())
             linkAdds = [...link.adds];
-            generate(seed, 'request', { kind: 'named', anchor });
+            generate(seed, 'request', { kind: 'named', anchor, ...(linkLaid ? { frame: linkLaid } : {}) });
         };
         tryLink();
+        // lane c24-load: a `course=` that names no course this page can read says so, and leaves the address
+        if (linkUnread(liveSearch())) {
+            askedBy = null;
+            dropLink();
+            tell({ text: t('course.link.unread', { key: ctx.keys.caps('course.generate')[0]?.cap ?? 'Shift+G' }), kind: 'problem', key: 'course.link', from: 'course' });
+        }
         if (ctx.session.scene) void refresh();
     }
 };

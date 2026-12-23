@@ -120,6 +120,10 @@ button.msg-more { border: 0; min-height: 44px; cursor: pointer; font: inherit; f
 /* panels & overlays (fade, never a full-screen flash) */
 .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; animation: fadein .4s ease both; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; }
+/* lane m93-fix (N1): a window longer than the page scrolls under its title and its cross; the shadow covers the padding above them */
+.panel > .panel-head { position: sticky; top: 0; z-index: 2; background: #0c0e12; box-shadow: 0 -24px 0 #0c0e12; }
+/* car 22: what is scrolled to (the keyboard's focus too) stops under the title, not behind it */
+.panel:has(> .panel-head) { scroll-padding-top: 60px; }
 .panel-x { width: 44px; height: 44px; border: 0; background: transparent; color: var(--fg); font-size: 24px; cursor: pointer; }
 .set-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 /* PID: one grid, a letter over each column, every axis on one line (flight.ts settingsPanel) */
@@ -164,6 +168,9 @@ dl.measure { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; } dl
 /* wider, but the top buttons still reach the box (a narrow window, a long language, the REC dot): under them (ui/top-row.ts) */
 @media (min-width: 641px) { #ui.top-crowded > .bake-box { top: calc(var(--top-row-bottom, 78px) + 8px); } }
 /* a key's note that would meet the top row goes under the row and the walls box (ui/top-row.ts, v0.8) */
+/* lane m93-fix (N4): while the course's box is up the messages stand under it and the lap clock is away (ui/top-row.ts boxAndMessages) */
+#ui.note-under-box > .hud-note.hud-note.hud-note { top: calc(var(--gen-bottom, 240px) + 8px); }
+#ui:has(> .gen-box) > .course-hud { display: none; }
 @media (min-width: 641px) { #ui.note-crowded > .hud-note { top: calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px); } }
 .bake-status { font-size: 13px; color: #d1d5db; text-shadow: 0 1px 2px #000; text-align: center; }
 .bake-status:not(:empty) { background: rgba(0,0,0,.6); color: #fff; padding: 6px 12px; border-radius: 8px; }
@@ -179,9 +186,15 @@ dl.measure { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; } dl
 .top-actions .btn.speaker.muted { color: #9ca3af; }
 /* a phone, upright or on its side (the row of buttons fills the width, or the credit shares its height):
    the speaker leaves the row for the right edge under it, like the REC dot */
-@media (max-width: 640px), (max-height: 500px) { .top-actions .btn.speaker { position: fixed; right: 16px; top: calc(var(--top-row-bottom, 78px) + 8px); width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+@media (max-width: 640px), (max-height: 500px) { .top-actions .btn.speaker { position: fixed; right: 16px; top: calc(var(--top-row-bottom, 78px) + 8px); width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
     /* the touch hint at the same height keeps clear of it on both sides */
     .touch-hint { width: calc(100vw - 128px); } }
+/* fix-editor-bar run 2 (the layout probe at 390x844: the row is 404 px wide, Messages began at x -30.6, off the view): an
+   upright phone wraps the row onto a second line from the right, clear of the REC dot at the left (6 + 32 + 8 px); ui/top-row.ts
+   measures the taller row (--top-row-bottom), so the speaker, the editor bar and the windows go under it */
+/* and on a phone every button of the row is a 44 px target (the wrapped second line had 40 px Controls and Pause) */
+@media (max-width: 640px), (max-height: 500px) { .top-actions .btn { min-width: 44px; min-height: 44px; } }
+@media (max-width: 480px) { .top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 62px); } }
 /* loading: every row has a fixed height (numbers change, nothing moves); the bar and the sweep are
    transforms, which keep animating while the main thread decodes the scan. Above the screens, so
    its fade shows what comes next underneath. */
@@ -398,12 +411,20 @@ body.cinema .rec-dot { display: none; }
 /* lane gen4b B1: the Generate a course dialog (course/generate-dialog.ts); a .panel, fits 1366x768 and 844x390 */
 .gen-dialog { z-index: 30; font-size: 16px; } .gen-dialog h2 { font-size: 20px; margin: 0; }
 .gen-row { display: flex; gap: 8px; margin: 12px 0 4px; } .gen-row .gen-choice { flex: 1 1 0; min-height: 48px; font-size: 17px; }
+/* lane m90-gen S3: Distance between gates: from [ ] m to [ ] m  Reset (fields and Reset at least 44 px high) */
+.gen-gaps { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0; font-size: 16px; } .gen-gaps-title { font-weight: 600; }
+.gen-gap { width: 4.2em; min-height: 44px; box-sizing: border-box; padding: 4px 6px; font-size: 17px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: inherit; }
+.gen-gaps-reset { min-height: 44px; font-size: 15px; } .gen-gaps-reset[hidden], .gen-warn[hidden] { display: none; }
 .gen-line { margin: 4px 0 8px; color: var(--muted); font-size: 15px; line-height: 1.35; } .gen-warn { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .5); font-size: 16px; }
 .gen-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .gen-actions .btn { min-width: 140px; font-size: 16px; }
-.gen-box { position: absolute; left: 50%; transform: translateX(-50%); top: var(--gen-top, calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px)); width: min(92vw, 460px); box-sizing: border-box; z-index: 12; background: rgba(12,14,18,.9); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 10px 14px; font-size: 16px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
+.gen-box { position: absolute; left: var(--gen-centre, 50%); transform: translateX(-50%); top: var(--gen-top, calc(max(var(--top-row-bottom, 78px), var(--bake-bottom, 0px)) + 8px)); width: min(92vw, 460px); box-sizing: border-box; z-index: 12; background: rgba(12,14,18,.9); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 10px 14px; font-size: 16px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
 .gen-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .gen-box-head strong { font-size: 17px; }
 .gen-box-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; } .gen-left { margin-right: auto; }
 .gen-box-btn { min-height: 44px; min-width: 96px; font-size: 16px; } .gen-noroom-text { margin: 0; font-size: 17px; }
 .gen-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; } .gen-bar > span { display: block; height: 100%; width: 0; background: var(--accent, #3b82f6); transition: width .9s linear; }
 @media (max-height: 420px) { .gen-box { padding: 6px 10px; gap: 4px; } }
-@media (max-height: 420px) { .gen-dialog { padding: 10px 14px; } .gen-row { margin: 6px 0 2px; } .gen-line { margin: 2px 0 4px; } .gen-warn { margin: 4px 0; padding: 4px 8px; } .gen-actions { margin-top: 6px; } }
+/* lane m90-gen S3: with the distance row the dialog at 844x390 takes the width and tighter margins, so it fits without a scroll */
+@media (max-height: 420px) { .gen-dialog { width: min(800px, calc(100vw - 24px)); max-height: calc(100vh - 12px); padding: 6px 14px; } .gen-row { margin: 4px 0 2px; } .gen-dialog .gen-row .gen-choice { min-height: 44px; } .gen-line { margin: 0 0 1px; line-height: 1.22; } .gen-warn { margin: 2px 0; padding: 2px 8px; } .gen-gaps { margin: 0; } .gen-actions { margin-top: 4px; } }
+/* car 22: the number of gates (lane m92-gen) stands on the distances' line there; when a language still needs a second line, the dialog
+   scrolls under its foot, which stays in sight: what the build replaces (lane c23-gen: it lay under the foot), Cancel and Build */
+@media (max-height: 420px) { .gen-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; } .gen-nums > .gen-warn { flex-basis: 100%; } .gen-foot { display: flex; align-items: center; justify-content: flex-end; gap: 4px 10px; position: sticky; bottom: -6px; z-index: 2; padding: 4px 0 6px; margin-bottom: -6px; background: #0c0e12; } .gen-foot > .gen-warn { flex: 1 1 0; margin: 0; font-size: 14px; line-height: 1.25; } .gen-foot > .gen-actions { flex: none; flex-wrap: nowrap; margin: 0; } .gen-dialog { scroll-padding-bottom: 60px; } }

@@ -7,6 +7,8 @@ import type { CourseRequest } from '@gsfpv/tracks';
 import type { DialogModel, GenerateFrom } from './generate-dialog';
 import type { CourseBoxModel } from './progress-box';
 import type { PlanNote } from './worker';
+import type { DefaultPlan } from './default-course';
+import type { StartView } from './start-log';
 
 /** Lane onecourse (message 52, D1/D6): the course in the scene as Fly by Sound takes it. One course; the course feature owns it. */
 export interface CourseForSound {
@@ -19,10 +21,14 @@ export interface CourseForSound {
 export interface CourseHook {
     /** lane onecourse: the course for Fly by Sound; absent until the feature installs it */
     sound?: CourseForSound;
+    /** lane m87-default-page: what the page did with the scene's default course (the catalogue's defaultCourse) on this open */
+    defaultCourse?: DefaultPlan | null;
     /** the course is shown and timed now (Shift+T, the pause menu) */
     on: boolean;
     /** lane race, L1: build the room's course here as the pilot's own (a seed of the generator, or a saved course) */
-    adopt?: (c: { seed: number } | { seed: number; request: CourseRequest } | { id: string; version: number }) => void;
+    adopt?: (c: { seed: number } | { seed: number; request: CourseRequest; adds?: readonly CourseRequest[] } | { id: string; version: number }) => void;
+    /** lane m92-start: the last edits of START and FINISH and the last starts of flights (course/start-log.ts), for the probes; a report carries it as the trail's section 'start' */
+    starts?: () => StartView;
     /** where the course came from; 'none': this scene has no course in this tab */
     /** lane edit4b: 'new', the pilot's own empty course (Course > New empty course), not saved yet */
     source: 'none' | 'generated' | 'server' | 'new';
@@ -62,14 +68,26 @@ export interface CourseHook {
     saveCheck?: (move?: { gate: number; pos: readonly number[] }) => Record<string, unknown> | null;
     /** T3: the courses the server keeps for this scene (fetched on scene load; -1 until the answer came) */
     serverTracks: number;
+    /** lane fix-overlap-open: what the last edit press (Shift+B) did: opened the editor, waits for a course on its way, or made one */
+    editPress?: 'opened' | 'waits' | 'generates';
+    /** lane fix-early-keys: a list press (course/kept-press.ts ListAction) answered with a line and waiting; null once done */
+    pressWait?: 'toggle' | 'load' | 'list' | null;
     /** T3: the server's id of the course this tab saved for everyone; null before a save */
     saved: string | null;
+    /** lane m87-share: the course as a share record carries it (the editor's course while it holds changes, else the one in use); null without one */
+    shareTrack?: () => unknown;
+    /** lane m94-save: the scene's size was changed after the course in use was laid, so its recipe (the link) lays another one now */
+    resized?: () => boolean;
     /** lane gen4b B1: open the 'Generate a course' dialog (the one way to a new course for the eyes' mode; the editor lanes call it) */
     generateDialog?: (from: GenerateFrom) => void;
     /** lane gen4b B1: the dialog's texts and buttons now (course/generate-dialog.ts dialogModel); null when it is closed */
     dialog?: () => DialogModel | null;
-    /** lane gen4b B1: what the last generate() asked the worker for (level, spread, anyQuality, seed) */
+    /** lane gen4b B1: what the last generate() asked the worker for (level, spread, anyQuality, seed). Lane m92-gen: once a
+     *  press's course is shown, the request that lays that very course again (the fitted one) */
     request?: CourseRequest;
+    /** lane m92-gen: the link id of the generated course on the screen, its Add here parts with it (what the address and a room
+     *  name it by); null: no link lays it (more parts than a link holds, or added to a course without one) */
+    link?: string | null;
     /** lane gen4b B2: the course's progress or no-room box now (course/progress-box.ts); null when it is closed */
     box?: () => CourseBoxModel | null;
     /** lane gen4b B2: what planCourse said with the last answer (stats, or no room and its size); null for a 'g1.' link */
@@ -78,6 +96,8 @@ export interface CourseHook {
     density?: () => import('./density').DensityState | null;
     /** lane gen4b B2: the line said when the last course appeared (where its start gate is) */
     startLine?: string;
+    /** lane m92-gen: the line that said what the last press's course changed from the ask (null: made as asked) */
+    adapted?: string | null;
     /** train 2, T3-editor-ui: the editor (tracks-plan 2.11); absent until the feature installs it */
     editor?: CourseEditorHook;
 }

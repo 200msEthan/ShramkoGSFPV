@@ -112,7 +112,7 @@ describe('car 11 seam: a gate Add puts on a route leg is one the Save verdict na
                 if (!out.ok) continue;
                 const c = out.state.course;
                 const fresh = c.gates.find((g) => !course.gates.some((x) => x.id === g.id))!;
-                const warned = courseWarnings(c, { col: walls, transform: TR, margin }).filter((w) => w.gates.includes(fresh.id) && w.kind !== 'leg-blocked');
+                const warned = courseWarnings(c, { col: walls, transform: TR, margin, craftRadiusM: CRAFT }).filter((w) => w.gates.includes(fresh.id) && w.kind !== 'leg-blocked');
                 const verdict = saveVerdict(c, check(c), warned.flatMap((w) => w.gates.map((gate) => ({ code: w.kind, gate }))));
                 report.push(`leg ${leg}: ${warned.map((w) => w.kind).join(',') || 'none'} blockers ${verdict.blockers.length}`);
                 expect(warned.map((w) => w.kind), `leg ${leg}`).toEqual([]);
@@ -187,7 +187,7 @@ describe('car 11 seam: the editor\'s Generate with Add here keeps the gates (w1-
         expect(regenStart(before, true, true, 'generated', 1)).toBeNull();
         expect(regenStart(before, false, true, 'generated', 1)?.before).toBe(before);
         expect(COURSE_TS).toMatch(/waitInEditor\(regenStart\(ed \? trackNow\(\) : null, add, busy,/);
-        expect(COURSE_TS).toMatch(/build: \(r, add\) => \{/);
+        expect(COURSE_TS).toMatch(/build: \(r, add, said\) => \{/);
     });
 });
 

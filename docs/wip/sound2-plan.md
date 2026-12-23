@@ -174,7 +174,7 @@ Tests (every one with a negative control that must fail):
   -> attempt ends, as today); every shipped lesson plans identically (hash of every frame, as `beacon.test.ts`; control:
   a lesson with `others` on differs); `others`: 3 drones at 5, 6, 7 m -> exactly 2 `others.motor` voices, the nearest
   (control: cap removed -> 3); a stale drone silent; hazards never lose a voice to others (control: priority 101).
-- Simulator vitest: `openCourse` builds a lesson whose world has `checkpoints` (control: no `opts.course` -> undefined);
+- Simulator vitest: `openCourse` builds a lesson whose world has `checkpoints` (control: no `opts.course` -> `undefined`);
   a scene change drops the course (control: no `setCourse(null)`); `hear()` carries `others` for lesson input
   (control: old `mode.ts`); the start-screen stop count and the new stops said, saved, read back after reload.
 - Listener (`pnpm listen`, new rig scenarios on an analytic gate world; numbers are estimates to confirm):

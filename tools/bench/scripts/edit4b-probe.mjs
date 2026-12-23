@@ -117,6 +117,11 @@ const inView = (b) => !!b && b.l >= 0 && b.t >= 0 && b.r <= W2 && b.b <= H2;
 let W2 = W;
 let H2 = H;
 
+/** every number the editor draws: the big labels and the small path numbers (gate-numbers.ts: labels + small, both are .cl-num) */
+function shownNumbers(n) {
+    return [...(n?.labels ?? []), ...(n?.small ?? []).map((x) => x[0])];
+}
+
 try {
     await page.goto(`${base}/fly/?scene=${scan}&nowarn=1${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const ready = await until(() => page.evaluate(() => window.__gsfpv?.status ?? null), (v) => v === 'ready' || v === 'error', 300000, 1000);
@@ -140,9 +145,17 @@ try {
     await sleep(1500);
     // the test flight ends by itself only on the pilot's word: a drone still armed is put back by Back to editing
     if (op.v.open && op.v.mode === 'fly') await press('[data-top="fly"]', 1200);
+    // no graphics card (.github/workflows/pages.yml): the page's note about it takes the clicks meant for the floor; Got it, as a pilot,
+    // until it is gone: the strip it stands in can still move, and one press beside it left it over the floor (4 of 12 after car 20).
+    // Since lane m94-save the edit view hides it: then there is nothing to press
+    if (env.NO_CARD === '1') {
+        const ok = '[data-action="gpu-hint-ok"]';
+        await page.waitForSelector(ok, { timeout: 8000, state: 'visible' }).catch(() => null);
+        for (res.noticePresses = 0; res.noticePresses < 6 && await page.locator(ok).first().isVisible().catch(() => false); res.noticePresses++) await press(ok, 400);
+    }
 
     // 1 open: numbers in the hook and the same on screen
-    let s = await until(snap, (x) => x.open && x.mode === 'edit' && (x.b?.numbers?.labels?.length ?? 0) > 0, 4000);
+    let s = await until(snap, (x) => x.open && x.mode === 'edit' && shownNumbers(x.b?.numbers).length > 0, 4000);
     // int4 car 2: the editor opens at the flight camera (editor3 E2) and since edit4a nothing frames gate 1 on open (the
     // owner's rule E1: the view never moves by itself), so a drone that looked away from the course leaves no gate in view
     // (13 gates, no label: one run of three on 030d11d1). The pilot's way to the course is Home (edit4a frameAll).
@@ -150,10 +163,10 @@ try {
     if (!s.ok && s.v.open && s.v.mode === 'edit' && (s.v.ids?.length ?? 0) > 0) {
         home = true;
         await page.keyboard.press('Home'); // a key without text (key() sends text)
-        s = await until(snap, (x) => x.open && x.mode === 'edit' && (x.b?.numbers?.labels?.length ?? 0) > 0, 4000);
+        s = await until(snap, (x) => x.open && x.mode === 'edit' && shownNumbers(x.b?.numbers).length > 0, 4000);
     }
     const N = s.v.ids ? s.v.ids.length : 0;
-    const labels = s.v.b?.numbers?.labels ?? [];
+    const labels = shownNumbers(s.v.b?.numbers);
     const onScreen = s.v.nums.map(Number).sort((a, b) => a - b);
     judge('1-open-numbers', s.ok && N > 0 && labels.every((n) => n >= 1 && n <= N) && JSON.stringify([...labels].sort((a, b) => a - b)) === JSON.stringify(onScreen),
         { gates: N, labels, onScreen, mode: s.v.mode, home, numbers: s.v.b?.numbers ?? null });
@@ -191,8 +204,8 @@ try {
         const n1 = (await snap()).ids?.length ?? 0;
         tried.push([Math.round(x), Math.round(y), n1 > n0]);
     }
-    s = await until(snap, (x) => x.ids?.length === 2 && JSON.stringify(x.b?.numbers?.labels?.slice().sort()) === '[1,2]', 3000);
-    judge('6-two-gates', s.ok, { gates: s.v.ids?.length, labels: s.v.b?.numbers?.labels, onScreen: s.v.nums, tried });
+    s = await until(snap, (x) => x.ids?.length === 2 && JSON.stringify(shownNumbers(x.b?.numbers).sort((a, b) => a - b)) === '[1,2]', 3000);
+    judge('6-two-gates', s.ok, { gates: s.v.ids?.length, labels: shownNumbers(s.v.b?.numbers), numbers: s.v.b?.numbers ?? null, onScreen: s.v.nums, tried });
     const gate2At = tried.filter((x) => x[2])[1] ?? null;
     // 7 Fly the course
     await press('[data-top="fly"]', 0);
@@ -239,9 +252,11 @@ try {
     for (const [x, y] of before.problems > 0 ? [] : spots) {
         const s0 = await snap();
         if (s0.add !== 'true') await press('[data-top="add"]', 300);
-        const wrongBefore = JSON.stringify(s0.wrong);
+        // the press's own pointing: a gate more, and its number flashes. Not "the sentence changed": the last one of an undone gate may be
+        // the same words for the same number (car 24's live run: nine right answers in a row, none counted)
+        const flashed = s0.flash.length > 0 && !(await until(snap, (v) => v.flash.length === 0, 6000, 100)).ok;
         await clickAt(x, y, 0);
-        seen = await until(snap, (v) => JSON.stringify(v.wrong) !== wrongBefore && !!v.b?.pointed && v.flash.length > 0, 3000, 100);
+        seen = await until(snap, (v) => !flashed && (v.ids?.length ?? 0) > (s0.ids?.length ?? 0) && v.problems > 0 && !!v.wrong && !!v.b?.pointed && v.flash.length > 0, 3000, 100);
         const eyeAdd = dist(seen.v.eye, s0.eye);
         if (seen.ok) {
             await sleep(1500);

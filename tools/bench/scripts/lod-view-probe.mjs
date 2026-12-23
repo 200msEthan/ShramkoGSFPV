@@ -162,6 +162,10 @@ const SETUP = (o) => `(function setup() {
     const proto = Object.getPrototypeOf(inst);
     const D2R = Math.PI / 180;
     const stat = window.__gsSetup.view = { installedAt: Math.round(performance.now()), on: cfg.view, calls: 0, ms: 0, forced: 0, inFrustum: 0, ring: 0, out: 0 };
+    // --product only reads (header): no wrapper on the engine's class. Before this line the probe put its own method on the
+    // prototype when the engine had none (2.24 renamed evaluateNodeDistances), so the page's check of the engine passed
+    // for the wrong reason and the page's wrapper never ran.
+    if (cfg.product) return;
     const orig = proto.evaluateNodeDistances;
     let prevF = null; let prevT = 0;
     // the view axis of the last choice of detail, and (--force) a new choice asked for as soon as the view left it far enough

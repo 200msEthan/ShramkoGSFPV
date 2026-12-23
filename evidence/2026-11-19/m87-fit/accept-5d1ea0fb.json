@@ -1,0 +1,178 @@
+{
+ "address": "http://localhost:7904/en",
+ "api": "http://127.0.0.1:7905",
+ "dist": "U:\\Temp\\gsfpv-train6\\m87-fit\\dist-old",
+ "scan": "d752c7bd",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T01:56:29.761Z",
+ "steps": {
+  "open": {
+   "ok": true,
+   "status": "ready",
+   "ms": 4190,
+   "lock": "CANVAS",
+   "serverTracks": [
+    "d752c7bd-ca576231",
+    "d752c7bd-82adfc8d"
+   ]
+  },
+  "menu": {
+   "ok": true,
+   "how": "Esc",
+   "open": true,
+   "item": {
+    "x": 819.3515625,
+    "y": 451.265625,
+    "text": "Course: fly the course saved for this scene"
+   }
+  },
+  "progress": {
+   "ok": false,
+   "stepLines": 0,
+   "wallsStepLines": 0,
+   "first": null,
+   "last": null
+  },
+  "shown": {
+   "ok": false,
+   "source": "none",
+   "gates": 0,
+   "problem": "refused: gate g4: the opening, its frame or the run through it is not clear by 0.3840523445727473 m (free radius 6 m); gate g9: the opening, its frame or the run through it is not clear by 0.384052344",
+   "walls": "in-use",
+   "wallsSource": "bake",
+   "refused": [
+    "The saved course does not fit the walls here, so it is not shown. Shift+G builds a new oneIf it comes again, send it to the author: the button below.Send to the author×"
+   ],
+   "shownLine": null,
+   "sFromClick": 21,
+   "sFromOpen": 34
+  }
+ },
+ "lines": [
+  {
+   "s": 0,
+   "text": "Walls: reading the scan. Step 2 of 3, 6 %. 0:00 so far, about 0:20 left."
+  },
+  {
+   "s": 0,
+   "text": "This scene has a course saved by pilots: Shift+T flies it"
+  },
+  {
+   "s": 0.5,
+   "text": "Walls: reading the scan. Step 2 of 3, 9 %. 0:01 so far, about 0:20 left."
+  },
+  {
+   "s": 1,
+   "text": "Walls: reading the scan. Step 2 of 3, 11 %. 0:01 so far, about 0:20 left."
+  },
+  {
+   "s": 1.5,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 73 %. 0:02 so far, about 0:10 left."
+  },
+  {
+   "s": 2.1,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 75 %. 0:02 so far, about 0:05 left."
+  },
+  {
+   "s": 2.6,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 78 %. 0:03 so far, about 0:05 left."
+  },
+  {
+   "s": 3.1,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 81 %. 0:03 so far, about 0:05 left."
+  },
+  {
+   "s": 3.6,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 83 %. 0:04 so far, about 0:05 left."
+  },
+  {
+   "s": 4.1,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 86 %. 0:04 so far, about 0:05 left."
+  },
+  {
+   "s": 4.6,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 88 %. 0:05 so far, about 0:05 left."
+  },
+  {
+   "s": 5.1,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 91 %. 0:05 so far, about 0:05 left."
+  },
+  {
+   "s": 5.6,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 93 %. 0:06 so far, about 0:05 left."
+  },
+  {
+   "s": 6.1,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 96 %. 0:06 so far, about 0:05 left."
+  },
+  {
+   "s": 6.7,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3, 98 %. 0:07 so far, about 0:05 left."
+  },
+  {
+   "s": 7.2,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:07 so far; longer than usual, still working."
+  },
+  {
+   "s": 7.7,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:08 so far; longer than usual, still working."
+  },
+  {
+   "s": 8.7,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:09 so far; longer than usual, still working."
+  },
+  {
+   "s": 9.2,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:10 so far; longer than usual, still working."
+  },
+  {
+   "s": 10.2,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:11 so far; longer than usual, still working."
+  },
+  {
+   "s": 11.2,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:12 so far; longer than usual, still working."
+  },
+  {
+   "s": 12.3,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:13 so far; longer than usual, still working."
+  },
+  {
+   "s": 13.3,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:14 so far; longer than usual, still working."
+  },
+  {
+   "s": 14.3,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:15 so far; longer than usual, still working."
+  },
+  {
+   "s": 15.3,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:16 so far; longer than usual, still working."
+  },
+  {
+   "s": 16.3,
+   "text": "Walls: building the walls on your graphics card. Step 3 of 3. 0:17 so far; longer than usual, still working."
+  },
+  {
+   "s": 16.9,
+   "text": "Loading the course saved for this scene..."
+  },
+  {
+   "s": 18.4,
+   "text": "The saved course does not fit the walls here, so it is not shown. Shift+G builds a new oneIf it comes again, send it to the author: the button below.Send to the author×"
+  }
+ ],
+ "serverTracks": [
+  "d752c7bd-ca576231",
+  "d752c7bd-82adfc8d"
+ ],
+ "fails": [
+  "progress",
+  "shown"
+ ],
+ "log": []
+}

@@ -16,7 +16,7 @@
 // scaled up like this, and names the Scene size row of the pause menu and the keys [ ] (the rule cannot know
 // the scan is a macro one, so the words never claim it).
 import { SCALE_MAX, SCALE_MIN } from '@gsfpv/prefs';
-import type { PrefsStore, SceneTransform as StoredTransform } from '@gsfpv/prefs';
+import type { ChangeSource, PrefsStore, SceneTransform as StoredTransform } from '@gsfpv/prefs';
 import { rescaleAround } from '@gsfpv/collision';
 import type { FlightSession } from '../../session';
 import { PauseMenu } from '../menu';
@@ -122,6 +122,15 @@ export const scale: Feature = {
             refresh();
         };
 
+        /**
+         * The pilot's Reset (the row's button and the test hook): forgets his own size for this scene. Nothing is
+         * stored, so the admin's default is what he has now and what he follows from now on; the store announces
+         * the default and the change handler below applies it around the craft.
+         */
+        const resetSize = (): void => ctx.prefs.reset('scene.transform', sceneCtx());
+        /** A change made elsewhere is written again only when it left a stored size of the pilot's (not a reset, not a shared link's). */
+        const storesAgain = (source: ChangeSource): boolean => source !== 'session' && source !== 'reset';
+
         // ---- [ and ]: each press steps the size; it applies 300 ms after the last one
         let pending = 1;
         let timer = 0;
@@ -169,7 +178,7 @@ export const scale: Feature = {
             });
             const minus = btn('−', t('scale.smaller'), () => setSize(size() / SCALE_STEP), 'scale-down');
             const plus = btn('+', t('scale.larger'), () => setSize(size() * SCALE_STEP), 'scale-up');
-            const reset = btn(t('scale.reset'), t('scale.resetAria'), () => setSize(defaultSize()), 'scale-reset');
+            const reset = btn(t('scale.reset'), t('scale.resetAria'), resetSize, 'scale-reset');
             const vox = h('span', { class: 'sc-vox', 'data-testid': 'scene-size-voxel' });
             row = { out, slider, vox, reset };
             const el = h('section', { class: 'sum-row sc-row', role: 'group', 'aria-labelledby': id, 'data-testid': 'scene-size' },
@@ -185,7 +194,7 @@ export const scale: Feature = {
             const v = storedTransform(ctx.prefs, ctx.scene.id);
             if (!v) return;
             const cur = ctx.session.transform;
-            if (Math.abs(v.s - cur.s) > 1e-6) setSize(v.s, c.source !== 'session');
+            if (Math.abs(v.s - cur.s) > 1e-6) setSize(v.s, storesAgain(c.source));
             else if (v.t.some((x, i) => Math.abs(x - cur.t[i]) > 1e-6)) {
                 // the same size, another place (a reset at the default size, an import): as given
                 const r = ctx.session.setTransform(v);
@@ -233,7 +242,7 @@ export const scale: Feature = {
             checkNote();
         });
 
-        ctx.hook.scale = { size, set: (s) => setSize(s), reset: () => setSize(defaultSize()), pending: () => pending };
+        ctx.hook.scale = { size, set: (s) => setSize(s), reset: resetSize, pending: () => pending };
         return () => {
             clearTimeout(timer);
             clearTimeout(slideTimer);

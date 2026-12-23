@@ -24,7 +24,9 @@ TOK=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill 2>/dev/
 api() { curl -s -H "Authorization: Bearer $TOK" "https://api.github.com/repos/AndriiShramko/ShramkoGSFPV/$1"; }
 RUN=""
 for i in $(seq 1 120); do
-  st=$(api "actions/runs?branch=main&head_sha=$SHA&per_page=3" | python -c "import sys,json; r=[x for x in json.load(sys.stdin)['workflow_runs'] if x['name']=='ci']; print(f\"{r[0]['status']} {r[0]['conclusion']} {r[0]['id']}\" if r else 'none')")
+  # the ci workflow's own runs: page checks started on main carry the same sha, and three of them hid the green ci run
+  # behind per_page=3 of all workflows (car 20, 2026-12-22)
+  st=$(api "actions/workflows/ci.yml/runs?branch=main&head_sha=$SHA&per_page=3" | python -c "import sys,json; r=[x for x in json.load(sys.stdin)['workflow_runs'] if x['name']=='ci']; print(f\"{r[0]['status']} {r[0]['conclusion']} {r[0]['id']}\" if r else 'none')")
   case "$st" in completed*) break;; *) sleep 20;; esac
 done
 echo "ci: $st"

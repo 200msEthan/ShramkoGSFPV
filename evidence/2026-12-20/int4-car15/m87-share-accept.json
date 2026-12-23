@@ -1,0 +1,258 @@
+{
+  "tag": "head",
+  "site": "http://localhost:6182",
+  "api": "http://127.0.0.1:6183",
+  "apiDir": "C:\\dev\\gsfpv-v13-int\\apps\\api",
+  "dist": "C:\\dev\\gsfpv-v13-int\\dist",
+  "scene": "d752c7bd",
+  "size": [
+    1536,
+    730
+  ],
+  "dsf": 1.25,
+  "date": "2026-12-20T05:39:28.347Z",
+  "steps": {
+    "A.open": "PASS",
+    "A.loadSaved": "PASS",
+    "A.share": "PASS",
+    "B.fly.courseOn": "PASS",
+    "B.fly.beforeGate1": "PASS",
+    "B.fly.throughGate1": "PASS",
+    "B.picture.courseOn": "PASS",
+    "B.picture.beforeGate1": "PASS",
+    "B.picture.throughGate1": "PASS"
+  },
+  "facts": {
+    "keptSize": true,
+    "A.open": {
+      "first": {
+        "ready": true,
+        "answered": false,
+        "consent": false,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&nowarn=1",
+      "status": "ready",
+      "scene": "d752c7bd",
+      "on": false,
+      "source": "none",
+      "track": null,
+      "gates": 0,
+      "next": -1,
+      "serverTracks": 2,
+      "problem": null,
+      "progress": null,
+      "box": null,
+      "unit": 2.296999931335449,
+      "pause": false,
+      "locked": true,
+      "pos": [
+        12.241581194195533,
+        14.223362914719928,
+        9.69607089383544
+      ],
+      "ms": 3
+    },
+    "A.loadSaved": {
+      "pause": true,
+      "clicked": true,
+      "ms": 21439,
+      "track": {
+        "id": "d752c7bd-ca576231",
+        "version": 1
+      },
+      "gates": 24,
+      "problem": "touches: g6: 45.0 deg off the leg",
+      "said": []
+    },
+    "shareAt": {
+      "panelsAfterMenuClick": {
+        "now": [
+          "panel interactive share"
+        ],
+        "seen": [
+          "-panel interactive pause-menu summary has-stats 43514",
+          "+panel interactive share 43514"
+        ],
+        "clicks": [
+          "cap pointerdown BUTTON.btn block[pause.share] lock=false at 819.3515625,628.15625 43506",
+          "bub pointerdown BUTTON.btn block[pause.share] prevented=false",
+          "cap mousedown BUTTON.btn block[pause.share] lock=false at 819,628 43506",
+          "bub mousedown BUTTON.btn block[pause.share] prevented=false",
+          "cap pointerup BUTTON.btn block[pause.share] lock=false at 819.3515625,628.15625 43506",
+          "bub pointerup BUTTON.btn block[pause.share] prevented=false",
+          "cap mouseup BUTTON.btn block[pause.share] lock=false at 819,628 43506",
+          "bub mouseup BUTTON.btn block[pause.share] prevented=false",
+          "cap click BUTTON.btn block[pause.share] lock=false at 819,628 43506",
+          "bub click BUTTON.btn block[pause.share] prevented=false"
+        ],
+        "dialogs": [
+          "panel interactive share"
+        ],
+        "share": true
+      }
+    },
+    "A.share": {
+      "clicked": true,
+      "picture": "http://localhost:6182/s/u1BwRG7ae0I",
+      "fly": "http://localhost:6182/en/fly/?scene=d752c7bd&sz=2.297&tf=2.297,0,0,0&course=d752c7bd-ca576231.v1",
+      "status": "Your link is ready. Pick where to post it:",
+      "pageGo": "/en/fly/?scene=d752c7bd&sz=2.297&tf=2.297,0,0,0&course=d752c7bd-ca576231.v1",
+      "course": "d752c7bd-ca576231",
+      "tf": "2.297,0,0,0"
+    },
+    "B.fly.courseOn": {
+      "first": {
+        "ready": true,
+        "answered": true,
+        "consent": true,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&sz=2.297&tf=2.297%2C0%2C0%2C0&render=off",
+      "ms": 23695,
+      "on": true,
+      "source": "server",
+      "track": {
+        "id": "d752c7bd-ca576231",
+        "version": 1
+      },
+      "gates": 24,
+      "problem": "touches: g6: 45.0 deg off the leg",
+      "menuOpened": false,
+      "said": []
+    },
+    "B.fly.controlsLate": null,
+    "B.fly.howToFly": true,
+    "B.fly.kbClicks": {
+      "clicks": [],
+      "radio": false,
+      "pressed": []
+    },
+    "B.fly.beforeGate1": {
+      "pos": [
+        20.585159301757812,
+        9.877099990844727,
+        24.71976089477539
+      ],
+      "gate": [
+        19.52449941635132,
+        9.877099704742431,
+        23.65909929275513
+      ],
+      "side": 1.5000016081705239,
+      "dist": 1.5000008088367103,
+      "unit": 2.296999931335449,
+      "next": 0,
+      "locked": false,
+      "sess": {
+        "radio": "",
+        "radioActions": "",
+        "holds": [],
+        "keys": "status,events,savedLogs,prefs,loading,session,scenes,controls,crash,governor,lod,setFrameDelay,saveLog,verifyLastLog,trajectoryText,walls,bakeTrial,runBake,downloadBaked,wallsSwitch,detail,still,voxels,cinema,rec,importDiff,stats,scale,floaters,videoExport,share,drawing,wind,ceiling,sceneDefault,crosshair,headLook,sound,play,throttle,howToFly,sharedSettings,gpuHint,rooms,radio,info,course,bake,bakedBytes",
+        "ui": "attribution interactive|bake-box interactive|hud|mode-chip interactive|hud-note msg-stack|top-actions|cinema-bar rec-bar interactive|scene-notes|rooms-tags|test-mode-tag|course-hud",
+        "spawn": [
+          20.585158760924447,
+          9.877099704742431,
+          24.719760291741,
+          -44.999955315156434
+        ],
+        "paused": false,
+        "flying": false,
+        "wallsOn": true,
+        "pendingWalls": false,
+        "tick": 4427,
+        "col": true
+      }
+    },
+    "B.fly.throughGate1": {
+      "nextBefore": 0,
+      "nextAfter": 1,
+      "clock": "0:03.50Lap 1 of 3\nGate 2 of 24\nLast -\nBest -"
+    },
+    "B.picture.courseOn": {
+      "first": {
+        "ready": true,
+        "answered": true,
+        "consent": true,
+        "keyboard": true
+      },
+      "href": "/en/fly/?scene=d752c7bd&sz=2.297&tf=2.297%2C0%2C0%2C0",
+      "ms": 21095,
+      "on": true,
+      "source": "server",
+      "track": {
+        "id": "d752c7bd-ca576231",
+        "version": 1
+      },
+      "gates": 24,
+      "problem": "touches: g6: 45.0 deg off the leg",
+      "menuOpened": false,
+      "said": []
+    },
+    "B.picture.controlsLate": null,
+    "B.picture.howToFly": true,
+    "B.picture.kbClicks": {
+      "clicks": [],
+      "radio": false,
+      "pressed": []
+    },
+    "picture": "U:/Temp/gsfpv-train4/shots/int4-car15-share-recipient.png",
+    "B.picture.beforeGate1": {
+      "pos": [
+        20.585159301757812,
+        9.877099990844727,
+        24.71976089477539
+      ],
+      "gate": [
+        19.52449941635132,
+        9.877099704742431,
+        23.65909929275513
+      ],
+      "side": 1.5000016081705239,
+      "dist": 1.5000008088367103,
+      "unit": 2.296999931335449,
+      "next": 0,
+      "locked": false,
+      "sess": {
+        "radio": "",
+        "radioActions": "",
+        "holds": [],
+        "keys": "status,events,savedLogs,prefs,loading,session,scenes,controls,crash,governor,lod,setFrameDelay,saveLog,verifyLastLog,trajectoryText,walls,bakeTrial,runBake,downloadBaked,wallsSwitch,detail,still,voxels,cinema,rec,importDiff,stats,scale,floaters,videoExport,share,drawing,wind,ceiling,sceneDefault,crosshair,headLook,sound,play,throttle,howToFly,sharedSettings,gpuHint,rooms,radio,info,course,bake,bakedBytes",
+        "ui": "attribution interactive|bake-box interactive|hud|mode-chip interactive|hud-note msg-stack|top-actions|cinema-bar rec-bar interactive|scene-notes|rooms-tags|course-hud",
+        "spawn": [
+          20.585158760924447,
+          9.877099704742431,
+          24.719760291741,
+          -44.999955315156434
+        ],
+        "paused": false,
+        "flying": false,
+        "wallsOn": true,
+        "pendingWalls": false,
+        "tick": 5046,
+        "col": true
+      }
+    },
+    "B.picture.throughGate1": {
+      "nextBefore": 0,
+      "nextAfter": 1,
+      "clock": "0:03.53Lap 1 of 3\nGate 2 of 24\nLast -\nBest -"
+    }
+  },
+  "errors": [
+    "A console error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console error: Failed to load resource: the server responded with a status of 403 ()",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A console error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A console warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "A POST /api/share 200"
+  ],
+  "ok": true,
+  "failed": []
+}

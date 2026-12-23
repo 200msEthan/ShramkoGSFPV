@@ -1,0 +1,330 @@
+{
+ "site": "http://localhost:6180",
+ "course": "d752c7bd-ca576231",
+ "scene": "d752c7bd",
+ "mock": false,
+ "listDelayMs": 0,
+ "date": "2026-12-21T04:13:17.645Z",
+ "runs": [
+  {
+   "lang": "en",
+   "profile": "desktop",
+   "n": 1,
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "source": "server",
+     "track": "d752c7bd-ca576231",
+     "serverTracks": 2,
+     "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+     "progress": null,
+     "open": true,
+     "bar": true,
+     "walls": "in-use",
+     "wallsSource": "bake",
+     "collision": true,
+     "editPress": "opened",
+     "locked": false,
+     "screens": [],
+     "flash": [
+      "Editor open. Every key is under Keys."
+     ]
+    }
+   ],
+   "readyMs": 3054,
+   "listAnsweredMs": 25575,
+   "atPress": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": false,
+    "bar": false,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": null,
+    "locked": true,
+    "screens": [],
+    "flash": []
+   },
+   "pressMs": 25128,
+   "openMs": 2,
+   "final": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": true,
+    "bar": true,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": "opened",
+    "locked": false,
+    "screens": [],
+    "flash": [
+     "Editor open. Every key is under Keys."
+    ]
+   },
+   "answered": false,
+   "ok": true
+  },
+  {
+   "lang": "es",
+   "profile": "desktop",
+   "n": 1,
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "source": "server",
+     "track": "d752c7bd-ca576231",
+     "serverTracks": 2,
+     "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+     "progress": null,
+     "open": true,
+     "bar": true,
+     "walls": "in-use",
+     "wallsSource": "bake",
+     "collision": true,
+     "editPress": "opened",
+     "locked": false,
+     "screens": [],
+     "flash": [
+      "Editor abierto. Las teclas, en Teclas."
+     ]
+    }
+   ],
+   "listAnsweredMs": 24366,
+   "readyMs": 1880,
+   "atPress": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": false,
+    "bar": false,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": null,
+    "locked": true,
+    "screens": [],
+    "flash": []
+   },
+   "pressMs": 23928,
+   "openMs": 2,
+   "final": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": true,
+    "bar": true,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": "opened",
+    "locked": false,
+    "screens": [],
+    "flash": [
+     "Editor abierto. Las teclas, en Teclas."
+    ]
+   },
+   "answered": false,
+   "ok": true
+  },
+  {
+   "lang": "pl",
+   "profile": "desktop",
+   "n": 1,
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "source": "server",
+     "track": "d752c7bd-ca576231",
+     "serverTracks": 2,
+     "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+     "progress": null,
+     "open": true,
+     "bar": true,
+     "walls": "in-use",
+     "wallsSource": "bake",
+     "collision": true,
+     "editPress": "opened",
+     "locked": false,
+     "screens": [],
+     "flash": [
+      "Edytor otwarty. Klawisze s\u0105 pod Klawisze."
+     ]
+    }
+   ],
+   "listAnsweredMs": 24550,
+   "readyMs": 1904,
+   "atPress": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": false,
+    "bar": false,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": null,
+    "locked": true,
+    "screens": [],
+    "flash": []
+   },
+   "pressMs": 24082,
+   "openMs": 2,
+   "final": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": true,
+    "bar": true,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": "opened",
+    "locked": false,
+    "screens": [],
+    "flash": [
+     "Edytor otwarty. Klawisze s\u0105 pod Klawisze."
+    ]
+   },
+   "answered": false,
+   "ok": true
+  },
+  {
+   "lang": "ru",
+   "profile": "desktop",
+   "n": 1,
+   "timeline": [
+    {
+     "s": 0,
+     "status": "ready",
+     "source": "none",
+     "track": null,
+     "serverTracks": 2,
+     "problem": null,
+     "progress": null,
+     "open": false,
+     "bar": false,
+     "walls": "in-use",
+     "wallsSource": "bake",
+     "collision": true,
+     "editPress": "waits",
+     "locked": true,
+     "screens": [],
+     "flash": []
+    },
+    {
+     "s": 3.8,
+     "status": "ready",
+     "source": "server",
+     "track": "d752c7bd-ca576231",
+     "serverTracks": 2,
+     "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+     "progress": null,
+     "open": true,
+     "bar": true,
+     "walls": "in-use",
+     "wallsSource": "bake",
+     "collision": true,
+     "editPress": "opened",
+     "locked": false,
+     "screens": [],
+     "flash": [
+      "\u0420\u0435\u0434\u0430\u043a\u0442\u043e\u0440 \u043e\u0442\u043a\u0440\u044b\u0442. \u041a\u043b\u0430\u0432\u0438\u0448\u0438 \u2014 \u043f\u043e\u0434 \u00ab\u041a\u043b\u0430\u0432\u0438\u0448\u0438\u00bb."
+     ]
+    }
+   ],
+   "listAnsweredMs": 27971,
+   "readyMs": 1915,
+   "atPress": {
+    "status": "ready",
+    "source": "none",
+    "track": null,
+    "serverTracks": 2,
+    "problem": null,
+    "progress": null,
+    "open": false,
+    "bar": false,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": null,
+    "locked": true,
+    "screens": [],
+    "flash": []
+   },
+   "pressMs": 24092,
+   "openMs": 3799,
+   "final": {
+    "status": "ready",
+    "source": "server",
+    "track": "d752c7bd-ca576231",
+    "serverTracks": 2,
+    "problem": "touches: g9: 6.00 m from a wall; g9: 39.4 deg off the leg; g12: 6.00 m from a wall",
+    "progress": null,
+    "open": true,
+    "bar": true,
+    "walls": "in-use",
+    "wallsSource": "bake",
+    "collision": true,
+    "editPress": "opened",
+    "locked": false,
+    "screens": [],
+    "flash": [
+     "\u0420\u0435\u0434\u0430\u043a\u0442\u043e\u0440 \u043e\u0442\u043a\u0440\u044b\u0442. \u041a\u043b\u0430\u0432\u0438\u0448\u0438 \u2014 \u043f\u043e\u0434 \u00ab\u041a\u043b\u0430\u0432\u0438\u0448\u0438\u00bb."
+    ]
+   },
+   "answered": true,
+   "ok": true
+  }
+ ],
+ "blocked": [
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e"
+ ],
+ "log": [],
+ "ok": true,
+ "summary": [
+  "en/desktop#1: PASS (press 25128 ms, list 25575 ms, open 2 ms, at press serverTracks 2, walls in-use, locked true, answered false)",
+  "es/desktop#1: PASS (press 23928 ms, list 24366 ms, open 2 ms, at press serverTracks 2, walls in-use, locked true, answered false)",
+  "pl/desktop#1: PASS (press 24082 ms, list 24550 ms, open 2 ms, at press serverTracks 2, walls in-use, locked true, answered false)",
+  "ru/desktop#1: PASS (press 24092 ms, list 27971 ms, open 3799 ms, at press serverTracks 2, walls in-use, locked true, answered true)"
+ ]
+}

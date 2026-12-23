@@ -19,6 +19,8 @@ export interface ProgressBoxModel {
     readonly stepOf: string;
     readonly left: string;
     readonly cancel: string;
+    /** lane fix-m90-gen: one more line under the step (the walls moved the drone out of a wall), null: none */
+    readonly note: string | null;
 }
 
 export interface NoRoomModel {
@@ -29,11 +31,16 @@ export interface NoRoomModel {
     /** the Scene size the action sets; null: the action builds another layout at this size */
     readonly to: number | null;
     readonly close: string;
+    /** lane fix3-m92-gen: more ways on, each a button of its own (the box of a press the time ended) */
+    readonly others?: readonly { readonly action: string; readonly go: BoxWay }[];
 }
+
+/** a way on besides the box's first: fly to a place that holds a course and build there, or a larger scene and the build */
+export type BoxWay = { readonly by: 'place'; readonly at: readonly [number, number, number] } | { readonly by: 'size'; readonly to: number };
 
 export type CourseBoxModel = ProgressBoxModel | NoRoomModel;
 
-export function progressBoxModel(v: ProgressView, t: Words): ProgressBoxModel {
+export function progressBoxModel(v: ProgressView, t: Words, note: string | null = null): ProgressBoxModel {
     return {
         kind: 'progress',
         title: t('course.gen.progressTitle'),
@@ -41,7 +48,8 @@ export function progressBoxModel(v: ProgressView, t: Words): ProgressBoxModel {
         pct: Math.max(0, Math.min(100, Math.round(v.pct))),
         stepOf: t('course.gen.stepOf', { n: v.n, m: v.m }),
         left: v.pct >= 100 ? t('course.gen.done') : v.leftS === null ? t('course.gen.over', { elapsed: clock(v.elapsedS) }) : t('course.gen.left', { left: clock(roundLeft(v.leftS)) }),
-        cancel: t('course.gen.cancel')
+        cancel: t('course.gen.cancel'),
+        note
     };
 }
 
@@ -62,6 +70,22 @@ export function noRoomModel(size: number, to: number | null, t: Words): NoRoomMo
     };
 }
 
+/** Lane fix3-m92-gen: the time ended the search of a press, which is no proof that nothing fits: that is what is said, and what helps, each
+ *  as a button: press again, the nearest place known to hold a course, a larger scene (`to` null: no larger size helps). */
+export function noCourseInTimeModel(seconds: number, near: { readonly at: readonly [number, number, number]; readonly m: number } | null, to: number | null, t: Words): NoRoomModel {
+    return {
+        kind: 'noRoom',
+        text: t('course.gen.timeNone', { s: seconds }),
+        action: t('course.gen.noRoomAgain'),
+        to: null,
+        close: t('course.gen.close'),
+        others: [
+            ...(near ? [{ action: t('course.adapt.farGo', { m: near.m }), go: { by: 'place', at: near.at } as const }] : []),
+            ...(to !== null ? [{ action: t('course.gen.noRoomGrow', { to: sizeText(to) }), go: { by: 'size', to } as const }] : [])
+        ]
+    };
+}
+
 /** The line after a course appears: where its start gate is from the craft (flown m). */
 export function startLine(distanceM: number, gates: number, t: Words): string {
     const m = Math.round(distanceM);
@@ -74,6 +98,8 @@ export const START_LINE_MS = 8_000;
 export interface CourseBoxHandlers {
     readonly cancel: () => void;
     readonly grow: (to: number | null) => void;
+    /** a press of one of `others` */
+    readonly other?: (go: BoxWay) => void;
 }
 
 /** the elements of the progress state a tick writes into */
@@ -83,6 +109,7 @@ interface ProgressParts {
     readonly left: HTMLElement;
     readonly fill: HTMLElement;
     readonly bar: HTMLElement;
+    readonly note: HTMLElement;
 }
 
 /** The box on the page: one element, the progress or the no-room state. */
@@ -126,6 +153,8 @@ export class CourseBox {
         p.left.textContent = m.left;
         p.fill.style.width = `${m.pct}%`;
         p.bar.setAttribute('aria-valuenow', String(m.pct));
+        p.note.textContent = m.note ?? '';
+        p.note.hidden = m.note === null;
     }
 
     private progress(m: ProgressBoxModel): HTMLDivElement {
@@ -134,7 +163,8 @@ export class CourseBox {
             pct: h('span', { class: 'gen-pct' }),
             left: h('span', { class: 'gen-left' }),
             fill: h('span', {}),
-            bar: h('div', { class: 'gen-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': m.title })
+            bar: h('div', { class: 'gen-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': m.title }),
+            note: h('div', { class: 'gen-step', 'data-testid': 'gen-progress-note' })
         };
         p.bar.append(p.fill);
         this.write(p, m);
@@ -142,19 +172,24 @@ export class CourseBox {
         return h('div', { class: 'gen-box interactive', role: 'status', 'aria-live': 'polite', 'data-testid': 'gen-progress' },
             h('div', { class: 'gen-box-head' }, h('strong', {}, m.title), p.pct),
             p.step,
+            p.note,
             p.bar,
             h('div', { class: 'gen-box-foot' },
                 p.left,
-                h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-progress-cancel', onclick: () => this.on.cancel() }, m.cancel)));
+                h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-progress-cancel', 'aria-keyshortcuts': 'Escape', title: `${m.cancel} (Esc)`, onclick: () => this.on.cancel() }, m.cancel)));
     }
 
     private noRoom(m: NoRoomModel): HTMLDivElement {
         const close = (): void => this.close();
         return h('div', { class: 'gen-box gen-noroom interactive', role: 'alert', 'data-testid': 'gen-noroom' },
             h('div', { class: 'gen-box-head' }, h('p', { class: 'gen-noroom-text' }, m.text),
-                h('button', { class: 'panel-x', type: 'button', 'aria-label': m.close, title: m.close, 'data-action': 'gen-noroom-x', onclick: close }, '×')),
+                h('button', { class: 'panel-x', type: 'button', 'aria-label': m.close, title: `${m.close} (Esc)`, 'aria-keyshortcuts': 'Escape', 'data-action': 'gen-noroom-x', onclick: close }, '×')),
             h('div', { class: 'gen-box-foot' },
                 h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': 'gen-noroom-close', onclick: close }, m.close),
+                ...(m.others ?? []).map((o) => h('button', { type: 'button', class: 'btn gen-box-btn', 'data-action': `gen-noroom-${o.go.by}`, onclick: () => {
+                    this.close();
+                    this.on.other?.(o.go);
+                } }, o.action)),
                 h('button', { type: 'button', class: 'btn primary gen-box-btn', 'data-action': 'gen-noroom-grow', onclick: () => {
                     this.close();
                     this.on.grow(m.to);

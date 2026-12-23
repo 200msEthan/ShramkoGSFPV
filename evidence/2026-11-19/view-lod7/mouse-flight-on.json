@@ -1,0 +1,391 @@
+{
+ "address": "http://localhost:7500/en",
+ "scan": "2f1ddf5f",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "query": "",
+ "flyS": 20,
+ "date": "2026-12-20T12:19:59.401Z",
+ "steps": {
+  "ready": {
+   "ok": true,
+   "status": "ready",
+   "ms": 5081
+  },
+  "lock": {
+   "ok": true,
+   "locked": true
+  },
+  "active": {
+   "ok": true,
+   "active": true,
+   "missing": [],
+   "failed": null
+  },
+  "counted": {
+   "ok": true,
+   "callsAtStart": 20,
+   "callsAtEnd": 102,
+   "asked": 45
+  },
+  "turned": {
+   "ok": true,
+   "headingTurnedDeg": 294
+  },
+  "moved": {
+   "ok": true,
+   "movedM": 20.4
+  },
+  "noErrors": {
+   "ok": true,
+   "pageErrors": 0,
+   "consoleExpected": 8,
+   "consoleOther": 0,
+   "logLines": 14
+  }
+ },
+ "samples": [
+  [
+   0,
+   23,
+   1788,
+   -79,
+   [
+    91.9,
+    21.6,
+    -104
+   ],
+   true,
+   "A"
+  ],
+  [
+   1,
+   29,
+   1377,
+   -65,
+   [
+    90.6,
+    21.4,
+    -104.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   2,
+   32,
+   1146,
+   -51,
+   [
+    89.7,
+    21.4,
+    -104.8
+   ],
+   true,
+   "A"
+  ],
+  [
+   3,
+   35,
+   1273,
+   -65,
+   [
+    88.9,
+    21.5,
+    -105.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   4,
+   38,
+   1550,
+   -79,
+   [
+    88,
+    21.5,
+    -105.7
+   ],
+   true,
+   "A"
+  ],
+  [
+   5,
+   42,
+   2002,
+   -93,
+   [
+    87,
+    21.5,
+    -105.8
+   ],
+   true,
+   "A"
+  ],
+  [
+   6,
+   46,
+   1639,
+   -79,
+   [
+    86,
+    21.5,
+    -105.8
+   ],
+   true,
+   "A"
+  ],
+  [
+   7,
+   50,
+   1346,
+   -65,
+   [
+    85.1,
+    21.5,
+    -106
+   ],
+   true,
+   "A"
+  ],
+  [
+   8,
+   55,
+   1144,
+   -51,
+   [
+    84.2,
+    21.5,
+    -106.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   9,
+   57,
+   1267,
+   -65,
+   [
+    83.3,
+    21.5,
+    -107.1
+   ],
+   true,
+   "A"
+  ],
+  [
+   10,
+   62,
+   1535,
+   -79,
+   [
+    82.4,
+    21.5,
+    -107.5
+   ],
+   true,
+   "A"
+  ],
+  [
+   11,
+   67,
+   1927,
+   -93,
+   [
+    81.4,
+    21.5,
+    -107.6
+   ],
+   true,
+   "A"
+  ],
+  [
+   12,
+   70,
+   1726,
+   -79,
+   [
+    80.5,
+    21.5,
+    -107.6
+   ],
+   true,
+   "A"
+  ],
+  [
+   13,
+   73,
+   1422,
+   -65,
+   [
+    79.4,
+    21.5,
+    -107.8
+   ],
+   true,
+   "A"
+  ],
+  [
+   14,
+   76,
+   1177,
+   -51,
+   [
+    78.6,
+    21.5,
+    -108.3
+   ],
+   true,
+   "A"
+  ],
+  [
+   15,
+   80,
+   1304,
+   -65,
+   [
+    77.8,
+    21.5,
+    -108.8
+   ],
+   true,
+   "A"
+  ],
+  [
+   16,
+   83,
+   1760,
+   -79,
+   [
+    76.8,
+    21.5,
+    -109.2
+   ],
+   true,
+   "A"
+  ],
+  [
+   17,
+   88,
+   1881,
+   -93,
+   [
+    75.8,
+    21.5,
+    -109.4
+   ],
+   true,
+   "A"
+  ],
+  [
+   18,
+   92,
+   1646,
+   -79,
+   [
+    74.9,
+    21.5,
+    -109.4
+   ],
+   true,
+   "A"
+  ],
+  [
+   19,
+   96,
+   1377,
+   -65,
+   [
+    73.9,
+    21.5,
+    -109.6
+   ],
+   true,
+   "A"
+  ],
+  [
+   20,
+   102,
+   1144,
+   -51,
+   [
+    73,
+    21.5,
+    -110.1
+   ],
+   true,
+   "A"
+  ]
+ ],
+ "log": [
+  "console (expected): Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:7500/favicon.ico",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v1/meta.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v1/meta.json",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v2/settings.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v2/settings.json",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v1/scene.voxel.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v1/scene.voxel.json",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v3/settings.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v3/settings.json",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v4/settings.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v4/settings.json",
+  "http 403: https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v5/settings.json",
+  "console (expected): Failed to load resource: the server responded with a status of 403 () https://d28zzqy0iyovbz.cloudfront.net/2f1ddf5f/v5/settings.json",
+  "console (expected): Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:7500/favicon.ico"
+ ],
+ "start": {
+  "status": "ready",
+  "locked": true,
+  "view": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 20,
+   "asked": 4,
+   "inFrame": 1987,
+   "ring": 274,
+   "out": 213,
+   "lastMs": 0,
+   "turnDegS": 0
+  },
+  "pos": [
+   92.3517074584961,
+   19.395307540893555,
+   -104.01162719726562
+  ],
+  "yaw": -93.37044942911618,
+  "armed": true,
+  "crashed": false
+ },
+ "end": {
+  "status": "ready",
+  "locked": true,
+  "view": {
+   "active": true,
+   "missing": [],
+   "failed": null,
+   "calls": 102,
+   "asked": 45,
+   "inFrame": 1144,
+   "ring": 781,
+   "out": 568,
+   "lastMs": 0,
+   "turnDegS": 3
+  },
+  "pos": [
+   73.00556182861328,
+   21.4864444732666,
+   -110.0727767944336
+  ],
+  "yaw": -51.370449654889335,
+  "armed": true,
+  "crashed": false
+ },
+ "fails": [],
+ "pass": true
+}

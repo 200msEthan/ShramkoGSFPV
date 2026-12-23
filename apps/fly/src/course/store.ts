@@ -3,7 +3,7 @@
 // course, or the pause menu), and builtin/course.ts proves it on the pilot's own walls (checkTrack in the course worker)
 // before it shows it. "Save for everyone" posts the course the pilot generated. Nothing here touches the flight.
 import type { TrackFile } from '@shramko/sonic-fpv';
-import { SERVER_SCENE_ID, SERVER_TRACK_ID, validateServerTrack } from '@gsfpv/tracks';
+import { SERVER_SCENE_ID, SERVER_TRACK_ID, storedTrack, validateServerTrack } from '@gsfpv/tracks';
 
 export interface CourseRow {
     id: string;
@@ -83,12 +83,28 @@ export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 export type Saved = { ok: true; id: string; version: number } | { ok: false; problem: SaveProblem };
 export type Loaded = { ok: true; track: TrackFile } | { ok: false; problem: string };
 
+/**
+ * Lane fix-early-keys (train 6): the scene's list asked at the page's start, in parallel with the scan (app/flight.ts through
+ * builtin/course-lazy.ts preloadCourse). It was asked only when the course feature was installed, after the whole scan, so it
+ * came 0.2 to 4.7 s after 'ready' (live, 2026-12-21) and every course press in that time met an empty list. The first
+ * list() of that scene takes it, once; a fresh list() (after a save) asks the server again.
+ */
+const earlyLists = new Map<string, Promise<CourseRow[]>>();
+
+export function askListEarly(scene: string, store: CourseStore = new CourseStore()): void {
+    if (!SERVER_SCENE_ID.test(scene) || earlyLists.has(scene)) return;
+    earlyLists.set(scene, store.list(scene));
+}
+
 export class CourseStore {
     constructor(private readonly fetchFn: Fetch = (i, init) => fetch(i, init), private readonly base = '/api/tracks') {}
 
     /** The scene's courses, newest first; [] for a scene id the server does not keep, or when the API cannot be reached. */
     async list(scene: string, fresh = false): Promise<CourseRow[]> {
         if (!SERVER_SCENE_ID.test(scene)) return [];
+        const early = fresh ? undefined : earlyLists.get(scene);
+        earlyLists.delete(scene);
+        if (early) return early;
         try {
             // fresh: past the browser's 30 s cache of the list (right after a save, lane review TR-14 c)
             const url = `${this.base}?scene=${encodeURIComponent(scene)}`;
@@ -120,7 +136,8 @@ export class CourseStore {
      * A pilot's course (author kind person): a new course or a fork (body `parent` = the source) without `token`, a new version
      * of the pilot's own course with the token the create answered (POST .../versions).
      */
-    async saveMine(track: TrackFile, token: string | null = null): Promise<SavedMine> {
+    async saveMine(course: TrackFile, token: string | null = null): Promise<SavedMine> {
+        const track = storedTrack(course);
         const v = validateServerTrack(JSON.parse(JSON.stringify(track)));
         if (!v.ok) return { ok: false, problem: invalidProblem(v.issues, null) };
         const url = token ? `${this.base}/${encodeURIComponent(track.id)}/versions` : this.base;
@@ -153,7 +170,8 @@ export class CourseStore {
         }
     }
 
-    async save(track: TrackFile): Promise<Saved> {
+    async save(course: TrackFile): Promise<Saved> {
+        const track = storedTrack(course);
         const v = validateServerTrack(JSON.parse(JSON.stringify(track)));
         if (!v.ok) return { ok: false, problem: invalidProblem(v.issues, null) };
         try {

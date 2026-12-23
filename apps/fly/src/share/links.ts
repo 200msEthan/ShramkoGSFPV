@@ -31,7 +31,7 @@
 // Pure: no DOM, no clock, no fetch (tools/bench/test/flight-ux.test.ts). share/panel.ts is the page.
 import { isEmptyShared, sameRender, sceneRender } from '@gsfpv/scenes';
 import type { SceneRender, SharedSettings } from '@gsfpv/scenes';
-import { courseToken, flightLink } from './flight-link';
+import { courseToken, flightLink, sceneTransformText, shareCourseBody } from './flight-link';
 import type { LinkCourse } from './flight-link';
 
 /**
@@ -108,28 +108,58 @@ export function scenePageUrl(id: string, inCatalogue: boolean, at: PagePlace, dr
     return flightLink({ sceneId: id, course: null, mode: 'normal', render: drawing.render, shared }, at);
 }
 
+/** What a share link is made from: where it started, the scene, the picture page if one was made, and what the flight carries. */
+export interface ShareLinkInput {
+    entry: ShareEntry;
+    sceneId: string;
+    inCatalogue: boolean;
+    at: PagePlace;
+    pictureUrl: string | null;
+    drawing?: ShareDrawing;
+    shared?: SharedSettings;
+    /** the course flown, as the plain address names it (flight-link.ts courseOfFlight, then courseAfterShare) */
+    course?: LinkCourse;
+    /** lane m87-share: the scene placement [scale, tx, ty, tz] the course was flown in */
+    transform?: readonly number[];
+}
+
 /**
- * The link a share carries: the picture page (/s/<id>) when the share started in a flight and the
- * picture's page could be made (`pictureUrl`), else the scene's page (scenePageUrl, with `drawing`,
- * the shared scene's drawing). A flight with a course that travels (lane n-share: a saved course, a generated one) is shared as
- * its flight address (flight-link.ts flightLink): neither the picture page nor the scene page can carry a course.
+ * The plain flight address of a share whose course travels (lane m87-share: the owner's message 87, "he must share everything
+ * at once, the course too"): the scene, its drawing and settings, the scene transform and the course (flight-link.ts
+ * flightLink); null when no course travels (the scene's page or the picture page says it all then).
  */
-export function shareLink(o: { entry: ShareEntry; sceneId: string; inCatalogue: boolean; at: PagePlace; pictureUrl: string | null; drawing?: ShareDrawing; shared?: SharedSettings; course?: LinkCourse }): string {
+export function shareFlyLink(o: ShareLinkInput): string | null {
     const course = o.course ?? null;
-    if (courseToken(course) !== null) return flightLink({ sceneId: o.sceneId, course, mode: 'normal', render: o.drawing?.render, shared: o.shared }, o.at);
+    if (courseToken(course) === null) return null;
+    return flightLink({ sceneId: o.sceneId, course, mode: 'normal', render: o.drawing?.render, shared: o.shared, transform: o.transform }, o.at);
+}
+
+/**
+ * The link a share carries: the picture page (/s/<id>) when the share started in a flight and the picture's page could be made
+ * (`pictureUrl`; lane m87-share: the share record keeps the course and the transform, so that page opens the same flight with
+ * its course as the plain address does), else the plain flight address when a course travels (shareFlyLink), else the scene's
+ * page (scenePageUrl, with `drawing`, the shared scene's drawing).
+ */
+export function shareLink(o: ShareLinkInput): string {
     if (inFlight(o.entry) && o.pictureUrl) return o.pictureUrl;
-    return scenePageUrl(o.sceneId, o.inCatalogue, o.at, o.drawing, o.shared);
+    return shareFlyLink(o) ?? scenePageUrl(o.sceneId, o.inCatalogue, o.at, o.drawing, o.shared);
 }
 
 /**
  * The body of POST /api/share (apps/api/server.py): the picture, the scene, its words, and `render`,
  * what the scene's link asked for (never the owner's entry), from which the server writes the /s/<id> page's deep link (fly_link, the
  * same table as flyDeepLink: packages/scenes/test/fixtures/fly-deep-links.json), and `shared`, the sharer's scene
- * settings that differ from the scene's defaults (shared_query, packages/scenes/test/fixtures/shared-links.json).
+ * settings that differ from the scene's defaults (shared_query, packages/scenes/test/fixtures/shared-links.json);
+ * lane m87-share: `course` (server.py share_course: a saved course's id, a recipe or a hand-built track) and `transform`
+ * (the scene placement, share_transform), so the picture page opens the course too.
  * `hp`: the honeypot.
  */
-export function shareApiBody(o: { image: string; sceneId: string; title: string | null; credit: string; locale: string; drawing: ShareDrawing; shared?: SharedSettings }): Record<string, unknown> {
-    return { image: o.image, scene: o.sceneId, render: o.drawing.render ?? null, shared: o.shared && !isEmptyShared(o.shared) ? o.shared : null, title: o.title ?? '', credit: o.credit, locale: o.locale, hp: '' };
+export function shareApiBody(o: { image: string; sceneId: string; title: string | null; credit: string; locale: string; drawing: ShareDrawing; shared?: SharedSettings; course?: LinkCourse; transform?: readonly number[] }): Record<string, unknown> {
+    const body: Record<string, unknown> = { image: o.image, scene: o.sceneId, render: o.drawing.render ?? null, shared: o.shared && !isEmptyShared(o.shared) ? o.shared : null, title: o.title ?? '', credit: o.credit, locale: o.locale, hp: '' };
+    const course = shareCourseBody(o.course);
+    if (course !== null) body.course = course;
+    if (sceneTransformText(o.transform) !== null) body.transform = [...o.transform!];
+    return body;
 }
 
 /** The i18n key of the words for a kind (packages/i18n/locales/fly/share/). */

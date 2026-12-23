@@ -9,7 +9,7 @@ import { drawingFor, drawingLine } from '../drawing';
 import { cleanDraw } from '../clean-draw';
 import { onRadioLost } from '../../devices/dji-rc2-source';
 import { messages } from '../../ui/messages';
-import { openMessages, toggleMessages, type MessagesHost } from '../../ui/messages-panel';
+import { messagesOpen, openMessages, toggleMessages, type MessagesHost } from '../../ui/messages-panel';
 import { openFeedback } from './feedback';
 
 /** The pauses that put a window over the flight view (the message lines wait under them, ui/messages.ts setCovered). */
@@ -29,7 +29,7 @@ export const hud: Feature = {
         ctx.keys.on('messages.open', (e) => {
             if (e.repeat) return;
             if (toggleMessages(list)) e.preventDefault();
-        });
+        }, { own: () => messagesOpen(list) });
         // the pause menu (the pilot's Esc frees the mouse and opens it) leads to the list: the lines wait under the menu
         ctx.menu.add({ id: 'pause.messages', action: 'messages.open', labelKey: 'messages.title', order: 74, section: 'tools', run: () => openMessages(list) });
         // a window over the flight (the windows that free the cursor, builtin/play.ts): the lines wait under it, time stopped

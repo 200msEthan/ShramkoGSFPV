@@ -15,11 +15,11 @@ import { h, clear, panel } from '../ui/dom';
 import { t, locale } from '../i18n';
 import { creditText } from '../scene-facts';
 import type { SceneCredit } from '../scene-facts';
-import { SHARE_W, SHARE_H } from './picture';
+import { MAX_BYTES_WITH_TRACK, SHARE_W, SHARE_H } from './picture';
 import { copyText } from './clipboard';
-import { dataUrlBytes, inFlight, instagramCaption, kindOf, shareApiBody, shareLink, targetHref, wordsKey } from './links';
+import { dataUrlBytes, inFlight, instagramCaption, kindOf, shareApiBody, shareFlyLink, shareLink, targetHref, wordsKey } from './links';
 import type { ShareDrawing, ShareEntry } from './links';
-import { shareNoteKey } from './flight-link';
+import { courseAfterShare, shareCourseBody, shareNoteKey } from './flight-link';
 import type { LinkCourse } from './flight-link';
 import { sharedQuery } from '@gsfpv/scenes';
 import type { SharedSettings } from '@gsfpv/scenes';
@@ -29,8 +29,8 @@ import './share.css';
 export interface ShareRequest {
     entry: ShareEntry;
     scene: SceneCredit;
-    /** makes the picture of the view (a flight); absent outside a flight */
-    picture?: () => Promise<string | null>;
+    /** makes the picture of the view (a flight), at most `maxBytes` of JPEG when given; absent outside a flight */
+    picture?: (maxBytes?: number) => Promise<string | null>;
     /**
      * the video of the flight (after a recording), loaded when the panel opens: every part in order
      * (a flight longer than recording.splitMin is several files), null for a part that is gone
@@ -48,8 +48,13 @@ export interface ShareRequest {
      * Scene size, walls, floater cleanup, wind, collision ceiling, drone. The link carries them and POST /api/share sends them.
      */
     shared?: SharedSettings;
-    /** lane n-share: the course flown (flight-link.ts courseOfFlight); one that travels makes the link the flight's address */
+    /**
+     * lane n-share, m87-share: the course flown (flight-link.ts courseOfFlight). It goes into the share record (the picture page
+     * opens it) and into the plain flight address the panel shows besides the picture link.
+     */
     course?: LinkCourse;
+    /** lane m87-share: the scene placement [scale, tx, ty, tz] the sharer flies (only when it differs from the scene's) */
+    transform?: readonly number[];
     /** the crash's impact speed, m/s (the crash panel's words) */
     speed?: number;
 }
@@ -63,7 +68,7 @@ export interface ShareHost {
 }
 
 /** What a test or the acceptance reads of the panel shown last (window.__gsfpv.share); `files`: the video's parts offered. */
-export interface ShareState { entry: ShareEntry; kind: string; url: string | null; text: string; picture: boolean; video: 'none' | 'loading' | 'ready' | 'gone'; files: string[]; canShareFiles: boolean; /** the scene settings the link carries, as its query text (v0.9; '' for none) */ shared: string; /** lane n-share: the line said besides the link (flight-link.ts shareNoteKey: a course never saved stays behind), or null */ note: string | null }
+export interface ShareState { entry: ShareEntry; kind: string; url: string | null; text: string; picture: boolean; video: 'none' | 'loading' | 'ready' | 'gone'; files: string[]; canShareFiles: boolean; /** the scene settings the link carries, as its query text (v0.9; '' for none) */ shared: string; /** lane n-share: the line said besides the link (flight-link.ts shareNoteKey: a course never saved stays behind), or null */ note: string | null; /** lane m87-share: the plain flight address with the course, shown besides the picture link; null when none */ fly: string | null }
 let lastState: ShareState | null = null;
 /** The last share panel's state (null: none opened in this page). */
 export function shareState(): ShareState | null {
@@ -101,7 +106,7 @@ export function openSharePanel(host: ShareHost, req: ShareRequest): { close(): v
     const text = t(wordsKey(kind), { scene: sceneName, speed: (req.speed ?? 0).toFixed(1) });
     const credit = creditText(req.scene);
     const nav = navigator as ShareNav;
-    const state: ShareState = { entry: req.entry, kind, url: null, text, picture: false, video: req.video ? 'loading' : 'none', files: [], canShareFiles: false, shared: sharedQuery(req.shared ?? {}), note: null };
+    const state: ShareState = { entry: req.entry, kind, url: null, text, picture: false, video: req.video ? 'loading' : 'none', files: [], canShareFiles: false, shared: sharedQuery(req.shared ?? {}), note: null, fly: null };
     lastState = state;
 
     let closed = false;
@@ -130,8 +135,10 @@ export function openSharePanel(host: ShareHost, req: ShareRequest): { close(): v
     const videoRow = h('div', { class: 'share-targets share-video', hidden: true, 'data-testid': 'share-video' });
     const targets = h('div', { class: 'share-targets', hidden: true });
     const urlField = h('input', { class: 'share-url', type: 'text', readonly: true, 'aria-label': t('share.copy'), 'data-testid': 'share-url', hidden: true }) as HTMLInputElement;
+    // lane m87-share: the plain flight address with the course, for a person who wants the flight without the picture page
+    const flyRow = h('div', { class: 'share-fly', hidden: true, 'data-testid': 'share-fly' });
     const note = h('p', { class: 'muted small' }, t('share.instagram.note'));
-    p.body.append(preview, status, videoRow, targets, urlField, note);
+    p.body.append(preview, status, videoRow, targets, urlField, flyRow, note);
     host.onOpen?.();
     host.parent.append(p.root);
 
@@ -201,9 +208,24 @@ export function openSharePanel(host: ShareHost, req: ShareRequest): { close(): v
         (videoRow.querySelector<HTMLElement>('.btn') ?? targets.querySelector<HTMLElement>('.btn'))?.focus({ preventScroll: true });
     };
 
+    /** The plain flight address's row: its words, the address, its own copy button. */
+    const showFly = (fly: string): void => {
+        state.fly = fly;
+        const field = h('input', { class: 'share-url', type: 'text', readonly: true, value: fly, 'aria-label': t('share.fly.copy'), 'data-testid': 'share-fly-url' }) as HTMLInputElement;
+        const copy = h('button', { type: 'button', class: 'btn', 'data-action': 'share-fly-copy', onclick: () => void (async () => {
+            if (await copyText(fly)) copy.textContent = t('share.copied');
+            else field.select();
+        })() }, t('share.fly.copy'));
+        flyRow.append(h('p', { class: 'share-status' }, t('share.fly')), field, copy);
+        flyRow.hidden = false;
+    };
+
     const at = { origin: location.origin, locale };
     const drawing = req.drawing;
     const shared = req.shared ?? {};
+    const transform = req.transform;
+    /** a hand-built track rides in the record: the picture gives it room under the API's body cap */
+    const withTrack = shareCourseBody(req.course)?.track !== undefined;
     void (async () => {
         if (req.video) {
             try { parts = await req.video(); } catch { parts = []; }
@@ -212,9 +234,10 @@ export function openSharePanel(host: ShareHost, req: ShareRequest): { close(): v
             showVideo();
         }
         let pictureUrl: string | null = null;
+        let sid: string | null = null;
         let failed = false;
         if (req.picture && inFlight(req.entry)) {
-            picture = await req.picture().catch(() => null);
+            picture = await req.picture(withTrack ? MAX_BYTES_WITH_TRACK : undefined).catch(() => null);
             state.picture = !!picture;
             if (closed) return;
             if (picture) preview.append(h('img', { src: picture, alt: t('share.title'), width: SHARE_W, height: SHARE_H, 'data-testid': 'share-picture' }));
@@ -223,26 +246,34 @@ export function openSharePanel(host: ShareHost, req: ShareRequest): { close(): v
                 if (!picture) throw new Error('no frame');
                 const r = await fetch('/api/share', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    // render: how the scene is drawn, so /s/<id> opens the same deep link (apps/api/server.py fly_link)
-                    body: JSON.stringify(shareApiBody({ image: picture, sceneId: req.scene.id, title: req.scene.title, credit, locale, drawing, shared }))
+                    // render: how the scene is drawn, so /s/<id> opens the same deep link (apps/api/server.py fly_link);
+                    // lane m87-share: the course and the scene transform go into the record, so /s/<id> opens the course too
+                    body: JSON.stringify(shareApiBody({ image: picture, sceneId: req.scene.id, title: req.scene.title, credit, locale, drawing, shared, course: req.course, transform }))
                 });
-                const j = (await r.json()) as { ok?: boolean; url?: string };
+                const j = (await r.json()) as { ok?: boolean; url?: string; id?: string };
                 if (!r.ok || !j.ok || !j.url) throw new Error(`share ${r.status}`);
                 pictureUrl = j.url;
+                sid = typeof j.id === 'string' ? j.id : null;
             } catch {
                 failed = true;
             }
         }
         if (closed) return;
-        const url = shareLink({ entry: req.entry, sceneId: req.scene.id, inCatalogue: req.scene.inCatalogue, at, pictureUrl, drawing, shared, course: req.course });
+        // lane m87-share: a hand-built course the record now carries is named in the plain address as s.<share id>
+        const course = courseAfterShare(req.course, sid);
+        const linkIn = { entry: req.entry, sceneId: req.scene.id, inCatalogue: req.scene.inCatalogue, at, pictureUrl, drawing, shared, course, transform };
+        const url = shareLink(linkIn);
+        const fly = shareFlyLink(linkIn);
         status.textContent = failed ? t('share.failed') : pictureUrl ? t('share.ready') : t('share.ready.page');
-        // lane n-share: a course never saved cannot travel; the link is the scene's alone and the pilot is told so, with the way on
-        const noteKey = shareNoteKey(req.course ?? null);
+        // lane n-share: a course that could not travel (never saved, and no share record carries it); the link is the scene's
+        // alone and the pilot is told so, with the way on
+        const noteKey = shareNoteKey(course);
         if (noteKey) {
             state.note = t(noteKey);
             status.after(h('p', { class: 'share-status', role: 'note', 'data-testid': 'share-note' }, state.note));
         }
         show(url);
+        if (fly !== null && fly !== url) showFly(fly);
     })();
     return { close };
 }

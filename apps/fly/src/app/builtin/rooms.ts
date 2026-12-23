@@ -153,7 +153,12 @@ export const rooms: Feature = {
         const tell = (key: string, vars: Record<string, string | number>, interrupt: boolean): void => {
             const text = t(key, vars);
             announcer.announce(key, text, interrupt);
-            ctx.hud.flash(text, 4000);
+            ctx.hud.flash(text, Math.max(4000, 60 * text.length));
+        };
+        /** lane m94-save: what the 'save the course first' lines name: the pause menu's key and its Save row */
+        const saveWords = (): Record<string, string> => {
+            const keys = ctx.keys.caps('pause.toggle');
+            return { pause: keys[keys.length - 1]?.cap ?? '', save: t('course.menu.save') };
         };
         const roomName = (r: RoomInfo): string => (r.kind === 'persistent' ? t('rooms.open.name') : r.name);
 
@@ -218,6 +223,8 @@ export const rooms: Feature = {
             // lane race, L1 and L2: the room's course and its board of best laps (rooms/board.ts)
             const board = new RoomBoard(() => sock.slot);
             let asked: string | null = null;
+            /** lane m94-save: the course the 'save it for the room' line was said about */
+            let namelessSaid: string | null = null;
             // lane race, L3 and L4: the live board and the lead banner (rooms/lead.ts, rooms/board-view.ts)
             const banner = new LeadBanner();
             let bannerText: string | null = null;
@@ -309,7 +316,7 @@ export const rooms: Feature = {
             if (RACE_ON) {
                 void import('../../rooms/race-page').then((m) => {
                     if (sock.state === 'off') return;
-                    race = new m.RacePage(ctx, sock, tell);
+                    race = new m.RacePage(ctx, sock, tell, saveWords);
                     h.race = race.h;
                 });
             }
@@ -354,6 +361,14 @@ export const rooms: Feature = {
                     }
                     const wanted = board.adopting;
                     const step = board.look(look);
+                    // lane m94-save: the room takes no name so long as this course's: the way on is said once a course
+                    const nameless = board.nameless ? look?.track?.id ?? null : null;
+                    if (nameless !== null && nameless !== namelessSaid) {
+                        const text = t('rooms.say.courseUnsaved', saveWords());
+                        announcer.announce('rooms.say.courseUnsaved', text, true);
+                        ctx.hud.flash(text, 9000);
+                    }
+                    if (nameless !== null || look?.track) namelessSaid = nameless;
                     if (step?.kind === 'course') sock.course(step.course);
                     else if (step?.kind === 'lap') sock.blap(step.course, step.n, step.ms);
                     // the room's course showing here clears adopting without a step: the hook must see that too

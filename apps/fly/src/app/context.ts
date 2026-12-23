@@ -12,6 +12,7 @@ import type { VoxelController } from '../voxels';
 import type { Hud } from '../ui/hud';
 import type { ShowcaseScene } from '../ui/scenes';
 import type { WallsSwitch } from '../ui/voxels';
+import type { EscapeRule } from './escape';
 import type { KeyRouter } from './keys';
 import type { InputHost } from './input';
 import type { Quality } from './quality';
@@ -26,8 +27,10 @@ import type {} from './sonic-context';
  * panel (a screen opened from it: settings, drones, replays, measurements, import), controls (the
  * Controls screen) and scene (leaving for the scene picker); hidden and export are for wave 2-4;
  * help: Fly by Sound says its keys (K), and the flight waits until they are said or a key cuts them (v12-optin review R4).
+ * course: a course asked in the 'Generate a course' dialog is being made; the drone waits at the pressed place until the
+ * course is laid, fails or Esc cancels it (lane m90-gen, course/anchor.ts CoursePress). It draws no window.
  */
-export type PauseReason = 'menu' | 'panel' | 'hidden' | 'scene' | 'export' | 'controls' | 'help' | 'moment' | 'tour';
+export type PauseReason = 'menu' | 'panel' | 'hidden' | 'scene' | 'export' | 'controls' | 'help' | 'moment' | 'tour' | 'course';
 
 export interface AppEvents {
     /** every runner event, in order */
@@ -46,6 +49,8 @@ export interface AppEvents {
     walls: { on: boolean };
     /** back from a crash to flying (ctx.clearCrash): whatever shows the crash takes it away */
     crashCleared: null;
+    /** the load of the next scene ended without it: the pilot's Cancel, or it failed (app/scene-host.ts) */
+    loadStopped: null;
 }
 
 /** The scene flown: its id and, for a showcase scene, its title, author, licence and walls default. */
@@ -108,6 +113,8 @@ export interface FlightContext {
     readonly crash: CrashView;
     readonly hud: Hud;
     readonly keys: KeyRouter;
+    /** what Escape takes away, in one order (app/escape.ts); a feature adds its thing, never a listener */
+    readonly escape: EscapeRule;
     readonly menu: MenuRegistry;
     readonly events: Bus<AppEvents>;
     readonly hook: TestHook;
@@ -153,6 +160,8 @@ export interface MenuRegistry {
     open(): void;
     /** close without running an item (the panel's x, or the Controls screen taking over) */
     close(): void;
+    /** the open menu's labels and disabled states follow the items' state now (integration car 16); nothing when closed */
+    relabel?(): void;
 }
 
 /** Synchronous typed events: listeners run in the order they subscribed. */

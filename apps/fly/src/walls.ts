@@ -6,7 +6,7 @@
 // at the next respawn or restart (session.queueCollision). With the walls switched off (the pilot's
 // C, or the scan's default in showcase.json) nothing is offered or baked: a refine waits until the
 // walls come back on (WallsHook.switched).
-import type { FlightSession } from './session';
+import type { FlightSession, WallsArrival } from './session';
 import { t } from './i18n';
 import { h } from './ui/dom';
 import { BASE_VOXEL_M, BakeRefusedError, DEFAULT_S_PER_MILLION, LADDER_S_PER_MILLION, bakeBase, bakeCollision, gpuLimitsOf, isRough, outOfRoom, memCapGb, planRefine, sceneSize, stepTimeoutMs } from './bake';
@@ -61,6 +61,8 @@ export interface WallsHook {
      * the button again), so the lead line in the box stays true. One slot: the latest action wins.
      */
     whenIn(f: () => void): void;
+    /** lane fix-m90-gen: where the last walls taken for a waiting action left the craft (null: none taken that way) */
+    arrival: WallsArrival | null;
     /** the walls box's line now (the build's progress or its result) */
     readonly line: string;
     exportZip(): Promise<Uint8Array>;
@@ -230,6 +232,7 @@ export function mountWalls(o: WallsOptions): WallsHook {
         },
         get progress() { return prog ? progressLine(prog.view(), t) : null; },
         whenIn: (f) => { if (s.collision) f(); else afterIn = f; },
+        arrival: null,
         get line() { return status.textContent ?? ''; },
         exportZip: async () => (await cacheP).exportZip(),
         importZip: (bytes) => importBytes(bytes),
@@ -284,8 +287,9 @@ export function mountWalls(o: WallsOptions): WallsHook {
             const q = queued;
             if (!q || !s.wallsPending) return false;
             clearInterval(pollTimer);
-            s.installCollision(q.json, q.bin, q.sha);
-            onSwap(q.source)(q.sha);
+            // lane fix-m90-gen (review finding 2): a flying craft stays where it is (a course waits at the pressed place);
+            // the queued walls' own onSwap (queue) runs inside
+            w.arrival = s.takeQueuedHere();
             return true;
         },
         build: () => startBase()
@@ -325,7 +329,7 @@ export function mountWalls(o: WallsOptions): WallsHook {
     }
     function startProgress(what: ProgressWhat, gaussians: number, sPerMillion: number): void {
         clearInterval(progTimer);
-        prog = new ProgressClock(what, wallsSteps(gaussians, sPerMillion), () => performance.now());
+        prog = new ProgressClock(what, wallsSteps(gaussians, sPerMillion), () => performance.now(), { carry: true });
         pacer = new SpeechPacer(() => performance.now());
         progTimer = window.setInterval(tickProgress, PROGRESS_TICK_MS);
         busyBox.hidden = false;

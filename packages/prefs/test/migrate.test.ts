@@ -42,6 +42,7 @@ const V02: Record<string, string> = {
     'gsfpv.hint.macro': '1',
     'gsfpv.course.best': JSON.stringify({ 'k3f9a.v1.39e63ce9.0.-.-.pavo20pro-3s': 41.27 }),
     'gsfpv.course.offered': JSON.stringify(['39e63ce9']),
+    'gsfpv.course.off': JSON.stringify(['d752c7bd']),
     'gsfpv.course.voter': 'v_8kQ2mZ7xR4tY1wB6',
     'gsfpv.course.votes': JSON.stringify(['k3f9a']),
     'gsfpv.course.tokens': JSON.stringify({ k3f9a: 'tok_e1f2a3b4c5d6' }),
@@ -52,7 +53,10 @@ const V02: Record<string, string> = {
     'gsfpv.sonicrec.profile': JSON.stringify({ id: 'p_3vN8qL2kW9', nickname: null, minor: false, guardianConfirmed: false, headphones: 'yes', surveysSeen: [] }),
     'gsfpv.library.merged.v1': '1',
     'gsfpv.superspl.failed.v1': JSON.stringify(['0badc0de']),
+    // train 7 lane m92-log: the trail's end for the page after a reload (session storage, never migrated)
+    'gsfpv.trail': JSON.stringify({ openedAt: '2026-12-21T16:00:00.000Z', nowMs: 1000, events: [] }),
     'gsfpv.superspl.filters.v1': JSON.stringify({ sort: 'views', time: 'all', walkable: true, downloadable: false }),
+    'gsfpv.startOffers.v1': JSON.stringify({ '39e63ce9': { p: [1, 2, 3], yawDeg: 45, v: 1, at: 1 } }),
     'gsfpv.rooms.host.r7Kq2': 'hk_9f8e7d6c5b4a',
     'gsfpv.profiles.v1': JSON.stringify({ [POCKET.deviceKey]: POCKET, [PAD.deviceKey]: PAD, [ALIEN.deviceKey]: ALIEN }),
     'gsfpv.stickMode': '1',
@@ -150,7 +154,7 @@ describe('legacy migration v0 -> v1 (A.5)', () => {
     });
 
     /** train 4 lane tails4: the keys train3-lead.md 'Not verified' names, which the one-part scan could not see */
-    const DOTTED_FLY_KEYS = ['gsfpv.hint.macro', 'gsfpv.course.best', 'gsfpv.course.offered', 'gsfpv.course.voter', 'gsfpv.course.votes', 'gsfpv.course.tokens', 'gsfpv.rooms.nick', 'gsfpv.hint.gpu', 'gsfpv.hint.gpu.soft', 'gsfpv.hint.gpu.said', 'gsfpv.sonicrec.profile', 'gsfpv.library.merged.v1', 'gsfpv.superspl.failed.v1', 'gsfpv.superspl.filters.v1'];
+    const DOTTED_FLY_KEYS = ['gsfpv.hint.macro', 'gsfpv.course.best', 'gsfpv.course.offered', 'gsfpv.course.off', 'gsfpv.course.voter', 'gsfpv.course.votes', 'gsfpv.course.tokens', 'gsfpv.rooms.nick', 'gsfpv.hint.gpu', 'gsfpv.hint.gpu.soft', 'gsfpv.hint.gpu.said', 'gsfpv.sonicrec.profile', 'gsfpv.library.merged.v1', 'gsfpv.superspl.failed.v1', 'gsfpv.superspl.filters.v1'];
 
     it('the dotted keys of apps/fly are each found, machine-local with a reason, never read, never in the document; the tour probe key is gone', () => {
         const found = keysInSource();

@@ -134,9 +134,26 @@ describe('the course, C and V lead the pilot on (no "walls are missing")', () =>
     const voxels = text('apps/fly/src/app/builtin/voxels.ts');
     it('generating, loading and editing a course on a scan without walls build the walls first', () => {
         expect(course).not.toContain("t('course.noWalls')");
-        expect(course).toMatch(/if \(!w\) return wallsFirst\(\(\) => generate\(seed(, how(, from(, keep)?)?)?\)\)/); // w1-dialog: keep, the course Add here joins
+        // w1-dialog: keep, the course Add here joins; fix-m90-gen: the course's box opens on the walls step first
+        expect(course).toMatch(/if \(!w\) \{[^}]*return wallsFirst\(\(\) => generate\(seed, how, from, keep, round\)\);\s*\}/);
         expect(course).toMatch(/if \(!w\) return wallsFirst\(\(\) => void loadServer\(/);
         expect(course).toContain("t('course.wallsFirst')");
+    });
+    it('seam m87-share x m87-fit (car 15): one walls line; a loaded or shared course says it is loaded, not built', () => {
+        expect(course).toContain("wh.build(t('course.wallsFirst'), t(then))");
+        // car 16: m87-default-page's `quiet` (the scene's default course loads without a failure line) rides along
+        expect(course).toMatch(/wallsFirst\(\(\) => void loadServer\(index, only, direct, quiet\), 'progress\.walls\.thenLoad'\)/);
+        expect(course).toMatch(/wallsFirst\(\(\) => void loadShared\(sid\), 'progress\.walls\.thenLoad'\)/);
+        expect(course).toMatch(/wallsFirst\(\(\) => generate\(seed, how, from, keep, round\)\)/); // a generated course keeps 'thenCourse'
+        // one walls wait at a time, so two progress lines never stand; fix-m90-gen: a second ask while the walls come takes
+        // the place of the first (the first may be a press Esc cancelled), never dropped (tools/bench/test/fix-m90-gen.test.ts)
+        // lane fix-overlap-open: the wait first notes what waits (wallsFor: a load is not replaced by an edit press's course)
+        expect(course).toMatch(/const wallsFirst = [^\n]*\n\s*hook\.problem = null;\n\s*wallsFor = then;\n\s*if \(!wallsWait\.want\(go\)\) return;/);
+        for (const l of LANGS) {
+            const crs = JSON.parse(text(`packages/i18n/locales/fly/course/${l}.json`)) as Record<string, string>;
+            expect(crs['progress.walls.thenLoad']).toBeTruthy();
+            expect(crs['progress.walls.thenLoad']).not.toBe(crs['progress.walls.thenCourse']);
+        }
     });
     it('C and V on a scan without walls start the build', () => {
         expect(wallsFeature).toMatch(/if \(!ctx\.session\.collision\) void wallsThen\(ctx/);

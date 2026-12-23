@@ -16,6 +16,12 @@ export interface KeyChord extends KeyHint {
     code: string;
     /** true: only with Shift held; absent: only without it (N and Shift+N are different actions) */
     shift?: boolean;
+    /**
+     * true: the same action with Ctrl held as well (lane m90-gen, the owner's message 90: he presses Ctrl+Shift+G for a
+     * course). Only for a chord the browser leaves to the page (Chrome's Ctrl+Shift+G, find previous, can be prevented); the
+     * router prevents the browser's own use of it. Absent: Ctrl chords stay the browser's (Ctrl+R, Ctrl+P, Ctrl+F).
+     */
+    ctrlToo?: boolean;
 }
 
 /**
@@ -118,7 +124,7 @@ export const KEYMAP: readonly KeyBinding[] = [
     // flips its own two lines to shipped (or deletes the one it does not build) and touches no other line of this table.
     // Shift+T puts the course (the obstacles, the arrows, the lap timer) on and off in flight, Shift+G makes a new random course
     { action: 'course.toggle', keys: [{ code: 'KeyT', shift: true, cap: 'Shift+T', aria: 'Shift+T' }], when: 'always', labelKey: 'keys.course.toggle', status: 'shipped' },
-    { action: 'course.generate', keys: [{ code: 'KeyG', shift: true, cap: 'Shift+G', aria: 'Shift+G' }], when: 'always', labelKey: 'keys.course.generate', status: 'shipped' },
+    { action: 'course.generate', keys: [{ code: 'KeyG', shift: true, ctrlToo: true, cap: 'Shift+G', aria: 'Shift+G' }], when: 'always', labelKey: 'keys.course.generate', status: 'shipped' },
     // train 2 (tracks-plan 2.11): Shift+B opens the course editor (B: build; no flying key, no Fly by Sound letter)
     { action: 'course.edit', keys: [{ code: 'KeyB', shift: true, cap: 'Shift+B', aria: 'Shift+B' }], when: 'always', labelKey: 'keys.course.edit', status: 'shipped' },
     { action: 'sonic.record', keys: [letter('T')], when: 'sonic', labelKey: 'keys.sonic.record', status: 'shipped' },
@@ -211,15 +217,15 @@ export function listensIn(b: KeyBinding, state: 'flight' | 'crash'): boolean {
 export interface KeyPress { code: string; shiftKey: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }
 
 /**
- * The action a key press runs in the page's current state, or null. Ctrl, Alt and Meta chords are
- * never ours: the browser keeps Ctrl+R, Ctrl+P, Ctrl+F and the rest. Flying bindings are never
- * routed: keyboard flying reads those keys itself.
+ * The action a key press runs in the page's current state, or null. Alt and Meta chords are never
+ * ours, nor Ctrl chords but a key marked ctrlToo: the browser keeps Ctrl+R, Ctrl+P, Ctrl+F and the
+ * rest. Flying bindings are never routed: keyboard flying reads those keys itself.
  */
 export function actionFor(e: KeyPress, state: 'flight' | 'crash', o: KeyLookup = {}): ActionId | null {
-    if (e.ctrlKey || e.altKey || e.metaKey) return null;
+    if (e.altKey || e.metaKey) return null;
     for (const b of o.map ?? KEYMAP) {
         if (b.flying || !visible(b, o) || !listensIn(b, state)) continue;
-        if (b.keys.some((k) => k.code === e.code && !!k.shift === e.shiftKey)) return b.action;
+        if (b.keys.some((k) => k.code === e.code && !!k.shift === e.shiftKey && (!e.ctrlKey || !!k.ctrlToo))) return b.action;
     }
     return null;
 }

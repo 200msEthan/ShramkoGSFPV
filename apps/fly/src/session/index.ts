@@ -10,7 +10,9 @@
 // R and Y), so every respawn is a log record and lands on the same tick at any frame split.
 import { Sim, Runner, S, compileParams, SIM_CORE_VERSION, sha256Hex, attitude, FlightStats, RespawnDirector, StateHistory, DEFAULT_RESPAWN_POLICY, hoverStickOf, makeLifeHeader, WIND_SEED_MAX } from '@gsfpv/sim-core';
 import type { SimParams, ParamOverrides, SimEvent, Life, LifeHeader, RespawnOpts, RespawnPolicy, RespawnReason, WindConfig } from '@gsfpv/sim-core';
-import { VoxelContactWorld, openVoxelCollision, placeStart } from '@gsfpv/collision';
+import { VoxelContactWorld, goodStart, openVoxelCollision, pilotStartCheck, placeStart } from '@gsfpv/collision';
+import type { PilotStartWhy } from '@gsfpv/collision';
+import type { PilotStart } from '@gsfpv/prefs';
 import { validCeiling, validMinBlocks } from '@gsfpv/collision';
 import type { FloaterFilter, VoxelCollision, VoxelMetadata } from '@gsfpv/collision';
 import { resolveScene, headingFromCamera, noContentError } from '@gsfpv/scenes';
@@ -41,6 +43,7 @@ import type { WindSpec } from './wind-source';
 import { NO_LATENCY, PoseDelay, cleanLatency } from './latency';
 import type { DelayedPose, LinkLatency } from './latency';
 import type { StartPose } from '@gsfpv/tracks';
+import { flownOfPilotStart, pilotStartOf, startMapNow } from './start-map';
 
 export type { LoadStage, LoadPart, LoadProgress, LoadView } from './loader';
 export { FlyNow } from './reveal';
@@ -68,6 +71,17 @@ export interface BuiltinWorld {
      */
     overrides?: ParamOverrides;
 }
+
+/**
+ * Where the session's start (key R, the automatic respawn 'start') came from (lane p-start): the scan's own (findSpawn),
+ * the scan's start for every pilot that the owner accepted (lane p-start-server: the catalogue's defaultStart, useAcceptedStart),
+ * the pilot's own ("Start here", app/builtin/start-here.ts), a course's straight before its gate 1 (placeAtStart), a
+ * built-in world's lesson, Fly by Sound's last checkpoint or own start while it runs (placeForSound).
+ */
+export type SpawnFrom = 'scan' | 'accepted' | 'pilot' | 'course' | 'world' | 'sound';
+
+/** Why a place is not taken as the pilot's own start (FlightSession.pilotStartHere). */
+export type PilotStartRefusal = PilotStartWhy | 'crashed' | 'world' | 'replay';
 
 export interface SessionOptions {
     sceneId: string;
@@ -146,6 +160,9 @@ export interface SessionOptions {
 
 /** Who keeps the flight paused (FlightSession.pause). */
 export type PauseHolder = 'menu' | 'controls' | 'bake';
+
+/** Lane fix-m90-gen: where walls taken for a waiting action left the craft (FlightSession.takeQueuedHere) */
+export type WallsArrival = { readonly kind: 'kept' } | { readonly kind: 'moved'; readonly m: number } | { readonly kind: 'spawn' };
 
 export interface Timings {
     settingsMs: number;
@@ -241,6 +258,14 @@ export class FlightSession {
     overrides: ParamOverrides = {};
     runner!: Runner;
     spawn: [number, number, number, number] = [0, 0, 0, 0];
+    /** where `spawn` (the start of key R and of the automatic respawn 'start') came from (lane p-start) */
+    spawnFrom: SpawnFrom = 'scan';
+    /** the start under sound mode's own one (placeForSound), given back by endSoundStart; it counts only while spawnFrom is 'sound' */
+    private underSound: { spawn: [number, number, number, number]; from: SpawnFrom } | null = null;
+    /** the scan's own start (findSpawn: placeStart, then goodStart), the flown world; "Use the scan's own start" goes back to it */
+    private scanSpawn: [number, number, number, number] = [0, 0, 0, 0];
+    /** the scan's start for every pilot the owner accepted (useAcceptedStart), when it passed the checks; else null */
+    private accepted: PilotStart | null = null;
     presetId = DEFAULT_PRESET;
     /** the flight's statistics (design D.1): life, session; one count per flight model, lives included */
     stats!: FlightStats;
@@ -442,6 +467,8 @@ export class FlightSession {
         }
         // a built-in world's start is its lesson's: placed by the world's author, not searched for
         this.spawn = built ? [built.spawn[0], built.spawn[1], built.spawn[2], built.spawn[3]] : this.findSpawn();
+        this.spawnFrom = built ? 'world' : 'scan';
+        this.scanSpawn = [...this.spawn];
         this.windGroundM = this.groundUnderSpawn();
         // the wind (a live one was asked for while the scan loaded): the first life flies in it
         this.windSpec = await abortable(Promise.resolve(o.wind ?? null).catch(() => null), signal);
@@ -491,10 +518,97 @@ export class FlightSession {
     private findSpawn(): [number, number, number, number] {
         const cam = this.scene.camera;
         let pos: [number, number, number] = this.toFlown(cam ? cam.position : [0, 1.5, 0]);
-        const yaw = cam ? headingFromCamera(cam) : 0;
-        // an overview camera (no ground near under it) moves down its own line onto the scan (@gsfpv/collision start.ts)
-        if (this.collision) pos = placeStart(this.collision, pos, cam ? this.toFlown(cam.target) : null, this.params.boundRadius + 0.03).pos;
+        let yaw = cam ? headingFromCamera(cam) : 0;
+        if (this.collision) {
+            const r = this.params.boundRadius + 0.03;
+            // an overview camera (no ground near under it) moves down its own line onto the scan (@gsfpv/collision start.ts);
+            // lane p-start: a start on a poor tile of the splat mass map (when the map is read already) moves to the nearest
+            // place of the well scanned part, facing its open side (goodStart; start-map.ts)
+            const st = goodStart(this.collision, placeStart(this.collision, pos, cam ? this.toFlown(cam.target) : null, r), startMapNow(this.scene.contentUrl, this.collision, this.transform), r);
+            pos = st.pos;
+            if (st.yawDeg !== undefined) yaw = st.yawDeg;
+        }
+        this.scanSpawn = [pos[0], pos[1], pos[2], yaw];
         return [pos[0], pos[1], pos[2], yaw];
+    }
+
+    /** The scan's own start (findSpawn's), the flown world: x, y, z (metres), heading (degrees). */
+    get scanStart(): readonly [number, number, number, number] {
+        return this.scanSpawn;
+    }
+
+    /**
+     * Lane p-start, "Start here": the craft's place and heading now as a pilot's own start of this scan (the scan's own
+     * coordinates, its version), or why it cannot be one: 'wall', 'ground', 'air' (@gsfpv/collision pilotStartCheck,
+     * over the scan's walls even when they are switched off), 'crashed' (a wreck is no start), 'world' (a built-in
+     * world keeps its lesson's start), 'replay' (the place of a replay is not the pilot's).
+     */
+    pilotStartHere(): { ok: true; start: PilotStart } | { ok: false; why: PilotStartRefusal } {
+        if (this.builtin) return { ok: false, why: 'world' };
+        if (this.replay) return { ok: false, why: 'replay' };
+        if (this.sim.s[S.crashed] !== 0) return { ok: false, why: 'crashed' };
+        const h = this.here();
+        const why = this.pilotStartWhy(h);
+        if (why) return { ok: false, why };
+        return { ok: true, start: pilotStartOf(h, this.transform, this.scene.version) };
+    }
+
+    /**
+     * Lane p-start: `start` (a pilot's own, the scan's own coordinates) becomes the start of key R and of the automatic
+     * respawn 'start'; null goes back to the scan's start (the accepted one when there is one, else the scan's own:
+     * baseStart). The craft does not move here (the caller decides). A start of
+     * another version of the scan ('version') or one that fails the checks of pilotStartHere now (other walls: the
+     * floater filter, a new version of the walls) is not used, the start stays as it was, and the answer says why.
+     * The pilot's choice wins over a course's start (placeAtStart); loading a course sets the drone before its gate 1 again.
+     */
+    usePilotStart(start: PilotStart | null): PilotStartRefusal | 'version' | null {
+        if (this.builtin) return 'world';
+        if (!start) {
+            this.baseStart();
+            return null;
+        }
+        const why = this.startWhy(start);
+        if (why) return why;
+        this.spawn = flownOfPilotStart(start, this.transform);
+        this.spawnFrom = 'pilot';
+        return null;
+    }
+
+    /**
+     * Lane p-start-server: `start` (the catalogue's defaultStart, the scan's own coordinates) is the scan's start for every
+     * pilot: key R and the automatic respawn 'start' go there instead of the scan's own start, and "back to the scan's
+     * start" (usePilotStart(null)) goes there too. One of another version or one that fails the checks of a pilot's start
+     * now (a wall after the walls changed) is not used: the scan's own start stands, and the answer says why. The start
+     * moves only when it was the scan's (a pilot's own or a course's start stays); the craft does not move here.
+     */
+    useAcceptedStart(start: PilotStart | null): PilotStartRefusal | 'version' | null {
+        if (this.builtin) return 'world';
+        const why = start ? this.startWhy(start) : null;
+        this.accepted = start && !why ? start : null;
+        if (this.homeFrom === 'scan' || this.homeFrom === 'accepted') this.baseStart();
+        return why;
+    }
+
+    /** the scan's start: the accepted one (useAcceptedStart) when there is one, else the scan's own (findSpawn) */
+    private baseStart(): void {
+        if (this.accepted) {
+            this.spawn = flownOfPilotStart(this.accepted, this.transform);
+            this.spawnFrom = 'accepted';
+        } else {
+            this.spawn = [...this.scanSpawn];
+            this.spawnFrom = 'scan';
+        }
+    }
+
+    /** why a start in the scan's own coordinates cannot be the start now: another version of the scan, or pilotStartWhy */
+    private startWhy(start: PilotStart): PilotStartWhy | 'version' | null {
+        if (start.v !== this.scene.version) return 'version';
+        return this.pilotStartWhy(flownOfPilotStart(start, this.transform));
+    }
+
+    /** pilotStartCheck over the scan's walls (switched off or not); a scan without walls has nothing to check */
+    private pilotStartWhy(p: readonly number[]): PilotStartWhy | null {
+        return this.collision ? pilotStartCheck(this.collision, p, this.params.boundRadius + 0.03) : null;
     }
 
     /** on / off (the pilot's switch on a scan with walls) or none (the scan has no walls). */
@@ -817,7 +931,44 @@ export class FlightSession {
         const at: [number, number, number, number] = [pose.pos[0], pose.pos[1], pose.pos[2], pose.yawDeg];
         const out = this.wallsOn ? pushOut(this.collision, at, this.params.boundRadius + 0.03) : null;
         this.spawn = out ?? at;
+        this.spawnFrom = 'course';
         this.respawnStart();
+    }
+
+    /**
+     * Fix m92-start: Fly by Sound's place for the craft (its last checkpoint, its own start) becomes the start of key R while
+     * sound mode runs, under its own name: a course's guard (course/start-log.ts) leaves it alone. The start it stands over is
+     * kept, and comes back when sound mode ends (endSoundStart).
+     */
+    placeForSound(pose: { readonly pos: ArrayLike<number>; readonly yawDeg: number }): void {
+        if (this.spawnFrom !== 'sound') this.underSound = { spawn: [...this.spawn], from: this.spawnFrom };
+        this.spawn = [pose.pos[0]!, pose.pos[1]!, pose.pos[2]!, pose.yawDeg];
+        this.spawnFrom = 'sound';
+        this.respawnStart();
+    }
+
+    /** Degrees between the drone's attitude now and the one a respawn at the start gives it: upright, facing the start's yaw. */
+    get offStartDeg(): number {
+        const s = this.sim.s;
+        const half = (this.spawn[3] * Math.PI) / 360;
+        const dot = Math.abs(s[S.qw] * Math.cos(half) - s[S.qy] * Math.sin(half));
+        return (2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+    }
+
+    /** Sound mode ended: the start of before it (a course's, the pilot's, the scan's) is key R's again. The craft does not move. */
+    endSoundStart(): void {
+        const home = this.underSound;
+        this.underSound = null;
+        if (this.spawnFrom !== 'sound' || !home) return;
+        // walls that changed meanwhile may hold it: the scan's start then, as setWalls does
+        if (!this.spawnIsFree(home.spawn)) return this.baseStart();
+        this.spawn = home.spawn;
+        this.spawnFrom = home.from;
+    }
+
+    /** whose start key R has outside sound mode: the one under sound mode's own while that is set */
+    get homeFrom(): SpawnFrom {
+        return this.spawnFrom === 'sound' && this.underSound ? this.underSound.from : this.spawnFrom;
     }
 
     /** Y: back rewindS along the path now (or from the crash when crashed), at the next tick. */
@@ -1006,6 +1157,42 @@ export class FlightSession {
         return true;
     }
 
+    /**
+     * Lane fix-m90-gen (review finding 2): the queued walls in use NOW for an action that waited for them (a course pressed in
+     * flight, its flight held at the pressed place). A flying craft stays where it is, in a new life on the new walls (its
+     * header names them, so the log replays); one a wall would hold moves the least distance out ('moved', metres); a
+     * parked or crashed craft, a replay, or one no free spot is near starts at the spawn as at a restart. Null: nothing queued.
+     */
+    takeQueuedHere(): WallsArrival | null {
+        const w = this.pendingWalls;
+        if (!w || !this.runner) return null;
+        if (!this.flying) {
+            this.rebuildSim(this.presetId, this.overrides);
+            return { kind: 'spawn' };
+        }
+        const here = this.here();
+        this.pendingWalls = null;
+        this.setWalls(w.json, w.bin, w.sha);
+        // new walls, a new floor: the model measures its wind from it (as rebuildSim does after takePendingWalls)
+        this.compileModel();
+        let arrival: WallsArrival = { kind: 'kept' };
+        let at = here;
+        if (!this.spawnIsFree(here)) {
+            const out = pushOut(this.collision, here, this.params.boundRadius + 0.03);
+            if (out) {
+                at = out;
+                arrival = { kind: 'moved', m: Math.hypot(out[0] - here[0], out[1] - here[1], out[2] - here[2]) };
+            } else {
+                at = [this.spawn[0], this.spawn[1], this.spawn[2], this.spawn[3]];
+                arrival = { kind: 'spawn' };
+            }
+        }
+        this.replay = null;
+        this.newLife(at, arrival.kind === 'kept' ? 'settings' : 'world');
+        w.onSwap?.(this.collisionSha256!);
+        return arrival;
+    }
+
     /** Swap the queued walls in (setWalls); true when there were some. The caller recompiles the model. */
     private takePendingWalls(): boolean {
         const w = this.pendingWalls;
@@ -1030,7 +1217,12 @@ export class FlightSession {
         this.baseWorld = new VoxelContactWorld(collision);
         this.scaleWalls();
         this.collisionSha256 = digest;
-        if (!this.spawnIsFree()) this.spawn = this.findSpawn();
+        // an accepted start the new walls put into a wall is the scan's start no longer (lane p-start-server)
+        if (this.accepted && this.startWhy(this.accepted)) this.accepted = null;
+        if (!this.spawnIsFree()) {
+            this.spawn = this.findSpawn();
+            this.spawnFrom = 'scan';
+        }
         // new walls, a new floor under the spawn: the next flight model's wind measures from it
         this.windGroundM = this.groundUnderSpawn();
     }
@@ -1075,6 +1267,13 @@ export class FlightSession {
         const walls = sceneWalls(base, this.floaterMinBlocks, this.ceilingM);
         this.collision = scaledCollision(walls, this.transform);
         this.world = isIdentity(this.transform) && walls === base ? this.baseWorld : new VoxelContactWorld(this.collision);
+    }
+
+    /** Lane m93-fix (M8): the walls as they would be flown with the scene placed by `tr` (scaleWalls' own steps): a link's course is
+     *  laid again in the placement it was laid in, whatever the scene's size is now. Null: the scan has no walls yet. */
+    wallsAt(tr: SceneTransform): VoxelCollision | null {
+        const base = this.baseCollision;
+        return base ? scaledCollision(sceneWalls(base, this.floaterMinBlocks, this.ceilingM), tr) : null;
     }
 
     /** The scene as a life header holds it: the transform, the floater filter with its walls' hash (G.3), the ceiling (v0.7). */
@@ -1175,6 +1374,12 @@ export class FlightSession {
         this.scaleWalls();
         const sp = map(this.spawn[0], this.spawn[1], this.spawn[2]);
         this.spawn = [sp[0], sp[1], sp[2], this.spawn[3]];
+        const ss = map(this.scanSpawn[0], this.scanSpawn[1], this.scanSpawn[2]);
+        this.scanSpawn = [ss[0], ss[1], ss[2], this.scanSpawn[3]];
+        if (this.underSound) {
+            const u = this.underSound.spawn, h = map(u[0], u[1], u[2]);
+            this.underSound = { ...this.underSound, spawn: [h[0], h[1], h[2], u[3]] };
+        }
         if (!this.runner) return { transform: to, pushed: false };
         this.replay = null;
         this.history.mapPositions(map);

@@ -69,7 +69,9 @@ class ExtraRoutes(unittest.TestCase):
                                   r"sessions", f"sessions/{sid}/package", f"sessions/{sid}/resend", f"sessions/{sid}/delete",
                                   # train 2: the admin's courses (tracks_admin.py, tracks-plan 2.10)
                                   r"tracks", f"tracks/{tid}/v([0-9]{{1,4}})", f"tracks/{tid}/hide", f"tracks/{tid}/delete",
-                                  f"tracks/{tid}/v([0-9]{{1,4}})/delete", f"tracks/{tid}/versions", f"tracks/{tid}/(votes|broken)/reset"})
+                                  f"tracks/{tid}/v([0-9]{{1,4}})/delete", f"tracks/{tid}/versions", f"tracks/{tid}/(votes|broken)/reset",
+                                  # train 5 car 14: the starts pilots offer (starts_admin.py, lane p-start-server)
+                                  r"starts", r"starts/([0-9a-f]{12})/accept", r"starts/([0-9a-f]{12})/reject", r"starts/own/([0-9a-f]{6,32})"})
         # control: an unknown admin path still falls through to the built-in 404
         st, _b, _h = self.api.handle("GET", "/api/admin/nothing", Headers({"Cookie": self.cookie}), lambda n: b"", "1.2.3.4")
         self.assertEqual(st, 404)

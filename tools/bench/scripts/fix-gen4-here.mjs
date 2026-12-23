@@ -5,6 +5,8 @@
 //   2 here    the drone stands at PLACE ([84, 14, -72]); key Escape (the pause), key Shift+G, the mouse clicks Beginner, Here,
 //             Build: the page asks at the drone's place (within 1 m of PLACE), and either gate 1 lies within 10 m of the place
 //             asked, or the 'not-here' box shows its words and its one button, the pointer lock let go (the cursor to press it)
+//             Car 22: or, the owner's message 92 ("pressed, and it is generated", lane m92-gen), a course at the nearest place with
+//             room, at most 60 m away, and the page says how far from the drone it is (course.adapted): never a silent far course
 //   3 grow    (when the box showed) the mouse presses the box's button: a beginner course over the whole scan comes up
 //             ('wide'); when a course came up in step 2 this step passes with nothing to press
 // Before lane fix-gen4 (the live site) step 2 FAILS: gate 1 laid 36-38 m from the place asked (the review of fix-gen3).
@@ -32,6 +34,8 @@ const VIA = ['switch', 'editor'].includes(process.env.VIA) ? process.env.VIA : '
 const SCENE = '2f1ddf5f';
 const PLACE = [84, 14, -72];
 const ANCHOR_M = 10;
+/** packages/tracks adapt.ts: the farthest near place a press may take by itself */
+const MOVED_M = 60;
 const PARAMS = `nowarn=1&set.input.howToFly=false&set.input.play=easy${RENDER ? '' : '&render=off'}`;
 
 const out = { probe: 'fix-gen4-here', base, scene: SCENE, place: PLACE, live: !/localhost|127\.0\.0\.1/.test(base), via: VIA, render: RENDER, viewport: '1536x730@1.25', date: new Date().toISOString(), steps: [], blocked: [], errors: [] };
@@ -55,7 +59,7 @@ const READ = () => {
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0, problem: c ? c.problem ?? null : null,
         poses: poses.map((q) => q.pos.map((v) => Math.round(v * 100) / 100)),
-        request: c ? c.request ?? null : null,
+        request: c ? c.request ?? null : null, adapted: c ? c.adapted ?? null : null,
         drone: s ? [s[0], s[1], s[2]] : null,
         box: b ? { text: (b.querySelector('.gen-noroom-text') || b).textContent, button: grow ? grow.textContent : null, visible: !!r && r.width > 0 && r.height > 0 } : null
     };
@@ -214,9 +218,12 @@ try {
     // the box asks a choice by the mouse: the pointer lock is let go while it shows (lane fix-gen4 S3, play/mouse-look.ts CURSOR_WINDOWS)
     const notHere = !laid && a2.problem === 'not here' && !!a2.box && a2.box.visible && !!a2.box.button && !a2.lock
         && (VIA !== 'editor' || (!!out.editorAtAnswer && out.editorAtAnswer.buttonOnTop));
-    check(2, 'here: asked at the drone\'s place; gate 1 within 10 m of the place asked, or the not-here box with its button',
-        paused && opened && pressed.every(Boolean) && flat(drone, PLACE) <= 1 && flat(asked, PLACE) <= 1 && (near || notHere),
-        { drone, asked, answer: laid ? 'course' : a2.problem, gate1ToAskedM: gate1M, gates: a2.gates, box: a2.box, lockAtAnswer: a2.lock, ms: a2.ms, paused, opened, pressed, level: a2.request ? a2.request.level : null, spread: a2.request ? a2.request.spread : null });
+    const awayM = flat(asked, PLACE);
+    const told = /Built (\d+) m from the drone/.exec(a2.adapted || '');
+    const movedTold = near && awayM > 1 && awayM <= MOVED_M && !!told && Math.abs(Number(told[1]) - awayM) <= 12;
+    check(2, 'here: asked at the drone\'s place; gate 1 within 10 m of the place asked, or the not-here box with its button, or a near place and its line',
+        paused && opened && pressed.every(Boolean) && flat(drone, PLACE) <= 1 && ((awayM <= 1 && (near || notHere)) || movedTold),
+        { drone, asked, awayM, said: a2.adapted, answer: laid ? 'course' : a2.problem, gate1ToAskedM: gate1M, gates: a2.gates, box: a2.box, lockAtAnswer: a2.lock, ms: a2.ms, paused, opened, pressed, level: a2.request ? a2.request.level : null, spread: a2.request ? a2.request.spread : null });
 
     // 3 the box's button by the mouse: a beginner course over the whole scan
     if (notHere) {

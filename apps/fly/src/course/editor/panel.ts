@@ -263,6 +263,11 @@ export class EditorPanel {
         return !this.offer.hidden;
     }
 
+    /** key Esc at the Save dialog: its cross */
+    closeOffer(): void {
+        if (this.offering()) this.answer('close');
+    }
+
     private answer(a: FixAnswer): void {
         const on = this.offerAnswer;
         this.askSave(null);

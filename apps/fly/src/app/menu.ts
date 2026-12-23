@@ -83,7 +83,7 @@ export class PauseMenu implements MenuRegistry {
         this.closeUi = pauseMenu(this.ui, entries, (i) => this.pick(items[i], true), () => this.close(), this.summary?.() ?? null, rows, { showAll: () => this.showAll(more), focus });
         // with the menu up, a key shown beside an item is that item (P / Esc continue, R restarts); so is
         // a radio switch's action (KeyRouter.trigger), which is no user activation
-        for (const it of items) if (it.action && this.keys.routes(it.action)) this.unbind.push(this.keys.on(it.action, (_e, source) => this.pick(it, isUserGesture(source))));
+        for (const it of items) if (it.action && this.keys.routes(it.action)) this.unbind.push(this.keys.on(it.action, (e, source) => { if (!e.repeat) this.pick(it, isUserGesture(source)); }));
     }
 
     /** "Always show everything": the level becomes expert, and the menu is drawn again with every item in its list. */
@@ -91,6 +91,25 @@ export class PauseMenu implements MenuRegistry {
         this.levels.showAll();
         this.dismiss();
         this.show(focus);
+    }
+
+    /**
+     * Integration car 16 (seam m87-default-page x the pause menu): an item's label or state changed while the menu is up
+     * (the on-screen Course on/off pressed beside the open menu): the open menu's labels and disabled states follow, in
+     * place, so the focus and the scroll stay where they are. Writes only what changed; nothing when the menu is closed.
+     */
+    relabel(): void {
+        const root = this.closeUi ? this.ui.querySelector('.pause-menu') : null;
+        if (!root) return;
+        for (const it of this.list) {
+            const el = root.querySelector<HTMLElement>(`[data-action="${it.id}"]`);
+            if (!el) continue;
+            const span = el.querySelector('.pm-label');
+            const text = it.label?.();
+            if (span && text !== undefined && span.textContent !== text) span.textContent = text;
+            const off = it.enabled?.() === false;
+            if (el.tagName === 'BUTTON' && (el as HTMLButtonElement).disabled !== off) (el as HTMLButtonElement).disabled = off;
+        }
     }
 
     close(): void {

@@ -1,0 +1,325 @@
+{
+ "site": "http://localhost:8282",
+ "scene": "70b50d42",
+ "course": "gen",
+ "gates": 8,
+ "limitMs": 50,
+ "webglForced": false,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "steps": {},
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "mouse": false,
+ "cpuThrottle": 1,
+ "owner": true,
+ "console": [
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "error: Failed to load resource: the server responded with a status of 403 ()",
+  "warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED",
+  "error: Failed to load resource: net::ERR_FAILED"
+ ],
+ "apiGets": [
+  "/api/catalog",
+  "/api/tracks?scene=70b50d42"
+ ],
+ "api": "webgpu",
+ "loaded": {
+  "gates": 8,
+  "drawn": 52,
+  "problem": null,
+  "source": "generated"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 8,
+ "shaderIdsBefore": [
+  21,
+  22,
+  23
+ ],
+ "firstPassShaders": [
+  "/Untitled/course-stage/course-gate | Untitled #497 new->1",
+  "shader 22 StandardShader-forward-proc on /Untitled/course-stage/course-gate | Untitled #497 mesh 9 cull true new->1",
+  "/Untitled/course-stage/course-plate | Untitled #490 new->1",
+  "shader 23 StandardShader-forward-proc on /Untitled/course-stage/course-plate | Untitled #490 mesh 8 cull true new->1",
+  "/Untitled/course-stage/course-path-number | Untitled #491 new->1",
+  "shader 23 StandardShader-forward-proc on /Untitled/course-stage/course-path-number | Untitled #491 mesh 8 cull true new->1"
+ ],
+ "frames": {
+  "count": 438,
+  "held": 4,
+  "p50ms": 33.3,
+  "p99ms": 33.7,
+  "maxMs": 33.9,
+  "maxDrawnGapMs": 66.9,
+  "gpuDoneP50ms": 8.8
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 44.9,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "createTexture": 15,
+    "copyExternalImageToTexture": 11,
+    "writeTexture": 15,
+    "writeBuffer": 629932,
+    "createBuffer": 19
+   },
+   "opsBefore": {
+    "writeBuffer": 621806,
+    "createBuffer": 18,
+    "writeTexture": 11,
+    "createTexture": 5,
+    "copyExternalImageToTexture": 5
+   }
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 19.5,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeTexture": 19,
+    "writeBuffer": 634737,
+    "createBuffer": 23,
+    "createTexture": 41,
+    "copyExternalImageToTexture": 31
+   },
+   "opsBefore": {
+    "writeBuffer": 620862,
+    "createBuffer": 20,
+    "createTexture": 108,
+    "writeTexture": 105,
+    "copyExternalImageToTexture": 19
+   }
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 25,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "createTexture": 24,
+    "copyExternalImageToTexture": 18,
+    "writeTexture": 17,
+    "writeBuffer": 636026,
+    "createBuffer": 21
+   },
+   "opsBefore": {
+    "writeBuffer": 621987,
+    "createBuffer": 21,
+    "createTexture": 21,
+    "copyExternalImageToTexture": 17,
+    "writeTexture": 18
+   }
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 21,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeTexture": 15,
+    "writeBuffer": 336008,
+    "createBuffer": 21,
+    "createTexture": 31,
+    "copyExternalImageToTexture": 25
+   },
+   "opsBefore": {
+    "writeBuffer": 321723,
+    "createBuffer": 9,
+    "writeTexture": 12
+   }
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 24.8,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "createTexture": 71,
+    "copyExternalImageToTexture": 55,
+    "writeTexture": 22,
+    "writeBuffer": 633754,
+    "createBuffer": 25
+   },
+   "opsBefore": {
+    "writeBuffer": 623784,
+    "createBuffer": 21,
+    "writeTexture": 17,
+    "createTexture": 32,
+    "copyExternalImageToTexture": 26
+   }
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 66.6,
+   "held": 2,
+   "gpuDoneMaxMs": 91.3,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeTexture": 15,
+    "writeBuffer": 634313,
+    "createBuffer": 18,
+    "createTexture": 14,
+    "copyExternalImageToTexture": 12
+   },
+   "opsBefore": {
+    "writeBuffer": 617344,
+    "writeTexture": 13,
+    "createTexture": 27,
+    "copyExternalImageToTexture": 21,
+    "createBuffer": 17
+   }
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 17.6,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "createTexture": 45,
+    "copyExternalImageToTexture": 35,
+    "writeTexture": 19,
+    "writeBuffer": 635714,
+    "createBuffer": 22
+   },
+   "opsBefore": {
+    "writeBuffer": 619655,
+    "createBuffer": 21,
+    "createTexture": 24,
+    "copyExternalImageToTexture": 18,
+    "writeTexture": 14
+   }
+  },
+  {
+   "gate": 8,
+   "next": 0,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 13.9,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "made": 0,
+   "ops": {
+    "writeTexture": 15,
+    "writeBuffer": 635905,
+    "createBuffer": 18,
+    "createTexture": 10,
+    "copyExternalImageToTexture": 8
+   },
+   "opsBefore": {
+    "writeBuffer": 322960,
+    "createBuffer": 20,
+    "writeTexture": 7
+   }
+  }
+ ],
+ "madeAtPasses": 0,
+ "passesSeen": 8,
+ "medianWorstMs": 33.5,
+ "worstMs": 66.6,
+ "allPassed": true,
+ "hitch": true,
+ "verdict": "FAIL"
+}

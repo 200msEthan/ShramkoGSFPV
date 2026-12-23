@@ -31,6 +31,55 @@ export type BarRect = readonly [number, number, number, number];
 /** the gap kept between the bar and the page's edge or a box it keeps clear of, CSS px */
 const BAR_GAP_PX = 8;
 
+/** A box on the page as getBoundingClientRect gives it (only the edges are read), CSS px. */
+export interface Edges { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+
+/** fix-editor-bar: the gap kept between the editor's top bar and the page's top-row buttons, CSS px */
+export const ROW_GAP_PX = 6;
+
+/** fix-editor-bar (the owner: nothing lies over another thing; the acceptance of cars 15 and 16 at 1536x730 found the hint
+ * over Motor sound, Full screen, Messages and Share): the editor's top bar (top-bar.ts) is centred at the top and the page's
+ * top-row buttons (ui/top-row.ts .top-actions) grow from the right edge at nearly the same height. When the bar starts above
+ * the row and reaches, `gap` wider, into the row's columns, the row goes under the bar: the row's new top (page px) is
+ * returned, else null (the row stays where fly.css puts it). A bar that already sits under the row (a phone, editor.css)
+ * moves nothing, and so does a hidden bar or row (no width). The row moved under the bar keeps the answer the same. */
+export function rowUnderBar(bar: Edges, row: Edges, gap: number = ROW_GAP_PX): number | null {
+    if (!(bar.right > bar.left) || !(bar.bottom > bar.top) || !(row.right > row.left)) return null;
+    if (!(bar.top < row.top)) return null;
+    const sideways = bar.left < row.right + gap && row.left < bar.right + gap;
+    return sideways ? Math.ceil(bar.bottom + gap) : null;
+}
+
+/** fix-editor-bar: the hint line's full width (editor.css .ce-tb-line) and the narrowest it is cut to, CSS px */
+export const LINE_FULL_PX = 420;
+export const LINE_MIN_PX = 160;
+
+/** fix-editor-bar run 2 (the layout probe at 1280x720: the centred bar, left 176.8, lay over the OSD mode line .osd.tl,
+ * right 184.6): on a wide view the centred bar `fullW` wide (its hint line at LINE_FULL_PX) keeps right of `box` when it
+ * stands at the bar's height (`top`..`bottom`). It moves right by `shift` px, and when the view has no room for that its
+ * hint line is cut to `line` px (not under LINE_MIN_PX; the line wraps to two rows and says the rest in Messages). */
+export function barBeside(viewW: number, fullW: number, top: number, bottom: number, box: Edges | null, gap: number = BAR_GAP_PX): { shift: number; line: number } {
+    const keep = { shift: 0, line: LINE_FULL_PX };
+    if (!box || !(box.right > box.left) || !(box.bottom > top) || !(box.top < bottom)) return keep;
+    const minLeft = box.right + gap;
+    const maxRight = viewW - gap;
+    if ((viewW - fullW) / 2 >= minLeft) return keep;
+    const cut = Math.max(0, Math.min(LINE_FULL_PX - LINE_MIN_PX, minLeft + fullW - maxRight));
+    const w = fullW - cut;
+    const centred = (viewW - w) / 2;
+    const shift = Math.max(0, Math.min(minLeft - centred, maxRight - (centred + w)));
+    return { shift: Math.ceil(shift), line: LINE_FULL_PX - Math.ceil(cut) };
+}
+
+/** fix-editor-bar run 2 (390x844: the sound button stands alone under the top row at the right edge, fly.css .btn.speaker,
+ * and the bar under the row lay over it): the bar's top (page px) under `box` when it reaches into the box's columns and the
+ * box starts above the bar's bottom, else null. Stable: the bar moved under the box gets the same answer. */
+export function barUnder(bar: Edges, box: Edges | null, gap: number = BAR_GAP_PX): number | null {
+    if (!box || !(box.right > box.left) || !(box.bottom > box.top) || !(bar.right > bar.left)) return null;
+    const sideways = bar.left < box.right + gap && box.left < bar.right + gap;
+    return sideways && box.top < bar.bottom ? Math.ceil(box.bottom + gap) : null;
+}
+
 function overlaps(x: number, y: number, bw: number, bh: number, r: BarRect): boolean {
     return x < r[0] + r[2] && r[0] < x + bw && y < r[1] + r[3] && r[1] < y + bh;
 }

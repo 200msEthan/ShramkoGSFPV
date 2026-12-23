@@ -5,11 +5,13 @@
 // resets ask "sure?" and wait for a second click. The server (apps/api/tracks_admin.py) checks everything again and logs each action.
 import { h, clear } from '../../ui/dom';
 import { locale, t } from '../i18n';
-import type { AdminClient } from '../api';
+import type { AdminClient, CatalogState } from '../api';
 import { ApiError } from '../api';
 import { TracksAdminClient } from './api';
 import { confirmStep, editorLink, isHidden, markParts, matches, renamed, sortRows, sortScenes, titleIssue } from './model';
 import type { AdminTrackRow, Mark, SceneCount, SortBy } from './model';
+import { defaultOf, setDefault } from './default-course';
+import type { WithDefaultCourse } from './default-course';
 
 const CONFIRM_MS = 6000;
 
@@ -42,8 +44,13 @@ export class TracksTab {
     private confirmTimer: ReturnType<typeof setTimeout> | null = null;
     private askedAt = 0;
     private busy = false;
+    /** the scene's default course (lane m87-default-admin): in the catalogue draft, in the published catalogue, '' for none */
+    private draftDefault = '';
+    private liveDefault = '';
+    /** the scene has an entry in the catalogue draft (only then can it have a default course) */
+    private inCatalog = false;
 
-    constructor(api: AdminClient, private readonly say: (msg: string, bad?: boolean) => void) {
+    constructor(private readonly api: AdminClient, private readonly say: (msg: string, bad?: boolean) => void) {
         this.client = new TracksAdminClient(api);
         this.root = h('div', { class: 'tab-body tracks', 'data-testid': 'tracks' }, this.head, this.listBox);
     }
@@ -60,8 +67,27 @@ export class TracksTab {
 
     private async loadRows(): Promise<void> {
         this.rows = this.scene ? (await this.client.rows(this.scene)).tracks ?? [] : [];
+        const cat = this.scene ? await this.api.get<CatalogState>('catalog') : null;
+        this.inCatalog = cat?.draft.scenes.some((s) => s.id === this.scene) ?? false;
+        this.draftDefault = defaultOf(cat?.draft.scenes, this.scene);
+        this.liveDefault = defaultOf(cat?.published?.scenes, this.scene);
         this.renderHead();
         this.renderList();
+    }
+
+    /** Make default / Remove default: writes the scene's `defaultCourse` into the catalogue draft (read fresh, so nothing the
+     *  Scenes tab saved is lost); Publish in the Scenes tab makes it live. */
+    private async writeDefault(id: string): Promise<void> {
+        const st = await this.api.get<CatalogState>('catalog');
+        const entry = st.draft.scenes.find((s) => s.id === this.scene) as WithDefaultCourse | undefined;
+        if (!entry) throw new Error(t('admin.defaultCourse.notInCatalog'));
+        setDefault(entry, id);
+        await this.api.post<CatalogState>('catalog/draft', { catalog: st.draft });
+    }
+
+    /** A hide or a delete that took the scene's default course out of the draft says so in the same line. */
+    private static cleared(done: string): (answer: unknown) => string {
+        return (answer) => ((answer as { defaultCleared?: unknown[] } | null)?.defaultCleared?.length ? `${done} ${t('admin.defaultCourse.cleared')}` : done);
     }
 
     private fail(e: unknown): void {
@@ -71,13 +97,13 @@ export class TracksTab {
         this.say(t('admin.tracks.error', { why: w === key ? why : w }), true);
     }
 
-    private async act(fn: () => Promise<unknown>, done: string): Promise<void> {
+    private async act(fn: () => Promise<unknown>, done: string | ((answer: unknown) => string)): Promise<void> {
         if (this.busy) return;
         this.busy = true;
         this.confirming = null;
         try {
-            await fn();
-            this.say(done);
+            const answer = await fn();
+            this.say(typeof done === 'string' ? done : done(answer));
             this.renaming = null;
             const keep = this.scene;
             this.scenes = sortScenes((await this.client.scenes()).scenes ?? []);
@@ -148,11 +174,21 @@ export class TracksTab {
         const box = h('div', { class: 't-list', 'data-testid': 't-list' });
         const shown = sortRows(this.rows, this.sort).filter((r) => matches(r, this.query));
         if (this.scene) box.append(h('p', { class: 'muted', 'data-testid': 't-count' }, t('admin.tracks.count', { shown: shown.length, all: this.rows.length, hidden: this.rows.filter(isHidden).length })));
+        if (this.scene && !this.inCatalog) box.append(h('p', { class: 'muted', 'data-testid': 't-default-none' }, t('admin.defaultCourse.notInCatalog')));
         const ul = h('ul', { class: 'rows' });
         for (const r of shown) ul.append(this.renderRow(r));
         box.append(ul);
         this.listBox.replaceWith(box);
         this.listBox = box;
+    }
+
+    /** The default course's mark: the draft's default (with "not live yet" until Publish), or the live default the draft drops. */
+    private defaultMark(id: string): HTMLElement | '' {
+        if (id === this.draftDefault) {
+            const words = this.draftDefault === this.liveDefault ? t('admin.defaultCourse.mark') : `${t('admin.defaultCourse.mark')} ${t('admin.defaultCourse.notLive')}`;
+            return h('span', { class: 'default-mark', 'data-testid': 't-default' }, words);
+        }
+        return id === this.liveDefault ? h('span', { class: 'muted', 'data-testid': 't-default-live' }, t('admin.defaultCourse.liveOnly')) : '';
     }
 
     private renderRow(r: AdminTrackRow): HTMLElement {
@@ -166,18 +202,24 @@ export class TracksTab {
             h('span', { 'data-testid': 't-votes' }, t('admin.tracks.votes', { up: r.up, down: r.down, broken: r.broken })),
             h('span', { 'data-testid': 't-versions' }, t('admin.tracks.versions', { list: r.versions.map((n) => `v${n}`).join(', '), latest: r.version })),
             hidden ? h('span', { class: 'bad', 'data-testid': 't-hidden' }, t(r.hidden === 'cap' ? 'admin.tracks.hiddenCap' : 'admin.tracks.hiddenNote')) : '',
+            this.defaultMark(r.id),
             r.origin ? h('span', { class: 'muted' }, t('admin.tracks.forkOf', { id: r.origin.id, n: r.origin.version })) : ''
         );
         const actions = h('div', { class: 'row-actions' },
             hidden
                 ? h('span', { class: 'muted', 'data-testid': 't-open-hidden' }, t('admin.tracks.openHidden'))
                 : h('a', { class: 'btn small', href: editorLink(locale, this.scene, r.id, r.version), target: '_blank', rel: 'noopener', 'data-action': 't-open' }, t('admin.tracks.open')),
-            h('button', { type: 'button', class: 'btn small', 'data-action': 't-hide', disabled: this.busy, onclick: () => void this.act(() => this.client.hide(r.id, !hidden), t(hidden ? 'admin.tracks.shownDone' : 'admin.tracks.hiddenDone')) }, t(hidden ? 'admin.tracks.show' : 'admin.tracks.hide')),
+            this.inCatalog && !hidden
+                ? r.id === this.draftDefault
+                    ? h('button', { type: 'button', class: 'btn small', 'data-action': 't-default-remove', disabled: this.busy, onclick: () => void this.act(() => this.writeDefault(''), t('admin.defaultCourse.removedDone')) }, t('admin.defaultCourse.remove'))
+                    : h('button', { type: 'button', class: 'btn small', 'data-action': 't-default-make', disabled: this.busy, onclick: () => void this.act(() => this.writeDefault(r.id), t('admin.defaultCourse.madeDone')) }, t('admin.defaultCourse.make'))
+                : '',
+            h('button', { type: 'button', class: 'btn small', 'data-action': 't-hide', disabled: this.busy, onclick: () => void this.act(() => this.client.hide(r.id, !hidden), hidden ? t('admin.tracks.shownDone') : TracksTab.cleared(t('admin.tracks.hiddenDone'))) }, t(hidden ? 'admin.tracks.show' : 'admin.tracks.hide')),
             h('button', { type: 'button', class: 'btn small', 'data-action': 't-rename', disabled: this.busy, onclick: () => { this.renaming = this.renaming === r.id ? null : r.id; this.renderList(); } }, t('admin.tracks.rename')),
             ask(`reset-votes:${r.id}`, t('admin.tracks.resetVotes'), () => void this.act(() => this.client.reset(r.id, 'votes'), t('admin.tracks.resetDone')), 't-reset-votes'),
             ask(`reset-broken:${r.id}`, t('admin.tracks.resetBroken'), () => void this.act(() => this.client.reset(r.id, 'broken'), t('admin.tracks.resetDone')), 't-reset-broken'),
-            ...r.versions.map((n) => ask(`delete:${r.id}:${n}`, t('admin.tracks.deleteVersion', { n }), () => void this.act(() => this.client.remove(r.id, n), t('admin.tracks.deletedVersion', { n })), `t-delete-v${n}`)),
-            ask(`delete:${r.id}`, t('admin.tracks.delete'), () => void this.act(() => this.client.remove(r.id, null), t('admin.tracks.deleted')), 't-delete')
+            ...r.versions.map((n) => ask(`delete:${r.id}:${n}`, t('admin.tracks.deleteVersion', { n }), () => void this.act(() => this.client.remove(r.id, n), TracksTab.cleared(t('admin.tracks.deletedVersion', { n }))), `t-delete-v${n}`)),
+            ask(`delete:${r.id}`, t('admin.tracks.delete'), () => void this.act(() => this.client.remove(r.id, null), TracksTab.cleared(t('admin.tracks.deleted'))), 't-delete')
         );
         const li = h('li', { class: `row${hidden ? ' is-hidden' : ''}`, 'data-id': r.id }, h('div', { class: 'row-main' }, info), actions);
         if (this.renaming === r.id) li.append(this.renameForm(r));

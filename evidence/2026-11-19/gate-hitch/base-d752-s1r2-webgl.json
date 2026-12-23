@@ -1,0 +1,141 @@
+{
+ "site": "http://localhost:8280",
+ "scene": "d752c7bd",
+ "course": "d752c7bd-ca576231",
+ "gates": 8,
+ "limitMs": 50,
+ "webglForced": true,
+ "errors": [],
+ "posts": [
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e",
+  "POST /api/e"
+ ],
+ "browser": {
+  "kind": "system-chrome",
+  "version": "159.0.8154.59",
+  "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "why": "installed"
+ },
+ "cpuThrottle": 1,
+ "owner": true,
+ "api": "webgl2",
+ "loaded": {
+  "gates": 24,
+  "drawn": 116,
+  "problem": null,
+  "source": "server"
+ },
+ "pilot": {
+  "bot": true
+ },
+ "unit": 1,
+ "courseGates": 24,
+ "frames": {
+  "count": 403,
+  "held": 0,
+  "p50ms": 33.3,
+  "p99ms": 33.6,
+  "maxMs": 33.7,
+  "maxDrawnGapMs": 33.7,
+  "gpuDoneP50ms": 0
+ },
+ "table": [
+  {
+   "gate": 1,
+   "next": 1,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 2,
+   "next": 2,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 3,
+   "next": 3,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 4,
+   "next": 4,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 5,
+   "next": 5,
+   "longestFrameMs": 33.6,
+   "screenFrozenMs": 33.6,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 6,
+   "next": 6,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 7,
+   "next": 7,
+   "longestFrameMs": 33.5,
+   "screenFrozenMs": 33.5,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  },
+  {
+   "gate": 8,
+   "next": 8,
+   "longestFrameMs": 33.7,
+   "screenFrozenMs": 33.7,
+   "held": 0,
+   "gpuDoneMaxMs": 0,
+   "longTasksMs": [],
+   "pathBuilds": 1,
+   "ops": {}
+  }
+ ],
+ "steadyOpsPerHalfSecond": {},
+ "passesSeen": 8,
+ "medianWorstMs": 33.6,
+ "worstMs": 33.7,
+ "allPassed": true,
+ "hitch": false,
+ "verdict": "PASS"
+}

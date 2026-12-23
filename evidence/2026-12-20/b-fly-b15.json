@@ -1,0 +1,78 @@
+{
+  "name": "b-fly-b15",
+  "context": {
+    "browser": {
+      "kind": "system-chrome",
+      "version": "159.0.8154.59",
+      "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "why": "installed"
+    },
+    "date": "2026-12-20T23:38:54.452Z",
+    "gitHead": "04963f14",
+    "gitDirty": true,
+    "node": "v22.13.0",
+    "platform": "win32 10.0.19045",
+    "cpu": "Intel(R) Core(TM) i9-7980XE CPU @ 2.60GHz"
+  },
+  "site": "http://localhost:6180",
+  "render": "on",
+  "pass": true,
+  "flight": {
+    "phase": "rest",
+    "flip": {
+      "startTick": 5005,
+      "endTick": 5455,
+      "minUpY": -0.9999998748515548
+    },
+    "crash": {
+      "tick": 18522,
+      "speed": 8.565648919042033,
+      "px": -4.899018282169666,
+      "py": 2.1660896045074054,
+      "pz": 0.8999678014733062
+    },
+    "tick": 30112
+  },
+  "saved": {
+    "hash": "f6169601a0903f5c49ce1eec31c90ef20d939b41e4ad0714c0fc7049ca146839",
+    "endTick": 30112,
+    "records": 5631,
+    "lives": 2
+  },
+  "newTab": {
+    "saved": "f6169601a0903f5c49ce1eec31c90ef20d939b41e4ad0714c0fc7049ca146839",
+    "hash": "f6169601a0903f5c49ce1eec31c90ef20d939b41e4ad0714c0fc7049ca146839",
+    "endTick": 30112,
+    "lives": 2,
+    "refused": null
+  },
+  "cpuThrottle": {
+    "x1": {
+      "stepsPerWallSecond": 1005.483549351944,
+      "hitches": 0
+    },
+    "x4": {
+      "stepsPerWallSecond": 996.4377351088642,
+      "hitches": 0
+    }
+  },
+  "control": {
+    "atTick": 9305,
+    "channel": "throttle",
+    "lsb": {
+      "hash": "a4a95b3fd61ae760f5a2b0c97c513e53ea20989aa7e903366395fed991e42196",
+      "differs": true,
+      "maxDivergenceM": 0.016339622024639514,
+      "tamperedValue": -0.37452176213264465,
+      "fired": true
+    },
+    "twitch": {
+      "delta": 0.05,
+      "hash": "def889fb2122f4f6a67a42513527eae258d8350314d93335f55668ae5fabd7e6",
+      "differs": true,
+      "maxDivergenceM": 0.3440556679024438,
+      "tamperedValue": -0.37452176213264465,
+      "fired": true
+    }
+  }
+}

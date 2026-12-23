@@ -180,7 +180,7 @@ describe('n-save S3: the page goes through the verdict', () => {
     const page = readFileSync(join(root, 'apps/fly/src/app/builtin/course.ts'), 'utf8');
     it('saveMine and saveAdmin stop only on a blocker; warnings open the dialog once; Fix all is one undo step, then the save', () => {
         expect(page).not.toMatch(/canSave\(ed\)/);
-        expect(page).toMatch(/if \(v\.blockers\.length > 0\) return blockedSave\(v\.blockers\[0\]!\);\n\s*if \(v\.warnings\.length > 0 && !asIs\) return askSave\(v, \(\) => void saveMine\(nameIn, titleIn, true\)\);/);
+        expect(page).toMatch(/if \(v\.blockers\.length > 0\) return blockedSave\(v\.blockers\[0\]!\);\n\s*if \(v\.warnings\.length > 0 && !asIs\) return askSave\(v, \(\) => void saveMine\(nameIn, titleIn, true, onSaved\)\);/);
         expect(page).toMatch(/return askSave\(v, \(\) => void saveAdmin\(titleIn, true\)\)/);
         expect(page).toMatch(/applyEdit\(\{ kind: 'replace', gates: r\.course\.gates, selected: r\.moves\[0\]!\.index \}, 'fix'\)/);
         expect(page).toMatch(/applyEdit\(\{ kind: 'undo' \}, 'fix'\)/);

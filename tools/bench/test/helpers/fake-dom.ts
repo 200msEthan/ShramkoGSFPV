@@ -27,11 +27,13 @@ class FakeClassList {
 }
 
 /** The part of CSSStyleDeclaration the UI classes use: plain properties and (get|set)Property. */
-function fakeStyle(): Record<string, string> & { setProperty(k: string, v: string): void; getPropertyValue(k: string): string } {
+function fakeStyle(): Record<string, string> & { setProperty(k: string, v: string): void; getPropertyValue(k: string): string; removeProperty(k: string): string } {
     const props = new Map<string, string>();
     const o: Record<string, unknown> = {};
     o.setProperty = (k: string, v: string): void => { props.set(k, v); };
     o.getPropertyValue = (k: string): string => props.get(k) ?? '';
+    // fix-editor-bar run 2: the editor bar clears its own vars (top-bar.ts setVar)
+    o.removeProperty = (k: string): string => { const v = props.get(k) ?? ''; props.delete(k); return v; };
     return o as never;
 }
 
@@ -56,6 +58,10 @@ export class FakeElement {
     constructor(readonly tagName: string) {}
 
     /** reflects the `hidden` attribute, as a browser does (h() sets it as an attribute, the classes read the property) */
+    /** an input's text: the `value` attribute h() set until the page or a test types one (lane m90-gen) */
+    private typedValue: string | null = null;
+    get value(): string { return this.typedValue ?? this.attrs.get('value') ?? ''; }
+    set value(v: string) { this.typedValue = String(v); }
     get hidden(): boolean { return this.attrs.has('hidden'); }
     set hidden(v: boolean) { if (v) this.attrs.set('hidden', ''); else this.attrs.delete('hidden'); }
 

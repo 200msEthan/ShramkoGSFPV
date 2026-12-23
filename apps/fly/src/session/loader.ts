@@ -2,14 +2,13 @@
 // their bytes counted, the first view of the scan (its coarse level, or the whole of a single file) is
 // watched until it is drawable (reveal.ts: when, and why), and a progress report goes out every 100 ms
 // until the first view is on screen, with what the view waits for while it is prepared.
-import { sha256Hex } from '@gsfpv/sim-core';
-import { fetchVoxelCollision, VoxelContactWorld, NoCollisionError } from '@gsfpv/collision';
+import { openVoxelCollision, VoxelContactWorld } from '@gsfpv/collision';
 import type { VoxelCollision } from '@gsfpv/collision';
-import { cachedFetch } from '@gsfpv/scenes';
 import type { ResolvedScene } from '@gsfpv/scenes';
 import type { SplatRenderer, SplatBytes } from '@gsfpv/render-pc';
 import { RevealWatch, revealPartial } from './reveal';
 import type { FlyNow, RevealReason } from './reveal';
+import { readWallsOffThread } from './walls-read-thread';
 
 /** connect: scene settings, GPU, file lists; download: bytes; build: walls from bytes; prepare: first frame */
 export type LoadStage = 'connect' | 'download' | 'build' | 'prepare' | 'done';
@@ -82,6 +81,7 @@ interface WallsBytes {
     cached: boolean;
     bodyDone: boolean;
     built: boolean;
+    /** performance.now() of this page when the last byte came, 0 before the first */
     lastByteAt: number;
 }
 
@@ -95,16 +95,6 @@ export function nextPaint(): Promise<void> {
         requestAnimationFrame(() => setTimeout(resolve, 0));
         setTimeout(resolve, 50);
     });
-}
-
-/** Same digest as sha256Hex, computed off the main thread where WebCrypto exists (19 MB: ~200 ms less jank). */
-async function sha256Async(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-    const subtle = globalThis.crypto?.subtle;
-    if (!subtle) return sha256Hex(bytes);
-    const d = new Uint8Array(await subtle.digest('SHA-256', bytes));
-    let s = '';
-    for (let i = 0; i < d.length; i++) s += d[i].toString(16).padStart(2, '0');
-    return s;
 }
 
 /** The walls of a scan once built: the collision, its contact world, the digest of json + bin. */
@@ -187,59 +177,26 @@ export class SessionLoader {
         }
     }
 
-    /** Download and build the voxel walls, counting the .bin's bytes as they arrive; null: the scan has none. */
+    /**
+     * Download and build the voxel walls; null: the scan has none. The bytes are read, counted, kept in Cache Storage and
+     * digested in a worker (walls-read.ts): read on this thread they came one pipe's worth a drawn frame, minutes for 41 MB
+     * where a frame takes a second (lane c24-load).
+     */
     async loadWalls(url: string): Promise<LoadedWalls | null> {
         const w: WallsBytes = { got: 0, decoded: 0, netTotal: 0, sized: false, cached: false, bodyDone: false, built: false, lastByteAt: 0 };
         this.wallsBytes = w;
         const tC = performance.now();
-        const net = async (u: string, init?: RequestInit): Promise<Response> => {
-            const r = await fetch(u, this.signal ? { ...init, signal: this.signal } : init);
-            if (!u.endsWith('.voxel.bin')) return r;
-            if (r.status === 304) {
-                w.cached = true;
-                w.sized = true;
-                return r;
-            }
-            if (!r.ok || !r.body) return r;
-            w.netTotal = Number(r.headers.get('content-length')) || 0;
-            w.sized = true;
-            const counted = r.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-                transform(chunk, ctl) {
-                    w.got += chunk.byteLength;
-                    w.lastByteAt = performance.now();
-                    ctl.enqueue(chunk);
-                }
-            }));
-            // the stream is already decoded: the compressed Content-Length would not describe it
-            const headers = new Headers(r.headers);
-            headers.delete('content-length');
-            return new Response(counted, { status: r.status, statusText: r.statusText, headers });
-        };
-        // Cache Storage + ETag: a second visit gets "not modified" instead of 10 MB again
-        const get = async (u: RequestInfo | URL): Promise<Response> => {
-            const s = String(u);
-            const r = await cachedFetch(s, net);
-            if (s.endsWith('.voxel.json') && r.ok) {
-                try {
-                    const m = (await r.clone().json()) as { nodeCount?: number; leafDataCount?: number };
-                    w.decoded = 4 * ((m.nodeCount ?? 0) + (m.leafDataCount ?? 0));
-                } catch { /* fetchVoxelCollision reports a broken file */ }
-            }
-            return r;
-        };
         try {
-            const fc = await fetchVoxelCollision(url, get);
+            const raw = await readWallsOffThread(url, (c) => {
+                const { lastByte, ...count } = c;
+                Object.assign(w, count, { lastByteAt: lastByte > 0 ? lastByte - performance.timeOrigin : 0 });
+            }, this.signal);
+            if (!raw) return null;
             w.bodyDone = true;
             this.emit();
             await nextPaint(); // "Building the walls" reaches the screen before the work below
-            const both = new Uint8Array(fc.jsonBytes.length + fc.binBytes.length);
-            both.set(fc.jsonBytes, 0);
-            both.set(fc.binBytes, fc.jsonBytes.length);
-            const sha256 = await sha256Async(both);
-            return { collision: fc.collision, world: new VoxelContactWorld(fc.collision), sha256, ms: performance.now() - tC };
-        } catch (e) {
-            if (!(e instanceof NoCollisionError)) throw e;
-            return null;
+            const collision = openVoxelCollision(raw.metadata, raw.bin);
+            return { collision, world: new VoxelContactWorld(collision), sha256: raw.sha256, ms: performance.now() - tC };
         } finally {
             w.built = true;
         }

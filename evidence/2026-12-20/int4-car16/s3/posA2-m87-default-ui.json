@@ -1,0 +1,78 @@
+{
+ "mode": "ui",
+ "address": "http://localhost:6180/en",
+ "live": true,
+ "api": null,
+ "dataDir": null,
+ "scan": "d752c7bd",
+ "defId": "-",
+ "otherId": "d752c7bd-ca576231",
+ "size": [
+  1536,
+  730
+ ],
+ "dsf": 1.25,
+ "date": "2026-12-20T11:20:59.088Z",
+ "steps": {
+  "shown": {
+   "ok": true,
+   "page": {
+    "status": "ready",
+    "ms": 3034
+   },
+   "catalogDefault": null,
+   "course": {
+    "status": "ready",
+    "on": false,
+    "gates": 0,
+    "next": -1,
+    "track": null,
+    "source": "none",
+    "problem": null,
+    "button": {
+     "pressed": "false",
+     "text": "Course: off",
+     "title": "Show the course (key Shift+T)"
+    },
+    "off": null,
+    "lock": "CANVAS"
+   },
+   "ms": 3
+  },
+  "list": {
+   "ok": true,
+   "menu": {
+    "opened": true
+   },
+   "item": {
+    "x": 819.3515625,
+    "y": 518.65625,
+    "w": 342.421875,
+    "h": 40,
+    "text": "Course: courses of this scene"
+   },
+   "rows": [
+    {
+     "id": "d752c7bd-ca576231",
+     "text": "Course f3mv7mby a pilot · gates: 24",
+     "isDefault": false
+    },
+    {
+     "id": "d752c7bd-82adfc8d",
+     "text": "Course 6a4o6yby a pilot · gates: 26",
+     "isDefault": false
+    }
+   ],
+   "catalogDefault": null,
+   "catalogRead": true
+  }
+ },
+ "catalogDefault": null,
+ "blocked": [
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e",
+  "POST http://localhost:6180/api/e"
+ ],
+ "fails": [],
+ "log": []
+}

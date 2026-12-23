@@ -139,6 +139,8 @@ export class CourseHud {
         // review LK-1: with H the block is display:none by CSS (#ui.hud-off) while its hidden attribute stays false; its box is
         // then all zeros and would push it under the note from the top of the view. H back on changes #ui's class: measured again.
         if (this.el.hidden || this.el.offsetParent === null || !note || note.hidden || note.offsetParent === null) return;
+        // lane m93-fix (N4): the note stands under the course's box for the moment; its own place is measured when it is back
+        if (this.parent.classList.contains('note-under-box')) return;
         const up = note.getBoundingClientRect();
         this.el.style.setProperty('--course-push', '0px');
         this.push = pushUnderNote(up, this.el.getBoundingClientRect(), this.push);

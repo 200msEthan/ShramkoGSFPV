@@ -15,6 +15,7 @@ import { applyCamera, applyModel, pilotSet } from '../prefs';
 import { isPayloadId } from '../../drones3d/payloads';
 import type { PayloadId } from '../../drones3d/payloads';
 import { openFeedback } from './feedback';
+import { openSettings } from './settings';
 import type { Feature, FlightContext } from '../context';
 
 /** The camera load the store keeps for a drone (the drone.payload setting), as the stage and the cards read it. */
@@ -60,6 +61,9 @@ export function droneRow(ctx: FlightContext, inner: { el: HTMLElement; refresh()
     };
 }
 
+/** lane m94-save: the pause menu card's height as last drawn, by the view's width: its place while the 3D chunk loads */
+const cardHeights = new Map<number, number>();
+
 export const drone: Feature = {
     id: 'drone',
     install(ctx) {
@@ -70,15 +74,28 @@ export const drone: Feature = {
             ctx.menu.addRow(() => {
                 const host = h('section', { class: 'sum-row d3-host', 'data-testid': 'your-drone' });
                 const id = ctx.session.presetId;
+                // lane m94-save (N7): the card comes after the menu is up; its place is kept from the first paint, or every row
+                // under it jumps and a press on a course level lands beside the button
+                const known = cardHeights.get(innerWidth);
+                host.classList.add('d3-waits');
+                if (known) host.style.minHeight = `${known}px`;
                 void import('../../drones3d').then((m) => {
-                    if (!host.isConnected || !PRESETS[id]) return;
+                    if (!host.isConnected) return;
+                    host.classList.remove('d3-waits');
+                    host.style.minHeight = '';
+                    if (!PRESETS[id]) return;
                     m.mountStage(host, {
                         // the camera the pilot flies the cinelifter with (read as the menu opens), so the card's model and numbers are the flight model's
                         presets: PRESETS, droneId: id, mode: 'card', payload: payloadFor(ctx, id), reducedMotion: calm(ctx),
                         // the same button as the menu's own "Change drone": the menu closes, the picker opens
                         onChange: () => host.closest('.pause-menu')?.querySelector<HTMLElement>('[data-action="pause.drone"]')?.click()
                     });
-                }).catch((e) => console.warn('your-drone card not loaded', e));
+                    cardHeights.set(innerWidth, host.offsetHeight);
+                }).catch((e) => {
+                    host.classList.remove('d3-waits');
+                    host.style.minHeight = '';
+                    console.warn('your-drone card not loaded', e);
+                });
                 return host;
             });
         }
@@ -92,7 +109,7 @@ export const drone: Feature = {
                     get: (drone: string): PayloadId => { const v = ctx.prefs.get<string>('drone.payload', { drone }); return isPayloadId(v) ? v : 'komodo'; },
                     set: (drone: string, id: PayloadId): void => { pilotSet(ctx.prefs, 'drone.payload', id, { drone }); }
                 };
-                const d = new DronePicker(ctx.ui, session.presetId, { store: ctx.prefs, tune: true, payload, reducedMotion: calm(ctx) });
+                const d = new DronePicker(ctx.ui, session.presetId, { store: ctx.prefs, tune: true, settings: true, payload, reducedMotion: calm(ctx) });
                 // the picker is a screen, not a panel: while it is up, Esc is its close (P does nothing)
                 const unEsc = ctx.keys.on('pause.toggle', (e) => { if (e.code === 'Escape') close(); });
                 let open = true;
@@ -112,6 +129,13 @@ export const drone: Feature = {
                     // a camera load chosen a moment ago is stored: it reaches the flight model here too (as on close), not at some later close
                     applyModel(ctx.session, ctx.prefs);
                     openFeedback(ctx, 'drone', { drone: id });
+                };
+                // lane p-drone: 'All settings of this drone': the picker goes, Settings takes the pause over on the rows of scope 'drone'
+                d.onAllSettings = () => {
+                    if (!open) return;
+                    gone();
+                    applyModel(ctx.session, ctx.prefs);
+                    openSettings(ctx, 'camera.uptiltDeg', 'drone');
                 };
                 d.onPick = (id) => {
                     if (id === session.presetId) { close(); return; }

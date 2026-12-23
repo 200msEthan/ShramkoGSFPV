@@ -60,6 +60,8 @@ export const MACHINE_LOCAL_KEYS: Readonly<Record<string, string>> = {
     'gsfpv.course.best': "the best lap times flown in this browser, a record of what happened here, not a setting; an exported settings file carries choices only",
     // apps/fly course/link.ts: the scenes whose saved course was already offered once (the newest 200).
     'gsfpv.course.offered': "the scenes where this browser already flashed the saved-course offer, a note that it was seen, not a pilot's choice",
+    // apps/fly course/default-course.ts (train 6 lane m87-default-page): the scenes whose course the pilot turned off (the newest 200).
+    'gsfpv.course.off': "the scenes where the pilot switched the course off on the flight screen, the state of a scene's course in this browser, not a flying setting",
     // apps/fly course/store.ts: the random voter id the course server counts one vote per.
     'gsfpv.course.voter': "this browser's random voter id for the course server, one vote per browser; carried to another computer it would vote twice",
     // apps/fly course/store.ts: the courses this browser voted for, so the vote button shows its state.
@@ -81,7 +83,12 @@ export const MACHINE_LOCAL_KEYS: Readonly<Record<string, string>> = {
     'gsfpv.superspl.failed.v1': "the SuperSplat scans that failed to load in this tab, kept in its session storage only; a fact about this visit",
     // apps/fly ui/scenes-superspl.ts: the SuperSplat tab's sort and filters. A view state the settings schema has no
     // setting for (docs/wip/tails4.md 'For the lead': a schema setting would let it travel); until then kept here.
-    'gsfpv.superspl.filters.v1': "the SuperSplat tab's last sort and filters in this browser, a view state the settings schema holds no setting for yet"
+    'gsfpv.superspl.filters.v1': "the SuperSplat tab's last sort and filters in this browser, a view state the settings schema holds no setting for yet",
+    // apps/fly app/builtin/start-offer.ts (lane p-start-server): the starts this browser offered to everyone, so that the same
+    // pose is not sent twice and one scan gets one offer a day. A record of what was sent from here, not a pilot's choice.
+    'gsfpv.startOffers.v1': "the starts this browser offered to every pilot (scan, pose, time), so the same one is not sent twice; a record of this browser, not a choice",
+    // apps/fly app/trail/page.ts (sessionStorage): the end of the page's trail for the same tab after a reload.
+    'gsfpv.trail': "the last steps of the page before a reload, kept in this tab's session storage only until the next page reads them for a bug report; a fact about this visit"
 };
 
 /**

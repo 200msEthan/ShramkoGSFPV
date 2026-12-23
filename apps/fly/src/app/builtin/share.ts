@@ -17,12 +17,13 @@
 import { DT } from '@gsfpv/sim-core';
 import { h } from '../../ui/dom';
 import { t } from '../../i18n';
-import { dialogOpen } from '../../devices/keyboard';
+import { dialogOpen, windowOpen } from '../../devices/keyboard';
 import { PauseMenu } from '../menu';
 import { openSharePanel, shareState } from '../../share/panel';
+import { pressTop } from '../top-press';
 import type { ShareRequest, ShareState } from '../../share/panel';
 import { flightDrawing } from '../../share/links';
-import { courseOfFlight } from '../../share/flight-link';
+import { courseOfFlight, sceneTransformOf } from '../../share/flight-link';
 import type { ShareEntry } from '../../share/links';
 import { sharedOf } from '../../share/shared';
 import { sharePicture } from '../../share/picture';
@@ -53,13 +54,15 @@ export function flightShareRequest(ctx: FlightContext, entry: ShareEntry, extra:
         shared: sharedOf(ctx.prefs, ctx.scene.id, { meta: ctx.scene.meta, hasWalls: !!ctx.session.baseCollision }),
         // lane n-share: the course flown goes along (a saved one by id and version, a generated one by its link)
         course: courseOfFlight(ctx.hook.course, liveSearch()),
+        // lane m87-share (point 3): the scene placement flown, scale and offset (tf=), so a course laid here sits where it was seen
+        transform: sceneTransformOf(ctx.session.transform),
         ...extra,
-        picture: () => sharePicture(ctx.renderer, ctx.canvas, {
+        picture: (maxBytes) => sharePicture(ctx.renderer, ctx.canvas, {
             hook: t('share.hook'),
             tagline: t('share.tagline'),
             cta: `${t('share.cta')} →`,
             credit: t('share.scanBy', { credit: creditText(scene) })
-        })
+        }, maxBytes)
     };
 }
 
@@ -69,8 +72,9 @@ export function flightShareRequest(ctx: FlightContext, entry: ShareEntry, extra:
  * picture link of a lesson's world would open no lesson, and a phone has no L.
  */
 export function openFlightShare(ctx: FlightContext, entry: ShareEntry, extra: Pick<ShareRequest, 'speed' | 'video'> = {}): void {
-    // over another dialog (settings, the picker) a second one would stack; the pause menu gives way
-    if (dialogOpen() && !ctx.menu.isOpen) return;
+    // over another dialog (settings, the picker) a second one would stack; the pause menu gives way. fix-editor-bar: the
+    // course editor's edit mode is no such window, the top row's Share answers over it (before, it did nothing there)
+    if (windowOpen() && !ctx.menu.isOpen) return;
     if (ctx.menu.isOpen) ctx.menu.close();
     if (ctx.sonicShare && entry !== 'video') {
         ctx.sonicShare(entry === 'key' || entry === 'crash' ? 'key' : 'button');
@@ -91,7 +95,7 @@ export const share: Feature = {
         // the top bar (builtin/top.ts): first of its buttons, after the recording dot
         const caps = ctx.keys.caps('share.open');
         const name = `${t('share.menu')}${caps.length ? ` (${caps.map((c) => c.cap).join(', ')})` : ''}`;
-        const btn = h('button', { type: 'button', class: 'btn share-top', 'data-action': 'share-top', 'aria-label': name, title: name, 'aria-keyshortcuts': caps.map((c) => c.aria).join(' ') || undefined, onclick: () => openFlightShare(ctx, 'top') },
+        const btn = h('button', { type: 'button', class: 'btn share-top', 'data-action': 'share-top', 'aria-label': name, title: name, 'aria-keyshortcuts': caps.map((c) => c.aria).join(' ') || undefined, onclick: () => pressTop(ctx.ui, '.panel:is(.share, .sonic-link)', () => openFlightShare(ctx, 'top')) },
             h('span', { class: 'share-top-label' }, t('share.button')));
         btn.prepend(shareIcon());
         const top = ctx.ui.querySelector('.top-actions');
@@ -110,7 +114,7 @@ export const share: Feature = {
             e.preventDefault();
             if (crashSpeed !== null && ctx.crash.active) openFlightShare(ctx, 'crash', { speed: crashSpeed });
             else openFlightShare(ctx, 'key');
-        });
+        }, { own: () => document.querySelector('.panel.share') !== null });
         ctx.menu.add({ id: 'pause.share', action: 'share.open', labelKey: 'share.menu', order: 35, section: 'scene', run: () => openFlightShare(ctx, 'pause') });
 
         // the armed time of this flight and of the last one (sim ticks): what makes a flight "nice"
