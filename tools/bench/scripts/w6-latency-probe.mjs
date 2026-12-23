@@ -87,7 +87,8 @@ const linkNow = () => page.evaluate(() => { const h = window.__gsfpv; const l = 
 /** Settings by mouse: Esc opens the pause menu, then clicks: Settings, the Camera group, the link's list, the choice. */
 const pickLink = async (value) => {
     await page.keyboard.press('Escape');
-    await page.locator('[data-action="pause.settings"]').click({ timeout: 5000 });
+    // the pause menu draws the pilot's drone in 3D: 3 to 5 s without a graphics card (car 22, a copy of the site on GitHub's machine)
+    await page.locator('[data-action="pause.settings"]').click({ timeout: 30000 });
     await page.locator('.set-rail-btn[data-group="camera"]').click({ timeout: 5000 }).catch(() => undefined);
     const row = page.locator('[data-testid="setting-camera.fpvLink"]');
     await row.scrollIntoViewIfNeeded({ timeout: 5000 });

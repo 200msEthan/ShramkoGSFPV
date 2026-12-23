@@ -297,7 +297,8 @@ try {
     const item = page.locator('[data-action="pause.feedback"]').first();
     if (!(await item.isVisible().catch(() => false))) await click('[data-action="menu-more"]', 3000);
     let why = null;
-    const byMenu = await item.click({ timeout: 5000 }).then(() => true, (e) => { why = String(e.message || e).slice(0, 700); return false; });
+    // 30 s: the pause menu draws the pilot's drone in 3D, 3 to 5 s without a graphics card
+    const byMenu = await item.click({ timeout: 30000 }).then(() => true, (e) => { why = String(e.message || e).slice(0, 700); return false; });
     step('menu: the pause menu opens the form', byMenu && (await there(FORM)), why ? { why } : {});
     await page.locator(TEXT).click({ timeout: 5000 }).catch(() => null);
     await write('menu', FIRST);
