@@ -80,3 +80,11 @@ Base 682a3383 (the head of car 22). The generator's own notes: docs/wip/m92-gen.
 
 - Most replies went to reading adapt.ts, course.ts and the probes. The comparison of scans hung twice on searches without an end: a clock that
   counts its looks (TICKS) made it exact and short. fix-gen4-here.test.ts takes 13 to 19 minutes: run it apart from the start.
+
+## After the review (lead, 2026-12-23)
+
+- Independent review of 7f71d20e: SHIP, no blocker, no major, six minors (U:/Temp/gsfpv-train4/reviews/c23-gen.md). Every live check on that build: 53 PASS,
+  3 not judged (no graphics card), int4-c17-admin-file red for its pin alone; the pin is this build's now (evidence/2026-12-23/int4-car23).
+- For the next lane, all old: Shift+G while the next scene loads throws `reading 'sim'` (course.ts pressHere); a broken address says nothing;
+  hook.link keeps the old scene's course after key N; n-route2-accept step 4 wants a g4 address on a slow machine; one test of
+  c23-leaves.test.ts stands behind an `if`.
