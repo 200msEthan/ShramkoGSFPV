@@ -19,12 +19,12 @@ const rootArg = args.indexOf('--root');
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = rootArg >= 0 ? resolve(args[rootArg + 1]) : join(HERE, '..', 'packages', 'i18n', 'locales');
 
-/** Nested objects become dotted keys; strings only, as t() reads them. */
+/** Nested objects and lists become dotted keys (how.steps.0.t); strings only, as t() reads them. */
 function flatten(obj, prefix = '', out = {}) {
     for (const [k, v] of Object.entries(obj ?? {})) {
         const key = prefix ? `${prefix}.${k}` : k;
         if (typeof v === 'string') out[key] = v;
-        else if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, key, out);
+        else if (v && typeof v === 'object') flatten(v, key, out);
     }
     return out;
 }
