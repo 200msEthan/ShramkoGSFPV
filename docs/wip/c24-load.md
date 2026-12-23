@@ -9,7 +9,7 @@ Branch c24-load from origin/main 370e0caf (car 23, live as fae71f52).
 - [x] 2 the card says who is slow (apps/fly/src/ui/load-quiet.ts)
 - [x] 3 live check w-load-weak in deploy/live-checks.sh
 - [x] 4 the small old faults of c23-gen.md
-- [ ] 5 gates, vitest, the run of the live checks on GitHub
+- [x] 5 gates, vitest, the run of the live checks on GitHub (4 runs used: 51254043951, 51256610876, 51257708607, 51259945385)
 
 ## The experiment (before the repair)
 
@@ -49,14 +49,23 @@ were not needed, so nothing changes in what is drawn.
    evidence/2026-12-23/c24-load/w-load-weak.json.
 2. The walls are in the flight 2.3 to 6.3 s after the address was opened and the course is on after 21.6 to 37.7 s, 7 of 7 drawn runs without a
    graphics card (run 51256610876); on fae71f52 1 of 3 runs passes the same check. `node tools/bench/scripts/w-load-weak.mjs <site> out.json`.
-3. A second visit still gets 304 for the walls and flies: step `again` of c24-course-probe.mjs, 2 of 2 in run 51256610876.
+3. A second visit still gets 304 for the walls and flies: step `again` on 7a475d38, whose walls the CDN serves, 2 of 2 in run 51256610876.
 4. tools/bench/test/c24-load.test.ts: the page reads no byte of the walls, the abort signal ends the worker with its reason, the digest and the
    ETag are as before, a browser without workers reads on the page, who is slow, the course's small faults. NEG OK against origin/main.
 5. Gates typecheck, architecture, i18n, b18: PASS. vitest: packages/collision, scenes, i18n and the 122 files of tools/bench that name a changed
    file; packages/tracks 476 passed, 1 skipped (m92-fix.test.ts: its saved map is not in this work copy).
-BEFORE_LINE
+6. The live checks on this lane's build (commit 4f3d6453, the final page; run 51257708607): PASS w-load-weak (walls 3.5 s, course 17.9 s),
+   accept-fly, w1-anchor-accept, m92-gen-accept, m92-start, n-route2-accept, gen4-generate-dialog, m94-save. Red: c24-course, twice (run
+   51259945385 too), for its step `again` alone; its steps `unread`, `next` and `no page error` passed both times. Not run:
+   m87-share-recipient. Both are explained under Not verified. So the tool's last line was BEFORE RELEASE: FAIL.
 
 ## Not verified
+
+- m87-share-recipient was not judged before the release: cloud_pages.py leaves it out of `before` (SERVER_ONLY: it opens a share record that is
+  on the live server alone). Its flight half opens the same address as w-load-weak. It has to be judged by the live run after the release.
+- c24-course as it stands now has not run as a whole. Its step `again` failed on d752c7bd because the test server (serve-csp.mjs) sends no ETag, so
+  walls served by the site itself come with 200 there; the live site does send one. The step now opens 7a475d38, as in run 51256610876
+  where it passed, but the lane's four runs were used, so the changed probe is checked for its syntax only.
 
 - No person, phone or real controller took part. The picture of the scan behind the card was not judged (no graphics card on GitHub).
 - On a machine with a graphics card nothing was timed. What changes there: one worker starts (its script is a small file) and the page no
@@ -73,7 +82,9 @@ BEFORE_LINE
   address of the generation that was laid (g5 when the course is a fitted one, which step 3 already accepts), not g4 always;
   c23-leaves.test.ts asserts its case instead of standing behind an `if`.
 - New live checks: w-load-weak (drawn, under the GPU lock) and c24-course (render off).
-ADMIN_LINE
+- The admin page changed with the shared chunk. sha256 of dist/admin/index.html for the pin:
+  80c89e693a7fd0780f45b1313b3edf97571caf236eed5866e7359f0052435529. It is from a build of apps/fly here; the same build of 77f3a913 gave
+  4d07799c..., which is what GitHub's build of 77f3a913 has (job admin-hash of run 51256610876). A page change after this commit changes it again.
 - Branch ctl-c24-load and its work copy E:/Temp/gsfpv-c24-load/ctl are the control's; both may go.
 
 ## Cost notes

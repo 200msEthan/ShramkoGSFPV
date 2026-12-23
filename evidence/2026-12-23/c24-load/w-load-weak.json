@@ -384,6 +384,29 @@
      ]
     }
    ]
+  },
+  "51257708607": {
+   "head": "4f3d6453",
+   "rows": [
+    {
+     "job": "live-1",
+     "pass": true,
+     "wallsBytes": 1.1,
+     "walls": 3.5,
+     "ready": 7.6,
+     "course": 17.9,
+     "frames": 75,
+     "longest": 1175,
+     "busyS": 20,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       3.5,
+       "Next: choose how you will fly."
+      ]
+     ]
+    }
+   ]
   }
  }
 }
