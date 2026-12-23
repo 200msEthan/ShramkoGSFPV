@@ -69,11 +69,15 @@ export function parseAuxLine(line: string): AuxLine | string {
     if (parts.length !== 7 || !parts.every((p) => /^\d+$/.test(p))) return `"${line.trim()}" is not "aux slot mode channel start end logic linked" with seven whole numbers`;
     const [slot, modeId, auxIndex, lo, hi, logic, linked] = parts.map(Number);
     if (slot >= AUX_SLOTS) return `"${line.trim()}": slot ${slot} is outside 0..${AUX_SLOTS - 1}`;
-    if (auxIndex >= AUX_CHANNELS) return `"${line.trim()}": aux channel ${auxIndex} is outside 0..${AUX_CHANNELS - 1}`;
     for (const us of [lo, hi]) {
         if (us < CHANNEL_US_MIN || us > CHANNEL_US_MAX || (us - CHANNEL_US_MIN) % CHANNEL_US_STEP !== 0) return `"${line.trim()}": ${us} is not on the 25 us grid of ${CHANNEL_US_MIN}..${CHANNEL_US_MAX}`;
     }
     if (logic > 1) return `"${line.trim()}": logic ${logic} is neither 0 (OR) nor 1 (AND)`;
+    // A free slot (empty range, linked to nothing) never reads its channel, and real dumps print free
+    // slots with channel 255 (4.3.0, fixtures/community/quick-430-jhef411-aux255.txt), so only a slot in
+    // use must name an existing aux channel. auxConditions skips the free ones.
+    const free = lo >= hi && linked === 0;
+    if (!free && auxIndex >= AUX_CHANNELS) return `"${line.trim()}": aux channel ${auxIndex} is outside 0..${AUX_CHANNELS - 1}`;
     return { slot, modeId, auxIndex, lo, hi, logic, linked };
 }
 

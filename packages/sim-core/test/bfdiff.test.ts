@@ -438,3 +438,109 @@ describe('Betaflight diff import: round-trip into rates.ts', () => {
         expect(maxRate(r, 'roll')).toBeCloseTo(240 / 0.28, 9);
     });
 });
+
+// Dumps pilots published on GitHub (source link in each file's first line; fixtures/community/README.md).
+describe('Betaflight diff import: community dumps, one per rates type', () => {
+    const community = (name: string) => fixture(join('community', name));
+
+    it('KISS, 4.3.1 diff all: rates and PIDs of the active profiles', () => {
+        const r = parseBetaflightDiff(community('kiss-431-sbf405v3.txt'));
+        expect(r.errors).toEqual([]);
+        expect(r.firmware.semantics).toBe('4.3');
+        expect(r.activePidProfile).toBe(0);
+        expect(r.activeRateProfile).toBe(0);
+        expect(r.rates).toEqual({
+            type: 'KISS',
+            roll: { rcRate: 99, rate: 60, expo: 0 },
+            pitch: { rcRate: 99, rate: 60, expo: 0 },
+            yaw: { rcRate: 92, rate: 62, expo: 0 },
+            rateLimit: 1998
+        });
+        expect(r.pid).toEqual({ roll: [58, 104, 47, 120], pitch: [61, 109, 55, 125], yaw: [58, 104, 0, 120] });
+    });
+
+    it('RACEFLIGHT, 4.5.1 diff all: rateprofile 1 is read, not the BETAFLIGHT rates of the others', () => {
+        const r = parseBetaflightDiff(community('raceflight-451-sbf405mini.txt'));
+        expect(r.errors).toEqual([]);
+        expect(r.firmware.semantics).toBe('4.5');
+        expect(r.activeRateProfile).toBe(1);
+        expect(r.rates).toEqual({
+            type: 'RACEFLIGHT',
+            roll: { rcRate: 79, rate: 30, expo: 65 },
+            pitch: { rcRate: 79, rate: 30, expo: 65 },
+            yaw: { rcRate: 62, rate: 32, expo: 75 },
+            rateLimit: 1998
+        });
+        // I gains of 0 are printed by the firmware and kept as they are.
+        expect(r.pid).toEqual({ roll: [63, 0, 42, 168], pitch: [65, 0, 47, 175], yaw: [58, 0, 0, 168] });
+        expect(r.idle?.dynamicMinRpm).toBe(3000);
+        expect(has(r.warnings, 'Dynamic idle is on')).toBe(true);
+    });
+
+    it('QUICK, 4.3.0 diff all with custom defaults: quickrates_rc_expo absent means OFF', () => {
+        const r = parseBetaflightDiff(community('quick-430-pikof4.txt'));
+        expect(r.errors).toEqual([]);
+        expect(r.firmware.semantics).toBe('4.3');
+        expect(r.activeRateProfile).toBe(1);
+        expect(r.rates).toEqual({
+            type: 'QUICK',
+            roll: { rcRate: 80, rate: 53, expo: 70 },
+            pitch: { rcRate: 80, rate: 53, expo: 70 },
+            yaw: { rcRate: 70, rate: 50, expo: 50 },
+            rateLimit: 1998,
+            quickRcExpo: false
+        });
+        expect(has(r.warnings, '"# config: YES"')).toBe(true);
+    });
+
+    it('ACTUAL, 2025.12.5 full dump: the active rateprofile 1, not the KISS rateprofile 0', () => {
+        const r = parseBetaflightDiff(community('actual-2025125-g473.txt'));
+        expect(r.errors).toEqual([]);
+        expect(r.firmware.semantics).toBe('2025.12');
+        expect(r.firmware.releaseOfHash).toBe('2025.12.5');
+        expect(r.activeRateProfile).toBe(1);
+        expect(r.rates?.type).toBe('ACTUAL');
+        expect(r.rates?.roll).toEqual({ rcRate: 7, rate: 67, expo: 0 });
+        expect(r.pid).toEqual({ roll: [27, 110, 28, 60], pitch: [43, 130, 41, 78], yaw: [60, 97, 0, 0] });
+    });
+
+    it('refuses a cut-off paste: the active profiles are unknown', () => {
+        const full = community('kiss-431-sbf405v3.txt');
+        const cut = full.slice(0, full.indexOf('# restore original profile selection'));
+        const r = parseBetaflightDiff(cut);
+        expect(r.rates).toBeNull();
+        expect(r.errors.join(' ')).toMatch(/no "# restore original profile selection" line/);
+    });
+
+    it('refuses the same dump pasted twice and two different dumps pasted together', () => {
+        const a = community('kiss-431-sbf405v3.txt');
+        const b = community('raceflight-451-sbf405mini.txt');
+        expect(parseBetaflightDiff(a + '\n' + a).errors.join(' ')).toMatch(/version line appears twice/);
+        expect(parseBetaflightDiff(a + '\n' + b).errors.join(' ')).toMatch(/Two different version lines/);
+    });
+
+    it('refuses a 4.2.8 diff: older defaults', () => {
+        const r = parseBetaflightDiff(community('kiss-428-s7x2.txt'));
+        expect(r.rates).toBeNull();
+        expect(r.errors).toEqual([expect.stringMatching(/^Betaflight 4\.2 is not supported/)]);
+    });
+});
+
+describe('Betaflight diff import: free aux slots printed with channel 255', () => {
+    it('4.3.0 diff all whose free slots read "aux N 0 255 900 900 0 0" is imported', () => {
+        const r = parseBetaflightDiff(fixture(join('community', 'quick-430-jhef411-aux255.txt')));
+        expect(r.errors).toEqual([]);
+        expect(r.rates?.type).toBe('QUICK');
+        // Slots 0..2 are in use; slots 3..19 are free and skipped.
+        expect(r.aux.map((a) => [a.slot, a.mode, a.channel])).toEqual([
+            [0, 'ARM', 5],
+            [1, 'BEEPER', 7],
+            [2, 'FLIP OVER AFTER CRASH', 7]
+        ]);
+    });
+
+    it('a slot in use with channel 255 is still refused', () => {
+        const r = parseBetaflightDiff(edit(D45, 'aux 1 1 1 1300 2100 0 0', 'aux 1 1 255 1300 2100 0 0'));
+        expect(r.errors.join(' ')).toMatch(/aux channel 255 is outside 0\.\.13/);
+    });
+});
