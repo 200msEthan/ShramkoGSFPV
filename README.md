@@ -275,6 +275,8 @@ Architecture decisions and their reasons: [`docs/decisions.md`](docs/decisions.m
 | Desktop Chrome, touch emulation | Touch sticks | tested only in emulation (375×812, 1024×768): the arm button, both sticks at once and the pause button work. Holding a hover was not checked (the craft sat 0.3–3.3 m above its hover target), and the check's negative control is not conclusive yet. Safari, iPad and Android browsers not tested yet |
 | Firefox 155 (Playwright build) | Gamepad or touch sticks | the scene renders with WebGPU and the app offers a gamepad or touch sticks (flying there not tested yet); radios need Chrome or Edge (no WebHID) |
 
+Step-by-step setup for an EdgeTX radio: [docs/radio-setup.md](docs/radio-setup.md).
+
 Have an EdgeTX radio? A short test report is the most useful contribution right now — open an issue.
 
 ## Questions people ask
