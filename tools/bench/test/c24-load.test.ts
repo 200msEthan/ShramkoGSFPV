@@ -173,7 +173,7 @@ describe('c24-load 2: who is slow', () => {
         for (const lang of ['en', 'es', 'pl', 'ru']) {
             const words = JSON.parse(read(`packages/i18n/locales/fly/${lang}.json`)) as Record<string, string>;
             expect(words['loading.busy']).toBeTruthy();
-            expect(words['loading.busy']).not.toMatch(/server|servidor|serwer|сервер/i);
+            expect(words['loading.busy']).not.toMatch(/server|servidor|serwer|\u0441\u0435\u0440\u0432\u0435\u0440/i);
         }
     });
 });

@@ -688,6 +688,9 @@ run m92-type env node scripts/m92-type-accept.mjs "$SITE" "$OUT/m92-type.json"
 # w-load-weak (lane c24-load): the same shared link opened by a new profile and drawn: the walls (40.9 MB) are in the flight within
 # 90 s and the course is on within 180 s, also where a drawn frame takes over a second (no graphics card). fae71f52: FAIL.
 run w-load-weak locked node scripts/w-load-weak.mjs "$SITE" "$OUT/w-load-weak.json"
+# c24-course (lane c24-load), render off, about a minute, every request but GET, HEAD and OPTIONS aborted: an address whose course
+# cannot be read says so; a second visit asks the walls by their ETag; key Shift+G while the next scene loads is kept for that scene.
+run c24-course node scripts/c24-course-probe.mjs "$SITE" "$OUT/c24-course.json"
 # m92-start: on the owner's scan d752c7bd the START gate edited by the mouse, then Fly: the drone at START, facing through it,
 # for a generated, a link and a controller's course, over the pause menu's drone card, and after a crash in Fly by Sound.
 run m92-start env PAGES=1 CASE_MS=600000 node scripts/m92-start-accept.mjs "$SITE/en" "$OUT/m92-start.json"

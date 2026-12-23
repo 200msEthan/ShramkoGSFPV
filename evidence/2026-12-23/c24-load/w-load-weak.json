@@ -1,0 +1,389 @@
+{
+ "check": "w-load-weak",
+ "address": "/en/fly/?scene=d752c7bd&course=g4.a4dlrk.bc.5.6.4.m2",
+ "machine": "GitHub runner, 4 cores, no graphics card",
+ "limits": {
+  "wallsS": 90,
+  "courseS": 180
+ },
+ "runs": {
+  "51254043951": {
+   "head": "fae71f52 (branch ctl-c24-load)",
+   "rows": [
+    {
+     "job": "both-1",
+     "pass": true,
+     "wallsBytes": 1.2,
+     "walls": 1.5,
+     "ready": 10,
+     "course": 21.6,
+     "frames": 79,
+     "longest": 1733,
+     "busyS": 29,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       4.4,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "both-2",
+     "pass": true,
+     "wallsBytes": 1.3,
+     "walls": 1.6,
+     "ready": 10.6,
+     "course": 27.3,
+     "frames": 74,
+     "longest": 1982,
+     "busyS": 26,
+     "cpu": "4 x AMD EPYC 9V74 80-Core Processor",
+     "hints": [
+      [
+       4.9,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "hold-1",
+     "pass": true,
+     "wallsBytes": 1.1,
+     "walls": 1.3,
+     "ready": 10.7,
+     "course": 21.6,
+     "frames": 80,
+     "longest": 1563,
+     "busyS": 27,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       5.3,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "hold-2",
+     "pass": true,
+     "wallsBytes": 2.2,
+     "walls": 2.5,
+     "ready": 14.7,
+     "course": 35.5,
+     "frames": 103,
+     "longest": 2615,
+     "busyS": 33,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       6.9,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "hold-3",
+     "pass": true,
+     "wallsBytes": 1.2,
+     "walls": 1.5,
+     "ready": 15.8,
+     "course": 36.3,
+     "frames": 79,
+     "longest": 2732,
+     "busyS": 34,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       6.9,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "old-1",
+     "pass": false,
+     "wallsBytes": 255.5,
+     "walls": 327.9,
+     "ready": 335.1,
+     "course": 353.4,
+     "frames": 256,
+     "longest": 2603,
+     "busyS": 351,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       17.9,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       21.7,
+       "No data for N s. Try again, or choose another scan."
+      ],
+      [
+       39.4,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       50.5,
+       "No data for N s. Try again, or choose another scan."
+      ],
+      [
+       87.6,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       98.2,
+       "No data for N s. Try again, or choose another scan."
+      ]
+     ]
+    },
+    {
+     "job": "old-2",
+     "pass": true,
+     "wallsBytes": 2.5,
+     "walls": 2.6,
+     "ready": 16.7,
+     "course": 39.5,
+     "frames": 143,
+     "longest": 3185,
+     "busyS": 37,
+     "cpu": "4 x Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+     "hints": [
+      [
+       8.2,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "old-3",
+     "pass": false,
+     "wallsBytes": 204.5,
+     "walls": 248,
+     "ready": 253.5,
+     "course": 266.8,
+     "frames": 248,
+     "longest": 2044,
+     "busyS": 265,
+     "cpu": "4 x AMD EPYC 9V74 80-Core Processor",
+     "hints": [
+      [
+       17.9,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       28.3,
+       "No data for N s. Try again, or choose another scan."
+      ],
+      [
+       40,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       51.6,
+       "No data for N s. Try again, or choose another scan."
+      ],
+      [
+       69.1,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       80.7,
+       "No data for N s. Try again, or choose another scan."
+      ]
+     ]
+    },
+    {
+     "job": "worker-1",
+     "pass": false,
+     "wallsBytes": 1.6,
+     "walls": null,
+     "ready": null,
+     "course": null,
+     "frames": 365,
+     "longest": 1910,
+     "busyS": 426,
+     "cpu": "4 x Intel(R) Xeon(R) 6975P-C",
+     "hints": [
+      [
+       13,
+       "No data for N s. The server is slow right now; still waiting."
+      ],
+      [
+       23.9,
+       "No data for N s. Try again, or choose another scan."
+      ]
+     ]
+    },
+    {
+     "job": "worker-2",
+     "pass": true,
+     "wallsBytes": 1.8,
+     "walls": 4.9,
+     "ready": 9.5,
+     "course": 21.8,
+     "frames": 89,
+     "longest": 1758,
+     "busyS": 29,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       4.9,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "worker-3",
+     "pass": true,
+     "wallsBytes": 2.9,
+     "walls": 11.1,
+     "ready": 19.8,
+     "course": 39.6,
+     "frames": 96,
+     "longest": 2789,
+     "busyS": 38,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       11.1,
+       "Next: choose how you will fly."
+      ]
+     ]
+    }
+   ]
+  },
+  "51256610876": {
+   "head": "77f3a913",
+   "rows": [
+    {
+     "job": "new-1",
+     "pass": true,
+     "wallsBytes": 1.3,
+     "walls": 4.3,
+     "ready": 11.8,
+     "course": 25.9,
+     "frames": 86,
+     "longest": 1922,
+     "busyS": 27,
+     "cpu": "4 x Intel(R) Xeon(R) 6975P-C",
+     "hints": [
+      [
+       7,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-2",
+     "pass": true,
+     "wallsBytes": 2.6,
+     "walls": 2.6,
+     "ready": 20.2,
+     "course": 36.2,
+     "frames": 78,
+     "longest": 2666,
+     "busyS": 35,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       10.6,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-3",
+     "pass": true,
+     "wallsBytes": 1.5,
+     "walls": 4,
+     "ready": 9.4,
+     "course": 21.6,
+     "frames": 97,
+     "longest": 1637,
+     "busyS": 26,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       4,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-4",
+     "pass": true,
+     "wallsBytes": 1.4,
+     "walls": 5.6,
+     "ready": 13.9,
+     "course": 34.4,
+     "frames": 83,
+     "longest": 2570,
+     "busyS": 36,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       5.6,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-5",
+     "pass": true,
+     "wallsBytes": 2.1,
+     "walls": 2.3,
+     "ready": 9.9,
+     "course": 23.1,
+     "frames": 92,
+     "longest": 1633,
+     "busyS": 28,
+     "cpu": "4 x AMD EPYC 9V45 96-Core Processor",
+     "hints": [
+      [
+       4.9,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-6",
+     "pass": true,
+     "wallsBytes": 2.2,
+     "walls": 6.3,
+     "ready": 17.2,
+     "course": 37.7,
+     "frames": 80,
+     "longest": 3298,
+     "busyS": 40,
+     "cpu": "4 x AMD EPYC 7763 64-Core Processor",
+     "hints": [
+      [
+       10.3,
+       "Next: choose how you will fly."
+      ]
+     ]
+    },
+    {
+     "job": "new-7",
+     "pass": true,
+     "wallsBytes": 2.9,
+     "walls": 2.9,
+     "ready": 13.7,
+     "course": 33.2,
+     "frames": 95,
+     "longest": 2707,
+     "busyS": 33,
+     "cpu": "4 x INTEL(R) XEON(R) PLATINUM 8573C",
+     "hints": [
+      [
+       7.2,
+       "Next: choose how you will fly."
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

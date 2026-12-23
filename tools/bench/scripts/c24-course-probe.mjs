@@ -12,7 +12,7 @@ import { pickBrowser } from '../src/chrome.mjs';
 const { chromium } = createRequire(fileURLToPath(new URL('../package.json', import.meta.url)))('playwright');
 const [site, out] = process.argv.slice(2);
 if (!site || !out) { console.error('usage: c24-course-probe.mjs <site> <out.json>'); process.exit(2); }
-const SCENE = '7a475d38', LINK = 'g1.abc';
+const SCENE = 'd752c7bd', LINK = 'g4.a4dlrk.bc.5.6.4.m2';
 const browser = await chromium.launch({ ...pickBrowser({ expected: chromium.executablePath() }).launch, headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
 const errors = [], bins = [], steps = [];
@@ -31,14 +31,20 @@ const open = async (course) => {
     page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
     await page.goto(`${site.replace(/\/$/, '')}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&set.input.play=easy&set.course.level=beginner&render=off${course ? `&course=${course}` : ''}`, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && !!window.__gsfpv.session?.collision, null, { timeout: 90000, polling: 200 });
+    // a new pilot is asked how to fly: the message lines wait under that screen until it is answered
+    const keyboard = page.locator('.screen.radio [data-action=radio-keyboard]');
+    if (await keyboard.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) await keyboard.click();
     return page;
 };
-const wait = (page, f, ms) => page.waitForFunction(f, null, { timeout: ms, polling: 50 }).then(() => true, () => false);
+/** a line of the message stack that a pilot sees now */
+const SAID = (words) => [...document.querySelectorAll('.msg')].some((m) => m.checkVisibility() && m.textContent.includes(words));
+const LINES = () => [...document.querySelectorAll('.msg')].map((m) => m.textContent.slice(0, 90));
+const wait = (page, f, ms, arg = null) => page.waitForFunction(f, arg, { timeout: ms, polling: 50 }).then(() => true, () => false);
 try {
     // 1 an address whose course cannot be read
     let page = await open('g4.a4dlrk.bc.5.6');
-    const said = await wait(page, () => document.body.innerText.includes('course in this link could not be read'), 8000);
-    check('unread', said && !page.url().includes('course='), { said, address: new URL(page.url()).search.slice(0, 120) });
+    const said = await wait(page, SAID, 8000, 'course in this link is damaged');
+    check('unread', said && !page.url().includes('course='), { said, lines: await page.evaluate(LINES), address: new URL(page.url()).search.slice(0, 120) });
     await page.close();
     // 2 the same scene again: the walls come from this browser
     const before = bins.length;
@@ -47,19 +53,19 @@ try {
     // 3 the next scene, and Shift+G while it loads
     const linked = await wait(page, () => (window.__gsfpv.course?.gates ?? 0) > 0, 60000);
     const link = await page.evaluate(() => window.__gsfpv.course.link ?? null);
-    if (await page.locator('.screen.radio [data-action=radio-keyboard]').isVisible().catch(() => false)) await page.locator('.screen.radio [data-action=radio-keyboard]').click();
     await page.evaluate(() => { for (let e = document.querySelector('.gh-address'); e; e = e.parentElement) { const b = e.querySelectorAll('button'); if (b.length >= 3) { b[1].click(); break; } } });
     await page.mouse.click(768, 440);
     slowS = 6;
     await page.keyboard.press('KeyN');
     const gone = await wait(page, () => window.__gsfpv.session?.disposed === true, 40000);
     await page.keyboard.press('Shift+KeyG');
-    const line = await wait(page, () => document.body.innerText.includes('The next scan is loading'), 3000);
+    const line = await wait(page, SAID, 4000, 'The next scan is loading');
+    const lines = await page.evaluate(LINES);
     const early = await page.evaluate(() => !!window.__gsfpv.course.dialog?.());
     const came = await wait(page, () => window.__gsfpv.session?.disposed === false, 90000);
     const dialog = await wait(page, () => !!window.__gsfpv.course.dialog?.(), 5000);
     const after = await page.evaluate(() => ({ scene: window.__gsfpv.session.scene.id, link: window.__gsfpv.course.link ?? null, gates: window.__gsfpv.course.gates }));
-    check('next', linked && !!link && gone && line && !early && came && dialog && after.scene !== SCENE && (after.link === null || after.gates > 0 && after.link !== link), { linked, link, gone, line, early, came, dialog, ...after });
+    check('next', linked && !!link && gone && line && !early && came && dialog && after.scene !== SCENE && (after.link === null || after.gates > 0 && after.link !== link), { linked, link, gone, line, lines, early, came, dialog, ...after });
 } catch (e) {
     check('run', false, { error: String(e.message).slice(0, 300) });
 }

@@ -153,7 +153,7 @@
   "course.edit.voted": "Your vote is counted",
   "course.edit.voteFailed": "The vote was not counted: {msg}",
   "course.link.missing": "The linked course is not on this scene's list (it may be hidden or deleted).",
-  "course.link.unread": "The course in this link could not be read. Key {key} makes a new one.",
+  "course.link.unread": "The course in this link is damaged or from another version. Key {key} makes a new one.",
   "course.edit.saveAdmin": "Save as the admin's version",
   "course.edit.savedAdmin": "Saved as the admin's version: {title}, version {v}",
   "course.edit.adminFirst": "Save the course for everyone first, then the admin can save a version of it",
