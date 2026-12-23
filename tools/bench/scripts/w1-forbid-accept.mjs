@@ -265,7 +265,8 @@ try {
     const fresh = url ? await openPage(ctx2, `${url}${url.includes('?') ? '&' : '?'}${PARAMS}`) : null;
     const s3 = fresh ? await poll(fresh, COURSE_MS, (q) => courseUp(q) && q.gates >= s2.gates) : null;
     check(3, "link: the address says the map was used ('.m2'); a fresh context waits for the map and lays the same gates",
-        !!course && /\.m2$/.test(course) && !!s3 && digest(s3) === d2 && !!s3.density && s3.density.state === 'ready' && s3.density.hash === hash,
+        // car 22: the marks of a fitted course may follow the map's (m92-gen: distances, number of gates, tries)
+        !!course && /\.m2(\.d\d+-\d+)?(\.c\d+)?(\.t[0-9a-z-]*)?$/.test(course) && !!s3 && digest(s3) === d2 && !!s3.density && s3.density.state === 'ready' && s3.density.hash === hash,
         { share: hasShare, course, gates: s3 ? s3.gates : 0, same: !!s3 && digest(s3) === d2, map: s3 && s3.density, ms: s3 ? s3.ms : null });
     await ctx2.close();
 } catch (e) { out.fail = String(e).slice(0, 300); console.log('FAIL', out.fail); failed = true; }

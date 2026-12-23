@@ -44,6 +44,8 @@ export class MouseLook {
     readonly supported: boolean = typeof Element !== 'undefined' && 'requestPointerLock' in Element.prototype;
     private releasing = false;
     private had = false;
+    /** the lock was asked for again while the browser had not told us yet that our own release was done (lock()) */
+    private relock = false;
     private readonly host: MouseLookHost;
 
     constructor(host: MouseLookHost) {
@@ -77,7 +79,11 @@ export class MouseLook {
         // a release still on its way (unlock() asked, the browser has not let go yet) is not a lock: the
         // caller shows the pill and the next click asks again, instead of a flight without the mouse
         if (this.locked) return !this.releasing;
-        this.releasing = false; // nothing is held, so nothing is being let go
+        // Nothing is held. The browser tells of a release with its next frame, after the lock is gone: until it has told (had),
+        // the release stays ours, or it reads as the pilot's Escape (car 22: a Fly by Sound lesson that opened its world let the
+        // mouse go and asked for it again within one slow frame, and the lesson menu came up by itself)
+        if (this.had) this.relock = this.releasing;
+        else this.releasing = false;
         // No check of `held` before the request: the pause menu's Continue asks inside its click while the
         // menu is still up (it closes in the button's own handler). The lock lands later; onChange decides then.
         const el = this.host.target as HTMLElement & { requestPointerLock(o?: { unadjustedMovement?: boolean }): Promise<void> | undefined };
@@ -100,17 +106,25 @@ export class MouseLook {
     unlock(): void {
         if (!this.locked) return;
         this.releasing = true;
+        this.relock = false;
         document.exitPointerLock();
     }
 
     private onChange = (): void => {
         const now = this.locked;
         // a lock that lands while a window needs the cursor (asked before it opened): let it go, quietly
-        if (now) { this.had = true; if (this.held) this.unlock(); return; }
+        if (now) {
+            this.had = true;
+            // both changes told at once, the new lock already held: the old release is over
+            if (this.relock) { this.relock = false; this.releasing = false; }
+            if (this.held) this.unlock();
+            return;
+        }
         // the lock is gone: whatever release was asked for is over (also when the browser told us of the lock
         // only after its promise, and our unlock() from lock() let it go before that event)
         const ours = this.releasing;
         this.releasing = false;
+        this.relock = false;
         if (!this.had) return;
         this.had = false;
         if (!ours) this.host.onLost();

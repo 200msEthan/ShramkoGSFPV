@@ -162,7 +162,13 @@ async function pause(page) {
     if ((await read(page)).pause) return true;
     await intoScene(page);
     await page.keyboard.press('Escape');
-    const open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    let open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    // car 22: a course was being made (a reload lays the course again): since car 21 that Escape ends the making, one thing a press
+    // (app/escape.ts); the next one opens the menu
+    if (!open) {
+        await page.keyboard.press('Escape');
+        open = await page.waitForSelector('.pause-menu', { timeout: 6000 }).then(() => true, () => false);
+    }
     // review n-level2: a click while the pointer is still captured goes to the scene, not to the menu (a person clicks
     // after the lock is gone); the probe waits for that too, then a moment as a person would
     res.lockAfterPause = (await until(() => page.evaluate(() => !!document.pointerLockElement), (v) => !v, 3000, 100)).v;

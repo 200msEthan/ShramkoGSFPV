@@ -57,12 +57,14 @@ export class EscapeRule {
     /**
      * The captured mouse went away and the page did not ask for it. The page still has the focus: it was the pilot's Escape, and
      * the page gets that press. Another window has the focus (Alt+Tab, a message of the system): no press, `other` decides, and
-     * nothing the pilot waits for (a making) is thrown away.
+     * nothing the pilot waits for (a making) is thrown away. The page holds the mouse again by then: the page let it go and took
+     * it back (a pilot's Escape bars a new capture for about a second), no press either.
      */
     lockLost(other: () => void): void {
         if (!document.hasFocus()) return other();
         setTimeout(() => {
             if (!document.hasFocus()) return other();
+            if (document.pointerLockElement) return;
             if (performance.now() - this.heardAt < SAME_PRESS_MS) return;
             const at = document.activeElement ?? document.body;
             for (const type of ['keydown', 'keyup']) at.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));

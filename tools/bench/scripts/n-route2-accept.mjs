@@ -40,6 +40,9 @@ const COURSE_MS = Number(process.env.COURSE_MS ?? 240000);
 const ANCHOR_M = 10;
 /** the generation a new course is asked with (packages/tracks request.ts ROUTE_GENERATION; 4 since lane fix-gen3) */
 const ROUTE_GEN = 4;
+/** ... or the fitted course of it (m92-gen, car 21: fewer gates or other distances where the level's own did not fit or the press's
+ *  time ended first): then the page says what was changed */
+const FITTED_GEN = 5;
 const FIXED_MS = Number(process.env.FIXED_MS ?? 120000);
 /** lane fix-gen3 S4: the courses step 6 lays at every run, by scan: the seeds the live check met at the releases of cars 10
  *  and 11 (U:/Temp/gsfpv-train4/ship-car1x/live*), in generation 4; 'shared' an address a pilot may hold, its gates fixed */
@@ -95,7 +98,7 @@ const READ = () => {
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0, problem: c ? c.problem ?? null : null,
         poses: poses.map((q) => ({ pos: q.pos.map((v) => Math.round(v * 100) / 100), quat: q.quat })),
-        request: c ? c.request ?? null : null, track: c ? c.track ?? null : null,
+        request: c ? c.request ?? null : null, adapted: c ? c.adapted ?? null : null, track: c ? c.track ?? null : null,
         path: p ? { mode: p.mode, drawn: p.drawn, level: p.level ?? null, maxTurnDeg: p.maxTurnDeg ?? null, feasible: p.feasible ?? null, walls: p.walls ?? null, limitRadiusM: p.limitRadiusM ?? null, lit: p.lit, sharpTurns: p.sharpTurns } : null,
         spawn: sc && sc.spawn ? sc.spawn : null, gate1: sc && sc.gate1 ? sc.gate1 : null,
         drone: s ? [s[0], s[1], s[2]] : null, pause: !!document.querySelector('.pause-menu')
@@ -221,10 +224,10 @@ function levelChecks(b, lv, anchor) {
     const lim = LEVEL[lv];
     const d = {
         opened: b.opened, pressed: b.pressed, gates: s.gates, ms: s.ms, problem: s.problem, request: req && { level: req.level, generation: req.generation ?? null, spread: req.spread, forbid: req.forbid ?? null },
-        track: s.track, path: p, start: st, gate1ToAnchorM: flat(gate1, anchor), anchor,
+        said: s.adapted, track: s.track, path: p, start: st, gate1ToAnchorM: flat(gate1, anchor), anchor,
         offMap: maps ? s.poses.filter((q) => !bothOk(q.pos)).length : null
     };
-    const ok = b.opened && b.pressed.every(Boolean) && courseUp(s) && !!req && req.level === lv && req.generation === ROUTE_GEN &&
+    const ok = b.opened && b.pressed.every(Boolean) && courseUp(s) && !!req && req.level === lv && (req.generation === ROUTE_GEN || (req.generation === FITTED_GEN && !!s.adapted)) &&
         d.gate1ToAnchorM !== null && d.gate1ToAnchorM <= ANCHOR_M &&
         !!st && st.distM <= lim.straightM + 2 && st.approachCos > 0.9 && st.offDeg <= 15 && st.droneToStartM !== null && st.droneToStartM <= 1.5 &&
         !!p && p.drawn && p.level === lv && p.feasible === true && p.walls === true && p.maxTurnDeg !== null && p.maxTurnDeg <= lim.turnDeg + 0.01 &&
