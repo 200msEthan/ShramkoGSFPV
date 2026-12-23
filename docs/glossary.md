@@ -15,7 +15,7 @@ A flight-controller feature that keeps the drone steerable when the throttle is 
 The self-levelling flight mode: let go of the sticks and the drone returns to level. It is the default here and the easiest way to start. [Flight settings](settings.md#flight)
 
 **Arm / disarm**
-Arming starts the motors and lets the drone fly; disarming stops them. With the keyboard, `Space` arms and disarms. On a radio it is usually a switch. [Keyboard shortcuts](settings.md#keyboard-shortcuts)
+Arming starts the motors and lets the drone fly; disarming stops them. With the default keyboard controls there is nothing to arm: the first flying key starts the motors. In the Pilot key layout, `Space` arms and disarms. On a radio it is usually a switch. [Keyboard shortcuts](settings.md#keyboard-shortcuts)
 
 **Betaflight**
 The open-source flight-controller firmware that most small FPV drones run. The simulator's rate curves and PID follow Betaflight's published formulas, and you can paste your own Betaflight settings. [How it works](../README.md#how-it-works)
@@ -39,7 +39,7 @@ How fast the drone may hit a wall before it counts as a crash. Slower touches sl
 Text that Betaflight's command line (CLI) prints with your drone's settings. Paste it into the simulator to copy your rates, PID and throttle curve. [Questions people ask](../README.md#questions-people-ask)
 
 **EdgeTX**
-Open-source firmware for radio transmitters such as RadioMaster and Jumper. An EdgeTX radio plugged in over USB can fly the simulator. [Radios and devices](../README.md#radios-and-devices)
+Open-source firmware for radio transmitters such as RadioMaster and Jumper. An EdgeTX radio plugged in over USB can fly the simulator (tested with a simulated radio so far). [Radios and devices](../README.md#radios-and-devices)
 
 **Expo**
 Short for exponential. It makes the stick softer around the centre, for fine control, while keeping full response at the ends. The throttle curve has an expo setting. [Tune settings](settings.md#tune)
