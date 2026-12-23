@@ -8,8 +8,8 @@ Base 682a3383 (the head of car 22). The generator's own notes: docs/wip/m92-gen.
 - [x] (2) a grown course under the window's number of gates says it; n-route2-accept follows
 - [x] (3) a course that comes while the next scene loads; `linkAdds` and `reopenAfter` end with their scene
 - [x] (4) n-level2-accept: the second Escape only while a course is made; what the build replaces stands in the foot of the window
-- [ ] the gates and vitest here
-- [ ] the run on GitHub
+- [x] the gates and vitest here
+- [x] the run on GitHub: BEFORE RELEASE: PASS on 4768a750 (after it only this file changed)
 
 ## How it works now
 
@@ -47,9 +47,11 @@ Base 682a3383 (the head of car 22). The generator's own notes: docs/wip/m92-gen.
 5. A course that comes while the next scene loads: `m92-long-press.mjs do=next,scene=eb5f51dc,t=2` threw `reading 'sim'` 2 of 2 times on
    682a3383 (run 51222977830) and 0 of 2 here (run 51222943306).
 6. What the build replaces is in sight at 844x390 with a course and own numbers: c23-gen-window.mjs, en, ru, pl, es green here (run
-   51222943306); on 682a3383 ru, pl, es red (run 51222977830). In the picture (ru) a person sees the line left of Cancel and Build.
+   51222943306, and with no scroll at all in run 51225119593); on 682a3383 ru, pl, es red (run 51222977830). In the picture (ru) a person sees the line left of Cancel and Build.
 7. vitest: packages/tracks 477 of 477; the 157 files of tools/bench that touch the page or the generator all pass
    (fix-gen4-here alone, 12 of 12, 13 minutes). Gates typecheck, architecture, i18n, b18: exit 0.
+8. The eleven live checks on the release build of 4768a750: BEFORE RELEASE: PASS. Turn 1 (run 51225152715) ten green, int4-c17-plants-b
+   with 5 Builds at 1.00, 0.91, 0.91, 1.00, 0.91; n-route2-accept red in step 2 on 887f27aa, green in turn 2 (run 51227065236).
 
 ## Not verified
 
@@ -59,6 +61,10 @@ Base 682a3383 (the head of car 22). The generator's own notes: docs/wip/m92-gen.
 - `linkAdds` and `reopenAfter` are held by a test that reads the text of course.ts, not by a page run.
 - 9baef54b was not compared: it has no baked walls here and the CDN has none under v1.
 - Not changed: key Shift+G pressed while the next scene loads still reads the flight that is gone (course.ts pressHere); not run.
+- n-route2-accept step 2 on 887f27aa can be red again on a slow machine, not by this lane. The planner is not ready in 14 s there, the
+  fitted course (g5.7f1o8m...c5, now with its line 'Asked 11 gates: built 5') had one gate the check counts as badly scanned. Laid here by
+  682a3383 and by this head it is the same course gate for gate; two of its gates stand at 1.11 times the map's limit, so a map read a
+  little otherwise tips one over. That GitHub's map differs so was not proven. The runs of cars 21 and 22 were red in the same step.
 
 ## For the lead
 
