@@ -7,7 +7,8 @@ import type { RawWalls, WallsCount } from './walls-read';
 export type ToWallsReader = { t: 'read'; url: string } | { t: 'more' };
 export type FromWallsReader =
     | { t: 'count'; c: WallsCount }
-    | { t: 'done'; walls: RawWalls | null }
+    /** `last`: the count that still waited for 'more' (without it the card's total stayed behind: "ready, 50.2 / 53.4 MB") */
+    | { t: 'done'; walls: RawWalls | null; last: WallsCount | null }
     /** `code`: a SceneError's (@gsfpv/scenes) */
     | { t: 'error'; name: string; message: string; code?: string };
 
@@ -30,7 +31,10 @@ self.onmessage = (ev: MessageEvent<ToWallsReader>) => {
         post({ t: 'count', c });
     };
     readWalls(m.url, count).then(
-        (walls) => post({ t: 'done', walls }, walls ? [walls.bin.buffer] : []),
+        (walls) => {
+            post({ t: 'done', walls, last: kept }, walls ? [walls.bin.buffer] : []);
+            kept = null;
+        },
         (e: unknown) => {
             const x = e as { name?: string; message?: string; code?: string } | null;
             post({ t: 'error', name: x?.name ?? 'Error', message: x?.message ?? String(e), ...(typeof x?.code === 'string' ? { code: x.code } : {}) });

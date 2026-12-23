@@ -26,7 +26,7 @@ page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
 if (process.env.INIT_SCRIPT) await ctx.addInitScript({ path: process.env.INIT_SCRIPT });
 // the page keeps its own marks (seconds since the address was opened): a question from outside waits behind a long frame
 await ctx.addInitScript(() => {
-    const m = window.__weak = { wallsBytes: null, walls: null, course: null, ready: null, gates: 0, frames: 0, longest: 0, busyS: 0, hints: [], bytes: [] };
+    const m = window.__weak = { wallsBytes: null, walls: null, course: null, ready: null, gates: 0, frames: 0, longest: 0, busyS: 0, hints: [], bytes: [], nums: '' };
     const s = () => Math.round(performance.now() / 100) / 10;
     const tick = () => { m.frames++; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
@@ -37,6 +37,8 @@ await ctx.addInitScript(() => {
         const w = /Walls (.*)$/.exec(parts)?.[1];
         if (w && m.bytes.at(-1)?.[1] !== w) m.bytes.push([s(), w]);
         if (m.wallsBytes === null && w?.startsWith(String.fromCharCode(0x2713))) m.wallsBytes = s();
+        // the card's own total as it stood last: 'The scan is ready, 50.2 / 53.4 MB' was a count left behind in the worker
+        m.nums = document.querySelector('.load-nums')?.textContent || m.nums;
         const hint = document.querySelector('.load-hint')?.textContent ?? '';
         const kind = hint.replace(/\d+/g, 'N');
         if (hint && m.hints.at(-1)?.[1] !== kind) m.hints.push([s(), kind]);

@@ -39,7 +39,10 @@ export function readWallsOffThread(url: string, onCount: (c: WallsCount) => void
                 return reader.postMessage({ t: 'more' });
             }
             end();
-            if (m.t === 'done') return resolve(m.walls);
+            if (m.t === 'done') {
+                if (m.last) onCount(m.last);
+                return resolve(m.walls);
+            }
             const e = m.code ? new SceneError(m.code as SceneErrorCode, m.message) : new Error(m.message);
             e.name = m.name;
             reject(e);

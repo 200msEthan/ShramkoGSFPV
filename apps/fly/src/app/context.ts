@@ -49,6 +49,8 @@ export interface AppEvents {
     walls: { on: boolean };
     /** back from a crash to flying (ctx.clearCrash): whatever shows the crash takes it away */
     crashCleared: null;
+    /** the load of the next scene ended without it: the pilot's Cancel, or it failed (app/scene-host.ts) */
+    loadStopped: null;
 }
 
 /** The scene flown: its id and, for a showcase scene, its title, author, licence and walls default. */

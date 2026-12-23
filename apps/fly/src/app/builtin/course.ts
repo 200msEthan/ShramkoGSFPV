@@ -1923,6 +1923,8 @@ export const course: Feature = {
             keptForScene = null;
             again?.();
         });
+        // the scene the press waited for does not come (Cancel, or it failed): the press goes with it, it is not for the scene that comes back
+        ctx.events.on('loadStopped', () => { keptForScene = null; });
         // ---------------- the editor (T3-editor-ui)
         const scale = (): number => ctx.session.transform.s;
         /**

@@ -2,6 +2,7 @@
 //   unread   an address whose course cannot be read: one line says so, and the address drops it
 //   next     key N, then key Shift+G while the next scene loads: no error, and its window opens in the new scene; the link of
 //            the course of the scene that went is not kept
+//   cancel   the same press, then the load is cancelled and the scene list closed: the old scene is back and no window opens by itself
 //   again    a scene whose walls lie on SuperSplat's CDN opened twice in the same browser: the second time they are asked by their
 //            ETag ("not modified"); the test server of with-site.mjs sends no ETag, so walls of the site itself cannot show it there
 //   node tools/bench/scripts/c24-course-probe.mjs <site> <out.json>
@@ -17,12 +18,12 @@ const SCENE = 'd752c7bd', LINK = 'g4.a4dlrk.bc.5.6.4.m2', ON_CDN = '7a475d38';
 const browser = await chromium.launch({ ...pickBrowser({ expected: chromium.executablePath() }).launch, headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
 const errors = [], bins = [], steps = [];
-let slowS = 0;
+let slowS = 0, slowAll = false;
 await ctx.route('**/*', async (route) => {
     const r = route.request(), u = new URL(r.url());
     if (/google-analytics|googletagmanager|doubleclick/.test(u.host) || !['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return route.abort();
     // the walls of the next scene held for a while, so that the press falls into its load on every machine
-    if (slowS && u.pathname.endsWith('.voxel.bin')) await new Promise((ok) => setTimeout(ok, slowS * 1000));
+    if (slowS && (u.pathname.endsWith('.voxel.bin') || slowAll && u.pathname.endsWith('.voxel.json'))) await new Promise((ok) => setTimeout(ok, slowS * 1000));
     return route.continue().catch(() => undefined);
 });
 ctx.on('response', (r) => { if (r.url().endsWith('.voxel.bin')) bins.push([new URL(r.url()).pathname.split('/').slice(-3).join('/'), r.status()]); });
@@ -71,11 +72,30 @@ try {
     const dialog = await wait(page, () => !!window.__gsfpv.course.dialog?.(), 5000);
     const after = await page.evaluate(() => ({ scene: window.__gsfpv.session.scene.id, link: window.__gsfpv.course.link ?? null, gates: window.__gsfpv.course.gates }));
     check('next', linked && !!link && gone && line && !early && came && dialog && after.scene !== SCENE && (after.link === null || after.gates > 0 && after.link !== link), { linked, link, gone, line, lines, early, came, dialog, ...after });
+    await page.close();
+    // 4 the same press, then Cancel: it was for the scene that does not come
+    slowS = 0;
+    page = await open(null);
+    await page.mouse.click(768, 440);
+    slowS = 20;
+    slowAll = true;
+    await page.keyboard.press('KeyN');
+    const left = await wait(page, () => window.__gsfpv.session?.disposed === true, 40000);
+    await page.keyboard.press('Shift+KeyG');
+    const kept = await wait(page, SAID, 4000, 'The next scan is loading');
+    await page.locator('[data-action=load-cancel]').click({ timeout: 10000 });
+    const list = await page.locator('[data-testid=scenes-in-flight]').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+    slowS = 0;
+    await page.keyboard.press('Escape');
+    const back = await wait(page, () => window.__gsfpv.session?.disposed === false, 60000);
+    const opened = await wait(page, () => !!window.__gsfpv.course.dialog?.(), 5000);
+    const scene = await page.evaluate(() => window.__gsfpv.session.scene.id);
+    check('cancel', left && kept && list && back && !opened && scene === SCENE, { left, kept, list, back, opened, scene });
 } catch (e) {
     check('run', false, { error: String(e.message).slice(0, 300) });
 }
 check('no page error', errors.length === 0, { errors });
 await Promise.race([browser.close().catch(() => 0), new Promise((r) => setTimeout(r, 8000))]);
-const pass = steps.every((s) => s.pass) && steps.length === 4;
+const pass = steps.every((s) => s.pass) && steps.length === 5;
 writeFileSync(out, JSON.stringify({ check: 'c24-course-probe', pass, steps }, null, 1));
 process.exit(pass ? 0 : 1);

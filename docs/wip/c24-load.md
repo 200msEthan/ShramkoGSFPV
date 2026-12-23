@@ -91,3 +91,12 @@ were not needed, so nothing changes in what is drawn.
 
 - The work copy had no packages and no submodule; the install took 13 s. The experiment and the red control were one run, which saved a turn.
   Cheaper next time: the first course probe did not answer the "how will you fly" screen, under which message lines wait.
+
+## After the independent check (the lead, branch c24-ship)
+
+The check's verdict: SHIP, no blocker and no major (U:/Temp/gsfpv-train4/reviews/c24-load.md, its probes in branch r-c24-load, never merged). Its two
+minor findings are repaired here:
+1. The card's total stayed behind ("The scan is ready, 50.2 / 53.4 MB"): the worker's last count goes with the finished walls. w-load-weak keeps
+   the card's last numbers (`nums`).
+2. A course press kept during a load opened its window in the old scene after Cancel: the press goes when the load is cancelled by the pilot or
+   fails (event loadStopped). Step `cancel` of c24-course.

@@ -52,7 +52,7 @@ describe('c24-load 1: the walls come through a worker', () => {
         await new Promise((r) => setTimeout(r, 20));
         expect(onPage).not.toHaveBeenCalled();
         expect(made[0]!.posted).toEqual([{ t: 'read', url: URL_JSON }]);
-        made[0]!.say({ t: 'done', walls: { metadata: META as never, bin: BIN, sha256: SHA } });
+        made[0]!.say({ t: 'done', walls: { metadata: META as never, bin: BIN, sha256: SHA }, last: null });
         const w = await got;
         expect(w?.sha256).toBe(SHA);
         expect(w?.collision).toBeTruthy();
@@ -64,9 +64,10 @@ describe('c24-load 1: the walls come through a worker', () => {
         const got = readWallsOffThread(URL_JSON, (c) => counts.push(c.got), null, () => r);
         r.say({ t: 'count', c: count({ got: 1 }) });
         r.say({ t: 'count', c: count({ got: 4 }) });
-        r.say({ t: 'done', walls: null });
+        // the count that waited in the worker comes with the end: the card's total is whole
+        r.say({ t: 'done', walls: null, last: count({ got: 9 }) });
         expect(await got).toBeNull();
-        expect(counts).toEqual([1, 4]);
+        expect(counts).toEqual([1, 4, 9]);
         expect(r.posted.slice(1)).toEqual([{ t: 'more' }, { t: 'more' }]);
         expect(r.ended).toBe(true);
     });
@@ -135,10 +136,11 @@ describe('c24-load 1: the walls come through a worker', () => {
         await import('../../../apps/fly/src/session/walls-read-worker');
         scope.onmessage!({ data: { t: 'read', url: URL_JSON } });
         await vi.waitFor(() => expect(out.at(-1)?.t).toBe('done'));
-        // the page never asked for more: one count, then the walls
+        // the page never asked for more: one count, then the walls with the count that waited
         expect(out.map((m) => m.t)).toEqual(['count', 'done']);
+        expect(out.at(-1)).toMatchObject({ t: 'done', last: { got: 4, bodyDone: true } });
         scope.onmessage!({ data: { t: 'more' } });
-        expect(out.at(-1)).toMatchObject({ t: 'count', c: { bodyDone: true } });
+        expect(out).toHaveLength(2);
     });
 });
 
@@ -192,6 +194,13 @@ describe('c24-load 4: the course and the next scene', () => {
 
     it('the kept press is done once in the new scene', () => {
         expect(part("ctx.events.on('session', () => {", '\n        });')).toMatch(/const again = keptForScene;\s*keptForScene = null;\s*again\?\.\(\);/);
+    });
+
+    it('the load was cancelled or failed: the kept press goes with it', () => {
+        expect(course).toMatch(/ctx\.events\.on\('loadStopped', \(\) => \{ keptForScene = null; \}\);/);
+        const host = read('apps/fly/src/app/scene-host.ts');
+        expect(host).toMatch(/=== 'picker'\) \{\s*ctx\.events\.emit\('loadStopped', null\);/);
+        expect(host).toMatch(/if \(this\.slot\.current !== run\) return false;\s*ctx\.events\.emit\('loadStopped', null\);/);
     });
 
     it('no course, no link of it: the scene that went is not named', () => {
