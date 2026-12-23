@@ -2,7 +2,8 @@
 //   unread   an address whose course cannot be read: one line says so, and the address drops it
 //   next     key N, then key Shift+G while the next scene loads: no error, and its window opens in the new scene; the link of
 //            the course of the scene that went is not kept
-//   again    the same scene opened a second time in the same browser: the walls are asked by their ETag ("not modified")
+//   again    a scene whose walls lie on SuperSplat's CDN opened twice in the same browser: the second time they are asked by their
+//            ETag ("not modified"); the test server of with-site.mjs sends no ETag, so walls of the site itself cannot show it there
 //   node tools/bench/scripts/c24-course-probe.mjs <site> <out.json>
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { pickBrowser } from '../src/chrome.mjs';
 const { chromium } = createRequire(fileURLToPath(new URL('../package.json', import.meta.url)))('playwright');
 const [site, out] = process.argv.slice(2);
 if (!site || !out) { console.error('usage: c24-course-probe.mjs <site> <out.json>'); process.exit(2); }
-const SCENE = 'd752c7bd', LINK = 'g4.a4dlrk.bc.5.6.4.m2';
+const SCENE = 'd752c7bd', LINK = 'g4.a4dlrk.bc.5.6.4.m2', ON_CDN = '7a475d38';
 const browser = await chromium.launch({ ...pickBrowser({ expected: chromium.executablePath() }).launch, headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1536, height: 730 }, deviceScaleFactor: 1.25 });
 const errors = [], bins = [], steps = [];
@@ -26,10 +27,10 @@ await ctx.route('**/*', async (route) => {
 });
 ctx.on('response', (r) => { if (r.url().endsWith('.voxel.bin')) bins.push([new URL(r.url()).pathname.split('/').slice(-3).join('/'), r.status()]); });
 const check = (name, pass, seen) => { steps.push({ name, pass: !!pass, ...seen }); console.log(pass ? 'PASS' : 'FAIL', name, JSON.stringify(seen)); };
-const open = async (course) => {
+const open = async (course, scene = SCENE) => {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
-    await page.goto(`${site.replace(/\/$/, '')}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&set.input.play=easy&set.course.level=beginner&render=off${course ? `&course=${course}` : ''}`, { waitUntil: 'load', timeout: 60000 });
+    await page.goto(`${site.replace(/\/$/, '')}/en/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false&set.input.play=easy&set.course.level=beginner&render=off${course ? `&course=${course}` : ''}`, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && !!window.__gsfpv.session?.collision, null, { timeout: 90000, polling: 200 });
     // a new pilot is asked how to fly: the message lines wait under that screen until it is answered
     const keyboard = page.locator('.screen.radio [data-action=radio-keyboard]');
@@ -46,10 +47,14 @@ try {
     const said = await wait(page, SAID, 8000, 'course in this link is damaged');
     check('unread', said && !page.url().includes('course='), { said, lines: await page.evaluate(LINES), address: new URL(page.url()).search.slice(0, 120) });
     await page.close();
-    // 2 the same scene again: the walls come from this browser
-    const before = bins.length;
+    // 2 a scene opened again: the walls come from this browser
+    page = await open(null, ON_CDN);
+    await page.close();
+    page = await open(null, ON_CDN);
+    const mine = bins.filter((b) => b[0].startsWith(ON_CDN)).map((b) => b[1]);
+    check('again', mine.length === 2 && mine[0] === 200 && mine[1] === 304, { bins: bins.slice() });
+    await page.close();
     page = await open(LINK);
-    check('again', bins.slice(before).every((b) => b[1] === 304) && bins.length > before, { bins: bins.slice() });
     // 3 the next scene, and Shift+G while it loads
     const linked = await wait(page, () => (window.__gsfpv.course?.gates ?? 0) > 0, 60000);
     const link = await page.evaluate(() => window.__gsfpv.course.link ?? null);
