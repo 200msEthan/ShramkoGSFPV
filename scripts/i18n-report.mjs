@@ -29,6 +29,9 @@ function flatten(obj, prefix = '', out = {}) {
     return out;
 }
 
+/** Addresses, anchors, licences and code words of the site: the same in every language (the rule of i18n-check.mjs). */
+const technical = (k) => /(^|\.)(href|src|level|id)$/.test(k) || /\.license$/.test(k);
+
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
 function read(path) {
@@ -64,7 +67,7 @@ for (const dir of sets()) {
             let what;
             if (d === undefined || !(k in d)) { totals[l].missing++; what = 'missing'; }
             else if (placeholders(s) !== placeholders(d[k])) { totals[l].placeholders++; what = `placeholders {${placeholders(s)}} vs {${placeholders(d[k])}}`; }
-            else if (d[k] === s && /[A-Za-z]{3}/.test(s)) { totals[l].same++; what = 'same as English'; }
+            else if (d[k] === s && /[A-Za-z]{3}/.test(s) && !(name === 'site' && technical(k))) { totals[l].same++; what = 'same as English'; }
             if (what && details) lines.push(`${name}/${l}.json  ${k}: ${what}`);
         }
     }
