@@ -67,7 +67,7 @@ const READ = () => {
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0,
         poses: poses.map((p) => p.pos.map((v) => Math.round(v * 100) / 100)),
-        request: c ? c.request ?? null : null, plan: c && c.plan ? { ok: c.plan.ok, stats: c.plan.stats ?? null, eased: c.plan.eased ?? null } : null,
+        request: c ? c.request ?? null : null, adapted: c ? c.adapted ?? null : null, plan: c && c.plan ? { ok: c.plan.ok, stats: c.plan.stats ?? null, eased: c.plan.eased ?? null } : null,
         spawn: ses && ses.spawn ? [ses.spawn[0], ses.spawn[1], ses.spawn[2]] : null,
         drone: sim ? [sim[0], sim[1], sim[2]] : null,
         pause: !!document.querySelector('.pause-menu'),
@@ -248,13 +248,13 @@ try {
     const added = s2.poses.filter((p) => !old.some((o) => same(o, p)));
     const nearest = added.length ? Math.min(...added.map((p) => flat(p, there))) : null;
     const st2 = s2.plan && s2.plan.ok ? s2.plan.stats : null;
-    check(2, 'addHere: 30 m away, paused, Add here: every old gate stands, new gates round the drone, the ring closed',
+    check(2, 'addHere: 30 m away, paused, Add here: every old gate stands, new gates round the drone, the ring closed (or the page says the course is flown once)',
         how2.dialog && wheres(q2) === 'here,scan,add' && pressedWhere(q2) === 'here' && q2.dialog.replaces === fill(EN['course.gen.replaces'], old.length) &&
         pAdd && pressedWhere(q2b) === 'add' && q2b.dialog.replaces === fill(EN['course.gen.keeps'], old.length) && q2b.dialog.main === EN['course.gen.add'] && pMain &&
-        flat(there, t0.spawn) >= 25 && keptOf(old, s2.poses) === old.length && added.length >= 1 && nearest <= 10 && !!st2 && st2.closed === true && st2.outside === 0,
+        flat(there, t0.spawn) >= 25 && keptOf(old, s2.poses) === old.length && added.length >= 1 && nearest <= 10 && !!st2 && (st2.closed === true || String(s2.adapted).includes(EN['course.adapt.oneLap'])) && st2.outside === 0,
         { flownM: flat(fl.drone, t0.drone), turnDeg: Math.round(turn), droneAt: there, droneToSpawnM: flat(there, t0.spawn), how: how2, wheres: q2.dialog && q2.dialog.wheres, replaces: q2.dialog && q2.dialog.replaces,
           afterAdd: q2b.dialog && { pressed: pressedWhere(q2b), keeps: q2b.dialog.replaces, main: q2b.dialog.main }, oldGates: old.length, gates: s2.gates,
-          kept: keptOf(old, s2.poses), added: added.length, nearestNewToDroneM: nearest, stats: st2 && { closed: st2.closed, outside: st2.outside }, ms: s2.ms, request: s2.request });
+          kept: keptOf(old, s2.poses), added: added.length, nearestNewToDroneM: nearest, stats: st2 && { closed: st2.closed, outside: st2.outside }, said: s2.adapted, ms: s2.ms, request: s2.request });
     if (process.env.SHOT) { await sleep(1500); await page.screenshot({ path: process.env.SHOT }); }
     const d2 = digest(s2);
     const both = s2.poses;
@@ -283,8 +283,9 @@ try {
     const fresh = url ? await openPage(ctx2, `${url}${url.includes('?') ? '&' : '?'}${PARAMS}`) : null;
     const s3 = fresh ? await poll(fresh, COURSE_MS, (q) => courseUp(q) && q.gates >= both.length) : null;
     check(3, 'link: the address names both parts; a fresh context lays the same gates',
-        // int4 car 9: each part may end with w1-forbid's map marker ('.m2' with the mass map, '.n' without one)
-        !!course && /^g[234]\.[^_]+_[0-9a-z]+\.[a-z]{2}\.-?\d+\.-?\d+\.-?\d+(\.m2|\.n)?$/.test(course) && !!s3 && digest(s3) === d2,
+        // int4 car 9: each part may end with w1-forbid's map marker ('.m2' with the mass map, '.n' without one); car 22: then with
+        // the marks of a part the generator fitted (m92-gen: distances, number of gates, tries; packages/tracks request.ts REQUEST_RE)
+        !!course && /^g[2345]\.[^_]+_[0-9a-z]+\.[a-z]{2}\.-?\d+\.-?\d+\.-?\d+(\.m2|\.n)?(\.d\d+-\d+)?(\.c\d+)?(\.t[0-9a-z-]*)?$/.test(course) && !!s3 && digest(s3) === d2,
         { share: hasShare, course, gates: s3 ? s3.gates : 0, same: !!s3 && digest(s3) === d2, ms: s3 ? s3.ms : null });
     await ctx2.close();
     // back to the first tab: the share panel and the pause menu are closed by Escape

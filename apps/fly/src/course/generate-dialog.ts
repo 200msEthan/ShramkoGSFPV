@@ -465,8 +465,8 @@ export class GenerateDialog {
             // as the pause menu's Course row; its buttons keep the dialog's gen-level-* actions
             levelSwitch({ level: this.state!.level, t: this.t, action: 'gen-level', pick: (level) => this.pick({ level }) }),
             h('p', { class: 'gen-line', 'data-testid': 'gen-level-line' }, m.levelLine),
-            ...this.countNodes(m.countRow),
-            ...this.gapsNodes(m.gapsRow),
+            // one block: on a phone held across the two rows share a line (fly.css .gen-nums)
+            m.countRow || m.gapsRow ? h('div', { class: 'gen-nums' }, ...this.countNodes(m.countRow), ...this.gapsNodes(m.gapsRow)) : null,
             m.wheres.length ? h('div', { class: 'gen-row', role: 'group', 'aria-label': this.t('course.gen.whereTitle') }, ...m.wheres.map((b) => choice(b, 'gen-where', () => this.pick({ where: b.id })))) : null,
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-line' }, m.whereLine),
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-hint' }, m.hint),

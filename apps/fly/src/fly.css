@@ -122,6 +122,8 @@ button.msg-more { border: 0; min-height: 44px; cursor: pointer; font: inherit; f
 .panel-head { display: flex; justify-content: space-between; align-items: center; }
 /* lane m93-fix (N1): a window longer than the page scrolls under its title and its cross; the shadow covers the padding above them */
 .panel > .panel-head { position: sticky; top: 0; z-index: 2; background: #0c0e12; box-shadow: 0 -24px 0 #0c0e12; }
+/* car 22: what is scrolled to (the keyboard's focus too) stops under the title, not behind it */
+.panel:has(> .panel-head) { scroll-padding-top: 60px; }
 .panel-x { width: 44px; height: 44px; border: 0; background: transparent; color: var(--fg); font-size: 24px; cursor: pointer; }
 .set-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 /* PID: one grid, a letter over each column, every axis on one line (flight.ts settingsPanel) */
@@ -423,3 +425,6 @@ body.cinema .rec-dot { display: none; }
 @media (max-height: 420px) { .gen-box { padding: 6px 10px; gap: 4px; } }
 /* lane m90-gen S3: with the distance row the dialog at 844x390 takes the width and tighter margins, so it fits without a scroll */
 @media (max-height: 420px) { .gen-dialog { width: min(800px, calc(100vw - 24px)); max-height: calc(100vh - 12px); padding: 6px 14px; } .gen-row { margin: 4px 0 2px; } .gen-dialog .gen-row .gen-choice { min-height: 44px; } .gen-line { margin: 1px 0 2px; } .gen-warn { margin: 2px 0; padding: 2px 8px; } .gen-gaps { margin: 0; } .gen-actions { margin-top: 4px; } }
+/* car 22: the number of gates (lane m92-gen) stands on the distances' line there; when a language still needs a second line, or the
+   course shown adds its line, the dialog scrolls under Cancel and Build, which stay in sight */
+@media (max-height: 420px) { .gen-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; } .gen-nums > .gen-warn { flex-basis: 100%; } .gen-dialog > .gen-actions { position: sticky; bottom: -6px; z-index: 2; padding: 4px 0 6px; margin-bottom: -6px; background: #0c0e12; } .gen-dialog { scroll-padding-bottom: 60px; } }
