@@ -98,7 +98,9 @@ describe('the load path carries the signal (by reading the code)', () => {
         expect(s).toContain('await abortable(splatLoad, signal)');
         expect(s).toContain('await abortable(walls, signal)');
         expect(s).toMatch(/new SessionLoader\(s, o\.onProgress, o\.signal\)/);
-        expect(text('apps/fly/src/session/loader.ts')).toMatch(/fetch\(u, this\.signal \? \{ \.\.\.init, signal: this\.signal \}/);
+        // lane c24-load: the walls are read in a worker; the signal ends it, and the fetch where the page reads them itself
+        expect(text('apps/fly/src/session/loader.ts')).toMatch(/readWallsOffThread\(url, [\s\S]*?, this\.signal\);/);
+        expect(text('apps/fly/src/session/walls-read.ts')).toMatch(/fetch\(u, signal \? \{ \.\.\.init, signal \} : init\)/);
     });
     it('the walls widget hands its stop to both bakes and aborts it on dispose', () => {
         const w = text('apps/fly/src/walls.ts');

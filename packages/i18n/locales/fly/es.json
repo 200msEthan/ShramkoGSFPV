@@ -36,6 +36,7 @@
   "loading.elapsed": "{s} s",
   "loading.stall": "Sin datos desde hace {s} s. El servidor va lento ahora mismo; seguimos esperando.",
   "loading.stallLong": "Sin datos desde hace {s} s. Prueba de nuevo o elige otro escaneo.",
+  "loading.busy": "Este dispositivo está ocupado preparando el escaneo, por eso la carga tarda más. Sigue sola.",
   "loading.stallPrepare": "Preparar la vista está tardando más de lo normal ({s} s).",
   "loading.failed": "Una parte del escaneo no se pudo descargar.",
   "loading.retry": "Probar de nuevo",

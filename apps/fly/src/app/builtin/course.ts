@@ -22,7 +22,7 @@ import { refusal } from '../../messages-logic';
 import { liveSearch, q as pageQuery } from '../env';
 import type { Feature, FlightContext } from '../context';
 import { WallsWait, withWalls } from '../../walls-first';
-import { sharedCourseId } from '../../share/flight-link';
+import { linkUnread, sharedCourseId } from '../../share/flight-link';
 import { loadSharedCourse, sharedCourseUrl } from '../../share/shared-course';
 import type { CourseHook } from '../../course/hook';
 import { CourseRun, courseLife } from '../../course/run';
@@ -200,6 +200,14 @@ export const course: Feature = {
         // is laid, fails or Esc cancels it, so the drone is still at the pressed place when the gates appear
         const presses = new CoursePress({ pause: () => ctx.pause('course'), resume: () => ctx.resume('course') });
         const pressHere = (): AnchorFrom => presses.press(ctx.session.runner.sim.s, ctx.session.spawn, ctx.session.transform);
+        /** lane c24-load: a course press made while the next scene loads (the flight it would read is gone): kept for that scene */
+        let keptForScene: (() => void) | null = null;
+        const waitsForScene = (again: () => void): boolean => {
+            if (!ctx.session.disposed) return false;
+            keptForScene = again;
+            ctx.hud.flash(t('course.scan.coming'), 5000);
+            return true;
+        };
         const genDialog = new GenerateDialog(ctx.ui, t, {
             pick: (p) => {
                 if (p.level) ctx.prefs.set('course.level', p.level);
@@ -517,6 +525,8 @@ export const course: Feature = {
             hook.seed = track ? seed : null;
             hook.on = !!track;
             hook.saved = null;
+            // lane c24-load: with no course no link lays it (a room or a share named the course of the scene that went)
+            if (!track) hook.link = null;
             // lane n-level2 S2: the course chip names the course and, for a generated one, its own level
             const lv = track ? chipLevel(track) : null;
             hud.setChip(track ? chipText(track.title, lv, t) : '', lv);
@@ -1462,6 +1472,7 @@ export const course: Feature = {
         /** Lane m93-fix (M3): a making the pilot asked for without the dialog (Shift+B or Shift+T with no course, the course box's
          *  press): the drone waits at the place of the press, as after the dialog's Build. Fly by Sound flies on, as it did. */
         const makeHere = (seed: number): void => {
+            if (waitsForScene(() => openGenerateDialog('flight'))) return;
             const at = pressHere();
             if (!busy && !ctx.sonic) presses.hold();
             generate(seed, 'request', at);
@@ -1712,6 +1723,7 @@ export const course: Feature = {
          * `seed`: the seed the build keeps (the editor's 'regen-same'). The editor lanes call this through hook.generateDialog.
          */
         const openGenerateDialog = (from: GenerateFrom, seed: number | null = null): void => {
+            if (waitsForScene(() => openGenerateDialog('flight'))) return;
             // lane fix-early-keys: a course being loaded does not stop the dialog (its build replaces the load); it went to the
             // making's 'wait' answer, which has no line for a load: no dialog, no line
             const act = pressAction({ busy: busyForDialog(busyWith()), sonic: !!ctx.sonic });
@@ -1775,6 +1787,7 @@ export const course: Feature = {
         // course anew at that level from the pilot's place, as the dialog's Here does (a shown course keeps its own level, so a
         // new one is laid, never a redraw); when the course shown has a lap time, one confirm line comes first.
         const buildAtLevel = (level: CourseRequest['level']): void => {
+            if (waitsForScene(() => buildAtLevel(level))) return;
             // lane m94-save (N7): as the dialog's build does, the pick replaces a course that is only being loaded (it was
             // dropped without a word); while the pilot's own course is being made that one goes on, and the line says so
             if (!chosen('pilot')) {
@@ -1906,6 +1919,9 @@ export const course: Feature = {
                 askedBy = null;
                 dropLink();
             }
+            const again = keptForScene;
+            keptForScene = null;
+            again?.();
         });
         // ---------------- the editor (T3-editor-ui)
         const scale = (): number => ctx.session.transform.s;
@@ -3127,6 +3143,12 @@ export const course: Feature = {
             generate(seed, 'request', { kind: 'named', anchor, ...(linkLaid ? { frame: linkLaid } : {}) });
         };
         tryLink();
+        // lane c24-load: a `course=` that names no course this page can read says so, and leaves the address
+        if (linkUnread(liveSearch())) {
+            askedBy = null;
+            dropLink();
+            tell({ text: t('course.link.unread', { key: ctx.keys.caps('course.generate')[0]?.cap ?? 'Shift+G' }), kind: 'problem', key: 'course.link', from: 'course' });
+        }
         if (ctx.session.scene) void refresh();
     }
 };

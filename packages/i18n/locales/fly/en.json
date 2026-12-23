@@ -36,6 +36,7 @@
   "loading.elapsed": "{s} s",
   "loading.stall": "No data for {s} s. The server is slow right now; still waiting.",
   "loading.stallLong": "No data for {s} s. Try again, or choose another scan.",
+  "loading.busy": "This device is busy preparing the scan, so loading takes longer. It goes on by itself.",
   "loading.stallPrepare": "Preparing the view is taking longer than usual ({s} s).",
   "loading.failed": "Part of the scan could not be downloaded.",
   "loading.retry": "Try again",

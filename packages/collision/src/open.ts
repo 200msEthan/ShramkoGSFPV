@@ -31,11 +31,8 @@ export function openVoxelCollision(metadata: VoxelMetadata, bin: ArrayBuffer | U
     return flip ? new FlippedVoxelCollision(metadata, nodes, leafData) : new VoxelCollision(metadata, nodes, leafData);
 }
 
-export interface FetchedCollision {
+export interface FetchedCollision extends VoxelBytes {
     collision: VoxelCollision;
-    metadata: VoxelMetadata;
-    jsonBytes: Uint8Array;
-    binBytes: Uint8Array;
 }
 
 export class NoCollisionError extends Error {
@@ -45,8 +42,15 @@ export class NoCollisionError extends Error {
     }
 }
 
-/** Fetch scene.voxel.json + .bin. A 403/404 means the scene has no collision. */
-export async function fetchVoxelCollision(jsonUrl: string, fetchImpl: typeof fetch = fetch): Promise<FetchedCollision> {
+/** The two files of a scan's walls as they came, nothing built from them yet. */
+export interface VoxelBytes {
+    metadata: VoxelMetadata;
+    jsonBytes: Uint8Array;
+    binBytes: Uint8Array;
+}
+
+/** Download scene.voxel.json + .bin. A 403/404 means the scene has no collision. */
+export async function fetchVoxelBytes(jsonUrl: string, fetchImpl: typeof fetch = fetch): Promise<VoxelBytes> {
     const jr = await fetchImpl(jsonUrl);
     if (jr.status === 403 || jr.status === 404) throw new NoCollisionError(jsonUrl, jr.status);
     if (!jr.ok) throw new Error(`voxel metadata ${jr.status} ${jr.statusText}`);
@@ -55,6 +59,11 @@ export async function fetchVoxelCollision(jsonUrl: string, fetchImpl: typeof fet
     const binUrl = jsonUrl.replace('.voxel.json', '.voxel.bin');
     const br = await fetchImpl(binUrl);
     if (!br.ok) throw new Error(`voxel data ${br.status} ${br.statusText}`);
-    const binBytes = new Uint8Array(await br.arrayBuffer());
-    return { collision: openVoxelCollision(metadata, binBytes), metadata, jsonBytes, binBytes };
+    return { metadata, jsonBytes, binBytes: new Uint8Array(await br.arrayBuffer()) };
+}
+
+/** Download and open a scan's walls. A 403/404 means the scene has no collision. */
+export async function fetchVoxelCollision(jsonUrl: string, fetchImpl: typeof fetch = fetch): Promise<FetchedCollision> {
+    const b = await fetchVoxelBytes(jsonUrl, fetchImpl);
+    return { collision: openVoxelCollision(b.metadata, b.binBytes), ...b };
 }

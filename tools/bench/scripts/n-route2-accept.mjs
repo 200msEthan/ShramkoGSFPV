@@ -9,7 +9,7 @@
 //                the beginner's soft limit (LEVEL_TABLE softTurnDeg 50); with the maps: every gate on a tile both maps allow
 //   3 pro        the same with Pro: level pro on the path, a turn sharper than any beginner may fly (visibly harder), none
 //                over pro's limit (180)
-//   4 link       the pause menu's Share: a g4 address; a fresh context opens it and lays the same gates (1 cm)
+//   4 link       the pause menu's Share: a g4 address (g5 when the course laid is a fitted one); a fresh context opens it and lays the same gates (1 cm)
 //   5 poorEdge   (eb5f51dc with the maps only) the drone held in the dark field 484 m from the author's camera (both maps call it
 //                poor, w1-forbid-accept.mjs), Here: no gate on a tile either map forbids; since lane fix-gen4 (Here measured
 //                from the place asked) gate 1 within ANCHOR_M of the place asked, or the 'not-here' box whose button, pressed
@@ -308,9 +308,11 @@ try {
     const s4 = fresh ? await poll(fresh, COURSE_MS, (q) => courseUp(q) && q.gates >= b3.s.gates) : null;
     if (s4) await sleep(1500);
     const s4b = fresh ? await fresh.evaluate(READ) : null;
-    check(4, 'link: a g4 address; a fresh context lays the same gates and draws the same route',
-        !!course && course.startsWith(`g${ROUTE_GEN}.`) && !!s4b && digest(s4b) === d3 && !!s4b.path && s4b.path.level === 'pro' && s4b.path.maxTurnDeg === (b3.s.path && b3.s.path.maxTurnDeg),
-        { share: hasShare, course, gates: s4b ? s4b.gates : 0, same: !!s4b && digest(s4b) === d3, path: s4b && s4b.path, ms: s4 ? s4.ms : null });
+    // the address is of the generation of the course laid: a fitted one (FITTED_GEN, which step 3 takes with its line) on a slow machine
+    const gen3 = b3.s.request ? b3.s.request.generation : ROUTE_GEN;
+    check(4, 'link: an address of the course laid; a fresh context lays the same gates and draws the same route',
+        !!course && course.startsWith(`g${gen3}.`) && !!s4b && digest(s4b) === d3 && !!s4b.path && s4b.path.level === 'pro' && s4b.path.maxTurnDeg === (b3.s.path && b3.s.path.maxTurnDeg),
+        { share: hasShare, course, generation: gen3, gates: s4b ? s4b.gates : 0, same: !!s4b && digest(s4b) === d3, path: s4b && s4b.path, ms: s4 ? s4.ms : null });
     await ctx2.close();
 
     // 5 the poor edge (eb5f51dc with the maps)

@@ -80,7 +80,11 @@ describe('c23-gen 2: fewer gates than the window says', () => {
 
     it('not in the voxels-only view, not for Add here', () => {
         const only = press(ask({ anyQuality: true, spread: 'wide' }));
-        if (only.request.generation === 5 && only.track.gates.length >= 5) expect(only.changed?.gates).toBeUndefined();
+        // lane c24-load: this press is a grown course under the level's 11 gates, the case that says its number in the other view
+        expect(only.request.generation).toBe(5);
+        expect(only.track.gates.length).toBeGreaterThanOrEqual(5);
+        expect(only.track.gates.length).toBeLessThan(11);
+        expect(only.changed?.gates).toBeUndefined();
         const kept = press(ask({ seed: 1, gaps: { minM: 3, maxM: 5 }, count: 4, anchor: [4, 3, 4] })).track;
         const both = press({ ...ask({ seed: 2, gaps: { minM: 2, maxM: 5 }, anchor: [11, 3, 11] }), keep: kept }), part = both.track.gates.length - kept.gates.length;
         expect(both.changed?.gates).toEqual(part < 5 ? { asked: 8, made: part } : undefined);
