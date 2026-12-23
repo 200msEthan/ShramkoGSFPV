@@ -279,6 +279,8 @@ Have an EdgeTX radio? A short test report is the most useful contribution right 
 
 ## Questions people ask
 
+New to FPV? The [glossary](docs/glossary.md) explains the words used here and in the simulator.
+
 **How can I fly an FPV drone through a 3D Gaussian Splatting scan?**
 Open https://gsfpv.flyreelstudio.eu, pick one of the showcase scans or paste any public SuperSplat link, connect your radio, gamepad or touch sticks, arm and fly. No install, no account.
 
