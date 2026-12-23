@@ -6,7 +6,7 @@ Words you will meet in the simulator, the [README](../README.md) and the [settin
 A way to capture a real place as millions of small, soft, coloured blobs ("Gaussians" or "splats") instead of triangles. The scans you fly through are stored this way. [How it works](../README.md#how-it-works)
 
 **Acro**
-The flight mode where the sticks set how fast the drone rotates and it never levels itself. Most FPV pilots fly in Acro, but it takes practice. Also called rate mode. [Questions people ask](../README.md#questions-people-ask)
+The flight mode where the sticks set how fast the drone rotates and it never levels itself. Most FPV pilots fly in Acro, but it takes practice. Also called rate mode. [Flight settings](settings.md#flight)
 
 **Airmode**
 A flight-controller feature that keeps the drone steerable when the throttle is at zero, for example in the middle of a flip. The flight model includes it. [How it works](../README.md#how-it-works)
@@ -21,10 +21,10 @@ Arming starts the motors and lets the drone fly; disarming stops them. With the 
 The open-source flight-controller firmware that most small FPV drones run. The simulator's rate curves and PID follow Betaflight's published formulas, and you can paste your own Betaflight settings. [How it works](../README.md#how-it-works)
 
 **Blackbox log**
-A recording of what a real drone's flight controller saw and did during a flight. Sending one through **Help tune it** helps fit a simulator drone to the real one. [Questions people ask](../README.md#questions-people-ask)
+A recording of what a real drone's flight controller saw and did during a flight. Sending a link to one through **Help tune it** helps fit a simulator drone to the real one. [Questions people ask](settings.md#questions-people-ask)
 
 **Calibration wizard**
-The screens that teach the simulator your radio: which stick is which, which way each one moves and which switch arms. [Radios and devices](../README.md#radios-and-devices)
+The screens that teach the simulator your radio: which stick is which, which way each one moves and which switch arms. [Questions people ask](../README.md#questions-people-ask)
 
 **Cinelifter**
 A large, heavy drone built to carry a cinema camera. It reacts slowly because of its weight and big propellers. The Taurus X8 class preset is one. [Features and roadmap](../README.md#features-and-roadmap)
@@ -36,7 +36,7 @@ A small drone with guards (ducts) around its propellers, made for smooth filming
 How fast the drone may hit a wall before it counts as a crash. Slower touches slide along the wall. [Crashes & respawn settings](settings.md#crashes--respawn)
 
 **`diff` / `diff all`**
-Text that Betaflight's command line (CLI) prints with your drone's settings. Paste it into the simulator to copy your rates, PID and throttle curve. [Questions people ask](../README.md#questions-people-ask)
+Text that Betaflight's command line (CLI) prints with your drone's settings. Paste it into the simulator to copy your rates, PID and throttle curve. [How it works](../README.md#how-it-works)
 
 **EdgeTX**
 Open-source firmware for radio transmitters such as RadioMaster and Jumper. An EdgeTX radio plugged in over USB can fly the simulator (tested with a simulated radio so far). [Radios and devices](../README.md#radios-and-devices)
@@ -54,7 +54,7 @@ Loose specks in a noisy scan that become invisible walls you can crash into. The
 First-person view: you fly by watching a live picture from a camera on the drone, as if you were sitting in it. [Why this exists](../README.md#why-this-exists)
 
 **Horizon**
-A flight mode between Angle and Acro: the drone levels itself near the centre of the sticks but lets you flip at full stick. [Questions people ask](../README.md#questions-people-ask)
+A flight mode between Angle and Acro: the drone levels itself near the centre of the sticks but lets you flip at full stick. [Flight settings](settings.md#flight)
 
 **HUD**
 Head-up display: the information drawn over the picture while you fly, such as the flight mode and throttle. `H` shows or hides it. [Display settings](settings.md#display)
@@ -69,7 +69,7 @@ On-screen display: flight data shown in a real pilot's goggles. The simulator sh
 The controller that turns "rotate this fast" into motor commands. P, I, D and F are its gains for each axis, and you can change them. [Tune settings](settings.md#tune)
 
 **Prop wash**
-Shaking and lost thrust when a drone drops into the disturbed air from its own propellers. The simulator models it on the open-prop drones. [Questions people ask](../README.md#questions-people-ask)
+Shaking and lost thrust when a drone drops into the disturbed air from its own propellers. The simulator models it on every drone. [Drone & physics settings](settings.md#drone--physics)
 
 **Rates**
 How fast the drone rotates for a given stick position. Betaflight, Actual, KISS and Raceflight are different ways to describe that curve. [Questions people ask](../README.md#questions-people-ask)
