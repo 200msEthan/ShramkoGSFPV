@@ -242,11 +242,15 @@ export class SceneHost implements SceneSwitcher {
         if (this.slot.current === run) this.target = null;
         if (out.kind === 'done') return true;
         if (out.kind === 'cancelled') {
-            if (run.why && afterCancel(run.why) === 'picker') this.afterPilotCancel(out.from, out.fromRender, out.fromTitle);
+            if (run.why && afterCancel(run.why) === 'picker') {
+                ctx.events.emit('loadStopped', null);
+                this.afterPilotCancel(out.from, out.fromRender, out.fromTitle);
+            }
             return false;
         }
         // a newer pick is loading already: it decides what comes next
         if (this.slot.current !== run) return false;
+        ctx.events.emit('loadStopped', null);
         // the scene left loaded a moment ago: back to it; when even that fails, the picker
         if (reason !== 'back' && out.from !== id) {
             await this.load(out.from, 'back', out.fromRender);

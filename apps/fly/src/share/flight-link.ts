@@ -21,7 +21,7 @@ import { appendShared, flyDeepLink, parseSharedSettings, SCENE_ID_RE } from '@gs
 import type { SceneRender, SharedSettings } from '@gsfpv/scenes';
 import { COURSE_TOKEN, parseSonicLink, sonicLinkPath } from '@gsfpv/scenes/sonic-link';
 import type { SonicLinkSound } from '@gsfpv/scenes/sonic-link';
-import { LAID_PARAM, servedOfLink } from '../course/link';
+import { LAID_PARAM, courseOfLink, servedOfLink } from '../course/link';
 import type { PagePlace } from './links';
 
 /**
@@ -73,6 +73,12 @@ const SHARED = /^s\.([A-Za-z0-9_-]{11})$/;
 /** The share id of a `course=s.<id>` value, or null. */
 export function sharedCourseId(v: string | null): string | null {
     return v === null ? null : SHARED.exec(v)?.[1] ?? null;
+}
+
+/** Lane c24-load: the address names a course (`course=` with a value) that is none of the three kinds this page can read. */
+export function linkUnread(search: string): boolean {
+    const v = new URLSearchParams(search).get('course');
+    return !!v && courseOfLink(search) === null && servedOfLink(search) === null && sharedCourseId(v) === null;
 }
 
 /** A `course=` value an address may carry: a generated course's link, a saved course's `<id>[.v<n>]`, a share record's `s.<id>`. */

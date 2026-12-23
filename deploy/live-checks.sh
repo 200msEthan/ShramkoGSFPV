@@ -685,6 +685,13 @@ run int4-c19-path env LANGS=en,es,pl,ru LIST_DELAY_MS=8000 WAIT_MS=60000 REQUIRE
 # editor with a stubbed gamepad, and the site's own Feedback form: a sentence with every letter, digit and hotkey lands in the
 # text, the drone, the edit camera, the gates and the windows stay as they were. Before the lane: FAIL.
 run m92-type env node scripts/m92-type-accept.mjs "$SITE" "$OUT/m92-type.json"
+# w-load-weak (lane c24-load): the same shared link opened by a new profile and drawn: the walls (40.9 MB) are in the flight within
+# 90 s and the course is on within 180 s, also where a drawn frame takes over a second (no graphics card). fae71f52: FAIL.
+run w-load-weak locked node scripts/w-load-weak.mjs "$SITE" "$OUT/w-load-weak.json"
+# c24-course (lane c24-load), render off, about a minute, every request but GET, HEAD and OPTIONS aborted: an address whose course
+# cannot be read says so; a second visit asks the walls by their ETag; key Shift+G while the next scene loads is kept for that scene,
+# and goes when that load is cancelled.
+run c24-course node scripts/c24-course-probe.mjs "$SITE" "$OUT/c24-course.json"
 # m92-start: on the owner's scan d752c7bd the START gate edited by the mouse, then Fly: the drone at START, facing through it,
 # for a generated, a link and a controller's course, over the pause menu's drone card, and after a crash in Fly by Sound.
 run m92-start env PAGES=1 CASE_MS=600000 node scripts/m92-start-accept.mjs "$SITE/en" "$OUT/m92-start.json"
@@ -746,9 +753,11 @@ run p-start-server-routes startroutes
 # the report form sit in the same shared chunk; no file of apps/fly/src/admin changed.
 # Car 23 moved the pin to its build 7f71d20e (evidence/2026-12-23/int4-car23/dist-admin.sha256): one new text of the generator, the
 # same shared chunk; the page is the live one but for the names of its bundles, no file of apps/fly/src/admin changed.
+# Car 24 moved the pin to its build c24-ship (evidence/2026-12-23/int4-car24/dist-admin.sha256): one new text of the loading card, the
+# same shared chunk; no file of apps/fly/src/admin changed.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-23/int4-car23/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-23/int4-car24/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]

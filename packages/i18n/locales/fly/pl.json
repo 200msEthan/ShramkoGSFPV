@@ -36,6 +36,7 @@
   "loading.elapsed": "{s} s",
   "loading.stall": "Od {s} s nic nie dotarło. Serwer jest teraz wolny; czekamy dalej.",
   "loading.stallLong": "Od {s} s nic nie dotarło. Spróbuj ponownie albo wybierz inny skan.",
+  "loading.busy": "To urządzenie jest zajęte przygotowaniem skanu, więc wczytywanie trwa dłużej. Trwa dalej samo.",
   "loading.stallPrepare": "Przygotowanie widoku trwa dłużej niż zwykle ({s} s).",
   "loading.failed": "Części skanu nie udało się pobrać.",
   "loading.retry": "Spróbuj ponownie",

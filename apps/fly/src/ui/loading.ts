@@ -10,8 +10,8 @@ import { posterUrl, knownVersion } from '@gsfpv/scenes';
 import type { LoadProgress, LoadPart, LoadView } from '../session';
 import { t, locale } from '../i18n';
 import { h } from './dom';
+import { LoadQuiet, QUIET_MS, TICK_MS } from './load-quiet';
 
-const STALL_HINT_MS = 10000;
 const STALL_ACTIONS_MS = 20000;
 /** speed = bytes over the last few seconds, so one slow moment does not swing the time left */
 const SPEED_WINDOW_MS = 2500;
@@ -74,6 +74,8 @@ export class LoadingScreen {
     /** the first view's numbers last time they changed (a wait is only "long" while nothing changes) */
     private viewSig = '';
     private viewAt = performance.now();
+    /** lane c24-load: whether the server or this page is the slow one when no byte comes */
+    private readonly quiet = new LoadQuiet(performance.now());
     private readonly nf = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
     constructor(parent: HTMLElement, o: LoadingOptions) {
@@ -128,7 +130,10 @@ export class LoadingScreen {
             : null;
         if (this.onEsc) addEventListener('keydown', this.onEsc, true);
         this.render();
-        this.timer = window.setInterval(() => this.render(), 250);
+        this.timer = window.setInterval(() => {
+            this.quiet.tick(performance.now(), this.bytesSince(), document.hidden);
+            this.render();
+        }, TICK_MS);
     }
 
     update(p: LoadProgress): void {
@@ -149,6 +154,11 @@ export class LoadingScreen {
         // keep one sample older than the window as its base
         while (this.samples.length > 2 && now - this.samples[1].t > SPEED_WINDOW_MS) this.samples.shift();
         this.render();
+    }
+
+    /** when the wait for bytes began: the last byte, or the stage's start before the first */
+    private bytesSince(): number {
+        return Math.max(this.startedAt, this.stageAt, this.p?.lastByteAt ?? 0);
     }
 
     private mb(bytes: number): string {
@@ -236,22 +246,25 @@ export class LoadingScreen {
             this.viewSig = sig;
             this.viewAt = now;
         }
-        const quietMs = now - Math.max(this.startedAt, this.stageAt, waitingForBytes ? p.lastByteAt : this.viewAt);
+        const quietMs = now - (waitingForBytes ? this.bytesSince() : Math.max(this.startedAt, this.stageAt, this.viewAt));
         const quietS = Math.floor(quietMs / 1000);
         let key = '';
         let actions = false;
+        // lane c24-load: a page busy with long frames says so and does not blame the server;
+        // a new try would only start over, unless the page had time enough to take what came
+        const busy = waitingForBytes && this.quiet.slow(quietMs) === 'page';
         if (p.failed > 0) {
             key = 'loading.failed';
             actions = true;
-        } else if (quietMs >= STALL_HINT_MS) {
+        } else if (quietMs >= QUIET_MS) {
             actions = quietMs >= STALL_ACTIONS_MS;
-            key = !waitingForBytes ? 'loading.stallPrepare' : actions ? 'loading.stallLong' : 'loading.stall';
+            key = !waitingForBytes ? 'loading.stallPrepare' : busy ? 'loading.busy' : actions ? 'loading.stallLong' : 'loading.stall';
         }
         const hint = key ? t(key, { s: quietS }) : '';
         if (this.hintEl.textContent !== hint) this.hintEl.textContent = hint;
         this.hintEl.classList.remove('note');
-        this.say(key, key ? t(key, { s: Math.floor((key === 'loading.stallLong' ? STALL_ACTIONS_MS : STALL_HINT_MS) / 1000) }) : '');
-        this.retryBtn.hidden = !actions;
+        this.say(key, key ? t(key, { s: Math.floor((key === 'loading.stallLong' ? STALL_ACTIONS_MS : QUIET_MS) / 1000) }) : '');
+        this.retryBtn.hidden = !actions || (busy && p.failed === 0 && this.quiet.freeMs < QUIET_MS);
         this.backBtn.hidden = !actions;
         this.flyNowBtn.hidden = !p.canFlyNow;
         this.root.toggleAttribute('data-actions', actions || p.canFlyNow || !!this.cancelBtn);
