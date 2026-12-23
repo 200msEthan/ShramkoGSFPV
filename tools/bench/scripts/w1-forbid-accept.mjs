@@ -201,6 +201,11 @@ try {
     if (!opened) { how = 'the pause menu course item (Shift+G opened nothing)'; opened = (await menuDialog(page)).dialog; }
     await sleep(300);
     const q1 = await page.evaluate(READ);
+    // car 22: this check is about the scan's map, whose read starts with the dialog: Build is pressed with the map read. A press
+    // before that waits a few seconds, then lays the course without it (density.ts mapWithin, the address says '.n'): a slow
+    // machine met that by chance
+    const read = await poll(page, 120000, (q) => !!q.density && q.density.state === 'ready');
+    console.log(`the map: ${read.density && read.density.state}, ${read.ms} ms after the dialog`);
     const p1 = [await press(page, 'gen-where-here'), await press(page, 'gen-build')];
     const s1 = await poll(page, COURSE_MS, courseUp);
     const drone = at.drone;

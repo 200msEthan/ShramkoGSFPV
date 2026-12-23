@@ -67,7 +67,7 @@ const READ = () => {
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0,
         poses: poses.map((p) => p.pos.map((v) => Math.round(v * 100) / 100)),
-        request: c ? c.request ?? null : null, plan: c && c.plan ? { ok: c.plan.ok, stats: c.plan.stats ?? null, eased: c.plan.eased ?? null } : null,
+        request: c ? c.request ?? null : null, adapted: c ? c.adapted ?? null : null, plan: c && c.plan ? { ok: c.plan.ok, stats: c.plan.stats ?? null, eased: c.plan.eased ?? null } : null,
         spawn: ses && ses.spawn ? [ses.spawn[0], ses.spawn[1], ses.spawn[2]] : null,
         drone: sim ? [sim[0], sim[1], sim[2]] : null,
         pause: !!document.querySelector('.pause-menu'),
@@ -248,13 +248,13 @@ try {
     const added = s2.poses.filter((p) => !old.some((o) => same(o, p)));
     const nearest = added.length ? Math.min(...added.map((p) => flat(p, there))) : null;
     const st2 = s2.plan && s2.plan.ok ? s2.plan.stats : null;
-    check(2, 'addHere: 30 m away, paused, Add here: every old gate stands, new gates round the drone, the ring closed',
+    check(2, 'addHere: 30 m away, paused, Add here: every old gate stands, new gates round the drone, the ring closed (or the page says the course is flown once)',
         how2.dialog && wheres(q2) === 'here,scan,add' && pressedWhere(q2) === 'here' && q2.dialog.replaces === fill(EN['course.gen.replaces'], old.length) &&
         pAdd && pressedWhere(q2b) === 'add' && q2b.dialog.replaces === fill(EN['course.gen.keeps'], old.length) && q2b.dialog.main === EN['course.gen.add'] && pMain &&
-        flat(there, t0.spawn) >= 25 && keptOf(old, s2.poses) === old.length && added.length >= 1 && nearest <= 10 && !!st2 && st2.closed === true && st2.outside === 0,
+        flat(there, t0.spawn) >= 25 && keptOf(old, s2.poses) === old.length && added.length >= 1 && nearest <= 10 && !!st2 && (st2.closed === true || String(s2.adapted).includes(EN['course.adapt.oneLap'])) && st2.outside === 0,
         { flownM: flat(fl.drone, t0.drone), turnDeg: Math.round(turn), droneAt: there, droneToSpawnM: flat(there, t0.spawn), how: how2, wheres: q2.dialog && q2.dialog.wheres, replaces: q2.dialog && q2.dialog.replaces,
           afterAdd: q2b.dialog && { pressed: pressedWhere(q2b), keeps: q2b.dialog.replaces, main: q2b.dialog.main }, oldGates: old.length, gates: s2.gates,
-          kept: keptOf(old, s2.poses), added: added.length, nearestNewToDroneM: nearest, stats: st2 && { closed: st2.closed, outside: st2.outside }, ms: s2.ms, request: s2.request });
+          kept: keptOf(old, s2.poses), added: added.length, nearestNewToDroneM: nearest, stats: st2 && { closed: st2.closed, outside: st2.outside }, said: s2.adapted, ms: s2.ms, request: s2.request });
     if (process.env.SHOT) { await sleep(1500); await page.screenshot({ path: process.env.SHOT }); }
     const d2 = digest(s2);
     const both = s2.poses;

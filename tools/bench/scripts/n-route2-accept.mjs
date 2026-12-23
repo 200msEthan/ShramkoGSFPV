@@ -59,7 +59,9 @@ const FIXED = {
 }[scene] ?? [];
 const LEVEL_OF = { b: 'beginner', m: 'medium', p: 'pro' };
 /** packages/tracks/src/route.ts LEVEL_TABLE at the 5 inch scale: the straight before gate 1, the largest turn a level may fly */
-const LEVEL = { beginner: { straightM: 6, turnDeg: 50 }, pro: { straightM: 1.5, turnDeg: 180 } };
+/** `least`: the level's open course (LEVEL_TABLE open.gatesMin). A fitted course (generation 5: the level's lap was not ready within
+ *  the press's time, a slow machine) under it must say what was changed; at it or over it the page says nothing (adapt.ts changeOf) */
+const LEVEL = { beginner: { straightM: 6, turnDeg: 50, least: 5 }, pro: { straightM: 1.5, turnDeg: 180, least: 8 } };
 /** eb5f51dc's dark field (w1-forbid-accept.mjs FIELD) */
 const FIELD = scene === 'eb5f51dc' ? [-429.9, -20, 217.7] : null;
 const POOR_RANK = 0.2;
@@ -227,7 +229,7 @@ function levelChecks(b, lv, anchor) {
         said: s.adapted, track: s.track, path: p, start: st, gate1ToAnchorM: flat(gate1, anchor), anchor,
         offMap: maps ? s.poses.filter((q) => !bothOk(q.pos)).length : null
     };
-    const ok = b.opened && b.pressed.every(Boolean) && courseUp(s) && !!req && req.level === lv && (req.generation === ROUTE_GEN || (req.generation === FITTED_GEN && !!s.adapted)) &&
+    const ok = b.opened && b.pressed.every(Boolean) && courseUp(s) && !!req && req.level === lv && (req.generation === ROUTE_GEN || (req.generation === FITTED_GEN && (!!s.adapted || s.gates >= lim.least))) &&
         d.gate1ToAnchorM !== null && d.gate1ToAnchorM <= ANCHOR_M &&
         !!st && st.distM <= lim.straightM + 2 && st.approachCos > 0.9 && st.offDeg <= 15 && st.droneToStartM !== null && st.droneToStartM <= 1.5 &&
         !!p && p.drawn && p.level === lv && p.feasible === true && p.walls === true && p.maxTurnDeg !== null && p.maxTurnDeg <= lim.turnDeg + 0.01 &&
