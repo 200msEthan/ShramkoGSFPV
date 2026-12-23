@@ -25,6 +25,9 @@
 // Lane fix3-m92-gen: a press that has no course at its limit (FitDeadline.at) goes on to FitDeadline.more instead of refusing: the planner
 // is not ended while it has nothing, short searches go on beside it with other seeds (moreRounds), and the first course of either is the
 // answer. A refusal says whether the search was finished or the time ended it (`timeOut`): only the first is "nothing fits".
+//
+// Lane c23-gen: in a plant tray at the owner's size (plan.ts plantsRule) the ladder is climbed between the leaves first (LEAF_SHARE of the time);
+// the ladder without that rule follows only when the leaves held less than the level's least, and such a course says so (overLeaves).
 import { flownStart } from './check';
 import { joinPart } from './bridge';
 import { addRoom, occupiedOf } from './extend';
@@ -34,7 +37,7 @@ import { LOW_EDGE_M, RING_DIAMETER_M, RING_MIN_FREE_M } from './generate';
 import { HERE_M, growCourse, growWorld } from './grow';
 import type { GrowWorld, Grown } from './grow';
 import { overlapsFast } from './occupancy';
-import { gapsHold, placementStats, planCourse, planRules } from './plan';
+import { PLANTS_UNDER_TOP, gapsHold, placementStats, planCourse, planRules, plantsRule } from './plan';
 import { COUNT_MAX, COUNT_MIN, GAPS_MAX_M, GAPS_MIN_M, LEVELS, ROUTE_GENERATION, VOXEL_VIEW_GATES, addedLinkId, countValid, courseAnchor, gapsValid, levelGaps } from './request';
 import type { CourseAnchor, CourseGaps, CourseRequest, PlanAnswer, PlanInput, PlanStats, ScanKind } from './request';
 import { LEVEL_TABLE, craftScaleOf } from './route';
@@ -86,6 +89,8 @@ const AGAIN_LEAST_SHARE = 0.15;
 const ROUNDS_FIRST_SHARE = 0.8;
 /** Add here, no number asked: a part of the level's least gates is made larger until this share of the time (ESTIMATE) */
 const ADD_SHARE = 0.5;
+/** a plant tray at the owner's size: the ladder between the leaves has this share of the time, the one over them the rest (ESTIMATE) */
+const LEAF_SHARE = 0.5;
 const seedOf = (seed: number, k: number): number => (seed + k * 7919) >>> 0;
 
 /** What the page made different from what was asked; an absent field was kept. */
@@ -99,6 +104,21 @@ export interface CourseChange {
     /** Add here: the course is now flown once, first gate to last (the ring could not take the new part) */
     readonly oneLap?: boolean;
     /** Add here: no free way led from the kept course to the drone's place, so the part stands movedM away */
+    readonly noWay?: boolean;
+    /** a plant tray at the owner's size: no course of the level's least gates was found between the leaves, some gates stand over them */
+    readonly overLeaves?: true;
+}
+
+/** What changeOf reads of a laid course (Add here: of the new part). */
+interface MadeCourse {
+    readonly gates: number;
+    readonly gaps: CourseGaps | null;
+    readonly gate1: readonly number[];
+    /** PlanStats.underTopShare */
+    readonly underTop: number;
+    /** grown gate by gate (generation 5), not the planner's own course */
+    readonly grown: boolean;
+    readonly oneLap?: boolean;
     readonly noWay?: boolean;
 }
 
@@ -283,14 +303,16 @@ interface Fit {
     readonly offScan: boolean;
     /** the way from the drone's place to a gate, flown m, the height too: a gate over the roof above the drone is not here */
     readonly awayOf: (gate: readonly number[]) => number;
-    readonly changeOf: (made: number, gaps: CourseGaps | null, oneLap: boolean, gate1: readonly number[], noWay?: boolean) => CourseChange | null;
+    readonly changeOf: (made: MadeCourse) => CourseChange | null;
+    /** the leaves rule is on (plan.ts plantsRule) */
+    readonly plants: boolean;
 }
 
 function fitOf(input: PlanInput): Fit {
     const asked = input.request;
     const askedGaps = gapsValid(asked.gaps) ? asked.gaps : null, askedCount = countValid(asked.count) ? asked.count : null;
     // a press after a grown course came by link: its generation is the link's, never a new ask's
-    const { gaps: _gaps, count: _count, cut: _cut, ...named } = asked;
+    const { gaps: _gaps, count: _count, cut: _cut, underLeaves: _leaves, ...named } = asked;
     const bare: CourseRequest = named.generation === 5 ? { ...named, generation: ROUTE_GENERATION } : named;
     const a = input.analysis ?? analyzeScan(input.walls, input.transform);
     const at: CourseAnchor = asked.anchor ?? courseAnchor(input.spawn), here: Vec3 = [at[0], at[1], at[2]];
@@ -302,18 +324,23 @@ function fitOf(input: PlanInput): Fit {
         const [s, ...o] = input.transform;
         return Math.sqrt([0, 1, 2].reduce((n, i) => { const d = s * gate[i]! + o[i]! - here[i]!; return n + d * d; }, 0));
     };
-    const changeOf = (made: number, gaps: CourseGaps | null, oneLap: boolean, gate1: readonly number[], noWay = false): CourseChange | null => {
-        const moved = Math.round(awayOf(gate1));
+    const plants = plantsRule(a, input.transform);
+    // the window names the level's own number of gates, so a grown new course under it is told; Add here lays a part as large as fits, and the
+    // voxels-only view names no number
+    const leastSilent = (m: MadeCourse): number => (m.grown && !keep && !asked.anyQuality ? want : Math.min(want, least));
+    const changeOf = (m: MadeCourse): CourseChange | null => {
+        const { gates: made, gaps, oneLap, noWay } = m, moved = Math.round(awayOf(m.gate1));
         const c: CourseChange = {
-            ...((askedCount !== null ? made !== want : made < Math.min(want, least)) ? { gates: { asked: want, made } } : {}),
+            ...((askedCount !== null ? made !== want : made < leastSilent(m)) ? { gates: { asked: want, made } } : {}),
             ...(askedGaps && gaps && (gaps.minM !== askedGaps.minM || gaps.maxM !== askedGaps.maxM) ? { gaps: { asked: askedGaps, made: gaps, gates: made } } : {}),
             ...(moved > HERE_M ? { movedM: moved } : {}),
             ...(oneLap ? { oneLap: true } : {}),
-            ...(moved > HERE_M && noWay ? { noWay: true } : {})
+            ...(moved > HERE_M && noWay ? { noWay: true } : {}),
+            ...(plants && m.underTop < PLANTS_UNDER_TOP ? { overLeaves: true } : {})
         };
         return Object.keys(c).length ? c : null;
     };
-    return { asked, a, askedGaps, askedCount, bare, at, here, want, count, least, offScan: asked.spread === 'compact' && !asked.anyQuality && !scanWithin(a, here, NEAR_M), awayOf, changeOf };
+    return { asked, a, askedGaps, askedCount, bare, at, here, want, count, least, offScan: asked.spread === 'compact' && !asked.anyQuality && !scanWithin(a, here, NEAR_M), awayOf, changeOf, plants };
 }
 
 /** the first step of a part: the scan is read */
@@ -354,7 +381,7 @@ export function layPlan(input: PlanInput, hooks: LayHooks, fit: Fit = beginFit(i
     const gaps = askedGaps && !gapsHold(r.track, askedGaps) ? legsOf(r.track, input.transform) : askedGaps;
     const gate1 = asked.spread === 'compact' ? r.track.gates[0]!.pos : here.map((v, i) => (v - input.transform[i + 1]!) / input.transform[0]);
     return {
-        course: { ok: true, track: r.track, request: r.cut ? { ...request, cut: r.cut } : request, changed: changeOf(r.track.gates.length, gaps, false, gate1), stats: r.stats, start: r.start, shrunk: r.shrunk },
+        course: { ok: true, track: r.track, request: r.cut ? { ...request, cut: r.cut } : request, changed: changeOf({ gates: r.track.gates.length, gaps, gate1, underTop: r.stats.underTopShare, grown: false }), stats: r.stats, start: r.start, shrunk: r.shrunk },
         tries
     };
 }
@@ -429,7 +456,9 @@ export function layCourse(input: PlanInput, hooks: LayHooks): LayAnswer {
     // a lap that is not by the drone does not replace a course that is (a lap on the roof 30 m over the drone, no gate in sight)
     const isHere = fit.asked.spread !== 'compact' || fit.asked.anyQuality || fit.awayOf(lap.track.gates[0]!.pos) <= HERE_M;
     const wins = lapBeats({ gates: made, here: isHere }, { gates: g.track.gates.length, here: g.changed?.movedM === undefined }, fit.least);
-    return wins || (made >= COUNT_MIN && maplessOf(fit.asked, g.request)) ? { ...lap, tries } : { ...g, tries };
+    // the planner's lap with his distances always stands between the leaves (plan.ts layByRoute)
+    const lower = g.changed?.overLeaves === true && !lap.changed?.overLeaves && made >= fit.least && isHere;
+    return wins || lower || (made >= COUNT_MIN && maplessOf(fit.asked, g.request)) ? { ...lap, tries } : { ...g, tries };
 }
 
 /** The planner's lap takes the place of the grown course: it has the level's least gates, no fewer than the grown one, and stands
@@ -467,9 +496,23 @@ function moreRounds(input: PlanInput, hooks: LayHooks, fit: Fit, none: LayRefusa
     return last;
 }
 
-/** the ladder; `planAfter`: the planner follows, so the looks for more gates leave it half of the time that is left; `rounds`: no ladder but
- *  its short searches for a course of COUNT_MIN gates, by the drone and at the near places, the seeds in turn (a press past its limit) */
+/** The ladder, and in a plant tray at the owner's size the ladder between the leaves before it. That one is the answer when it has the level's
+ *  least gates; else whichever has more (over the leaves is better than none). A press past its limit (`rounds`) takes any course. */
 function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean, rounds = false): LayAnswer {
+    if (!fit.plants || rounds) return ladder(input, hooks, fit, planAfter, rounds, false);
+    const { deadline } = hooks, begun = deadline.now(), kept = keepOf(input)?.gates.length ?? 0;
+    const under = ladder(input, { ...hooks, deadline: { ...deadline, at: begun + LEAF_SHARE * (deadline.at - begun) } }, fit, planAfter, false, true);
+    const made = under.ok ? under.track.gates.length : 0;
+    if (made - kept >= fit.least) return under;
+    const more = ladder(input, { ...hooks, onCourse: (c) => { if (c.track.gates.length > made) hooks.onCourse?.(c); } }, fit, planAfter, false, false);
+    const best = under.ok && !(more.ok && more.track.gates.length > made) ? under : more;
+    return { ...best, tries: [...under.tries, ...more.tries] };
+}
+
+/** the ladder; `leaves`: every search keeps its gates between the leaves, and none of the last resorts (no map, a place further off) is
+ *  tried: the ladder without it follows; `planAfter`: the planner follows, so the looks for more gates leave it half of the time that is left; `rounds`: no ladder but
+ *  its short searches for a course of COUNT_MIN gates, by the drone and at the near places, the seeds in turn (a press past its limit) */
+function ladder(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean, rounds: boolean, leaves: boolean): LayAnswer {
     const { deadline } = hooks, { asked, a, askedGaps, askedCount, bare, at, here, count, least, offScan, changeOf } = fit;
     const keep = keepOf(input);
     const w = worldOf(input, a);
@@ -491,10 +534,12 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
     const mapped = asked.forbid === 'mass' && !!input.density;
     type Mode = 'mass' | 'none';
     const byMap: Mode = mapped ? 'mass' : 'none';
+    /** the modes of the last resorts */
+    const modes = new Set<Mode>(leaves ? [byMap] : [byMap, 'none']);
 
     /** Add here: a part grown at the drone's place found no way to the kept course (its other distances find none either) */
     let noWay = false;
-    const grownRequest = (p: CourseAnchor, gaps: CourseGaps, seed: number, most: number, forbid: Mode): CourseRequest => ({ ...bare, seed, generation: 5, anchor: p, forbid, gaps, count: most });
+    const grownRequest = (p: CourseAnchor, gaps: CourseGaps, seed: number, most: number, forbid: Mode): CourseRequest => ({ ...bare, seed, generation: 5, anchor: p, forbid, gaps, count: most, ...(leaves ? { underLeaves: true } : {}) });
     /** the full searches made: none is made twice */
     const searched = new Set<string>();
     const searchOf = (p: CourseAnchor, g: CourseGaps, seed: number, forbid: Mode): string => `${p.join()}|${g.minM}-${g.maxM}|${seed}|${forbid}`;
@@ -518,7 +563,9 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
             if (p === at) noWay = true;
             return null;
         }
-        return { ok: true, track: c.track, request: g.request, changed: changeOf(made, gaps, c.oneLap, g.track.gates[0]!.pos, noWay), stats: placementStats(c.track, a, input.transform), start: startOf(c.track, input), shrunk: g.opening < openings[0]! - 1e-9, made };
+        const stats = placementStats(c.track, a, input.transform), part = keep ? placementStats(g.track, a, input.transform) : stats;
+        const changed = changeOf({ gates: made, gaps, gate1: g.track.gates[0]!.pos, underTop: part.underTopShare, grown: true, oneLap: c.oneLap, noWay });
+        return { ok: true, track: c.track, request: g.request, changed, stats, start: startOf(c.track, input), shrunk: g.opening < openings[0]! - 1e-9, made };
     };
 
     /** the course with the most gates so far, by the map, and the one laid without it: used only while the first is not there */
@@ -563,7 +610,7 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
         if (done || noWay || past(shareEnd(HERE_SHARES[HERE_SHARES.length - 1]!))) break;
     }
     // nothing by the map: a course without it at the drone's place, so there is one whatever comes; a near place by the map goes before it
-    if (mapped && !top.best && !noWay) for (const [i, g] of [...new Set([steps[0]!, last])].entries()) if (take(growAt(at, g, { end: shareEnd(HERE_SHARES[HERE_SHARES.length - 1]! + 0.04 * (i + 1)), forbid: 'none' })) || noWay) break;
+    if (mapped && !leaves && !top.best && !noWay) for (const [i, g] of [...new Set([steps[0]!, last])].entries()) if (take(growAt(at, g, { end: shareEnd(HERE_SHARES[HERE_SHARES.length - 1]! + 0.04 * (i + 1)), forbid: 'none' })) || noWay) break;
     const places = done || late() ? [] : placesAround(w, here, openings[0]!);
     // Add here: beside the kept course's last gate is a near place too, wherever the drone is; tried after the four nearest the
     // drone (a part far from the kept course may find no way to it: in a low tight place over d752c7bd none of 20 did)
@@ -582,13 +629,13 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
         }
     };
     if (!done) lookNear(byMap, nearEnd);
-    if (mapped && !found()) lookNear('none', () => shareEnd(1 - FAR_SHARE / 2));
+    if (mapped && !leaves && !found()) lookNear('none', () => shareEnd(1 - FAR_SHARE / 2));
 
     if (keep && !found()) {
         // no part of the asked size joined anywhere: a small one by the kept course (its last gate, where the course goes on,
         // then its first, where the ring closes), the nearest places first
         const by = [lastGate, w.taken[0] ?? here].flatMap((g) => placesAround(w, g, small).filter((q) => q.d <= NEAR_M));
-        for (const forbid of new Set<Mode>([byMap, 'none'])) for (const [i, q] of by.entries()) for (const [j, g] of [...gapsNear].reverse().entries()) {
+        for (const forbid of modes) for (const [i, q] of by.entries()) for (const [j, g] of [...gapsNear].reverse().entries()) {
             if (found() || late()) break;
             const now = deadline.now(), left = (by.length - i) * gapsNear.length - j + (forbid === 'none' ? 0 : by.length * gapsNear.length);
             take(growAt(q.p, g, { most: COUNT_MIN, forbid, end: now + Math.max(NEAR_LEAST_MS, (4 * (deadline.at - now)) / left) }));
@@ -611,10 +658,11 @@ function growing(input: PlanInput, hooks: LayHooks, fit: Fit, planAfter: boolean
     // nothing within reach: the nearest place further off that holds a course, for the page's one key. Looked for before the
     // planner, which takes all the time that is left (off the scan it did, and the pilot got a refusal without a way on)
     let far: Place | null = null;
+    if (leaves) return answer(null);
     if (!found() && !keep) for (const q of places) {
         if (q.d <= NEAR_M) continue;
         if (far || late()) break;
-        for (const forbid of new Set<Mode>([byMap, 'none'])) {
+        for (const forbid of modes) {
             const t0 = deadline.now(), request = grownRequest(q.p, last, asked.seed, COUNT_MIN, forbid);
             const g = growCourse({ ...w, input: { ...input, request } }, request, COUNT_MIN, PLACE_RESTARTS, late);
             tries.push({ how: 'grow', at: q.p, gaps: last, count: COUNT_MIN, got: g ? g.track.gates.length : 'no-room', ms: Math.round(deadline.now() - t0), ...(mapped && forbid === 'none' ? { mapless: true } : {}) });

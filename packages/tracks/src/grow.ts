@@ -13,6 +13,8 @@
 //
 // The search does not read the number of gates it is asked for (only when to stop), so the course of n gates found while more
 // were asked is the very course a request for n lays (adapt.ts names it in the link).
+// Lane c23-gen: a request that says `underLeaves` (a plant tray at the owner's size, plan.ts plantsRule) grows between the leaves: of every
+// chain at most one gate in five stands over their top (LeafRule), so the course of any length keeps PLANTS_UNDER_TOP.
 // Pure: no DOM, no clock, no Math.random; + - * / and Math.sqrt only.
 import { checkTrack, sweeperOf } from './check';
 import type { Sweeper } from './check';
@@ -20,7 +22,7 @@ import { COURSE_DEFAULTS, GENERATOR_NAME, RING_DIAMETER_M, RING_MIN_FREE_M, RING
 import { SMALLEST_DRONE_RADIUS_M, scaledParams } from './fit';
 import { overlapsFast, occupancyOf } from './occupancy';
 import type { Occupancy } from './occupancy';
-import { ANCHOR_GATE_M, HEADING_STEP_DEG, LOOSEST_TIER, filterFor, forbidOf, gapSlackM, gapsHold, headingDir, headingQuat, legsWithinServer, letters, lowEdgeM, planRules, routeHolds, startOnStraight, zoneAt } from './plan';
+import { ANCHOR_GATE_M, HEADING_STEP_DEG, LOOSEST_TIER, PLANTS_UNDER_TOP, filterFor, forbidOf, gapSlackM, gapsHold, headingDir, headingQuat, legsWithinServer, letters, lowEdgeM, placementStats, planRules, routeHolds, startOnStraight, zoneAt } from './plan';
 import type { ZoneFilter } from './plan';
 import { createRng } from './rng';
 import { GENERATOR_VERSION_ROUTE, START_MIN_M, craftScaleOf, levelLimits, route, shrunkLimits } from './route';
@@ -97,6 +99,26 @@ function segment2(p: Vec3, a: Vec3, b: Vec3): number {
     return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
 }
 
+/** where a gate of an `underLeaves` request may stand: its top edge under the leaves' top of its tile */
+interface LeafRule {
+    /** the highest centre of a gate at p that still is under the leaves (-Infinity: no leaves over that tile) */
+    readonly topAt: (p: Vec3) => number;
+    /** how many gates of a chain of n may stand over the leaves */
+    readonly overMost: (n: number) => number;
+}
+
+function leafRule(w: GrowWorld, k: number): LeafRule {
+    // the file's places are rounded to a millimetre of the scan, so a gate at the very edge could come out over it
+    const { a, input } = w, half = (SQUARE_SIDE_M / 2 + SQUARE_BAR_M) * k + 0.002 * input.transform[0];
+    return {
+        topAt: (p) => { const t = scanTile(a, p), r = t < 0 ? NaN : a.roofTop[t]!; return Number.isFinite(r) ? r - half : -Infinity; },
+        overMost: (n) => Math.floor((1 - PLANTS_UNDER_TOP) * n + 1e-9)
+    };
+}
+
+/** what a gate place over the leaves costs a search that may still take one: more than any turn or distance does */
+const OVER_COST = 2;
+
 /** the rules of one search: an opening and a map step of a request */
 interface GrowRules {
     readonly level: CourseLevel;
@@ -114,6 +136,8 @@ interface GrowRules {
     readonly zone: (p: Vec3) => boolean;
     /** past this many metres from the anchor a compact course turns home (Infinity: the whole scan) */
     readonly homeM: number;
+    /** `underLeaves`: null for every other request, whose search never reads it */
+    readonly leaves: LeafRule | null;
 }
 
 function rulesOf(w: GrowWorld, req: CourseRequest, opening: number, filter: ZoneFilter): GrowRules | null {
@@ -136,7 +160,8 @@ function rulesOf(w: GrowWorld, req: CourseRequest, opening: number, filter: Zone
     return {
         level: req.level, opening, k, marginM: scaledParams(k, COURSE_DEFAULTS).marginM, gateFreeM: Math.max(RING_MIN_FREE_M * k, limits.clearanceM), lo, hi, aim, limits, scale,
         zone: zoneAt(a, wide, planRules(wide, craftR, a), opening, LOOSEST_TIER, [req.anchor[0], req.anchor[1], req.anchor[2]], filter),
-        homeM: req.spread === 'compact' && !req.anyQuality ? 3 * aim : Infinity
+        homeM: req.spread === 'compact' && !req.anyQuality ? 3 * aim : Infinity,
+        leaves: req.underLeaves ? leafRule(w, k) : null
     };
 }
 
@@ -153,7 +178,12 @@ function firstPlaces(w: GrowWorld, r: GrowRules, at: Vec3): Vec3[] {
         const low = a.groundTop[t]! + lowEdgeM(a, r.opening) + half + 0.01;
         const top = Number.isFinite(a.roofTop[t]!) ? a.roofTop[t]! + 2 * r.opening - 0.01 : Infinity;
         const own = Math.max(low, Math.min(top, at[1]));
-        for (const y of [own, Math.max(low, r.gateFreeM + a.groundTop[t]!), own + r.opening, own + 3 * r.opening]) {
+        // between the leaves: the pilot's own height where that is under them, else as high as they let a gate stand, and lower
+        const under = r.leaves?.topAt([x, at[1], z]) ?? null;
+        if (under !== null && under < low) continue;
+        const heights = under === null ? [own, Math.max(low, r.gateFreeM + a.groundTop[t]!), own + r.opening, own + 3 * r.opening]
+            : [Math.min(own, under), under, (low + under) / 2, low];
+        for (const y of heights) {
             const p: Vec3 = [x, y, z];
             // lane m92-gen: under a roof `low` is the roof's top, tens of metres over the pilot: not here
             if (len(sub(p, at)) > HERE_M || !r.zone(p) || overlapsFast(input.walls, occ, x, y, z, r.gateFreeM)) continue;
@@ -184,7 +214,9 @@ function restart(w: GrowWorld, r: GrowRules, first: Vec3, at: Vec3, seed: number
     const chain: GrownGate[] = [gateAt(first, open[rng.int(0, open.length - 1)]!)];
     /** what the next gate costs before the walls are asked: the wanted turn and distance, a level flight, home when far */
     const next = (): Step[] => {
-        const p = chain[chain.length - 1]!, dir = headingDir(p.head);
+        const p = chain[chain.length - 1]!, dir = headingDir(p.head), leaves = r.leaves;
+        /** one gate more may stand over the leaves */
+        const mayOver = leaves !== null && chain.filter((g) => g.pos[1] > leaves.topAt(g.pos)).length < leaves.overMost(chain.length + 1);
         const wish = rng.int(-T, T), part = 0.15 + 0.3 * rng.next();
         const list: Step[] = [];
         for (let t = -T; t <= T; t++) {
@@ -196,9 +228,11 @@ function restart(w: GrowWorld, r: GrowRules, first: Vec3, at: Vec3, seed: number
                     if (up * up > 0.25 * d * d) continue;
                     const flat = Math.sqrt(d * d - up * up) / bl;
                     const q: Vec3 = [p.pos[0] + b[0] * flat, p.pos[1] + up, p.pos[2] + b[2] * flat];
+                    const over = leaves !== null && q[1] > leaves.topAt(q);
+                    if (over && !mayOver) continue;
                     const far = Math.sqrt((q[0] - at[0]) * (q[0] - at[0]) + (q[2] - at[2]) * (q[2] - at[2]));
                     const dt = t - wish, dx = x - part - (r.homeM === Infinity ? 0.4 : 0);
-                    list.push({ q, head: p.head + t, cost: 0.02 * dt * dt + dx * dx + (C > 0 ? (0.15 * up * up) / (C * C) : 0) + (far > r.homeM ? (far - r.homeM) / r.aim : 0) + 0.4 * rng.next() });
+                    list.push({ q, head: p.head + t, cost: 0.02 * dt * dt + dx * dx + (C > 0 ? (0.15 * up * up) / (C * C) : 0) + (far > r.homeM ? (far - r.homeM) / r.aim : 0) + 0.4 * rng.next() + (over ? OVER_COST : 0) });
                 }
             }
         }
@@ -262,6 +296,7 @@ function prove(w: GrowWorld, req: CourseRequest, r: GrowRules, gates: readonly G
     };
     const track = startOnStraight(laid, walls, transform, req.level, craftR);
     if (!legsWithinServer(track) || !gapsHold(track, req.gaps)) return null;
+    if (req.underLeaves && placementStats(track, w.a, transform).underTopShare < PLANTS_UNDER_TOP) return null;
     const rep = checkTrack(track, walls, transform, r.marginM, false);
     return rep.outside.length === 0 && rep.gates.every((g) => g.clear) && routeHolds(track, walls, transform, req.level, craftScaleOf(craftR)) ? track : null;
 }

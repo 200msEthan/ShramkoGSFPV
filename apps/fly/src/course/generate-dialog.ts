@@ -470,11 +470,13 @@ export class GenerateDialog {
             m.wheres.length ? h('div', { class: 'gen-row', role: 'group', 'aria-label': this.t('course.gen.whereTitle') }, ...m.wheres.map((b) => choice(b, 'gen-where', () => this.pick({ where: b.id })))) : null,
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-line' }, m.whereLine),
             h('p', { class: 'gen-line', 'data-testid': 'gen-where-hint' }, m.hint),
-            m.replaces ? h('p', { class: 'gen-warn', 'data-testid': 'gen-replaces' }, m.replaces) : null,
-            m.lost ? h('p', { class: 'gen-warn', 'data-testid': 'gen-lost' }, m.lost) : null,
-            h('div', { class: 'gen-actions' },
+            // one block: on a phone held across what the build replaces stands beside Cancel and Build, in sight without a scroll (.gen-foot)
+            h('div', { class: 'gen-foot' },
+                m.replaces ? h('p', { class: 'gen-warn', 'data-testid': 'gen-replaces' }, m.replaces) : null,
+                m.lost ? h('p', { class: 'gen-warn', 'data-testid': 'gen-lost' }, m.lost) : null,
+                h('div', { class: 'gen-actions' },
                 h('button', { type: 'button', class: 'btn gen-cancel', 'data-action': 'gen-cancel', onclick: () => this.cancel() }, m.cancel),
-                h('button', { type: 'button', class: 'btn primary gen-main', 'data-action': 'gen-build', 'aria-keyshortcuts': 'Enter', title: `${m.main} (${this.t('course.gen.enter')})`, onclick: () => this.build() }, m.main)));
+                h('button', { type: 'button', class: 'btn primary gen-main', 'data-action': 'gen-build', 'aria-keyshortcuts': 'Enter', title: `${m.main} (${this.t('course.gen.enter')})`, onclick: () => this.build() }, m.main))));
         // lane w1-dialog S3: a pick repaints the dialog; the focus stays on the button of the same action, so a pilot on keys
         // alone goes on with Tab from the choice made (the browser would else put the focus back at the page's start)
         const focused = this.root ? focusedAction(this.root) : null;
