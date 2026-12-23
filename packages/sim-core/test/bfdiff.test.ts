@@ -525,3 +525,22 @@ describe('Betaflight diff import: community dumps, one per rates type', () => {
         expect(r.errors).toEqual([expect.stringMatching(/^Betaflight 4\.2 is not supported/)]);
     });
 });
+
+describe('Betaflight diff import: free aux slots printed with channel 255', () => {
+    it('4.3.0 diff all whose free slots read "aux N 0 255 900 900 0 0" is imported', () => {
+        const r = parseBetaflightDiff(fixture(join('community', 'quick-430-jhef411-aux255.txt')));
+        expect(r.errors).toEqual([]);
+        expect(r.rates?.type).toBe('QUICK');
+        // Slots 0..2 are in use; slots 3..19 are free and skipped.
+        expect(r.aux.map((a) => [a.slot, a.mode, a.channel])).toEqual([
+            [0, 'ARM', 5],
+            [1, 'BEEPER', 7],
+            [2, 'FLIP OVER AFTER CRASH', 7]
+        ]);
+    });
+
+    it('a slot in use with channel 255 is still refused', () => {
+        const r = parseBetaflightDiff(edit(D45, 'aux 1 1 1 1300 2100 0 0', 'aux 1 1 255 1300 2100 0 0'));
+        expect(r.errors.join(' ')).toMatch(/aux channel 255 is outside 0\.\.13/);
+    });
+});
