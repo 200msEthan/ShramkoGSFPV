@@ -744,9 +744,11 @@ run p-start-server-routes startroutes
 # sits in the same shared chunk; no file of apps/fly/src/admin changed; p-start-server-accept (the admin's own steps) 12/12.
 # Car 21 moved the pin to its build 57a93e36 (evidence/2026-12-22/int4-car21/dist-admin.sha256): the texts of the generator and of
 # the report form sit in the same shared chunk; no file of apps/fly/src/admin changed.
+# Car 23 moved the pin to its build 7f71d20e (evidence/2026-12-23/int4-car23/dist-admin.sha256): one new text of the generator, the
+# same shared chunk; the page is the live one but for the names of its bundles, no file of apps/fly/src/admin changed.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-22/int4-car21/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-23/int4-car23/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]

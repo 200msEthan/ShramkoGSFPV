@@ -297,6 +297,7 @@
   "course.adapt.moved": "Zbudowano {m} m od drona.",
   "course.adapt.noWay": "Brak wolnej drogi od toru do drona: nowa część zbudowana {m} m dalej.",
   "course.adapt.oneLap": "Nowa część idzie za ostatnią bramką: tor lata się raz.",
+  "course.adapt.overLeaves": "Brak tu miejsca między liśćmi: część bramek stoi nad nimi.",
   "course.adapt.more": "Po więcej: inne miejsce albo inna scena.",
   "course.adapt.far": "Nawet tor z 4 bramek nie mieści się w promieniu 60 m od drona. Najbliższe miejsce z przestrzenią jest {m} m stąd.",
   "course.adapt.farGo": "Leć tam i zbuduj ({m} m)",

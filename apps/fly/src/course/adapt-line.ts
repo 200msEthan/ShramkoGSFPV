@@ -12,6 +12,7 @@ export function adaptLine(c: CourseChange, t: Words): string {
     if (c.gaps) parts.push(t('course.adapt.gaps', { min: c.gaps.asked.minM, max: c.gaps.asked.maxM, min2: c.gaps.made.minM, max2: c.gaps.made.maxM, n: c.gaps.gates }));
     if (c.movedM !== undefined) parts.push(t(c.noWay ? 'course.adapt.noWay' : 'course.adapt.moved', { m: c.movedM }));
     if (c.oneLap) parts.push(t('course.adapt.oneLap'));
+    if (c.overLeaves) parts.push(t('course.adapt.overLeaves'));
     if (c.gates || c.gaps || c.movedM !== undefined) parts.push(t('course.adapt.more'));
     return parts.join(' ');
 }

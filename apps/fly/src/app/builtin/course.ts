@@ -850,7 +850,9 @@ export const course: Feature = {
             onMessage(pressAnswer(job, a, Math.round(performance.now() - pressJob.t0)));
         };
         const onMessage = (m: FromCourseWorker): void => {
-            if (m.job !== job) return;
+            // lane c23-gen: while the next scene loads the flight of the old one is gone already (FlightSession.dispose) and 'session' comes only
+            // when the new one is up: a course that comes in between belongs to neither, and 'session' ends its making
+            if (m.job !== job || ctx.session.disposed) return;
             if (m.t === 'progress') {
                 prog?.enter(m.step, m.estMs);
                 showProgress();
@@ -1003,7 +1005,7 @@ export const course: Feature = {
             const adapted = m.plan && m.plan.ok && m.plan.changed ? adaptLine(m.plan.changed, t) : null;
             hook.adapted = adapted;
             const show = (): void => {
-                if (mine !== job) return;
+                if (mine !== job || ctx.session.disposed) return;
                 presses.laid(); // lane m90-gen: the gates appear at the pressed place, then the flight goes on
                 hook.progress = null;
                 setTrack(tr, 'generated', tr.generator?.seed ?? pending);
@@ -1887,6 +1889,10 @@ export const course: Feature = {
             defaultAsked = false;
             hook.defaultCourse = null;
             pressKept = false;
+            // lane c23-gen: the parts of a link and the editor asked for belong to the scene that went: the next press laid the old scene's
+            // part on the new course, and the next course opened the editor by itself (tryLink below sets its own again)
+            linkAdds = [];
+            reopenAfter = false;
             // lane fix-early-keys: a new scene: its list is asked anew, nothing chosen on it yet, a press kept for the old one goes
             fetching = false;
             pilotChose = false;

@@ -37,6 +37,9 @@ export interface CourseRequest {
     /** lane m92-gen (the owner's message 92): the number of gates the pilot asked for. Absent: the level's own. A link of
      *  generation 5 carries it as '.c<n>', last; a generation 5 request always holds gaps and count (grow.ts) */
     readonly count?: number;
+    /** lane c23-gen: a grown course that keeps PLANTS_UNDER_TOP of its gates under the leaves' top (grow.ts LeafRule). A link of generation 5
+     *  says it with a 'u' after its number of gates ('.c11u'); absent: no such rule, every link made before this lane. */
+    readonly underLeaves?: true;
     /** lane m92-gen: where the clock ended the searches of the plan this course came from (CourseCut), so that its link and a
      *  room's guest lay the same course whatever time they have. Absent: no search was ended by the clock, or a new ask. */
     readonly cut?: CourseCut;
@@ -186,10 +189,10 @@ const CODE_LEVEL: Readonly<Record<string, CourseLevel>> = { b: 'beginner', m: 'm
 const LEGACY_RE = /^g1\.([0-9a-z]{1,7})$/;
 /** 'g2.' the walk, 'g3.' path first (lane n-route), 'g4.' path first by the pilot (lane fix-gen3): one codec for all, the
  *  generation is the link's first digit */
-const REQUEST_RE = /^g([2345])\.([0-9a-z]{1,7})\.([bmp])([cwv])(?:\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?(?:\.c(\d{1,2}))?(?:\.t([0-9a-z]{0,4}(?:-[0-9a-z]{0,4}){0,9}))?)?$/;
+const REQUEST_RE = /^g([2345])\.([0-9a-z]{1,7})\.([bmp])([cwv])(?:\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?(?:\.c(\d{1,2})(u)?)?(?:\.t([0-9a-z]{0,4}(?:-[0-9a-z]{0,4}){0,9}))?)?$/;
 /** lane m92-gen: a link's marker of the number of gates (generation 5 alone: every other course has the count it lays) */
 function countMark(r: CourseRequest): string {
-    return r.generation === 5 && countValid(r.count) ? `.c${r.count}` : '';
+    return r.generation === 5 && countValid(r.count) ? `.c${r.count}${r.underLeaves ? 'u' : ''}` : '';
 }
 /** lane m90-gen: a link's marker of the pilot's distances (none without them: every link made before) */
 function gapsMark(g: CourseGaps | undefined): string {
@@ -245,10 +248,10 @@ function requestOf(m: RegExpExecArray, at: number): CourseRequest | null {
     // lane m90-gen: distances outside the dialog's bounds name no course the dialog could have asked
     const gaps: CourseGaps = { minM: Number(m[at + 7]), maxM: Number(m[at + 8]) };
     if (!gapsValid(gaps)) return null;
-    return m[at + 9] === undefined ? { ...marked, gaps } : { ...marked, gaps, generation: 5, count: Number(m[at + 9]) };
+    return m[at + 9] === undefined ? { ...marked, gaps } : { ...marked, gaps, generation: 5, count: Number(m[at + 9]), ...(m[at + 10] === undefined ? {} : { underLeaves: true }) };
 }
 
-const ADD_RE = /^([0-9a-z]{1,7})\.([bmp])([cwv])\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?(?:\.c(\d{1,2}))?$/;
+const ADD_RE = /^([0-9a-z]{1,7})\.([bmp])([cwv])\.(-?\d{1,6})\.(-?\d{1,6})\.(-?\d{1,6})(?:\.(m\d{1,3}|n))?(?:\.d(\d{1,2})-(\d{1,2}))?(?:\.c(\d{1,2})(u)?)?$/;
 
 /** the course a link's `course=` value names, or null when it names no generated course */
 export function parseCourseLink(id: string): CourseLink | null {
@@ -268,7 +271,7 @@ export function parseCourseLink(id: string): CourseLink | null {
     const request = requestOf(m, 2);
     if (!request || (g === 5) !== (request.generation === 5)) return null;
     // lane m92-gen: the marks of a plan its time ended (a planner's lap alone: a grown course is ended by its own count)
-    const t = m[12];
+    const t = m[13];
     if (t !== undefined && g === 5) return null;
     const cut = t === undefined ? {} : { cut: t.split('-').map((n) => (n === '' ? CUT_NEVER : parseInt(n, 36))) };
     const adds: CourseRequest[] = [];

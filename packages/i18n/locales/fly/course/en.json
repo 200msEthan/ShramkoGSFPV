@@ -297,6 +297,7 @@
   "course.adapt.moved": "Built {m} m from the drone.",
   "course.adapt.noWay": "No free way from the course to the drone: the new part is built {m} m away.",
   "course.adapt.oneLap": "The new part follows the last gate: the course is flown once.",
+  "course.adapt.overLeaves": "No room between the leaves here: some gates stand over them.",
   "course.adapt.more": "For more: another place or another scene.",
   "course.adapt.far": "Not even a course of 4 gates fits within 60 m of the drone. The nearest place with room is {m} m away.",
   "course.adapt.farGo": "Fly there and build ({m} m)",

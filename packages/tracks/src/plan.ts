@@ -1029,6 +1029,10 @@ export const WIDE_SPAN = 1.6;
 export const WIDE_EXTENT_SHARE = 0.8;
 /** lane gen-plants: the share of a plant tray's gates under the leaves' top at the owner's size (gen4-place-audit PLANTS_UNDER_TOP) */
 export const PLANTS_UNDER_TOP = 0.8;
+/** the scans the rule is for: a plant tray at the owner's size (at x1 the leaves stand lower than the smallest gate) */
+export function plantsRule(a: ScanAnalysis, transform: SceneTransform): boolean {
+    return a.kind === 'plants' && Math.abs(transform[0] - 1) > 1e-6;
+}
 /** centres tried for a loop, nearest the core first */
 export const PLACE_CENTRES = 48;
 /** the free space of the first start is kept when it holds this many gate cells a centre; else the other starts are tried */
@@ -1502,7 +1506,7 @@ export function layByRoute(input: PlanInput, a: ScanAnalysis, craftR: number, is
     // largest size laid its first gates flat over the leaves (0.727, live after car 13). Such a lap is kept as the spare:
     // the next candidate, size, opening and the far laps are tried, and the spare is the answer only where none holds (so
     // never a refusal where a course came). At x1 the leaves stand lower than the smallest gate: no rule there (the audit's).
-    const plantsAbove = a.kind === 'plants' && Math.abs(transform[0] - 1) > 1e-6;
+    const plantsAbove = plantsRule(a, transform);
     /** the clearance a size is laid with (shrunkLimits: it shrinks only under TINY_SCALE) */
     const needAt = (z: RouteSize): number => Math.max(z.kind === 'scale' ? shrunkLimits(limits, z.s).clearanceM : limits.clearanceM, 0);
     /** an anchored ask's far laps, one entry an opening (each keeps its opening's free space), tried after every near pass */
