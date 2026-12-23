@@ -24,3 +24,17 @@ scene loads.
 
 ## Page runs
 - [ ] every live check on this build before the release (cloud_pages.py before)
+
+## Decisions after the review and the run on this build (lead, 2026-12-23)
+
+- The review's major (finding 1): a fitted course can come with fewer gates than the window's "11 to 13" and the page says nothing. True,
+  live since car 21, not touched here. It waits for car 23 (lane c23-gen, item 2) so that the repair of Fly by Sound is not held up.
+  Until then n-route2-accept says the rule of the page as it is (LEVEL least: silent at the level's open least or more, told below it);
+  car 23 takes that part out again.
+- int4-c17-plants-b is red on this build and on the live page alike: the grown course of m92-gen does not hold the rule of car 17 (0.8 of the
+  gates between the leaves): 4 of 10 builds at 0.55 to 0.64. Lane c23-gen, item 1. Known, no worse than live.
+- w6-latency-quick and int4-c20-path were red on this build and on 856392e8 in the same run: the pause menu draws the pilot's drone in 3D, one
+  task of 2.8 to 3.4 s on a machine without a graphics card (run of c22-diag), the probes waited 5 s. They wait 30 s now.
+- w1-forbid-accept presses Build with the scan's map read; w1-dialog-where takes an open lap that the page tells of.
+- Findings 2 and 5 of the review: lane c23-gen, item 4. Findings 3 and 4: noted, a press of Escape right after is heard.
+- p-start-server-routes and m87-share-recipient ask the server (nginx, /s/<id>): they run after the release only.
