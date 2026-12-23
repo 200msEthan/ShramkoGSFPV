@@ -20,14 +20,15 @@ const check = (name, pass, detail) => {
     console.log(`${pass ? 'PASS' : 'FAIL'} ${lang} ${name} ${JSON.stringify(detail).slice(0, 900)}`);
 };
 
-/** in the page: the window's parts, and for each whether it is whole in sight and nothing lies over it (five points of it) */
+/** in the page: the window's parts, and for each whether it is whole in sight and nothing lies over it (its middle and the
+ * middles of its sides: a rounded corner is not the part itself) */
 const LOOK = () => {
     const d = document.querySelector('[data-testid=gen-dialog]');
     if (!d) return null;
     const box = d.getBoundingClientRect();
     const seen = (el) => {
         const b = el.getBoundingClientRect();
-        const at = [[0.5, 0.5], [0.02, 0.1], [0.98, 0.1], [0.02, 0.9], [0.98, 0.9]].map(([x, y]) => document.elementFromPoint(b.x + b.width * x, b.y + b.height * y));
+        const at = [[0.5, 0.5], [0.02, 0.5], [0.98, 0.5], [0.5, 0.05], [0.5, 0.95]].map(([x, y]) => document.elementFromPoint(b.x + b.width * x, b.y + b.height * y));
         return b.top >= Math.max(0, box.top) - 0.5 && b.bottom <= Math.min(innerHeight, box.bottom) + 0.5 && b.left >= -0.5 && b.right <= innerWidth + 0.5 && at.every((e) => !!e && (el === e || el.contains(e)));
     };
     const rect = (el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; };
@@ -79,7 +80,7 @@ try {
         await sleep(300);
         const s = await page.evaluate(LOOK), id = `${width}x${height}`;
         check(`${id}: what the build replaces is in sight as the window opens, nothing over it`, !!s?.line?.seen && s.scrollTop === 0, s);
-        check(`${id}: every field and button in sight, 44 px, nothing sideways`, !!s && s.hidden.length === 0 && s.small.length === 0 && s.sideways <= 0, s && { hidden: s.hidden, small: s.small, sideways: s.sideways });
+        check(`${id}: every field and button in sight, 44 px, no scroll either way`, !!s && s.hidden.length === 0 && s.small.length === 0 && s.sideways <= 0 && s.scrolls <= 0, s && { hidden: s.hidden, small: s.small, sideways: s.sideways, scrolls: s.scrolls });
         if (height === 390 && process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `c23-gen-window-${lang}.png`) });
     }
     check('no page error', out.errors.length === 0, out.errors);
