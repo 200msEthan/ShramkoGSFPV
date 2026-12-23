@@ -7,6 +7,7 @@
 //                before gate 1 (within the level's straight + 2 m, on its approach side, facing it within 15 deg); the light
 //                path is drawn by the course's own route: level beginner, every leg flyable, pushed off the walls, no turn over
 //                the beginner's soft limit (LEVEL_TABLE softTurnDeg 50); with the maps: every gate on a tile both maps allow
+//                (but for a fitted course laid without the map, '.n' in its address: the last resort of a slow machine)
 //   3 pro        the same with Pro: level pro on the path, a turn sharper than any beginner may fly (visibly harder), none
 //                over pro's limit (180)
 //   4 link       the pause menu's Share: a g4 address (g5 when the course laid is a fitted one); a fresh context opens it and lays the same gates (1 cm)
@@ -233,7 +234,9 @@ function levelChecks(b, lv, anchor) {
         d.gate1ToAnchorM !== null && d.gate1ToAnchorM <= ANCHOR_M &&
         !!st && st.distM <= lim.straightM + 2 && st.approachCos > 0.9 && st.offDeg <= 15 && st.droneToStartM !== null && st.droneToStartM <= 1.5 &&
         !!p && p.drawn && p.level === lv && p.feasible === true && p.walls === true && p.maxTurnDeg !== null && p.maxTurnDeg <= lim.turnDeg + 0.01 &&
-        (!maps || d.offMap === 0);
+        // laid without the scan's map: only the fitted course's last resort, when no search by the map found one in time (adapt.ts
+        // `modes`; its address says '.n' and the page says how many gates it has), so the map judges no gate of it
+        (!maps || d.offMap === 0 || (req.generation === FITTED_GEN && req.forbid === 'none' && !!s.adapted));
     return { ok, d };
 }
 

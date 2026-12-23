@@ -252,9 +252,11 @@ try {
     for (const [x, y] of before.problems > 0 ? [] : spots) {
         const s0 = await snap();
         if (s0.add !== 'true') await press('[data-top="add"]', 300);
-        const wrongBefore = JSON.stringify(s0.wrong);
+        // the press's own pointing: a gate more, and its number flashes. Not "the sentence changed": the last one of an undone gate may be
+        // the same words for the same number (car 24's live run: nine right answers in a row, none counted)
+        const flashed = s0.flash.length > 0 && !(await until(snap, (v) => v.flash.length === 0, 6000, 100)).ok;
         await clickAt(x, y, 0);
-        seen = await until(snap, (v) => JSON.stringify(v.wrong) !== wrongBefore && !!v.b?.pointed && v.flash.length > 0, 3000, 100);
+        seen = await until(snap, (v) => !flashed && (v.ids?.length ?? 0) > (s0.ids?.length ?? 0) && v.problems > 0 && !!v.wrong && !!v.b?.pointed && v.flash.length > 0, 3000, 100);
         const eyeAdd = dist(seen.v.eye, s0.eye);
         if (seen.ok) {
             await sleep(1500);
