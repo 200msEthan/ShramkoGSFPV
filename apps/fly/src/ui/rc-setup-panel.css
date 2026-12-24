@@ -9,7 +9,9 @@
 .rc-setup-get { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .rc-setup-get p { margin: 0; text-align: center; overflow-wrap: anywhere; }
 .rc-setup-get .btn.big { min-height: 76px; font-size: 21px; text-align: center; }
-.rc-setup-main > .btn.big { justify-self: start; }
+.rc-setup-main > .btn { justify-self: start; }
+.rc-setup-none { margin: 0; }
+.rc-setup-hidden { margin: 0 0 14px; }
 .rc-setup-steps { list-style: none; counter-reset: rcs; margin: 0; padding: 0; display: grid; gap: 14px; }
 .rc-setup-steps li { counter-increment: rcs; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 18px; line-height: 1.3; }
 .rc-setup-steps li::before { content: counter(rcs); width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; display: grid; place-items: center; }

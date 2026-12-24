@@ -81,7 +81,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const title = h('h1', { id: 'radio-title', tabindex: -1 });
     const lead = h('p', { class: 'rc-setup-lead' });
     // DJI Assistant 2 leaves DJIService.exe running when its window is closed, and that can keep the controller
-    const hidden = h('p', { class: 'rc-setup-other', hidden: true, 'data-testid': 'rc-setup-hidden' }, t('usb.rc2.hidden'));
+    const hidden = h('p', { class: 'rc-setup-hidden', hidden: true, 'data-testid': 'rc-setup-hidden' }, t('usb.rc2.hidden'));
     const main = h('div', { class: 'rc-setup-main' });
     const sayText = h('span', { 'data-testid': 'rc-setup-say' });
     const say = h('p', { class: 'rc-setup-say', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'rc-setup-dot', 'aria-hidden': 'true' }), sayText);
@@ -123,8 +123,8 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
                 steps(['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']));
             helpTimer ??= setTimeout(helpNow, o.helpAfterMs ?? HELP_AFTER_MS);
         } else if (k === 'taken') {
-            parts.push(h('div', { class: 'rc-setup-get', 'data-testid': 'rc-setup-none' }, h('p', {}, t('usb.setup.none')),
-                h('button', { type: 'button', class: 'btn', 'data-action': 'rc-setup-anew', onclick: setUp }, t('usb.setup.anew'))));
+            parts.push(h('p', { class: 'rc-setup-none' }, t('usb.setup.none')),
+                h('button', { type: 'button', class: 'btn', 'data-action': 'rc-setup-anew', onclick: setUp }, t('usb.setup.anew')));
         } else if (k === 'rights') {
             const line = udevLine(o.product);
             const copied = h('span', { class: 'muted small', role: 'status' });

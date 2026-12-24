@@ -297,7 +297,7 @@ describe('the Controls screen as the pilot lives it', () => {
     let screen: InstanceType<RadioMod['RadioScreen']> | null = null;
     let root: FakeElement;
     beforeEach(() => { nav.userAgentData = { platform: 'Windows' }; root = new FakeElement('div'); });
-    afterEach(() => { try { screen?.remove(); } catch { /* the fake page has no more than it needs */ } screen = null; delete nav.usb; vi.stubGlobal('localStorage', new FakeStorage()); });
+    afterEach(async () => { try { screen?.remove(); } catch { /* the fake page has no more than it needs */ } screen = null; delete nav.usb; delete nav.permissions; vi.stubGlobal('WebSocket', undefined); (await import('../../../apps/fly/src/controls')).useStore(() => null); vi.stubGlobal('localStorage', new FakeStorage()); });
     const el = (sel: string): FakeElement | null => root.querySelector(sel);
     const show = (usb: FakeUsb, report?: (t: string) => void): void => { nav.usb = usb; screen = new V.RadioScreen(root as never, null, { report }); };
 
@@ -369,9 +369,6 @@ describe('the Controls screen as the pilot lives it', () => {
         link().click();
         expect(await until(() => made.length === 1)).toBe(true);
         expect(await until(() => !el('[data-testid="rc-setup-helper-say"]')!.hidden)).toBe(true);
-        delete nav.permissions;
-        vi.stubGlobal('WebSocket', undefined);
-        (await import('../../../apps/fly/src/controls')).useStore(() => null);
     });
 
     it('Windows without DJI Assistant 2: Chrome never answers the claim; the setup screen comes all the same, and the page goes on by itself', async () => {

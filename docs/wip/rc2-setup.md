@@ -134,7 +134,7 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
 - Playwright keeps every page "in front" (focus emulation), so a probe has to play the window's focus: see `later` in `rc2-probe.mjs`.
 
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (45), `app-source-return.test.ts` (39: every source gone and back, three modes, another window in front),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (46), `app-source-return.test.ts` (39: every source gone and back, three modes, another window in front),
 `app-dji-away.test.ts` (22: when the page lets go, and how), `app-rc2-return.test.ts` (21: the push that brings it back, who holds the
 channel, under a faked clock), `app-rc2-hud-words.test.ts`, `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
