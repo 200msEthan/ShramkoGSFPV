@@ -446,7 +446,7 @@ const STEPS = {
     /** the cable comes out in the middle, at many moments: never half changed */
     async unplugged() {
         const seen = {};
-        for (const after of [30, 80, 150, 250, 400, 600, 800, 1100, 1500]) {
+        for (const after of [30, 60, 90, 110, 130, 150, 170, 190, 210, 240, 300, 600]) {
             await fresh();
             const running = setup('--setup', '--quiet');
             await sleep(after);

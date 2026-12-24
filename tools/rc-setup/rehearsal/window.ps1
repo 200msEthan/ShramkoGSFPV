@@ -7,7 +7,7 @@ param(
     [string]$WaitFor = '',                            # text (part) that must be in the window before the click
     [string]$Click = '',                              # name of the button or link to click
     [string]$Then = '',                               # text (part) that must be there after the click
-    [int]$Limit = 90
+    [int]$Limit = 40
 )
 $ErrorActionPreference = 'Stop'
 $WaitFor = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($WaitFor))
@@ -21,7 +21,7 @@ public static class Hand {
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint f);
 }
 '@
 [void][Hand]::SetProcessDPIAware()
@@ -60,7 +60,8 @@ try {
     $out.opened = $true
     $root = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
     $out.title = $root.Current.Name
-    [void][Hand]::SetForegroundWindow($p.MainWindowHandle)
+    # above the browser, or the mouse would click there (Windows does not let a script bring a window to the front)
+    [void][Hand]::SetWindowPos($p.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x13)
     if ($WaitFor) { $out.waitedMs = WaitText $root $WaitFor 20 }
     Start-Sleep -Milliseconds 400
     $out.before = Texts $root

@@ -7,7 +7,9 @@ so the controller flies in ShramkoGSFPV. Run it once; nothing stays running.
 
 The DJI RC 2 tells its sticks on a USB channel of its own (interface class FF.43.01). Chrome can open such a channel by
 itself, but on Windows only when the channel uses Windows' own USB driver (WinUSB). Windows does not put it there: the
-channel has no driver, or DJI's when DJI Assistant 2 is installed. The page is then refused.
+channel has no driver, or DJI's when DJI Assistant 2 is installed. With DJI's driver Chrome refuses the page
+(`NetworkError ... Unable to claim interface`). Without a driver it says nothing at all: `claimInterface` stays open until a
+driver comes, so a page needs a time limit of its own there.
 
 ## What it does
 
@@ -31,6 +33,18 @@ goggles (2CA3:0020) and every other device are refused, also when named on the c
 autostart. The window runs without rights; only the step itself asks for them.
 
 DJI Assistant 2 does not see the controller while Windows' driver is on the channel. "Undo" gives it back.
+
+## Good to know
+
+Seen in the rehearsal (below) on Windows Server 2025 and 2022 with Chrome 159 and a virtual controller:
+
+- After the setup nothing has to be unplugged and the page need not be loaded again. A page that is still trying gets the
+  channel by itself.
+- The setup stays: after the cable was out and in, the channel opens with no program run. In another USB socket it stays too
+  when the controller has a USB serial number; without one Windows takes it for a new device and the setup is needed once
+  there.
+- A browser tab that has the channel open keeps it: "Undo" then says that the controller is in use, and changes nothing.
+- Now and then Chrome misses a controller at the moment it is plugged in and does not list it. Cable out and in helps.
 
 ## Undo
 
@@ -82,6 +96,12 @@ computer: `virtual-controller.mjs` plays a DJI RC 2 over USB/IP, Windows sees a 
 Chrome opens it, and `run.mjs` goes through the story step by step (refused, set up, the same page opens the channel, cable out
 and in, Undo, another program's driver on the channel, the cable pulled in the middle, other DJI devices, two controllers, the
 window in four languages). A second run without the program must go red. `site-step.mjs` opens a release build of the simulator
-with the same controller; by hand: Actions, rc2-rehearsal, `site_ref` = the branch.
+with the same controller, picks it in Chrome's own list with the mouse, runs the program beside the open page and looks whether
+the page goes on by itself. By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
+`[site:<branch>]` in the commit message.
+
+Limits: the machines are Windows Server, not Windows 10 or 11 at home; the controller is virtual; they run as administrator, so
+Windows' question for permission is never asked there; the driver of the step "another program's driver" is libusb-win32's own
+`libusb0.sys`, not the file DJI Assistant 2 brings.
 
 All texts of the window are in `src/Texts.cs`, one place for each text with its four languages.
