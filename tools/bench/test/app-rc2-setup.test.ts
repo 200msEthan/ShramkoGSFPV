@@ -32,7 +32,7 @@ const win = new EventTarget();
 
 beforeAll(async () => {
     vi.stubGlobal('location', { search: '', pathname: '/en/fly/', href: 'http://127.0.0.1/en/fly/', origin: 'http://127.0.0.1' });
-    vi.stubGlobal('document', fakeDocument());
+    vi.stubGlobal('document', Object.assign(fakeDocument(), { addEventListener: () => undefined }));
     vi.stubGlobal('navigator', nav);
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
     vi.stubGlobal('localStorage', new FakeStorage());
@@ -62,6 +62,16 @@ beforeAll(async () => {
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const until = async (ok: () => boolean, ms = 4000): Promise<boolean> => { const t0 = Date.now(); while (!ok() && Date.now() - t0 < ms) await sleep(5); return ok(); };
+/** a browser in which the RC 2 has flown: its setup is saved, and it was the last input */
+async function flewHere(): Promise<void> {
+    const C = await import('../../../apps/fly/src/controls');
+    const box = { items: {} as Record<string, unknown>, last: null as unknown };
+    C.useStore(() => ({ collection: () => box, updateCollection: (_n: string, f: (d: typeof box) => void) => f(box), get: () => undefined }) as never);
+    const key = 'hid:2ca3:1021:DJI RC 2:12:d';
+    const axis = (index: number) => ({ index, invert: false, center: 0, min: -1, max: 1 });
+    C.saveProfile({ version: 1, deviceKey: key, deviceName: 'DJI RC 2', deadband: 0, created: '2026-12-24T00:00:00.000Z', mode: 2, wizard: 2, axes: { roll: axis(0), pitch: axis(1), throttle: axis(2), yaw: axis(3) }, arm: { kind: 'key' }, angleMode: null } as never);
+    C.saveLastInput({ kind: 'hid', key });
+}
 const focusWindow = (): void => { win.dispatchEvent(new Event('focus')); };
 
 function watch(usb: FakeUsb, device: FakeDji, o: { everyMs?: number; claimMs?: number } = {}) {
@@ -324,6 +334,46 @@ describe('the Controls screen as the pilot lives it', () => {
         expect(flown!.profile).toMatchObject({ known: 'dji-rc-2', deviceKey: 'hid:2ca3:1021:DJI RC 2:12:d', arm: { kind: 'key' } });
     });
 
+    it('on the check screen, the controller let go of by the page itself: its line says how it goes on; then who may have it; then as before', async () => {
+        const usb = new FakeUsb();
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+        const rc = [...S.djiReading].find((x) => x.usb === (usb.pick as never))!;
+        const hint = (): string => { const h = el('.wz-hint')!; return h.hidden ? '' : h.textContent; };
+        await sleep(60);
+        const usual = hint();
+        for (const [away, words] of [['free', /^Hold a stick out for about three seconds, or click here/], ['taken', /^A DJI program or another tab may be using the controller\./]] as const) {
+            rc.away = away;
+            expect(await until(() => words.test(hint()), 500), away).toBe(true);
+        }
+        rc.away = null;
+        expect(await until(() => hint() === usual, 500)).toBe(true);
+    });
+
+    it('a pilot of the old helper program whose Chrome would ask again: the setup screen offers it, and only his press makes Chrome ask', async () => {
+        const made: unknown[] = [];
+        vi.stubGlobal('WebSocket', class { onopen = null; onmessage = null; onerror = null; onclose = null; constructor(u: string) { made.push(u); } send(): void { /* the program is not running */ } close(): void { /* nothing */ } });
+        nav.permissions = { query: () => Promise.resolve({ state: 'prompt', addEventListener: () => undefined, removeEventListener: () => undefined }) };
+        await flewHere();
+        const usb = new FakeUsb(); usb.driver = false;
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-testid="rc-setup"]') !== null)).toBe(true);
+        expect(el('[data-testid="rc-setup"]')!.getAttribute('data-kind')).toBe('taken');
+        const link = (): FakeElement => el('[data-action="rc-setup-helper"]')!;
+        expect(await until(() => !link().hidden)).toBe(true);
+        expect(made).toEqual([]);
+        link().click();
+        expect(await until(() => made.length === 1)).toBe(true);
+        expect(await until(() => !el('[data-testid="rc-setup-helper-say"]')!.hidden)).toBe(true);
+        delete nav.permissions;
+        vi.stubGlobal('WebSocket', undefined);
+        (await import('../../../apps/fly/src/controls')).useStore(() => null);
+    });
+
     it('Windows without DJI Assistant 2: Chrome never answers the claim; the setup screen comes all the same, and the page goes on by itself', async () => {
         const usb = new FakeUsb(); usb.driver = false; usb.hangs = true;
         usb.pick = new FakeDji(usb, { productName: 'KATMAI-IDP _SN:TEST0001' }); // the board's name, as the RC 2 says it
@@ -484,6 +534,26 @@ describe('a later visit with the setup saved (the page load, app/input.ts resume
     });
 });
 
+describe('while the scan loads (no flight yet), the pilot turns to a DJI program', () => {
+    const doc = (): { visibilityState: string; hasFocus?: () => boolean } => document as never;
+    afterEach(() => { doc().visibilityState = 'visible'; delete doc().hasFocus; delete nav.usb; });
+    for (const how of ['the tab hidden', 'in view behind it'] as const) it(`${how}: the controller opened by the page load is given back, and read again on his return`, async () => {
+        const I = await import('../../../apps/fly/src/app/input');
+        await flewHere();
+        const usb = new FakeUsb(), d = new FakeDji(usb);
+        usb.granted = [d]; nav.usb = usb;
+        const got = await I.resumeInput();
+        expect([got?.kind, d.opened]).toEqual(['hid', true]);
+        if (how === 'the tab hidden') doc().visibilityState = 'hidden'; else doc().hasFocus = () => false;
+        expect(await until(() => !d.opened, 4500)).toBe(true);
+        doc().visibilityState = 'visible'; delete doc().hasFocus;
+        expect(await until(() => d.opened, 1500)).toBe(true);
+        I.release(got);
+        await sleep(20);
+        expect(d.opened).toBe(false);
+    }, 10_000);
+});
+
 describe('the flight has the RC 2, the pilot opens Controls and picks it again with the DJI button', () => {
     /** as Chrome: a closed device's transfers fail */
     const strict = (d: FakeDji): FakeDji => {
@@ -566,31 +636,50 @@ describe('the setup screen', () => {
         expect([linux.kind, at(linux, 'rc-setup-other').hidden]).toEqual(['rights', true]);
         for (const x of [p, linux]) x.stop();
     });
-    it('it flew in this browser and is refused now: most likely a DJI program has it, no download; the setup is a small link', () => {
+    it('it flew in this browser and is refused now: words that hold in every case, and the setup as a button on the same screen', () => {
         const p = panel({ known: true });
         const root = p.el as unknown as FakeElement;
         const q = (a: string): FakeElement | null => root.querySelector(`[data-action="${a}"]`);
         p.show('refused', 'NetworkError');
         expect(p.kind).toBe('taken');
-        expect(root.textContent).toMatch(/Most likely DJI Assistant 2 or another DJI program is using this controller now\. Close it and this page goes on by itself\./);
+        // a DJI program or another tab (1.0.0 set up here: only that can be), and else the setup (Undo pressed, the old helper's people)
+        expect(root.textContent).toContain('A DJI program (such as DJI Assistant 2) or another tab may be using this controller. Close it and this page goes on by itself.');
+        expect(root.textContent).toContain('Nothing like that is open? Then set the controller up on this computer. It is one step.');
+        expect(root.textContent).not.toMatch(/most likely/i);
         expect(at(p, 'rc-setup-say').textContent).toBe('Waiting until the controller is free\u2026');
-        expect(q('rc-setup-get')).toBeNull();
-        expect(q('rc-setup-anew')!.hidden).toBe(false);
+        const go = q('rc-setup-anew')!;
+        expect([go.className, go.textContent]).toEqual(['btn', 'Set the controller up']);
         p.show('opening'); // it goes on: the same screen until the check screen comes
         expect(p.kind).toBe('taken');
-        // no DJI program is open: the setup after all, and the watch's next look does not take it away
-        q('rc-setup-anew')!.click();
+        // the setup itself, and the watch's next look does not take it away
+        go.click();
         expect(p.kind).toBe('setup');
         p.show('refused', 'NetworkError');
         expect(p.kind).toBe('setup');
-        expect(q('rc-setup-get')).not.toBeNull();
-        expect([q('rc-setup-anew')!.hidden, at(p, 'rc-setup-other').hidden]).toEqual([true, false]);
+        expect(q('rc-setup-get')!.getAttribute('href')).toBe(U.RC_SETUP.url);
+        expect([q('rc-setup-anew'), at(p, 'rc-setup-other').hidden]).toEqual([null, false]);
         p.stop();
-        // a claim without an answer: no driver on the channel at all, so no DJI program has it
+        // a claim without an answer: no driver on the channel at all, so nothing has it
         const none = panel({ known: true });
         none.show('refused', 'NoAnswer');
         expect(none.kind).toBe('setup');
         none.stop();
+    });
+    it('the old helper program: offered only when Chrome would ask, on the setup screens; the press makes it ask, and the page says so', () => {
+        let asked = 0;
+        const p = panel({ known: true, helper: () => { asked++; } });
+        const link = (p.el as unknown as FakeElement).querySelector('[data-action="rc-setup-helper"]')!;
+        p.show('refused', 'NetworkError');
+        expect(link.hidden).toBe(true);
+        p.mayAsk();
+        expect([link.hidden, link.textContent]).toEqual([false, 'I use the older helper program: connect to it']);
+        link.click();
+        p.asking(true);
+        expect([asked, link.hidden, at(p, 'rc-setup-helper-say').hidden]).toEqual([1, true, false]);
+        expect(at(p, 'rc-setup-helper-say').textContent).toMatch(/^Chrome is asking whether .* Press Allow/);
+        p.asking(false);
+        expect(at(p, 'rc-setup-helper-say').hidden).toBe(true);
+        p.stop();
     });
     it('"Write to us" is there wherever a pilot may be stuck: setup, rights, busy, silent', () => {
         let sent = 0;
@@ -721,8 +810,12 @@ describe('the words in four languages', () => {
             // and the link by the page's word with the English one
             expect(d['usb.setup.step2']).not.toMatch(/Set up my controller|["\u201c\u00ab\u201e](?!\u0414\u0430)/);
             expect(d['usb.setup.honest']).toContain({ en: '\u201cUndo\u201d', es: '\u00abDeshacer\u00bb (Undo)', pl: '\u201eCofnij\u201d (Undo)', ru: '\u00ab\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c\u00bb (Undo)' }[l]!);
-            // the page cannot see which program has the controller: likely, never certain
-            for (const k of ['usb.setup.lead.taken', 'usb.rc2.taken']) expect(d[k]).toMatch({ en: /^Most likely /, es: /^Lo m\u00e1s probable /, pl: /^Najprawdopodobniej /, ru: /^\u0421\u043a\u043e\u0440\u0435\u0435 \u0432\u0441\u0435\u0433\u043e/ }[l]!);
+            // the page cannot see who has the controller: maybe, never "most likely"; a DJI program or a tab, and the way on
+            const maybe = { en: /\bmay be using\b.*\bgoes on by itself\./, es: /^Puede que .*\bsigue sol[oa]\./, pl: /mo\u017ce u\u017cywa\u0107.*\bruszy dalej sam/, ru: /^\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e, .*\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442 \u0441\u0430\u043c/ }[l]!;
+            const tab = { en: 'another tab', es: 'otra pesta\u00f1a', pl: 'inna karta', ru: '\u0434\u0440\u0443\u0433\u043e\u0439 \u0432\u043a\u043b\u0430\u0434\u043a\u043e\u0439' }[l]!;
+            for (const k of ['usb.setup.lead.taken', 'usb.rc2.taken']) { expect(d[k]).toMatch(maybe); expect(d[k]).toContain(tab); expect(d[k]).toContain('DJI'); }
+            // a look every 3 s: a short flick is not seen, so the words ask for a stick held (measured: tools/bench/test/app-rc2-return.test.ts)
+            expect(d['usb.rc2.away']).toMatch({ en: /^Hold a stick out for about three seconds/, es: /^Mant\u00e9n .* tres segundos/, pl: /^Przytrzymaj .* trzy sekundy/, ru: /^\u041f\u043e\u0434\u0435\u0440\u0436\u0438\u0442\u0435 .* \u0442\u0440\u0451\u0445 \u0441\u0435\u043a\u0443\u043d\u0434/ }[l]!);
             // "is back" is true in every mode and style: it names no stick
             expect(d['usb.rc2.back']).not.toMatch(/stick|palanca|dr\u0105\u017c|\u0441\u0442\u0438\u043a/i);
             for (const k of ['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']) expect(d[k].length).toBeLessThan(90);

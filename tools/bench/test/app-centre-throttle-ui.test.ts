@@ -147,9 +147,10 @@ describe('the HUD: the offer on the arm card, the arm input takes it, the acro l
             frames(hud, 0, 400);
             const usual = card();
             let t = 433;
-            for (const [away, words] of [['free', /^Move a stick or click here and it goes on\.$/], ['taken', /Most likely DJI Assistant 2/]] as const) {
+            for (const [away, words] of [['free', /^Hold a stick out for about three seconds, or click here, and it goes on\.$/], ['taken', /^A DJI program or another tab may be using the controller\./]] as const) {
                 frames(hud, t, t += 400, { ...djiView(), away } as never);
                 expect(card()).toMatch(words);
+                expect(root.querySelector('.gate-msg')!.textContent, 'the spoken line').toMatch(words);
                 expect(root.querySelector('ol')?.hidden).toBe(true);
                 expect(root.querySelector('h3')?.hidden).toBe(true);
             }

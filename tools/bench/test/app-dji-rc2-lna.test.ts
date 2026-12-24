@@ -5,7 +5,8 @@
 //    (asking) and connects; a failed attempt while the question is open waits for the answer and connects again at
 //    once on Allow (one press); a refusal then is 'denied'; 'granted' or a browser that knows none of the names:
 //    connects as before, no asking line.
-//  - the helper watch (devices/helper-watch.ts) never makes Chrome ask: 'prompt' and 'denied' make no connection.
+//  - the helper watch (devices/helper-watch.ts): by itself it never makes Chrome ask, 'prompt' and 'denied' make no connection;
+//    asked by the pilot, the page says that Chrome is asking, and Allow connects without a second press.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
@@ -153,10 +154,30 @@ describe('the helper watch while Chrome asks', () => {
         expect(flown).toHaveLength(1);
         w.stop();
     });
+    it('asked by the pilot: the page is told that Chrome is asking; Allow connects without a second press, and the word goes away', async () => {
+        FakeSocket.made = [];
+        const perm = new FakePerm('prompt');
+        const flown: unknown[] = [];
+        const asking: boolean[] = [];
+        const w = new W.HelperWatch({ permissions: perms(perm), ready: (d) => flown.push(d), asking: (on) => asking.push(on), device: () => new R.Rc2BridgeDevice({ permissions: perms(perm) }) });
+        w.start(true);
+        await flush();
+        expect(asking).toEqual([true]);
+        FakeSocket.made[0].refuse();
+        await flush();
+        expect(flown).toHaveLength(0);
+        perm.set('granted');
+        await flush();
+        FakeSocket.made[1].values();
+        await flush();
+        expect(flown).toHaveLength(1);
+        expect(asking).toEqual([true, false]);
+        w.stop();
+    });
     it('denied: no connection at all', async () => {
         FakeSocket.made = [];
         const w = new W.HelperWatch({ permissions: perms(new FakePerm('denied')), ready: () => undefined });
-        w.start();
+        w.start(true);
         await flush();
         w.stop();
         expect(FakeSocket.made).toHaveLength(0);

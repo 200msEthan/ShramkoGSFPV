@@ -2,7 +2,9 @@
 // thing to do, and a line that says what the page sees now. The page goes on by itself (devices/dji-connect.ts
 // DjiWatch), so there is no button here that could only fail again. By what is wrong:
 //   setup    Windows, the channel refused: the one-time setup, its download button and three steps
-//   taken    the same in a browser this controller has flown in: most likely a DJI program has it, close that; the setup is a link
+//   taken    the same in a browser this controller has flown in: a DJI program or another tab may have it (close that), or the setup is
+//            missing on this computer: the page cannot tell, so it says both, with the setup as a button. Who comes here without a DJI
+//            program: the people of the old helper (DJI's driver is on the channel), and who pressed Undo in the setup program
 //   rights   Linux, refused: the udev rule as one line to paste
 //   busy     another system, refused: close what holds the controller; "Try again" looks at once
 //   silent   the channel is open, no sticks: switch it on
@@ -29,7 +31,7 @@ export interface SetupPanelOptions {
     name: string;
     product: number;
     system: SystemName;
-    /** this browser has a saved setup of it: it flew here, so the setup program was most likely run already */
+    /** this browser has a saved setup of it: it flew here, with the setup program or with the old helper program */
     known?: boolean;
     /** the screen's Close button */
     close: HTMLElement;
@@ -43,6 +45,8 @@ export interface SetupPanelOptions {
     send?: () => void;
     /** the lines that report carries about the controller, shown where the pilot is asked to send them */
     list?: () => string[];
+    /** the old helper program: Chrome may ask now (offered after mayAsk()) */
+    helper?: () => void;
     helpAfterMs?: number;
     pickAfterMs?: number;
 }
@@ -52,6 +56,10 @@ export interface SetupPanel {
     readonly kind: SetupKind;
     /** `error`: the browser's name for the refusal (DjiWatch) */
     show(s: DjiState, error?: string | null): void;
+    /** Chrome would ask before the old helper program can be reached: offer it */
+    mayAsk(): void;
+    /** Chrome asks now; false: that is over */
+    asking(on: boolean): void;
     /** the big button (focus) */
     main(): HTMLElement | null;
     stop(): void;
@@ -81,14 +89,16 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const honest = h('p', { class: 'muted small rc-setup-honest', hidden: true }, t('usb.setup.honest'));
     const pick = h('button', { type: 'button', class: 'btn', hidden: true, 'data-action': 'rc-setup-pick', onclick: () => o.pick() }, t('usb.setup.pick'));
     const tell = o.send ? h('button', { type: 'button', class: 'rc-setup-link', hidden: true, 'data-action': 'rc-setup-tell', onclick: () => o.send?.() }, t('usb.setup.tell')) : null;
-    // he says that no DJI program is open: the setup after all (undone in its window, another Windows)
+    // he says that nothing has it: the setup after all (undone, another Windows, the old helper's people)
     let anew = false;
-    const again = h('button', { type: 'button', class: 'rc-setup-link', hidden: true, 'data-action': 'rc-setup-anew', onclick: () => { anew = true; build('setup'); big?.focus({ preventScroll: true }); } }, t('usb.setup.anew'));
+    const setUp = (): void => { anew = true; build('setup'); big?.focus({ preventScroll: true }); };
+    const helperSay = h('p', { class: 'small rc-setup-other', role: 'status', hidden: true, 'data-testid': 'rc-setup-helper-say' });
+    const helper = h('button', { type: 'button', class: 'rc-setup-link', hidden: true, 'data-action': 'rc-setup-helper', onclick: () => { helper.hidden = true; o.helper?.(); } }, t('usb.setup.helper'));
     const back = h('button', { type: 'button', class: 'rc-setup-link', 'data-action': 'rc-setup-back', onclick: () => o.back() }, t('usb.setup.back'));
     const el = h('div', { class: 'rc-setup', 'data-testid': 'rc-setup' },
         h('div', { class: 'radio-head' }, title, o.close),
-        lead, main, say, help, other, honest,
-        h('div', { class: 'rc-setup-foot' }, pick, again, tell, back));
+        lead, main, say, help, other, honest, helperSay,
+        h('div', { class: 'rc-setup-foot' }, pick, helper, tell, back));
     // started when the setup is shown: a pilot who only switches the controller on needs no word about a download
     let helpTimer: ReturnType<typeof setTimeout> | undefined;
     const helpNow = (): void => { help.textContent = t('usb.setup.help'); help.hidden = other.hidden = kind !== 'setup'; };
@@ -109,6 +119,9 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
             parts.push(h('div', { class: 'rc-setup-get' }, big, h('p', { class: 'muted small', 'data-testid': 'rc-setup-file', title: RC_SETUP.sha256 ? `SHA-256 ${RC_SETUP.sha256}` : undefined }, `${RC_SETUP.file}, ${setupFacts()}`)),
                 steps(['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']));
             helpTimer ??= setTimeout(helpNow, o.helpAfterMs ?? HELP_AFTER_MS);
+        } else if (k === 'taken') {
+            parts.push(h('div', { class: 'rc-setup-get', 'data-testid': 'rc-setup-none' }, h('p', {}, t('usb.setup.none')),
+                h('button', { type: 'button', class: 'btn', 'data-action': 'rc-setup-anew', onclick: setUp }, t('usb.setup.anew'))));
         } else if (k === 'rights') {
             const line = udevLine(o.product);
             const copied = h('span', { class: 'muted small', role: 'status' });
@@ -128,7 +141,6 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         help.hidden = k !== 'setup' || !help.textContent;
         other.hidden = help.hidden && !(k === 'setup' && o.known);
         honest.hidden = k !== 'setup';
-        again.hidden = k !== 'taken';
         if (tell) tell.hidden = k === 'differs'; // there the list has its own button
     };
 
@@ -146,6 +158,11 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
             const text = t(s === 'absent' && !pick.hidden ? 'usb.setup.say.absentPick' : s === 'refused' ? `usb.setup.say.${k === 'taken' ? 'busy' : k}` : s === 'differs' ? 'usb.setup.say.differs' : s === 'silent' ? 'usb.rc2.silent' : `usb.setup.say.${s}`);
             // the same words again would make a screen reader repeat them once a second
             if (sayText.textContent !== text) sayText.textContent = text;
+        },
+        mayAsk() { helper.hidden = false; },
+        asking(on) {
+            helperSay.hidden = !on;
+            helperSay.textContent = on ? t('usb.rc2.bridgeAsk') : '';
         },
         main: () => big,
         stop: () => clearTimeout(helpTimer)

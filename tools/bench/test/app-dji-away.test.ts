@@ -251,7 +251,7 @@ describe('how: the real source', () => {
         const spans = h.stop();
         expect(spans).toHaveLength(3);
         expect(Math.max(...spans)).toBeLessThan(400);
-        expect([f.frames(), f.rc.away, f.told, f.rc.stillMs]).toEqual([n, 'free', [], 0]);
+        expect([f.frames(), f.rc.away, f.told, f.rc.stillMs]).toEqual([n, 'free', [], Infinity]); // not read: nobody is at the sticks
         // the numbers of the requests go on: an answer left over from the last look is none to a new request
         expect(asked.length).toBeGreaterThan(10);
         expect(asked[0]).toBeGreaterThan(5);
@@ -316,7 +316,7 @@ describe('how: the real source', () => {
         expect(await looking).toBe(false);
         expect(await f.rc.peek()).toBe(false);
         await sleep(1300);
-        expect([f.told, f.rc.away]).toEqual([[], 'free']);
+        expect([f.told, f.rc.away]).toEqual([[], null]); // not on the bus: a stick would not bring it back
         const d = f.usb.replug(f.d, false);
         d.values[1] = 700;
         expect(await f.rc.peek()).toBe(true); // the same controller as another object

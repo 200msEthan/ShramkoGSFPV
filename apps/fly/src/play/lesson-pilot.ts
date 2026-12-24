@@ -40,6 +40,37 @@ export const LESSON_PROBE_EVERY_MS = 33;
 /** How far below the craft the ground is looked for, m. */
 export const LESSON_PROBE_M = 20;
 
+/** After a return the sticks must have rested for so long before a move starts the motors, ms (estimate). */
+export const REST_MS = 200;
+
+/**
+ * The page stopped the motors (InputHost.stopMotors: a controller that is back, the course editor). The very push that brought the
+ * controller back must start nothing, wherever on its way it is first read: nothing starts before the sticks have rested in the
+ * centre for REST_MS. One for both pilots, so a change from one to the other does not forget it.
+ */
+export class RestFirst {
+    private on = false;
+    private low = false;
+    private since = -1;
+
+    /** `low`: the throttle has no spring (the 'zero' style): anywhere from the bottom to the middle is its rest. */
+    start(low: boolean): void {
+        this.on = true;
+        this.low = low;
+        this.since = -1;
+    }
+
+    /** One frame of the sticks; true: nothing may start yet. */
+    waits(k: GameKeys, tMs: number): boolean {
+        if (!this.on) return false;
+        const rests = k.forward === 0 && k.strafe === 0 && k.turn === 0 && (this.low ? k.lift <= 0 : k.lift === 0);
+        if (!rests) this.since = -1;
+        else if (this.since < 0) this.since = tMs;
+        else if (tMs - this.since >= REST_MS) this.on = false;
+        return this.on;
+    }
+}
+
 /** What the lesson pilot reads around it. */
 export interface LessonEnv {
     /** the flight model now (null while a scene switch has none) */
@@ -52,6 +83,8 @@ export interface LessonEnv {
      * (v0.13, W17: asked at take-off, so the hop stays inside a low way; without it the hop is the game scheme's 1 m)
      */
     above?(sim: Sim): number | null;
+    /** the page stopped the motors: when a move may start them again */
+    rest?: RestFirst;
 }
 
 /** The walls' ray query (VoxelCollision.queryRay). */
@@ -210,14 +243,11 @@ export class LessonPilot {
         }
     }
 
-    /**
-     * A new source or a new lesson: nothing wanted, motors off until the first flying intent. `held`: a stick held out already is
-     * none, it must come back to the centre first (a controller that came back by that very stick).
-     */
-    reset(held = false): void {
+    /** A new source or a new lesson: nothing wanted, motors off until the first flying intent. */
+    reset(): void {
         this.arm.reset();
         this.resetFlight();
-        this.wasFlying = held;
+        this.wasFlying = false;
         this.rearm = false;
         this.stopped = false;
     }
@@ -238,7 +268,7 @@ export class LessonPilot {
         const a = this.assists;
         const keys = intentsOf(ch);
         const paused = this.env.paused();
-        const flying = flyingIntent(keys);
+        const flying = !this.env.rest?.waits(keys, tMs) && flyingIntent(keys);
         let armCh: number;
         let holdLow: boolean;
         if (a.autoArm) {

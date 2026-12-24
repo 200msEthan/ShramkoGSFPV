@@ -88,11 +88,18 @@ export class DjiAway {
     }
 }
 
-/** The page's own: for its whole life. */
-export function letGoWhenAway(o: AwayOptions): void {
-    const a = new DjiAway(o);
-    window.setInterval(a.look, LOOK_MS);
-    addEventListener('blur', a.look);
-    addEventListener('focus', a.look);
-    document.addEventListener('visibilitychange', a.look);
+/** the flight the page is in; while a scan loads there is none, so nothing flies */
+const flight: Pick<AwayOptions, 'motors' | 'paused'> = { motors: () => false, paused: () => false };
+const page = new DjiAway({ motors: () => flight.motors(), paused: () => flight.paused() });
+let timer: number | undefined;
+
+/** The page's own, for its whole life: from the first look for a controller on, and with `f` once the flight is there. */
+export function letGoWhenAway(f?: Pick<AwayOptions, 'motors' | 'paused'>): void {
+    if (f) Object.assign(flight, f);
+    window.clearInterval(timer);
+    timer = window.setInterval(page.look, LOOK_MS);
+    // the same function a second time is not added again
+    addEventListener('blur', page.look);
+    addEventListener('focus', page.look);
+    document.addEventListener('visibilitychange', page.look);
 }

@@ -81,6 +81,7 @@ export interface UsbDeviceLike {
     vendorId: number;
     productId: number;
     productName?: string | null;
+    serialNumber?: string | null;
     opened: boolean;
     configuration?: { configurationValue: number } | null;
     configurations: readonly UsbConfigurationLike[];
@@ -180,8 +181,8 @@ export class DjiRc2Device {
     onBack: ((quiet: boolean) => void) | null = null;
     /**
      * Not read now by the page's own doing (rest): 'free' for a DJI program while the pilot is with something else (peek changes
-     * nothing of it); 'taken' he is
-     * back and the browser may not have it, most likely such a program does. The flight view and the check screen say it.
+     * nothing of it); 'taken' he is back and the browser may not have it: such a program has it, another tab, or the setup is missing.
+     * The flight view and the check screen say it.
      */
     away: 'free' | 'taken' | null = null;
     /** the last end was rest()'s: nobody was told of it; `hush` with the motors off */
@@ -245,7 +246,8 @@ export class DjiRc2Device {
         if (this.opened) return;
         const channels = stickChannels(this.usb).sort((a, b) => Number(b.iface === this.good) - Number(a.iface === this.good));
         if (!channels.length) throw new Rc2Error('claim');
-        const wasOpen = this.usb.opened;
+        const usb = this.usb;
+        const wasOpen = usb.opened;
         const my = ++this.tries;
         this.heard = [];
         this.bad = 0;
@@ -258,7 +260,8 @@ export class DjiRc2Device {
                 if (this.usb.configuration?.configurationValue !== ch.config) await this.usb.selectConfiguration(ch.config);
                 await this.usb.claimInterface(ch.iface);
             } catch (e) {
-                if (my !== this.tries) throw new Rc2Error('silent'); // let go meanwhile: the other channel is not touched
+                // let go meanwhile: the other channel is not touched, and the device is not left open
+                if (my !== this.tries) { if (!(this.opened && this.usb === usb)) await usb.close().catch(() => undefined); throw new Rc2Error('silent'); }
                 refused = { cause: e };
                 if (!this.usb.opened) break; // the device itself did not open: the other channel cannot either
                 continue;
@@ -316,9 +319,9 @@ export class DjiRc2Device {
         void this.lookForReturn(first);
     }
 
-    /** ms since a stick or dial moved; 0 while it is not read */
+    /** ms since a stick or dial moved; for ever while it is not read: a look for its return is no pilot at the sticks */
     get stillMs(): number {
-        return this.opened && !this.returning ? this.clock() - this.movedAt : 0;
+        return this.opened && !this.returning ? this.clock() - this.movedAt : Infinity;
     }
 
     /**
@@ -340,6 +343,9 @@ export class DjiRc2Device {
             await over;
         }
         if (g.kept) return true;
+        // "hold a stick" only while that can bring it back; not on the bus it cannot
+        if (!d) this.away = null;
+        else if (g.still > 0) this.away = 'free';
         this.glance = null;
         this.resting = this.close();
         await this.resting;
@@ -347,10 +353,11 @@ export class DjiRc2Device {
         return false;
     }
 
-    /** The same controller among the devices this site may open now. */
+    /** The same controller among the devices this site may open now: the same object, else (a replug) one of its kind, its serial number first. */
     private async find(): Promise<UsbDeviceLike | null> {
         const list = await this.hub?.getDevices?.().catch(() => [] as UsbDeviceLike[]) ?? [];
-        return list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x)) ?? null;
+        const alike = list.filter((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x));
+        return alike.find((x) => x === this.usb) ?? alike.find((x) => x.serialNumber === this.usb.serialNumber) ?? alike[0] ?? null;
     }
 
     /** Read again: said to the owner before its frames go on. */
@@ -396,30 +403,48 @@ export class DjiRc2Device {
         this.returning = true;
         const my = ++this.looks;
         const on = (): boolean => this.returning && my === this.looks;
-        let refused = false;
-        if (this.mine) void this.wait(first + RC2_TAKEN_MS).then(() => {
-            if (!on()) return;
-            if (refused) { this.away = 'taken'; return; }
-            this.mine = this.hush = false; // unplugged or switched off meanwhile: lost like any other
-            this.onEnd?.('unplug');
-        });
+        // the last look: it is there and the browser may not have it, or the claim gets no answer (no driver for the moment)
+        let held = false;
+        let since = this.clock() + first;
+        const see = (h: boolean): void => { if (h !== held) { held = h; since = this.clock(); } };
+        if (this.mine) void this.sayWhatLasts(on, () => ({ held, since }));
         await this.resting;
         for (let ms = first; on(); ms = RC2_RETURN_MS) {
             await this.wait(ms);
             if (!on()) return;
             const d = await this.find();
-            if (!d) refused = false;
+            if (!d) see(false);
             if (!d || !on()) continue;
             this.usb = d;
+            let answered = false;
+            void this.wait(CLAIM_MS).then(() => { if (!answered) see(true); });
             try {
-                await this.open();
+                await this.open((s) => { if (s === 'open') { answered = true; see(false); } });
             } catch (e) {
-                refused = e instanceof Rc2Error && e.why === 'claim';
+                answered = true;
+                see(e instanceof Rc2Error && e.why === 'claim');
                 continue; // still starting up, or not free yet: the next look
             }
             if (!on()) { void this.stop('closed', false); return; }
             this.returning = false;
             this.isBack();
+        }
+    }
+
+    /**
+     * Let go by the page itself and not back at once: said only when it has been so for RC2_TAKEN_MS without a change, for Windows may
+     * be handing the channel over. There and not to be had: 'taken'. Else (unplugged, switched off), also after 'taken': lost like any other.
+     */
+    private async sayWhatLasts(on: () => boolean, now: () => { held: boolean; since: number }): Promise<void> {
+        while (on() && this.mine) {
+            const { held, since } = now();
+            const left = since + RC2_TAKEN_MS - this.clock();
+            if (left > 0) await this.wait(left);
+            else if (held) { this.away = 'taken'; await this.wait(RC2_RETURN_MS); } else {
+                this.mine = this.hush = false;
+                this.away = null;
+                this.onEnd?.('unplug');
+            }
         }
     }
 

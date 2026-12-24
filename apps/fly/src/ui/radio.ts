@@ -474,7 +474,8 @@ export class RadioScreen {
             back: () => this.choose(),
             send: report ? () => report(reportText(look, (k, p) => t(k, p), steps?.lines() ?? [])) : undefined,
             list: () => [`USB ${look.id} "${look.name}" ${look.raw.join(' ')}`, ...(steps?.lines() ?? [])],
-            pick: () => void this.pickAgain()
+            pick: () => void this.pickAgain(),
+            helper: () => this.helper?.start(true)
         });
         this.body.append(panel.el);
         panel.show(s, error);
@@ -494,7 +495,7 @@ export class RadioScreen {
     }
 
     private makeHelper(): HelperWatch {
-        return new HelperWatch({ ready: (d) => this.readDji(d) });
+        return new HelperWatch({ ready: (d) => this.readDji(d), asking: (on) => this.djiPanel?.asking(on), mayAsk: () => this.djiPanel?.mayAsk() });
     }
 
     /** A DJI controller that sends its sticks goes the HID way: the check screen (known or saved setup), else the wizard. */

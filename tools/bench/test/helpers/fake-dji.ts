@@ -12,6 +12,7 @@ const adb = (n: number) => ({ interfaceNumber: n, alternates: [{ interfaceClass:
 export interface FakeDjiShape {
     productId?: number;
     productName?: string;
+    serial?: string;
     /** the interface numbers of class FF.43.01 */
     channels?: number[];
     /** the one that answers (default the first) */
@@ -24,6 +25,7 @@ export class FakeDji {
     readonly vendorId = 0x2ca3;
     readonly productId: number;
     readonly productName: string;
+    readonly serialNumber: string | undefined;
     readonly configurations;
     opened = false;
     configuration: { configurationValue: number } | null = null;
@@ -43,6 +45,7 @@ export class FakeDji {
     constructor(readonly bus: FakeUsb, readonly shape: FakeDjiShape = {}) {
         this.productId = shape.productId ?? 0x1021;
         this.productName = shape.productName ?? 'DJI RC 2';
+        this.serialNumber = shape.serial;
         this.configurations = [{ configurationValue: 1, interfaces: [...(shape.channels ?? [0]).map(sticks), adb(9)] }];
     }
 

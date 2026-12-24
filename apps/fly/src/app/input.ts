@@ -16,7 +16,7 @@ import { EasyPilot } from '../play/easy';
 import { GAME_SPEED_IDS } from '../play/game';
 import type { GameSpeed } from '../play/game';
 import { GamePilot } from '../play/game-pilot';
-import { LessonPilot, lessonMode, rayClearance, rayClearanceUp } from '../play/lesson-pilot';
+import { LessonPilot, lessonMode, rayClearance, rayClearanceUp, RestFirst } from '../play/lesson-pilot';
 import { CentrePilot } from '../play/centre-pilot';
 import { openFeedback } from './builtin/feedback';
 import { groundClearance } from '../play/ground';
@@ -51,6 +51,8 @@ export function expectResume(): boolean {
 
 /** The touch sticks or keyboard flown last time, or a granted radio / connected gamepad with a trusted setup. */
 export async function resumeInput(): Promise<RadioChoice | null> {
+    // a heavy scan loads for minutes: a controller opened here is let go when the pilot turns away, as in flight
+    letGoWhenAway();
     const last = loadLastInput();
     if (last?.kind === 'touch' || last?.kind === 'keyboard') return { kind: last.kind, profile: null };
     const keys = Object.keys(loadProfiles()).filter((k) => trusted(k, last));
@@ -128,6 +130,8 @@ export class InputHost {
      * gamepad or HID controller whose throttle style is 'centred' while no lesson runs. Built on first use.
      */
     private centre: CentrePilot | null = null;
+    /** after stopMotors(): the sticks rest before a move starts the motors, whichever pilot flies */
+    private readonly rest = new RestFirst();
     private centreFn: ((ch: Float32Array, out: Float32Array, t: number) => void) | null = null;
     /** the throttle style flying now, and the one asked for (app/builtin/throttle-style.ts); a change waits for the motors to stop */
     private style: ThrottleStyle = 'zero';
@@ -211,7 +215,8 @@ export class InputHost {
                 sim: () => ctx.session.sim ?? null,
                 paused: () => ctx.session.paused,
                 ground: (sim) => rayClearance(ctx.session.collision, sim),
-                above: (sim) => rayClearanceUp(ctx.session.collision, sim)
+                above: (sim) => rayClearanceUp(ctx.session.collision, sim),
+                rest: this.rest
             }, assists);
             this.lesson = pilot;
         }
@@ -248,13 +253,14 @@ export class InputHost {
      * again: his arm switch off and on, or the centred stick's own start. Without it a drone left armed under the edit view
      * flew on: in acro a stick resting in the centre is half the power, 175 m up after 14 s of editing. The same for a
      * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule. A stick
-     * held out at that moment is no start.
+     * out of its rest at that moment is no start, wherever its push goes on to (RestFirst).
      */
     stopMotors(): void {
         const c = this.ctx.controls;
         if (c.source !== 'hid' && c.source !== 'gamepad') return;
-        this.centre?.reset(true);
-        this.lesson?.reset(true);
+        this.rest.start(this.style !== 'centred');
+        this.centre?.reset();
+        this.lesson?.reset();
         c.restartGate();
     }
 
@@ -303,7 +309,8 @@ export class InputHost {
             toggleArm: () => {
                 const a = ctx.controls.profile?.arm;
                 return !!a && (a.kind === 'key' || (a.kind === 'button' && !!a.toggle));
-            }
+            },
+            rest: this.rest
         });
         return this.centre;
     }

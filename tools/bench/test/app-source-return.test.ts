@@ -169,6 +169,28 @@ describe('gone for 4 s and back with the sticks in the centre: the motors stay o
     });
 });
 
+describe('gone and back with a stick on its way: the rest of that push starts nothing, the next one does', () => {
+    for (const kind of ['radio', 'gamepad', 'helper'] as const) for (const mode of MODES) it(`${kind}, ${mode}`, async () => {
+        const f = await fly(kind, mode);
+        const [way, end] = mode === 'acro' ? [-0.3, -1] : [0.2, 0.6];
+        f.on = false;
+        f.thr = way;
+        f.run(3000);
+        f.on = true;
+        let armed = false;
+        f.run(300, () => { armed ||= f.sim.armed; });
+        const t0 = f.t;
+        f.run(800, () => { f.thr = way + (end - way) * Math.min(1, (f.t - t0) / 700); armed ||= f.sim.armed; });
+        f.thr = mode === 'acro' ? 0 : end;
+        f.run(1000, () => { armed ||= f.sim.armed; });
+        expect(armed).toBe(false);
+        f.thr = 0;
+        f.run(300);
+        f.start(mode);
+        expect(f.sim.armed).toBe(true);
+    });
+});
+
 describe('the DJI RC 2\'s own word that it is back', () => {
     for (const mode of MODES) it(`${mode}: on a page too slow to tell silence from its own stalls`, () => {
         const f = new Flight('radio', mode, RC2());
