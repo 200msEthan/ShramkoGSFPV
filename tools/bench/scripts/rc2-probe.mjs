@@ -552,23 +552,25 @@ if (only.includes('later')) {
         const there = await state(page);
         note.away.after = { sampleAge: there.sampleAge, card: there.card };
         const L = note.away.looks;
-        checks['later.awayLetsGo'] = note.away.openBefore && note.away.letGoMs !== null && /^Move a stick or click here/.test(note.away.card ?? '');
+        checks['later.awayLetsGo'] = note.away.openBefore && note.away.letGoMs !== null && /^Hold a stick out for about three seconds, or click here/.test(note.away.card ?? '');
         checks['later.awayShortLooks'] = L.heldMs.length >= 2 && Math.max(...L.heldMs) < 700 && L.gapsMs.length >= 1 && Math.min(...L.gapsMs) >= 2950 && !L.framesToFlight;
-        checks['later.awayComesBack'] = back && await usbOpen() && there.sampleAge < 500 && !/Move a stick or click/.test(there.card ?? '') && note.away.armed === 0;
-        // goggles on, another program in front: no click, the left stick brings it back; that push starts nothing, the next one does
+        checks['later.awayComesBack'] = back && await usbOpen() && there.sampleAge < 500 && !/Hold a stick out/.test(there.card ?? '') && note.away.armed === 0;
+        // goggles on, another program in front: no click, the left stick brings it back, read when it is a little up; the rest of that
+        // push starts nothing, the next one does
         await front(false);
         note.away.letGoAgainMs = await letGo();
         const tStick = Date.now();
-        await stick(0.6);
+        await stick(0.2);
         const byStick = await fresh();
         note.away.byStickMs = Date.now() - tStick;
         note.away.byStickArmed = 0;
-        for (const t1 = Date.now(); Date.now() - t1 < 1500;) { if ((await state(page)).armed) note.away.byStickArmed++; await page.waitForTimeout(50); }
+        await page.waitForTimeout(250);
+        for (const t1 = Date.now(); Date.now() - t1 < 1500;) { await stick(0.2 + 0.4 * Math.min(1, (Date.now() - t1) / 500)); if ((await state(page)).armed) note.away.byStickArmed++; await page.waitForTimeout(50); }
         await stick(0);
         await page.waitForTimeout(400);
         const before = await state(page);
         note.away.byStick = { open: await usbOpen(), sampleAge: before.sampleAge, card: before.card };
-        checks['later.awayStickBringsBack'] = note.away.letGoAgainMs !== null && byStick && note.away.byStick.open && before.sampleAge < 500 && note.away.byStickArmed === 0 && !/Move a stick or click/.test(before.card ?? '');
+        checks['later.awayStickBringsBack'] = note.away.letGoAgainMs !== null && byStick && note.away.byStick.open && before.sampleAge < 500 && note.away.byStickArmed === 0 && !/Hold a stick out/.test(before.card ?? '');
         checks['later.awayNoAlarm'] = quietAway && !/DJI controller (stopped sending|is back)/.test(await words());
         const flying = await start();
         // the motors on, still behind the other window: nothing is taken away
@@ -616,8 +618,8 @@ if (only.includes('later')) {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         await page.waitForSelector('[data-testid=rc-setup]', { timeout: 90000 });
         note.kind = await page.locator('[data-testid=rc-setup]').getAttribute('data-kind');
-        note.text = (await page.locator('[data-testid=rc-setup]').innerText()).replace(/\s+/g, ' ').slice(0, 400);
-        checks['later.takenSaysSo'] = note.kind === 'taken' && /Most likely DJI Assistant 2/.test(note.text) && await page.locator('[data-action=rc-setup-get]').count() === 0;
+        note.text = (await page.locator('[data-testid=rc-setup]').innerText()).replace(/\s+/g, ' ').slice(0, 600);
+        checks['later.takenSaysSo'] = note.kind === 'taken' && /A DJI program \(such as DJI Assistant 2\) or another tab may be using this controller.*restart the computer/.test(note.text) && await page.locator('[data-action=rc-setup-anew]').isVisible();
         await page.evaluate(() => { window.__rc2Usb.driver = true; });
         await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 40000 }).catch(() => undefined);
         const s = await state(page);
@@ -625,7 +627,22 @@ if (only.includes('later')) {
         checks['later.takenGoesOn'] = s.wizard === 'check' && s.chooser === 0;
     });
     await taken.close();
-    checks['later.noPageErrors'] = ['later', 'later-fresh', 'later-taken'].flatMap((n) => errorsOf[n] ?? ['not run']).length === 0;
+    // the same page for who pressed Undo, or has the old helper program: nothing to close, the button leads to the setup
+    const undone = await browser.newContext({ ...ctxOpts, storageState: stateFile });
+    await undone.addInitScript(installFakeRc2, { refuse: true, granted: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
+    await run('later-undone', undone, async (page, note) => {
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.locator('[data-action=rc-setup-anew]').click({ timeout: 90000 });
+        await page.waitForTimeout(2500); // two looks of the page: the setup stays
+        note.kind = await page.locator('[data-testid=rc-setup]').getAttribute('data-kind');
+        note.href = await page.locator('[data-action=rc-setup-get]').getAttribute('href');
+        await page.evaluate(() => { window.__rc2Usb.driver = true; });
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 40000 }).catch(() => undefined);
+        note.wizard = (await state(page)).wizard;
+        checks['later.undoneFindsTheSetup'] = note.kind === 'setup' && /ShramkoControllerSetup\.exe$/.test(note.href ?? '') && note.wizard === 'check';
+    });
+    await undone.close();
+    checks['later.noPageErrors'] = ['later', 'later-fresh', 'later-taken', 'later-undone'].flatMap((n) => errorsOf[n] ?? ['not run']).length === 0;
 }
 
 if (only.includes('shots')) {

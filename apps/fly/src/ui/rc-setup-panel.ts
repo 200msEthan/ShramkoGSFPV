@@ -80,6 +80,8 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     let big: HTMLElement | null = null;
     const title = h('h1', { id: 'radio-title', tabindex: -1 });
     const lead = h('p', { class: 'rc-setup-lead' });
+    // DJI Assistant 2 leaves DJIService.exe running when its window is closed, and that can keep the controller
+    const hidden = h('p', { class: 'rc-setup-other', hidden: true, 'data-testid': 'rc-setup-hidden' }, t('usb.rc2.hidden'));
     const main = h('div', { class: 'rc-setup-main' });
     const sayText = h('span', { 'data-testid': 'rc-setup-say' });
     const say = h('p', { class: 'rc-setup-say', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'rc-setup-dot', 'aria-hidden': 'true' }), sayText);
@@ -97,7 +99,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const back = h('button', { type: 'button', class: 'rc-setup-link', 'data-action': 'rc-setup-back', onclick: () => o.back() }, t('usb.setup.back'));
     const el = h('div', { class: 'rc-setup', 'data-testid': 'rc-setup' },
         h('div', { class: 'radio-head' }, title, o.close),
-        lead, main, say, help, other, honest, helperSay,
+        lead, hidden, main, say, help, other, honest, helperSay,
         h('div', { class: 'rc-setup-foot' }, pick, helper, tell, back));
     // started when the setup is shown: a pilot who only switches the controller on needs no word about a download
     let helpTimer: ReturnType<typeof setTimeout> | undefined;
@@ -111,6 +113,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         title.textContent = t(TITLE[k], { name: o.name });
         lead.textContent = k === 'silent' ? '' : t(`usb.setup.lead.${k}`);
         lead.hidden = k === 'silent';
+        hidden.hidden = k !== 'taken';
         big = null;
         const parts: HTMLElement[] = [];
         if (k === 'setup') {

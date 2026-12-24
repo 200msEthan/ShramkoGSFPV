@@ -49,8 +49,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - Saved RC 2 setups stay as they are and get no "use the known setup" question (`keepSaved`): it would stop a flight that
   starts by itself today, and the wizard measured the same channels.
 - 2CA3:0020 (drones and goggles) is never opened, even if it shows such a channel.
-- The old helper program has no button and no link. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
-  ask anything.
+- The old helper program has no button of its own. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
+  ask anything; where Chrome would ask, the setup screen offers it ("Version 1.1.0").
 - Serial numbers: `maskSerial` on every USB name (`_SN:...`, `Goggles3-...`); an unknown answer goes into the report as hex
   with runs of 6 or more letters and digits cut out, and frames nobody asked for only by their header (they carry names).
 - The report says how far it got: `Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x14, channel open ...`; the same
@@ -95,27 +95,48 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
   is not looked at.
 - A look sends nothing but the stick request, a question the controller only answers; there is no command that switches anything on. The
   requests' numbers go on from look to look, so an answer left over in the controller is not taken for a new one.
-- The stick that brought it back starts no motors, also not when it is still held out: it must come back to the centre first
-  (`LessonPilot.reset(held)`, now for every `stopMotors()`: a replug with a stick held out took off at once before).
+- The push that brings it back starts no motors, wherever on its way it is first read: after `InputHost.stopMotors()` (a return, a
+  replug, the course editor) nothing starts before the sticks have rested in the centre for `REST_MS` 0.2 s (`RestFirst` in
+  `play/lesson-pilot.ts`, one for the centred pilot and a lesson's). In the from-zero style a throttle anywhere from the bottom to the
+  middle is at rest: it has no spring. Easy play and the touch sticks never go through `stopMotors()`. A throttle without a spring whose
+  pilot chose the centred style: the middle is the rest there too.
 - Why 10 s: after a return the motors stay off, so a drone paused in the air falls when the flight goes on. A message read in another
   tab must not cost that. "The motors ran" is what was true when he turned away: a hidden tab stops them by itself.
 - How: `DjiRc2Device.rest()` closes the channel and the device and looks for nothing; `lookAgain(0)` takes them back at once when the
   page is in front again, through the return that a replug uses, so the motors stay off by the same rule. It holds for the flight, the
   check screen and any other reader (`djiReading`). The watch of the setup screen goes on: the program's own window is in front then.
 - Nobody hears an alarm: `onBack(quiet)` says nothing on the flight view when the motors were off; with them on it says that they stay
-  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Move a stick or
-  click here and it goes on" instead of how to start.
-- Back, and still refused after `RC2_TAKEN_MS` 2.5 s: "Most likely DJI Assistant 2 or another DJI program is using the controller
-  now", in the same places. Not on the bus: lost like after an unplug.
-- The setup screen in a browser that has a saved RC 2 setup is `taken`, with the same words and no download; "No DJI program is open?
-  Set the controller up again" leads to the setup. A claim without an answer means no driver at all, so that stays `setup`.
-- The link "I want to keep DJI Assistant 2 working" is gone, and with it the page's part in Chrome's question about programs on this
-  device: `HelperWatch` never causes it.
+  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Hold a stick
+  out for about three seconds, or click here, and it goes on" instead of how to start. A flick between two looks is not seen (out and back in
+  1 s: 20 of 62 moments, the review's count), so the words ask for a stick held. Not on the bus: no such words, a stick would not help.
+- It starts before the page looks for the controller of last time (`resumeInput`), so a controller opened while a heavy scan loads is let go
+  too; until the flight is there nobody flies (`letGoWhenAway`).
+- A page that still looks for the return of a controller (refused, or lost) and is in view behind another window rests and looks every 3 s as
+  well: `stillMs` is Infinity while nothing is read.
+- Two controllers of a kind: the same USBDevice object, after a replug the one with the same serial number, else the first.
+- Back, and the same for `RC2_TAKEN_MS` 2.5 s without a change (Windows may be handing the channel over meanwhile): refused, or a claim
+  without an answer: "A DJI program or another tab may be using the controller ...", in the same places, with Controls for the
+  rest; not on the bus or silent, also after that word: lost like after an unplug.
+- The setup screen in a browser that has a saved RC 2 setup is `taken`. "Saved" does not say how it flew there, so the words hold in every
+  case, and the setup is a button on the same screen: a DJI program or another tab has it (with 1.0.0 set up it can only be a tab: DJI's
+  programs cannot have the channel there); or Undo was pressed; or it flew with the old helper program and DJI's own driver has always been
+  there. The first two sentences lead the one, the button the others. A claim without an answer means no driver at all: `setup` at once.
+- DJI Assistant 2 leaves DJIService.exe running when its window is closed, and that can keep the controller; the setup program's service does
+  not take it by force (a firmware update may be running) and gives it back when that part ends, or 30 s after the window was closed if it lets
+  go (the lead, 2026-12-24). So both places say: still nothing after a minute, restart the computer (`usb.rc2.hidden`). Not on the
+  `busy` screen: that part is a Windows program.
+- The link "I want to keep DJI Assistant 2 working" is gone: 1.1.0 keeps it working. But a pilot of the old helper can be back at Chrome's
+  question (Chrome takes back permissions not used for long, and a newer Chrome asks where an older one did not; from memory, not
+  measured), and then the page never tried and said nothing. So `HelperWatch` reports it (`mayAsk`) and the setup screen offers "I use the
+  older helper program: connect to it"; only that press may make Chrome ask. Without a saved setup there is no such offer.
+- `rc-setup-release.test.ts` is red until `bytes` and `sha256` of the published program stand in `devices/rc-setup.ts`: the train's `vitest`
+  gate stops a page whose download leads to nothing.
 - Playwright keeps every page "in front" (focus emulation), so a probe has to play the window's focus: see `later` in `rc2-probe.mjs`.
 
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (41), `app-source-return.test.ts` (30: every source gone and back, three modes, another window in front),
-`app-dji-away.test.ts` (22: when the page lets go, and how), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (45), `app-source-return.test.ts` (39: every source gone and back, three modes, another window in front),
+`app-dji-away.test.ts` (22: when the page lets go, and how), `app-rc2-return.test.ts` (21: the push that brings it back, who holds the
+channel, under a faked clock), `app-rc2-hud-words.test.ts`, `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:

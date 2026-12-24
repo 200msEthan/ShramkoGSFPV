@@ -13,6 +13,7 @@ it('lost, back after the motors ran, the old helper: said for 8 s; a quiet retur
     vi.stubGlobal('localStorage', new FakeStorage());
     vi.stubGlobal('addEventListener', () => undefined);
     vi.stubGlobal('removeEventListener', () => undefined);
+    vi.stubGlobal('window', globalThis);
     vi.stubGlobal('Element', FakeElement);
     vi.stubGlobal('HTMLElement', FakeElement);
     const { hud } = await import('../../../apps/fly/src/app/builtin/hud');

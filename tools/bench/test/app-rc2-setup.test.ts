@@ -645,6 +645,9 @@ describe('the setup screen', () => {
         // a DJI program or another tab (1.0.0 set up here: only that can be), and else the setup (Undo pressed, the old helper's people)
         expect(root.textContent).toContain('A DJI program (such as DJI Assistant 2) or another tab may be using this controller. Close it and this page goes on by itself.');
         expect(root.textContent).toContain('Nothing like that is open? Then set the controller up on this computer. It is one step.');
+        // its window closed, a part of DJI Assistant 2 can go on in the background and keep the controller
+        expect(at(p, 'rc-setup-hidden').hidden).toBe(false);
+        expect(at(p, 'rc-setup-hidden').textContent).toBe('Still nothing a minute after you closed it? A DJI program can leave a part running in the background: restart the computer.');
         expect(root.textContent).not.toMatch(/most likely/i);
         expect(at(p, 'rc-setup-say').textContent).toBe('Waiting until the controller is free\u2026');
         const go = q('rc-setup-anew')!;
@@ -657,7 +660,7 @@ describe('the setup screen', () => {
         p.show('refused', 'NetworkError');
         expect(p.kind).toBe('setup');
         expect(q('rc-setup-get')!.getAttribute('href')).toBe(U.RC_SETUP.url);
-        expect([q('rc-setup-anew'), at(p, 'rc-setup-other').hidden]).toEqual([null, false]);
+        expect([q('rc-setup-anew'), at(p, 'rc-setup-other').hidden, at(p, 'rc-setup-hidden').hidden]).toEqual([null, false, true]);
         p.stop();
         // a claim without an answer: no driver on the channel at all, so nothing has it
         const none = panel({ known: true });
@@ -814,6 +817,9 @@ describe('the words in four languages', () => {
             const maybe = { en: /\bmay be using\b.*\bgoes on by itself\./, es: /^Puede que .*\bsigue sol[oa]\./, pl: /mo\u017ce u\u017cywa\u0107.*\bruszy dalej sam/, ru: /^\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e, .*\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442 \u0441\u0430\u043c/ }[l]!;
             const tab = { en: 'another tab', es: 'otra pesta\u00f1a', pl: 'inna karta', ru: '\u0434\u0440\u0443\u0433\u043e\u0439 \u0432\u043a\u043b\u0430\u0434\u043a\u043e\u0439' }[l]!;
             for (const k of ['usb.setup.lead.taken', 'usb.rc2.taken']) { expect(d[k]).toMatch(maybe); expect(d[k]).toContain(tab); expect(d[k]).toContain('DJI'); }
+            // the hidden part of DJI's program: the same words on the setup screen and in the flight
+            expect(d['usb.rc2.hidden']).toMatch({ en: /background: restart the computer\.$/, es: /segundo plano: reinicia el ordenador\.$/, pl: /w tle: uruchom komputer ponownie\.$/, ru: /\u0432 \u0444\u043e\u043d\u0435: \u043f\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\.$/ }[l]!);
+            expect(d['usb.rc2.taken']).toContain(d['usb.rc2.hidden']);
             // a look every 3 s: a short flick is not seen, so the words ask for a stick held (measured: tools/bench/test/app-rc2-return.test.ts)
             expect(d['usb.rc2.away']).toMatch({ en: /^Hold a stick out for about three seconds/, es: /^Mant\u00e9n .* tres segundos/, pl: /^Przytrzymaj .* trzy sekundy/, ru: /^\u041f\u043e\u0434\u0435\u0440\u0436\u0438\u0442\u0435 .* \u0442\u0440\u0451\u0445 \u0441\u0435\u043a\u0443\u043d\u0434/ }[l]!);
             // "is back" is true in every mode and style: it names no stick
