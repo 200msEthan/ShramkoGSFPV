@@ -60,10 +60,11 @@ export const RC2_RETURN_MS = 1000;
 export const RC2_TAKEN_MS = 2500;
 /**
  * A stick or dial moved when one of the six values (364..1684, centre 1024) went further than this from where it was. The owner's
- * RC 2 at rest says exactly 1024 (685 answers in frames-rest*.json: no noise at all), so 20, 3 % of the half way, is room for a
- * worn stick (estimate); the smallest move that starts the motors is 53 (STICK_DEADBAND 0.08).
+ * RC 2 at rest says exactly 1024 (685 answers in frames-rest*.json: no noise at all). 53 is the pilots' own deadband (STICK_DEADBAND
+ * 0.08 of 660): seen earlier, a slow push would still be in it, a stick resting in the centre to them (play/lesson-pilot.ts RestFirst),
+ * and its way on would start the motors.
  */
-export const RC2_STILL = 20;
+export const RC2_STILL = 53;
 /** peek(): so many answers with nothing moved, or so long after the channel was taken, and it is given back (estimates) */
 export const RC2_PEEK_FRAMES = 5;
 export const RC2_PEEK_MS = 500;
@@ -368,10 +369,11 @@ export class DjiRc2Device {
         this.onBack?.(quiet);
     }
 
-    /** Did a stick or a dial move? The first values are where they stand. */
+    /** Did a stick or a dial move? The first values are where they stand. In a look one in the centre did not, wherever it came from. */
     private moved(v: number[]): boolean {
-        const was = this.stood;
-        if (was && v.every((x, i) => Math.abs(x - was[i]!) <= RC2_STILL)) return false;
+        const mid = (x: number): boolean => this.glance !== null && Math.abs(x - 1024) <= RC2_STILL;
+        const was = this.stood?.map((x, i) => (mid(v[i]!) ? v[i]! : x)) ?? null;
+        if (was && v.every((x, i) => Math.abs(x - was[i]!) <= RC2_STILL)) { this.stood = was; return false; }
         this.stood = v;
         this.movedAt = this.clock();
         return was !== null;

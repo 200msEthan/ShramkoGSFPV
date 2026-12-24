@@ -258,7 +258,8 @@ export class InputHost {
     stopMotors(): void {
         const c = this.ctx.controls;
         if (c.source !== 'hid' && c.source !== 'gamepad') return;
-        this.rest.start(this.style !== 'centred');
+        const r = c.profile?.throttleRest; // a throttle without a spring, set to the centred style by hand, rests below the middle too
+        this.rest.start(this.style !== 'centred' || r === 'bottom' || r === 'parked');
         this.centre?.reset();
         this.lesson?.reset();
         c.restartGate();
@@ -412,7 +413,7 @@ export class InputHost {
         // a new input starts easy play from the ground: motors off until its first flying input
         if (c.kind !== prev?.kind) { this.easy.reset(); this.game.reset(); this.lesson?.reset(); }
         // the centred style starts every new controller from the ground; its style comes from app/builtin/throttle-style.ts
-        if (c.kind !== prev?.kind || c.profile !== prev?.profile) this.centre?.reset();
+        if (c.kind !== prev?.kind || c.profile !== prev?.profile) { this.rest.clear(); this.centre?.reset(); }
         this.installStyle();
         if (c.kind === 'touch') this.touch = this.makeTouch();
         this.keyboard.setActive(c.kind === 'keyboard');

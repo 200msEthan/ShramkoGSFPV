@@ -263,7 +263,7 @@ describe('how: the real source', () => {
             f.rc.rest(false);
             await sleep(20);
             const n = f.frames();
-            f.d.values[i] = 1024 + 40;
+            f.d.values[i] = 1024 + 60;
             expect(await f.rc.peek()).toBe(true);
             expect(await until(() => f.frames() > n + 20)).toBe(true);
             await sleep(700); // longer than a look

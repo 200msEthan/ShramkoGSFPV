@@ -21,6 +21,9 @@ describe('one push brings the controller back and starts nothing; the next one s
         ['angle', 'throttle', 'up in 0.6 s', ramp(0.9, 600), 600],
         ['angle', 'throttle', 'up in 2 s', ramp(0.9, 2000), 2000],
         ['angle', 'pitch', 'out in 2 s', ramp(0.9, 2000), 2000],
+        ['angle', 'throttle', 'up in 5 s', ramp(0.9, 5000), 5000],
+        ['angle', 'pitch', 'out in 6 s', ramp(0.9, 6000), 6000],
+        ['angle', 'pitch', 'out in 15 s', ramp(0.9, 15_000), 15_000],
         ['horizon', 'throttle', 'up in 1 s', ramp(0.9, 1000), 1000],
         ['acro', 'throttle', 'down in 0.5 s and let go', pull(500), 500],
         ['acro', 'throttle', 'down in 1 s and let go', pull(1000), 1000]
@@ -41,6 +44,34 @@ describe('one push brings the controller back and starts nothing; the next one s
         // a pull that is let go again may fall between two looks; a stick held out never does
         expect(back).toBeGreaterThanOrEqual(mode === 'acro' ? 8 : PHASES.length);
     }, 30_000);
+
+    for (const [name, rest] of [['in the centre', 0], ['0.09 off it, worn', 0.09]] as const) it(`a stick let go from one side, at rest ${name}, then out to the other in 3 s: no start on its way through the centre`, async () => {
+        const started: number[] = [];
+        for (const phase of PHASES.filter((_x, i) => i % 2 === 0)) {
+            const f = await world(m);
+            f.host.stopMotors(); // no start by this push
+            f.stick('pitch', 0.8); await f.run(200);
+            await f.run(400, (t) => f.stick('pitch', rest + (0.8 - rest) * (1 - (t + 5) / 400)));
+            expect(await f.away()).toBe(true);
+            await f.run(phase);
+            await f.run(3000, (t) => f.stick('pitch', rest - (0.9 + rest) * t / 3000));
+            await f.run(3500);
+            expect(f.told).toEqual(['back quiet']);
+            if (f.at.armedSince) started.push(phase);
+            f.end();
+        }
+        expect(started).toEqual([]);
+    }, 30_000);
+    it('held out when the page let the controller go, let go, then held out the same way: read again', async () => {
+        const f = await world(m, { style: 'zero' });
+        f.stick('throttle', -1);
+        expect(await f.away()).toBe(true);
+        f.stick('throttle', 0); await f.run(4000);
+        expect(f.rc.away).toBe('free');
+        f.stick('throttle', -1);
+        expect(await f.until(() => f.rc.away === null, 4000)).toBe(true);
+        f.end();
+    });
 
     for (const [name, o, held, on] of [
         ['angle: the throttle a little up, then on up', { mode: 'angle' }, 0.2, 0.6],

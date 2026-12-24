@@ -644,7 +644,7 @@ describe('the setup screen', () => {
         expect(root.textContent).toContain('Nothing like that is open? Then set the controller up on this computer. It is one step.');
         // its window closed, a part of DJI Assistant 2 can go on in the background and keep the controller
         expect(at(p, 'rc-setup-hidden').hidden).toBe(false);
-        expect(at(p, 'rc-setup-hidden').textContent).toBe('Still nothing a minute after you closed it? A DJI program can leave a part running in the background: restart the computer.');
+        expect(at(p, 'rc-setup-hidden').textContent).toBe('Still nothing a minute after you closed it? A DJI program can leave a part running in the background. If no update is running, restart the computer.');
         expect(root.textContent).not.toMatch(/most likely/i);
         expect(at(p, 'rc-setup-say').textContent).toBe('Waiting until the controller is free\u2026');
         const go = q('rc-setup-anew')!;
@@ -815,7 +815,8 @@ describe('the words in four languages', () => {
             const tab = { en: 'another tab', es: 'otra pesta\u00f1a', pl: 'inna karta', ru: '\u0434\u0440\u0443\u0433\u043e\u0439 \u0432\u043a\u043b\u0430\u0434\u043a\u043e\u0439' }[l]!;
             for (const k of ['usb.setup.lead.taken', 'usb.rc2.taken']) { expect(d[k]).toMatch(maybe); expect(d[k]).toContain(tab); expect(d[k]).toContain('DJI'); }
             // the hidden part of DJI's program: the same words on the setup screen and in the flight
-            expect(d['usb.rc2.hidden']).toMatch({ en: /background: restart the computer\.$/, es: /segundo plano: reinicia el ordenador\.$/, pl: /w tle: uruchom komputer ponownie\.$/, ru: /\u0432 \u0444\u043e\u043d\u0435: \u043f\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\.$/ }[l]!);
+            // a restart in the middle of an update can harm the controller: never without the condition
+            expect(d['usb.rc2.hidden']).toMatch({ en: /background\. If no update is running, restart the computer\.$/, es: /segundo plano\. Si no hay ninguna actualizaci\u00f3n en marcha, reinicia el ordenador\.$/, pl: /w tle\. Je\u015bli nie trwa \u017cadna aktualizacja, uruchom komputer ponownie\.$/, ru: /\u0432 \u0444\u043e\u043d\u0435\. \u0415\u0441\u043b\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043d\u0435 \u0438\u0434\u0451\u0442, \u043f\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\.$/ }[l]!);
             expect(d['usb.rc2.taken']).toContain(d['usb.rc2.hidden']);
             // a look every 3 s: a short flick is not seen, so the words ask for a stick held (measured: tools/bench/test/app-rc2-return.test.ts)
             expect(d['usb.rc2.away']).toMatch({ en: /^Hold a stick out for about three seconds/, es: /^Mant\u00e9n .* tres segundos/, pl: /^Przytrzymaj .* trzy sekundy/, ru: /^\u041f\u043e\u0434\u0435\u0440\u0436\u0438\u0442\u0435 .* \u0442\u0440\u0451\u0445 \u0441\u0435\u043a\u0443\u043d\u0434/ }[l]!);

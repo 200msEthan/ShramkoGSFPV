@@ -42,31 +42,56 @@ export const LESSON_PROBE_M = 20;
 
 /** After a return the sticks must have rested for so long before a move starts the motors, ms (estimate). */
 export const REST_MS = 200;
+/**
+ * A worn stick does not come back to the centre: up to 0.15 of the travel off it (TUNING.CENTRE_TOL) it rests when it moved no more
+ * than STILL for REST_OFF_MS. A slow push looks the same for a while, so out of such a rest only a quick move counts, two times
+ * STILL with no more than QUICK_MS between: a push at one speed is either never still or never quick (estimates).
+ */
+const REST_OFF = applyDeadband(0.15, 0.08), STILL = 0.05, REST_OFF_MS = 500, QUICK_MS = 250;
 
 /**
  * The page stopped the motors (InputHost.stopMotors: a controller that is back, the course editor). The very push that brought the
- * controller back must start nothing, wherever on its way it is first read: nothing starts before the sticks have rested in the
- * centre for REST_MS. One for both pilots, so a change from one to the other does not forget it.
+ * controller back must start nothing, wherever on its way it is first read: nothing starts before the sticks have rested, in the
+ * centre for REST_MS or as a worn stick does. One for both pilots, so a change from one to the other does not forget it.
  */
 export class RestFirst {
     private on = false;
     private low = false;
     private since = -1;
+    /** where the sticks were when they last moved, and since when; they rested off the centre before that */
+    private at = [9, 9, 9, 9];
+    private still = 0;
+    private rested = false;
+
+    /** another input: the push that brought the old one back is over */
+    clear(): void {
+        this.on = false;
+    }
 
     /** `low`: the throttle has no spring (the 'zero' style): anywhere from the bottom to the middle is its rest. */
     start(low: boolean): void {
         this.on = true;
         this.low = low;
         this.since = -1;
+        this.at = [9, 9, 9, 9]; // nowhere yet
+        this.rested = false;
     }
 
     /** One frame of the sticks; true: nothing may start yet. */
     waits(k: GameKeys, tMs: number): boolean {
         if (!this.on) return false;
-        const rests = k.forward === 0 && k.strafe === 0 && k.turn === 0 && (this.low ? k.lift <= 0 : k.lift === 0);
-        if (!rests) this.since = -1;
+        const v = [k.forward, k.strafe, k.turn, this.low ? Math.max(0, k.lift) : k.lift];
+        const off = Math.max(...v.map(Math.abs)), far = Math.max(...v.map((x, i) => Math.abs(x - this.at[i]!)));
+        if (off > 0) this.since = -1;
         else if (this.since < 0) this.since = tMs;
         else if (tMs - this.since >= REST_MS) this.on = false;
+        if (far > STILL) {
+            const stood = tMs - this.still;
+            if (stood >= QUICK_MS) this.rested = stood >= REST_OFF_MS && Math.max(...this.at.map(Math.abs)) <= REST_OFF;
+            if (this.rested && off > REST_OFF && (stood < QUICK_MS || far > 2 * STILL)) this.on = false;
+            this.at = v;
+            this.still = tMs;
+        }
         return this.on;
     }
 }

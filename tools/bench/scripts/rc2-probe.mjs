@@ -624,7 +624,7 @@ if (only.includes('later')) {
         await page.waitForSelector('[data-testid=rc-setup]', { timeout: 90000 });
         note.kind = await page.locator('[data-testid=rc-setup]').getAttribute('data-kind');
         note.text = (await page.locator('[data-testid=rc-setup]').innerText()).replace(/\s+/g, ' ').slice(0, 600);
-        checks['later.takenSaysSo'] = note.kind === 'taken' && /A DJI program \(such as DJI Assistant 2\) or another tab may be using this controller.*restart the computer/.test(note.text) && await page.locator('[data-action=rc-setup-anew]').isVisible();
+        checks['later.takenSaysSo'] = note.kind === 'taken' && /A DJI program \(such as DJI Assistant 2\) or another tab may be using this controller.*If no update is running, restart the computer\./.test(note.text) && await page.locator('[data-action=rc-setup-anew]').isVisible();
         await page.evaluate(() => { window.__rc2Usb.driver = true; });
         await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 40000 }).catch(() => undefined);
         const s = await state(page);
