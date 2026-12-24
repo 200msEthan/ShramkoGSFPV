@@ -63,6 +63,14 @@ export interface UsbLook {
 }
 
 /**
+ * The controller's name as the page says it. The DJI RC 2 calls itself by a board name with its serial number on USB, or
+ * Windows says "USB Composite Device" (pilots' reports): by its product id it is the DJI RC 2; others by their own name.
+ */
+export function shownName(l: { id: string; name: string }): string {
+    return l.id === `${hex(DJI_VENDOR, 4)}:${hex(DJI_RC2, 4)}` ? 'DJI RC 2' : l.name.replace(/[\s_]*_SN:\.\.\..*$/, '') || l.id;
+}
+
+/**
  * A USB product name without the serial number DJI puts into it: "..._SN:1ABC..." and "Goggles3-1234567" (reports
  * R-20261209-0001, R-20261202-0001). Every name the page shows or sends goes through here.
  */

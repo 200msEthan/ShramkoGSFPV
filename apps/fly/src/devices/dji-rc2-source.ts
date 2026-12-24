@@ -210,6 +210,7 @@ export class DjiRc2Device {
                 if (this.usb.configuration?.configurationValue !== ch.config) await this.usb.selectConfiguration(ch.config);
                 await this.usb.claimInterface(ch.iface);
             } catch (e) {
+                if (my !== this.tries) throw new Rc2Error('silent'); // let go meanwhile: the other channel is not touched
                 refused = { cause: e };
                 if (!this.usb.opened) break; // the device itself did not open: the other channel cannot either
                 continue;

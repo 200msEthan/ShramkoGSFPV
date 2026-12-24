@@ -35,6 +35,8 @@ export class FakeDji {
     /** this object belongs to a device that left the bus: every call fails */
     stale = false;
     private claimed: number | null = null;
+    /** a claim that the browser neither takes nor refuses (FakeUsb.hangs) */
+    hanging: { res(): void; rej(e: unknown): void } | null = null;
     private queue: Uint8Array[] = [];
     private wake: (() => void) | null = null;
 
@@ -51,6 +53,12 @@ export class FakeDji {
     async claimInterface(n: number): Promise<void> {
         this.left();
         this.calls.push(`claim ${n}`);
+        if (this.hanging) throw Object.assign(new Error('An operation that changes interface state is in progress.'), { name: 'InvalidStateError' });
+        if (!this.bus.driver && this.bus.hangs) {
+            await new Promise<void>((res, rej) => { this.hanging = { res, rej }; }).finally(() => { this.hanging = null; });
+            this.claimed = n;
+            return;
+        }
         if (!this.bus.driver) throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' });
         this.claimed = n;
     }
@@ -72,15 +80,22 @@ export class FakeDji {
         if (!this.queue.length) throw Object.assign(new Error('The transfer was cancelled.'), { name: 'AbortError' });
         return { status: 'ok', data: new DataView(this.queue.shift()!.buffer as ArrayBuffer) };
     }
-    leave(): void { this.stale = true; this.opened = false; this.wake?.(); }
+    leave(tell = true): void {
+        this.stale = true; this.opened = false; this.wake?.();
+        if (tell) this.hanging?.rej(Object.assign(new Error('The device was disconnected.'), { name: 'NotFoundError' }));
+    }
 }
 
 type Listener = (e: { device: unknown }) => void;
 
 /** navigator.usb: the devices this site may open, and what the chooser gives */
 export class FakeUsb {
+    /** without the driver a claim stays open until the driver comes (Chrome 159 on Windows, a channel with no driver at all) */
+    hangs = false;
+    private hasDriver = true;
     /** the browser may take a channel (Windows' own driver is on it) */
-    driver = true;
+    get driver(): boolean { return this.hasDriver; }
+    set driver(v: boolean) { this.hasDriver = v; if (v) for (const d of this.granted) d.hanging?.res(); }
     /** the devices granted to the site and on the bus */
     granted: FakeDji[] = [];
     /** the next chooser's pick; null: closed without a choice */
@@ -102,7 +117,7 @@ export class FakeUsb {
     listening(type: string): number { return this.fns.filter((x) => x.type === type).length; }
 
     /** the device leaves the bus */
-    unplug(d: FakeDji): void { this.granted = this.granted.filter((x) => x !== d); d.leave(); this.emit('disconnect', d); }
+    unplug(d: FakeDji, tell = true): void { this.granted = this.granted.filter((x) => x !== d); d.leave(tell); this.emit('disconnect', d); }
     /** the same controller comes anew: another USBDevice object */
     replug(d: FakeDji, tell = true): FakeDji {
         if (!d.stale) this.unplug(d);

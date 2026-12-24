@@ -20,7 +20,7 @@ import { DjiSteps, DjiWatch, grantedDji } from '../devices/dji-connect';
 import type { DjiState } from '../devices/dji-connect';
 import { HelperWatch } from '../devices/helper-watch';
 import { systemOf } from '../devices/rc-setup';
-import { chooseDji, lookAt, reportText, usbApi } from '../devices/usb-look';
+import { chooseDji, lookAt, reportText, usbApi, shownName } from '../devices/usb-look';
 import type { UsbLook } from '../devices/usb-look';
 import { GamepadSource, gamepadKey } from '../devices/gamepad';
 import { autoRoute } from '../devices/auto-route';
@@ -424,7 +424,7 @@ export class RadioScreen {
         this.root.setAttribute('aria-labelledby', 'radio-title');
         const report = this.report;
         const panel = this.djiPanel = rcSetupPanel({
-            name: look.name || look.id,
+            name: shownName(look),
             product: d.productId,
             system: systemOf(),
             close: this.closeBtn(),

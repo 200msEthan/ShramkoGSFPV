@@ -11,7 +11,14 @@ import { lookAt, maskSerial } from './usb-look';
 
 /** the pause between two looks (chosen, not measured) */
 export const WATCH_MS = 1000;
-/** an attempt that the browser never finishes (a device leaving at that moment) is given up after this (estimate) */
+/**
+ * A claim that has said nothing for so long counts as refused, and is kept: on a channel without any driver Chrome 159 for
+ * Windows neither takes nor refuses it until a driver comes, and then it is taken (the setup program's rehearsal, GitHub's
+ * Windows machines, 2026-12-24). Meanwhile Chrome lets nobody claim or close the device, so a new try could only fail. The
+ * time is the rehearsal's own.
+ */
+export const CLAIM_MS = 1500;
+/** an open channel whose attempt never ends (a device leaving at that moment) is given up after this (estimate) */
 export const ATTEMPT_MS = 10_000;
 
 /** navigator.usb as the watch needs it */
@@ -83,6 +90,7 @@ export interface WatchOptions {
     ready: (d: DjiRc2Device) => void;
     hub?: WatchHub | null;
     everyMs?: number;
+    claimMs?: number;
     attemptMs?: number;
     /** the window's focus (default the page's window) */
     focus?: { addEventListener(t: 'focus', fn: () => void): void; removeEventListener(t: 'focus', fn: () => void): void } | null;
@@ -99,6 +107,8 @@ export class DjiWatch {
     private trying: DjiRc2Device | null = null;
     private busy = false;
     private again = false;
+    /** a claim without an answer: look at the bus now, not at the next second */
+    private wake: (() => void) | null = null;
     private stopped = false;
     state: DjiState | null = null;
 
@@ -113,7 +123,7 @@ export class DjiWatch {
     /** Look now (a press, a USB device that came, the window in front again); during a look: once more right after it. */
     readonly now = (): void => {
         if (this.stopped) return;
-        if (this.busy) { this.again = true; return; }
+        if (this.busy) { this.again = true; this.wake?.(); return; }
         clearTimeout(this.timer);
         void this.look();
     };
@@ -126,7 +136,7 @@ export class DjiWatch {
         this.focus?.removeEventListener('focus', this.now);
         const d = this.trying;
         this.trying = null;
-        void d?.close();
+        void d?.close(); // a claim still without an answer: given back when the browser takes it (DjiRc2Device.open)
     }
 
     private set(s: DjiState, error: string | null = null): void {
@@ -163,13 +173,30 @@ export class DjiWatch {
         const rc = this.o.make?.(d, this.hub) ?? new DjiRc2Device(d, { hub: this.hub as UsbHub | null });
         this.trying = rc;
         try {
+            let openAt = 0;
             const done = rc.open((s) => {
                 if (this.trying !== rc) return;
+                openAt ||= performance.now();
                 steps.add(s === 'open' ? 'channel open' : 'first sticks');
                 if (s === 'open' && this.state !== 'silent') this.set('opening');
             });
-            const late = await Promise.race([done.then(() => false), sleep(this.o.attemptMs ?? ATTEMPT_MS).then(() => true)]);
-            if (late) { void rc.close(); done.catch(() => undefined); steps.add('no end of the attempt'); this.set('refused', 'Timeout'); return; }
+            const ended = done.then(() => true, () => true);
+            for (let ms = this.o.claimMs ?? CLAIM_MS; ; ms = this.o.everyMs ?? WATCH_MS) {
+                if (await Promise.race([ended, sleep(ms).then(() => false), new Promise<false>((r) => { this.wake = () => r(false); })])) break;
+                if (this.trying !== rc) return; // stopped
+                if (!openAt) {
+                    steps.add('claim without an answer');
+                    this.set('refused', 'NoAnswer');
+                    if (await this.find() === d || this.trying !== rc) continue;
+                } else if (performance.now() - openAt < (this.o.attemptMs ?? ATTEMPT_MS)) continue;
+                else { steps.add('no end of the attempt'); this.set('refused', 'Timeout'); }
+                // the device left the bus or came as another object: this attempt can only fail
+                this.trying = null;
+                void rc.close();
+                this.again ||= !openAt;
+                return;
+            }
+            await done;
             if (this.trying !== rc) { void rc.close(); return; }
             this.trying = null;
             this.stop();
@@ -192,6 +219,7 @@ export class DjiWatch {
                 this.set('refused', name);
             }
         } finally {
+            this.wake = null;
             if (this.trying === rc) this.trying = null;
         }
     }

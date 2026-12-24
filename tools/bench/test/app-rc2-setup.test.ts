@@ -64,12 +64,12 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const until = async (ok: () => boolean, ms = 4000): Promise<boolean> => { const t0 = Date.now(); while (!ok() && Date.now() - t0 < ms) await sleep(5); return ok(); };
 const focusWindow = (): void => { win.dispatchEvent(new Event('focus')); };
 
-function watch(usb: FakeUsb, device: FakeDji, o: { everyMs?: number } = {}) {
+function watch(usb: FakeUsb, device: FakeDji, o: { everyMs?: number; claimMs?: number } = {}) {
     const states: string[] = [];
     const ready: InstanceType<SourceMod['DjiRc2Device']>[] = [];
     const steps = new K.DjiSteps();
     const w = new K.DjiWatch({
-        device: device as never, steps, hub: usb as never, everyMs: o.everyMs ?? 5,
+        device: device as never, steps, hub: usb as never, everyMs: o.everyMs ?? 5, claimMs: o.claimMs,
         say: (s, e) => { const x = e ? `${s} ${e}` : s; if (states[states.length - 1] !== x) states.push(x); },
         ready: (d) => ready.push(d),
         // the controller's first answer is waited for 1.5 s; here a tenth of it
@@ -111,6 +111,47 @@ describe('the watch: a refused controller is taken again by itself', () => {
         expect(await until(() => ready.length === 1)).toBe(true);
         expect(ready[0].usb).toBe(n);
         await ready[0].close();
+    });
+    it('a claim without an answer (Chrome on Windows, no driver at all): counts as refused after a moment, is kept, and opens when the driver comes', async () => {
+        const usb = new FakeUsb(); usb.driver = false; usb.hangs = true;
+        const d = new FakeDji(usb); usb.granted = [d];
+        const { states, ready, steps } = watch(usb, d, { claimMs: 20 });
+        expect(await until(() => states.length === 1, 1000)).toBe(true);
+        expect(states).toEqual(['refused NoAnswer']);
+        await sleep(60);
+        expect(d.calls.filter((c) => c === 'claim 0')).toHaveLength(1); // the same claim is waited for
+        expect(ready).toHaveLength(0);
+        usb.driver = true;
+        expect(await until(() => ready.length === 1)).toBe(true);
+        expect(steps.lines()[0]).toMatch(/^Steps: claim without an answer \d+\.\d s x\d+, channel open \d+\.\d s, first sticks \d+\.\d s$/);
+        await ready[0].close();
+    });
+    it('a claim without an answer and the controller comes as a new object: the new one is opened, even if the old claim never ends', async () => {
+        const usb = new FakeUsb(); usb.driver = false; usb.hangs = true;
+        const old = new FakeDji(usb); usb.granted = [old];
+        const { states, ready } = watch(usb, old, { claimMs: 20 });
+        expect(await until(() => states.length === 1, 1000)).toBe(true);
+        usb.unplug(old, false);
+        expect(await until(() => states.includes('absent'), 1000)).toBe(true);
+        usb.driver = true;
+        const n = usb.replug(old);
+        expect(await until(() => ready.length === 1)).toBe(true);
+        expect(ready[0].usb).toBe(n);
+        await ready[0].close();
+    });
+    it('left while the claim has no answer, then tried again: the late claim is given back and the new watch opens it', async () => {
+        const usb = new FakeUsb(); usb.driver = false; usb.hangs = true;
+        const d = new FakeDji(usb); usb.granted = [d];
+        const first = watch(usb, d, { claimMs: 20 });
+        expect(await until(() => first.states.length === 1, 1000)).toBe(true);
+        first.w.stop();
+        const second = watch(usb, d, { claimMs: 20 });
+        expect(await until(() => second.states.length === 1, 1000)).toBe(true);
+        expect(second.states[0]).toBe('refused InvalidStateError');
+        usb.driver = true;
+        expect(await until(() => second.ready.length === 1)).toBe(true);
+        expect(first.ready).toHaveLength(0);
+        await second.ready[0].close();
     });
     it('a USB device that comes and the window\'s focus: looked at once, not at the next second', async () => {
         for (const how of ['connect', 'focus'] as const) {
@@ -253,6 +294,20 @@ describe('the Controls screen as the pilot lives it', () => {
         el('[data-action="wizard-done"]')!.click();
         expect(flown!.kind).toBe('hid');
         expect(flown!.profile).toMatchObject({ known: 'dji-rc-2', deviceKey: 'hid:2ca3:1021:DJI RC 2:12:d', arm: { kind: 'key' } });
+    });
+
+    it('Windows without DJI Assistant 2: Chrome never answers the claim; the setup screen comes all the same, and the page goes on by itself', async () => {
+        const usb = new FakeUsb(); usb.driver = false; usb.hangs = true;
+        usb.pick = new FakeDji(usb, { productName: 'KATMAI-IDP _SN:TEST0001' }); // the board's name, as the RC 2 says it
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-testid="rc-setup"]') !== null)).toBe(true);
+        expect(root.querySelector('h1')!.textContent).toContain('DJI RC 2');
+        expect(root.textContent).not.toMatch(/KATMAI|_SN|TEST0001/);
+        usb.driver = true;
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+        expect(root.textContent).toContain('Recognised: DJI RC 2');
+        expect(usb.asked).toHaveLength(1);
     });
 
     it('the browser may take it (macOS, Windows after the setup): straight to the check screen, no setup screen', async () => {
@@ -426,6 +481,9 @@ describe('the program and the systems', () => {
         expect(L.maskSerial('DJI RC 2')).toBe('DJI RC 2');
         expect(L.maskSerial('USB Composite Device')).toBe('USB Composite Device');
         expect(L.maskSerial('DJI Smart Controller_SN:1ZNBJ5E00C123456')).toBe('DJI Smart Controller_SN:...');
+        expect(L.shownName({ id: '2CA3:1021', name: 'USB Composite Device' })).toBe('DJI RC 2');
+        expect(L.shownName({ id: '2CA3:1020', name: 'C5 _SN:...' })).toBe('C5');
+        expect(L.shownName({ id: '2CA3:1020', name: '' })).toBe('2CA3:1020');
         expect(L.maskSerial('Goggles3-1234567')).toBe('Goggles3-...');
     });
 });
