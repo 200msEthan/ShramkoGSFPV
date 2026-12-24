@@ -107,10 +107,10 @@ const waitFor = async (page, ok, ms) => {
 };
 
 let helper = null;
-const startHelper = () => {
+const startHelper = (port = helperPort) => {
     const log = openSync(dirname(outFile) + '/connect-helper.log', 'a');
-    helper = spawn(process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), ['-X', 'utf8', ROOT + '/tools/rc-bridge/rc_bridge.py', '--replay', ROOT + '/evidence/2026-11-13/rc2/frames-rest.json', '--wiggle', '--dev', '--port', String(helperPort)], { stdio: ['ignore', log, log] });
-    step(`helper started on ${helperPort} (pid ${helper.pid})`);
+    helper = spawn(process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), ['-X', 'utf8', ROOT + '/tools/rc-bridge/rc_bridge.py', '--replay', ROOT + '/evidence/2026-11-13/rc2/frames-rest.json', '--wiggle', '--dev', '--port', String(port)], { stdio: ['ignore', log, log] });
+    step(`helper started on ${port} (pid ${helper.pid})`);
 };
 const stopHelper = () => { if (helper) { helper.kill(); helper = null; step('helper stopped'); } };
 
@@ -192,7 +192,8 @@ try {
     // Chrome's Local Network Access answered 'granted' (the pilot allowed it once): headless Chrome on http://localhost
     // says 'prompt' for 'loopback-network' (measured on 2026-11-13 by this probe), and while it asks the page waits
     // for the Allow instead of retrying (no question may come by itself)
-    await run('nohelper', {}, { rc2: true, lna: 'granted' }, async (page, note) => {
+    // a port of its own: Linux keeps the first helper's port for a minute after it was stopped
+    await run('nohelper', {}, { rc2: true, lna: 'granted', port: helperPort + 1 }, async (page, note) => {
         await page.goto(url, { waitUntil: 'load' });
         await waitFor(page, (s) => s.ready && s.radio, 120000);
         await page.waitForSelector('[data-action=radio-connect]', { timeout: 10000 });
@@ -215,7 +216,7 @@ try {
         note.waiting = w.setup;
         note.socketsBeforeBack = w.probe.sockets;
         checks['nohelper.waitsQuietly'] = !!w.setup?.helper && w.probe.sockets === 0 && !w.wizard;
-        startHelper();
+        startHelper(helperPort + 1);
         await new Promise((r) => setTimeout(r, 1500)); // the helper's socket listening (estimate)
         await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // he is back from the program's page
         const b = await waitFor(page, (s) => !!s.wizard, 20000);

@@ -37,9 +37,12 @@ const only = process.argv[4] ? process.argv[4].split(',') : ['usb', 'refused', '
 const bridgeBlocked = process.env.BRIDGE_EXPECT === 'blocked';
 const fakeAnswer = process.env.RC2_FAKE_ANSWER === 'timer' ? 'timer' : 'message';
 const bridgePort = Number(process.env.RC2_BRIDGE_PORT) || 0;
-// a machine without a graphics card draws a frame in 1-3 s (2026-12-24, GitHub): the stick answers then come later than
-// the 100 ms the page flies on. RC2_SCALE=0.15 draws the scan coarser (the page's own ?scale=); the screens are the same
-const drawing = process.env.RC2_SCALE ? `&scale=${process.env.RC2_SCALE}` : '';
+// a machine without a graphics card draws a frame in 1-3 s (2026-12-24, GitHub), and the stick answers then come later
+// than the 100 ms the page flies on. RC2_NO_GPU=1 draws less, with the page's own ?scale= and ?budget= (millions of
+// splats), and gives the page at most four animation frames a second; the screens and the controller's code are the same
+const noGpu = process.env.RC2_NO_GPU === '1';
+const drawing = noGpu ? '&scale=0.15&budget=0.05' : '';
+const drawMs = noGpu ? 250 : 0;
 // a helper on its own port is outside the page's CSP (it allows 47310 only): the probe's contexts then bypass the CSP
 const ctxOpts = { viewport: { width: 1600, height: 900 }, ...(bridgePort ? { bypassCSP: true } : {}) };
 const RUN_LIMIT_MS = 120000; // a run takes 30-60 s (2026-11-13 runs); twice the longest is a hang
@@ -50,6 +53,18 @@ mkdirSync(dirname(outFile), { recursive: true });
 function installFakeRc2(cfg) {
     const counts = { sockets: 0, requests: 0, replies: 0, claims: 0 };
     window.__rc2Probe = counts;
+    if (cfg.drawMs) {
+        // every callback asked for since the last frame runs in one real frame, at most one per drawMs
+        const real = window.requestAnimationFrame.bind(window);
+        let ids = 0, last = 0, due = false, asked = new Map();
+        const frame = (t) => { due = false; last = performance.now(); const now = asked; asked = new Map(); for (const f of now.values()) f(t); };
+        window.requestAnimationFrame = (f) => {
+            asked.set(++ids, f);
+            if (!due) { due = true; setTimeout(() => real(frame), Math.max(0, last + cfg.drawMs - performance.now())); }
+            return ids;
+        };
+        window.cancelAnimationFrame = (id) => { asked.delete(id); };
+    }
     const RealWS = window.WebSocket;
     // RC2_BRIDGE_PORT: the page's helper address (ws://127.0.0.1:47310/) goes to the probe's own helper port (the
     // owner's real helper may hold 47310; lane connect)
@@ -344,7 +359,7 @@ async function stackOf(cdp) {
 if (only.includes('usb')) usbCtx = await browser.newContext(ctxOpts);
 
 if (only.includes('usb')) {
-    await usbCtx.addInitScript(installFakeRc2, { refuse: false, system: 'windows', answer: fakeAnswer, bridgePort });
+    await usbCtx.addInitScript(installFakeRc2, { refuse: false, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
     await run('usb', usbCtx, async (page, note) => {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         step('usb: loaded');
@@ -392,7 +407,12 @@ if (only.includes('usb')) {
         // no arm switch: the centred style starts the motors with the stick
         await page.evaluate(() => { const w = window.__rc2Watch; if (w) Object.assign(w, { maxAge: 0, ageOver100: 0, maxFrame: 0, frames: 0, blocks: {}, replies0: window.__rc2Probe?.replies ?? 0, t0: performance.now() }); window.__rc2Hands.fixed.T = 0.6; });
         note.climb = [];
-        for (let i = 0; i < 10; i++) { await page.waitForTimeout(250); const x = await state(page); note.climb.push({ alt: x.alt, motors: x.throttle?.centre?.arm ?? null, crashed: x.crashed }); }
+        for (let i = 0; i < (noGpu ? 60 : 10); i++) {
+            await page.waitForTimeout(250);
+            const x = await state(page);
+            note.climb.push({ alt: x.alt, motors: x.throttle?.centre?.arm ?? null, crashed: x.crashed });
+            if (noGpu && x.alt - s0.alt >= 1) break; // few frames, so the flight runs slower than the clock
+        }
         const s1 = await state(page);
         note.profile = await profileOf(curCdp);
         note.profiling = false;
@@ -414,7 +434,7 @@ if (only.includes('usb')) {
 
 if (only.includes('refused')) {
     const ctx = await browser.newContext(ctxOpts);
-    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
     await run('refused', ctx, async (page, note) => {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         await controlsUp(page);
@@ -443,7 +463,7 @@ if (only.includes('refused')) {
 if (only.includes('later')) {
     const stateFile = outFile.replace(/\.json$/, '-state.json');
     const fresh = await browser.newContext(ctxOpts);
-    await fresh.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await fresh.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
     await run('later-fresh', fresh, async (page, note) => {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 90000 });
@@ -453,7 +473,7 @@ if (only.includes('later')) {
     });
     await fresh.close();
     const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
-    await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
     await run('later', known, async (page, note) => {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && window.__gsfpv?.controls?.source === 'hid' && !document.querySelector('.screen.radio'), null, { timeout: 80000 });
@@ -491,7 +511,7 @@ if (only.includes('shots')) {
             if (kind !== 'setup' && w !== 1366) continue;
             if (kind === 'check' && lang !== 'en') continue;
             const ctx = await browser.newContext({ ...ctxOpts, viewport: { width: w, height: hgt }, colorScheme: 'dark' });
-            await ctx.addInitScript(installFakeRc2, { ...cfg, answer: fakeAnswer, bridgePort });
+            await ctx.addInitScript(installFakeRc2, { ...cfg, answer: fakeAnswer, bridgePort, drawMs });
             await run(`shots-${kind}-${lang}-${w}`, ctx, async (page, note) => {
                 const b = base.replace(/\/en$/, `/${lang}`);
                 await page.goto(`${b}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
@@ -566,7 +586,7 @@ const installFakeLna = ({ mode }) => {
 };
 if (only.includes('bridge')) {
     const ctx = await browser.newContext({ ...ctxOpts, storageState: outFile.replace(/\.json$/, '-state.json') });
-    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
     if (!base.startsWith('https:')) await ctx.addInitScript(installFakeLna, { mode: 'granted' });
     await run('bridge', ctx, async (page, note, csp) => {
         if (!bridgeBlocked) await grantLoopback(page, note);
@@ -596,7 +616,7 @@ if (only.includes('bridge-lna')) {
     for (const mode of ['prompt', 'denied']) {
         const ctx = await browser.newContext(ctxOpts);
         await ctx.route('https://github.com/**', (r) => r.abort());
-        await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
+        await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
         await ctx.addInitScript(installFakeLna, { mode });
         const name = `bridge-lna-${mode}`;
         await run(name, ctx, async (page, note) => {
