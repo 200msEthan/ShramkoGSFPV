@@ -5,8 +5,10 @@ run-name: rc2-rehearsal ${{ github.ref_name }} ${{ inputs.site_ref }}
 # port, the machine's real Google Chrome, the built exe. Nothing of this may run on a person's computer: the rehearsal changes
 # drivers. No secrets, read-only token, nothing is published.
 # exe:       builds ShramkoControllerSetup.exe, tests its pure parts, keeps it with its SHA-256 as an artifact
-# rehearsal: the story on Windows Server 2025 and 2022, then the negative control (the program is not run: the rehearsal must
-#            go red)
+# rehearsal: on Windows Server 2025 and 2022, in parts side by side. story: the owner's story, then the negative control (the
+#            program is not run: it must go red). cases, more, window: what can go wrong, and the window. turns: DJI's programs
+#            (a stand-in) and the page take turns, then the second negative control (the service is stopped: it must go red).
+#            part: what is installed and removed, the way from version 1.0.0, what the service costs
 # site:      a release build of the simulator from site_ref with the live site's walls (as pages.yml does)
 # simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures; once with no
 #            driver on the stick channel and once with another program's driver on it
@@ -90,8 +92,18 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025, windows-2022]
+        part: [story, cases, more, window, turns, turns2, part, cost]
+        include:
+          - { part: story, steps: core }
+          - { part: cases, steps: 'attach,noId,silent,otherDriver,unplugged,forbidden,rights' }
+          - { part: more, steps: 'attach,two,partly,socket' }
+          - { part: window, steps: 'attach,window,upgrade,whileDji' }
+          - { part: turns, steps: 'attach,turns,turnsRestart' }
+          - { part: turns2, steps: 'attach,turnsBackground,turnsLater,turnsWho,turnsQuick,turnsService' }
+          - { part: part, steps: 'attach,install,uninstall' }
+          - { part: cost, steps: 'attach,cost' }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -113,9 +125,9 @@ jobs:
           node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out" \
             --libusb "$RUNNER_TEMP/libusb" ${STEPS:+--steps "$STEPS"}
         env:
-          STEPS: ${{ inputs.steps }}
+          STEPS: ${{ inputs.steps || matrix.steps }}
       - name: 'Negative control: without the program the rehearsal must go red, at the step where Chrome opens the channel'
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'story' }}
         shell: bash
         run: |
           set +e
@@ -126,16 +138,29 @@ jobs:
             const good = process.argv[2] === "1" && red.join() === "samePage" && r.steps.length === 4;
             console.log(good ? "NEGATIVE CONTROL OK: red at samePage" : `NEGATIVE CONTROL BAD: exit ${process.argv[2]}, red: ${red}`);
             process.exit(good ? 0 : 1);' "$RUNNER_TEMP/out/without-program/result.json" "$code"
+      - name: 'Second negative control: with the service stopped the DJI program must not get the controller'
+        if: ${{ !cancelled() && matrix.part == 'turns' }}
+        shell: bash
+        run: |
+          set +e
+          node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out/service-stopped" \
+            --libusb "$RUNNER_TEMP/libusb" --stop-service --steps attach,turns
+          code=$?
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), red = r.steps.flatMap((s) => s.checks.filter((c) => !c.ok).map((c) => c.name));
+            const good = process.argv[2] === "1" && r.steps.length === 2 && r.steps[0].ok && red[0] === "the page lets go: the DJI program gets the sticks";
+            console.log(good ? `NEGATIVE CONTROL 2 OK: red at "${red[0]}"` : `NEGATIVE CONTROL 2 BAD: exit ${process.argv[2]}, red: ${red.join(" | ")}`);
+            process.exit(good ? 0 : 1);' "$RUNNER_TEMP/out/service-stopped/result.json" "$code"
       - name: Windows' own record of the driver changes
         if: always()
         shell: pwsh
         run: |
           Copy-Item C:\Windows\INF\setupapi.dev.log "$env:RUNNER_TEMP\out\setupapi.dev.log" -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\out\chrome-profile", "$env:RUNNER_TEMP\out\without-program\chrome-profile" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\out\chrome-profile", "$env:RUNNER_TEMP\out\without-program\chrome-profile", "$env:RUNNER_TEMP\out\service-stopped\chrome-profile" -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: rehearsal-${{ matrix.os }}
+          name: rehearsal-${{ matrix.os }}-${{ matrix.part }}
           path: ${{ runner.temp }}/out
           retention-days: 14
 
