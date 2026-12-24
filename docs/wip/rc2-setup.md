@@ -137,6 +137,11 @@ again 4 ms after the return; the same with a real tab in front and the browser's
 54. Today's page (3d962cd9) under the same probe, run 51634954698: 28 of 31, red at `later.awayLetsGo`, `later.realTabInFrontLetsGo`,
 `later.takenSaysSo`. Helper and connect probes on 9612a9dc, run 51633886398: 15 of 15 and 13 of 13.
 
+In view behind another window, on 2c6cc397: run 51638551118: `usb,refused,later` 33 of 33 (let go after 1.24 s, two looks of 40 and 36 ms
+with 3.21 s between them on the probe's own USB device, back 2.98 s after the stick was moved, armed in 0 looks of 1.5 s with the stick
+held out); shots 54 of 54, run 51639418440. The page of c67182db under the same probe, run 51639335045: 28 of 33, red at
+`later.awayLetsGo` (the words), `later.awayShortLooks`, `later.awayStickBringsBack` and the two checks that fly after it.
+
 ## Not verified
 - Version 1.1.0 with the real program, a real DJI program or a real controller: that is the joined rehearsal.
 - No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object
