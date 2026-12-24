@@ -200,3 +200,11 @@ After the second look at it, on c89d2eeb: run 51656566211: `usb,refused,later` 3
   run. The rehearsal on Windows found what no fake had (the claim without an answer): run it before the last tests, not after.
 - After the review: most turns went into one fake that hung a test run (the keyboard's 2 ms timer under a faked clock). Cheaper:
   the reviewer's own rig had the stub for it; take a proof's stubs over whole.
+
+## 1.1.0 is live (car 26, `main` 5cc3bf18, 2026-12-24)
+
+- Release `controller-setup-v1.1.0`: the exe of run 51666856760 on `main` (222720 bytes, SHA-256 317f3ca4...), downloaded again, same bytes. The notes of 1.0.0 point to it.
+- Held for the next car: a gamepad that rests 0.12 to 0.14 off centre and dropped out in flight sometimes starts only by the second or a later push (of 20 tries each: at 0.12 five, at 0.14 ten, and three not in six
+  pushes). `play/lesson-pilot.ts` looks at the place where the stick last moved, not at where it came to rest. The repair is 6 lines, tried on 204 tests of the lane: remember that the sticks stood still for 0.5 s inside the zone, and
+  ask that. With it: the worn-stick test in `app-rc2-return.test.ts` needs steps of 20 ms, its 16 moments do not go red without the change they are for.
+- Not yet tried: a real RC 2, DJI Assistant 2 itself, a real firmware update, Windows 10 and 11 at home.
