@@ -157,6 +157,14 @@ The number must be the one in the release notes and in `apps/fly/src/devices/rc-
   names in the folder of the exe, usually Downloads: from a web page that got the person to save both, or from a program that
   already runs as this person. Windows' own libraries are not taken from there. For the careful: move the exe into a new, empty
   folder and start it there. The thorough repair, a part with rights that does not use .NET Framework, is open.
+- **The part that stays** runs from its own folder, which only administrators can write, so the point above is not true for it:
+  nobody without rights can put a file beside it. What an ordinary person's program can do to it: pretend to be a DJI program
+  (a folder named `DJI Product`), and the channel goes to DJI's side while it runs. That stops the simulator, nothing more.
+- **Which programs count as DJI's** is a rule, not a list. A DJI program outside `DJI Product` that has its USB code built in,
+  without a `libusb` file, would not be noticed, and it would not see the controller until Undo. We know of none; nobody has
+  looked at every DJI program.
+- **DJI Assistant 2 itself** has not been tried, only a stand-in that uses libusb-win32, the driver kind that DJI Assistant 2
+  brings. The same is true for a real controller.
 - **Not signed.** The exe has no publisher's signature, so Windows may warn about an unknown publisher; the SHA-256 above is
   the only proof that the file is ours.
 
