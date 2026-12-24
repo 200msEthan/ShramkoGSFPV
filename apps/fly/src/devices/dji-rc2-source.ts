@@ -8,11 +8,13 @@
 // resolves to 'centred' from the rest the wizard and the rest watch see, as for the DJI FPV Remote Controller 3.
 //
 // On Windows the claim fails unless the interface uses Windows' generic USB driver (WinUSB); with DJI Assistant 2
-// installed it uses DJI's libusb0 driver (measured in stage 1). The helper says so (ui/usb-look-block.ts).
+// installed it uses DJI's libusb0 driver (measured in stage 1), without it none. The page then offers the one-time setup
+// and waits for it (devices/dji-connect.ts, ui/rc-setup-panel.ts, docs/wip/rc2-setup.md).
 // Unplugged, or a transfer that fails: the source stops and sends nothing more; Controls disarms a radio that went
-// silent (the stale rule of ArmGate, 100 ms), and onEnd tells the owner.
+// silent (the stale rule of ArmGate, 100 ms), and onEnd tells the owner. While someone still reads it (the flight, the
+// check screen) it looks for the same controller once a second and goes on when it is back, as a gamepad does.
 
-import { DumlReader, RC2, RC2_HID_COLLECTIONS, isStickReply, rc2Report, stickRequest, stickValues } from '../../../../packages/input/src/dji-duml';
+import { DumlReader, RC2, RC2_HID_COLLECTIONS, frameNote, isStickReply, rc2Report, stickRequest, stickValues } from '../../../../packages/input/src/dji-duml';
 import type { Profile } from '@gsfpv/input';
 import { HidSource } from './hid';
 import type { Reconnected } from './reconnect';
@@ -41,6 +43,10 @@ export const RC2_FIRST_MS = 1500;
  * source ('error'), so a controller that stays on the bus but goes silent is said lost (review GR-4). Estimate.
  */
 export const RC2_SILENT_MS = 1000;
+/** a controller lost while it is read is looked for this often (chosen, not measured) */
+export const RC2_RETURN_MS = 1000;
+/** the frames kept for a report about a controller that answers in another layout */
+const HEARD_MAX = 4;
 /** bytes asked for per bulk read: the endpoint's max packet size, 512 (measured) */
 const READ_BYTES = 512;
 
@@ -73,36 +79,44 @@ export interface UsbHub {
 
 export interface StickChannel { config: number; iface: number; epIn: number; epOut: number }
 
-/** Where the sticks are: the configuration and interface FF.43.01 and its bulk endpoints (1 in and out when not listed). */
-export function stickChannel(d: Pick<UsbDeviceLike, 'configurations'>): StickChannel | null {
+/** Where the sticks may be: every interface FF.43.01, with its configuration and bulk endpoints (1 in and out when not listed). */
+export function stickChannels(d: Pick<UsbDeviceLike, 'configurations'>): StickChannel[] {
+    const out: StickChannel[] = [];
     for (const c of d.configurations ?? []) {
         for (const i of c.interfaces) {
             const a = i.alternates[0];
             if (!a || a.interfaceClass !== RC2_STICK_IFACE.cls || a.interfaceSubclass !== RC2_STICK_IFACE.sub || a.interfaceProtocol !== RC2_STICK_IFACE.proto) continue;
             const bulk = (dir: 'in' | 'out'): number => a.endpoints?.find((e) => e.direction === dir && e.type === 'bulk')?.endpointNumber ?? 1;
-            return { config: c.configurationValue, iface: i.interfaceNumber, epIn: bulk('in'), epOut: bulk('out') };
+            out.push({ config: c.configurationValue, iface: i.interfaceNumber, epIn: bulk('in'), epOut: bulk('out') });
         }
     }
-    return null;
+    return out;
 }
 
+/** 2CA3:0020: DJI's drones and goggles, never a controller; they are not opened even with such an interface */
+const DRONE_PRODUCT = 0x0020;
+
 /** A DJI device with the stick channel (the RC 2; other DJI controllers with a screen if they have it too). */
-export function hasStickChannel(d: Pick<UsbDeviceLike, 'vendorId' | 'configurations'>): boolean {
-    return d.vendorId === RC2_VENDOR && stickChannel(d) !== null;
+export function hasStickChannel(d: Pick<UsbDeviceLike, 'vendorId' | 'productId' | 'configurations'>): boolean {
+    return d.vendorId === RC2_VENDOR && d.productId !== DRONE_PRODUCT && stickChannels(d).length > 0;
 }
 
 /**
- * Why the source could not start: the browser could not take the interface, or the controller did not answer; over
+ * Why the source could not start: the browser could not take the interface, the controller did not answer, or it
+ * answers the stick request in another layout ('differs', DjiRc2Device.heard has the frames); over
  * the RC bridge (dji-rc2-bridge.ts): nothing answers on its port, the bridge runs but has no controller, or the pilot
  * blocked Chrome's Local Network Access question for this site ('denied', no connection made).
  */
-export type Rc2Why = 'claim' | 'silent' | 'nobridge' | 'nocontroller' | 'denied';
+export type Rc2Why = 'claim' | 'silent' | 'differs' | 'nobridge' | 'nocontroller' | 'denied';
 export class Rc2Error extends Error {
     constructor(readonly why: Rc2Why, readonly cause?: unknown) {
         super(`DJI RC 2: ${why}`);
         this.name = 'Rc2Error';
     }
 }
+
+/** open()'s progress: the channel is taken, the first sticks came */
+export type Rc2Step = 'open' | 'sticks';
 
 type ReportListener = (e: { reportId: number; data: DataView; timeStamp: number }) => void;
 
@@ -132,8 +146,18 @@ export class DjiRc2Device {
     late = 0;
     /** stick answers dropped because their payload is not in the recorded layout (stickValues) */
     bad = 0;
+    /** what the controller sent before its first good stick answer, for a report (frameNote: no serial number) */
+    heard: string[] = [];
     /** the source stopped: 'unplug' (the device left), 'error' (a transfer failed), 'closed' (let go) */
     onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null = null;
+    /** after an unplug or an error: the same controller is read again */
+    onBack: (() => void) | null = null;
+    /** bytes came and no DUML frame was in them */
+    private strange = false;
+    /** open() calls and close(): an open() under way sees that it was let go */
+    private tries = 0;
+    /** the look for the controller after it was lost, if any */
+    private returning = false;
     private readonly listeners = new Set<ReportListener>();
     private readonly hub: UsbHub | null;
     private readonly clock: () => number;
@@ -148,7 +172,11 @@ export class DjiRc2Device {
     /** when the first request sent since the controller was last heard went out (null: heard since the last send) */
     private unheardSince: number | null = null;
 
-    constructor(readonly usb: UsbDeviceLike, o: Rc2Options = {}) {
+    /** the browser's device; another object after a replug */
+    usb: UsbDeviceLike;
+
+    constructor(usb: UsbDeviceLike, o: Rc2Options = {}) {
+        this.usb = usb;
         this.vendorId = usb.vendorId;
         this.productId = usb.productId;
         this.hub = o.hub === undefined ? defaultHub() : o.hub;
@@ -159,31 +187,52 @@ export class DjiRc2Device {
         this.pace = o.pace ?? this.wait;
     }
 
-    /** Open, select the configuration, claim the stick channel, start asking; resolves at the first stick answer. */
-    async open(): Promise<void> {
+    /**
+     * Open, select the configuration, claim a stick channel, start asking; resolves at the first stick answer. A
+     * controller with two such channels (2CA3:1020 "C5", 2CA3:1021 "USB Composite Device", pilots' reports): each is
+     * tried until sticks answer. Nothing answered: 'differs' (stick answers, but not in our layout), 'claim' (a channel
+     * the browser could not take, `cause` its error) or 'silent'.
+     */
+    async open(onStep?: (step: Rc2Step) => void): Promise<void> {
         if (this.opened) return;
-        const ch = stickChannel(this.usb);
-        if (!ch) throw new Rc2Error('claim');
+        const channels = stickChannels(this.usb);
+        if (!channels.length) throw new Rc2Error('claim');
         const wasOpen = this.usb.opened;
-        try {
-            if (!this.usb.opened) await this.usb.open();
-            if (this.usb.configuration?.configurationValue !== ch.config) await this.usb.selectConfiguration(ch.config);
-            await this.usb.claimInterface(ch.iface);
-        } catch (e) {
-            if (!wasOpen && this.usb.opened) await this.usb.close().catch(() => undefined);
-            throw new Rc2Error('claim', e);
-        }
-        this.ch = ch;
-        this.opened = true;
-        const gen = ++this.gen;
-        this.hub?.addEventListener?.('disconnect', this.onDisconnect);
-        const first = new Promise<boolean>((res) => { this.answered = () => res(true); void this.wait(RC2_FIRST_MS).then(() => res(false)); });
-        void this.readLoop(gen);
-        void this.askLoop(gen);
-        if (!(await first)) {
+        const my = ++this.tries;
+        this.heard = [];
+        this.bad = 0;
+        this.strange = false;
+        let refused: { cause: unknown } | null = null;
+        let foreign = false;
+        for (const ch of channels) {
+            try {
+                if (!this.usb.opened) await this.usb.open();
+                if (this.usb.configuration?.configurationValue !== ch.config) await this.usb.selectConfiguration(ch.config);
+                await this.usb.claimInterface(ch.iface);
+            } catch (e) {
+                refused = { cause: e };
+                if (!this.usb.opened) break; // the device itself did not open: the other channel cannot either
+                continue;
+            }
+            // let go while the browser was busy (close): the channel is given back
+            if (my !== this.tries) { await this.letGo(ch); throw new Rc2Error('silent'); }
+            onStep?.('open');
+            this.ch = ch;
+            this.opened = true;
+            const gen = ++this.gen;
+            this.hub?.addEventListener?.('disconnect', this.onDisconnect);
+            const first = new Promise<boolean>((res) => { this.answered = () => res(true); void this.wait(RC2_FIRST_MS).then(() => res(false)); });
+            void this.readLoop(gen);
+            void this.askLoop(gen);
+            if (await first) { onStep?.('sticks'); return; }
+            foreign ||= this.bad > 0 || this.strange;
             await this.stop('closed', false);
-            throw new Rc2Error('silent');
+            if (my !== this.tries) break; // let go meanwhile
         }
+        if (!wasOpen && this.usb.opened) await this.usb.close().catch(() => undefined);
+        if (foreign) throw new Rc2Error('differs');
+        if (refused) throw new Rc2Error('claim', refused.cause);
+        throw new Rc2Error('silent');
     }
 
     addEventListener(type: string, fn: ReportListener): void {
@@ -193,11 +242,43 @@ export class DjiRc2Device {
     /** The last reader gone (HidSource.close): the channel is let go, so nothing polls in the background. */
     removeEventListener(type: string, fn: ReportListener): void {
         if (type !== 'inputreport' || !this.listeners.delete(fn)) return;
-        if (this.listeners.size === 0 && this.opened) void this.close();
+        if (this.listeners.size > 0) return;
+        this.returning = false;
+        if (this.opened) void this.close();
     }
 
     close(): Promise<void> {
+        this.tries++;
+        this.returning = false;
         return this.stop('closed', true);
+    }
+
+    private async letGo(ch: StickChannel): Promise<void> {
+        await this.usb.releaseInterface(ch.iface).catch(() => undefined);
+        await this.usb.close().catch(() => undefined);
+    }
+
+    /**
+     * Lost while it is read: the same controller (vendor, product) back among the devices this site may open is opened
+     * again, by itself, and its frames go on to the same reader. The motors stay off until the pilot starts them.
+     */
+    private async lookForReturn(): Promise<void> {
+        if (this.returning || !this.hub?.getDevices) return;
+        this.returning = true;
+        while (this.returning) {
+            await this.wait(RC2_RETURN_MS);
+            if (!this.returning) return;
+            const list = await this.hub.getDevices().catch(() => [] as UsbDeviceLike[]);
+            const d = list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x));
+            if (!d || !this.returning) continue;
+            this.usb = d;
+            try {
+                await this.open();
+            } catch { continue; /* still starting up, or not free yet: the next look */ }
+            if (!this.returning) { void this.stop('closed', false); return; }
+            this.returning = false;
+            this.onBack?.();
+        }
     }
 
     private onDisconnect = (e: { device: unknown }): void => {
@@ -206,6 +287,7 @@ export class DjiRc2Device {
 
     private async stop(why: 'unplug' | 'error' | 'closed', tell: boolean): Promise<void> {
         if (!this.opened) return;
+        const starting = this.answered !== null; // open() still waits for the first answer: it says what is wrong itself
         this.opened = false;
         this.gen++;
         this.answered = null;
@@ -213,11 +295,10 @@ export class DjiRc2Device {
         this.hub?.removeEventListener?.('disconnect', this.onDisconnect);
         const ch = this.ch;
         this.ch = null;
-        if (why !== 'unplug' && ch) {
-            await this.usb.releaseInterface(ch.iface).catch(() => undefined);
-            await this.usb.close().catch(() => undefined);
-        }
-        if (tell) this.onEnd?.(why);
+        if (why !== 'unplug' && ch) await this.letGo(ch);
+        if (!tell || starting) return;
+        this.onEnd?.(why);
+        if (why !== 'closed' && this.listeners.size > 0) void this.lookForReturn();
     }
 
     /** Bulk reads: every stick answer becomes one input report. */
@@ -233,7 +314,13 @@ export class DjiRc2Device {
             }
             if (gen !== this.gen) return;
             if (!r.data || r.status === 'stall') continue;
-            for (const f of reader.feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength))) {
+            const frames = reader.feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+            this.strange = frames.length === 0 && reader.skipped > 0 && this.heard.length === 0;
+            for (const f of frames) {
+                if (this.answered && this.heard.length < HEARD_MAX) {
+                    const note = frameNote(f);
+                    if (!this.heard.includes(note)) this.heard.push(note);
+                }
                 if (!isStickReply(f) || f.receiver !== RC2.PC) continue; // the controller's unasked frames
                 this.unheardSince = null; // it answers (late or not): not silent
                 // only the answer to a request still out and younger than RC2_REPLY_MS: the report is stamped on
@@ -309,9 +396,9 @@ export class DjiRc2Device {
 /**
  * Review R10: an RC 2 (WebUSB or the RC bridge) that stops on its own, unplugged, switched off or the bridge closed,
  * says so once on the flight view. The stale rule has already stopped the motors; this only names the cause.
- * The flight view listens (app/builtin/hud.ts: hud.flash with usb.rc2.lost); 'closed' (the page let go) says nothing.
+ * The flight view listens (app/builtin/hud.ts: hud.flash with usb.rc2.lost, .lostHelper, .back); 'closed' (the page let go) says nothing.
  */
-type LostListener = (why: 'unplug' | 'error') => void;
+type LostListener = (why: 'unplug' | 'error' | 'back', returns: boolean) => void;
 const lostListeners = new Set<LostListener>();
 
 export function onRadioLost(fn: LostListener): () => void {
@@ -319,12 +406,15 @@ export function onRadioLost(fn: LostListener): () => void {
     return () => { lostListeners.delete(fn); };
 }
 
-/** Sets the device's onEnd so that an end the pilot did not choose reaches onRadioLost's listeners. */
-export function tellWhenLost(d: { onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null }): void {
-    d.onEnd = (why) => {
-        if (why === 'closed') return;
-        for (const fn of [...lostListeners]) fn(why);
-    };
+/**
+ * Sets the device's onEnd so that an end the pilot did not choose reaches onRadioLost's listeners, and 'back' when the
+ * controller is read again. `returns`: this source looks for the controller by itself (WebUSB; the helper does not).
+ */
+export function tellWhenLost(d: { onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null; onBack?: (() => void) | null }): void {
+    const returns = 'onBack' in d;
+    const tell = (why: 'unplug' | 'error' | 'back'): void => { for (const fn of [...lostListeners]) fn(why, returns); };
+    d.onEnd = (why) => { if (why !== 'closed') tell(why); };
+    if (returns) d.onBack = () => tell('back');
 }
 
 /**

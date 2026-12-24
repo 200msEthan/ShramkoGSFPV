@@ -6,7 +6,8 @@
 // How a controller is recognised (`seenFromHid`, `seenFromGamepad`, `recognise`):
 // - WebHID: the USB vendor / product id AND the shape of its game-control collection (the axes' HID
 //   usages and logical ranges, the number of buttons). DJI reuses one id for several controllers
-//   (docs/research/radios/dji-rc3.md), so the id alone never decides.
+//   (docs/research/radios/dji-rc3.md), so the id alone never decides. The DJI RC 2 has the RC 3's ids too; its
+//   source (apps/fly devices/dji-rc2-source.ts, sticks over WebUSB) names it, and the entry asks for that name.
 // - Gamepad API: the vendor / product id inside the id string (Chrome "HID Interface (Vendor: 2ca3
 //   Product: 1021)", Firefox "2ca3-1021-HID Interface") and the axis / button counts. No descriptor,
 //   so where an axis lands is the browser's rule, and Chromium has two: on Windows and macOS a
@@ -96,12 +97,18 @@ export interface KnownDevice {
         logical: readonly [number, number] | null;
         /** at least this many buttons */
         minButtons: number;
+        /** at most this many buttons; absent = any */
+        maxButtons?: number;
+        /** the name the device gives over WebHID, exactly; an entry with one is never matched on the Gamepad API (no such name there) */
+        productName?: string;
         /** WebHID: the descriptor must read exactly as the EdgeTX USB joystick's (Classic) */
         edgeTxLayout?: true;
     };
     /** null: recognised by name only, the wizard sets it up (with the reason, i18n key) */
     mapping: KnownMapping | null;
     whyNoMapping?: string;
+    /** a setup saved before the controller was known flies on as it is, with no question: the wizard measured the same layout */
+    keepSaved?: true;
     /** every control for the check screen, in the order the pilot meets them */
     controls: readonly KnownControl[];
     /** short notes for the check screen (i18n keys), e.g. how to stop the throttle springing back */
@@ -112,6 +119,8 @@ const DJI_MANUAL = 'https://www.lensrentals.com/product-assets/874ea987-4063-450
 const DJI_REC = 'evidence/2026-10-15/dji-rc3/ (facts.json, winmm-40s-recording.csv); tools/radios/dji-recording.py';
 const DJI_RESEARCH = 'docs/research/radios/dji-rc3.md';
 const OSCAR = 'https://oscarliang.com/setup-dji-rc3-o4-betaflight/';
+
+const RC2_REC = 'packages/input/test/fixtures/dji-rc2/owner-session-2026-11-13.jsonl (the owner\'s RC 2, 205 s) through packages/input/test/rc2-known.test.ts; docs/wip/connect.md, Facts';
 
 const DJI_MODE: KnownInput = { kind: 'bits', lo: 6, hi: 7 };
 const DJI_C2: KnownInput = { kind: 'bits', lo: 4, hi: 5 };
@@ -170,6 +179,50 @@ export const KNOWN_DEVICES: readonly KnownDevice[] = [
         notes: ['controllers.note.djiFamily', 'controllers.note.djiThrottle', 'controllers.note.djiArm', 'controllers.note.djiMode']
     },
     {
+        // the controller with a screen that comes with the Avata 360: no HID part, its sticks are read over WebUSB and
+        // handed over as a joystick of this shape (dji-duml.ts RC2_HID_COLLECTIONS): six axes, no buttons
+        id: 'dji-rc-2',
+        name: 'DJI RC 2',
+        match: {
+            usb: [{ vendorId: 0x2ca3, productId: 0x1021 }],
+            axisUsages: [USAGE.X, USAGE.Y, USAGE.Z, USAGE.Rx, USAGE.Ry, USAGE.Rz],
+            logical: [364, 1684],
+            minButtons: 0,
+            maxButtons: 0,
+            productName: 'DJI RC 2'
+        },
+        mapping: {
+            sticks: {
+                roll: { usage: USAGE.X, invert: false },
+                pitch: { usage: USAGE.Y, invert: false },
+                throttle: { usage: USAGE.Z, invert: false },
+                yaw: { usage: USAGE.Rx, invert: false }
+            },
+            sticksFact: { kind: 'measured', where: `the wizard asked for each stick and he moved it: throttle channel 3, yaw 4, pitch 2, roll 1 (${RC2_REC})` },
+            directionFact: { kind: 'measured', where: `asked for up / right, each stick went to the high end: nothing reversed (${RC2_REC})` },
+            throttleSprings: true,
+            throttleFact: { kind: 'measured', where: `39 returns of the throttle to exactly 1024, the middle of 364..1684 (${RC2_REC})` },
+            arm: null,
+            armFact: { kind: 'measured', where: `the stick reply carries six values and no button (packages/input/src/dji-duml.ts); the centred throttle starts the motors, Space does too (${RC2_REC})` },
+            modeSwitch: null,
+            modeFact: { kind: 'measured', where: 'the stick reply carries no switch (packages/input/src/dji-duml.ts, docs/wip/rc2.md)' },
+            channels: [USAGE.X, USAGE.Y, USAGE.Z, USAGE.Rx, USAGE.Ry, USAGE.Rz].map((usage): KnownInput => ({ kind: 'axis', usage })),
+            channelsFact: { kind: 'measured', where: `the reply numbers its values 1 to 6 (docs/wip/rc2.md, ${RC2_REC})` },
+            deadband: 0,
+            deadbandFact: { kind: 'measured', where: `every rest of the four sticks is exactly 1024 (59 returns, ${RC2_REC})` }
+        },
+        controls: [
+            { label: 'rightStickX', input: { kind: 'axis', usage: USAGE.X }, fact: { kind: 'measured', where: RC2_REC } },
+            { label: 'rightStickY', input: { kind: 'axis', usage: USAGE.Y }, fact: { kind: 'measured', where: RC2_REC } },
+            { label: 'leftStickY', input: { kind: 'axis', usage: USAGE.Z }, fact: { kind: 'measured', where: RC2_REC } },
+            { label: 'leftStickX', input: { kind: 'axis', usage: USAGE.Rx }, fact: { kind: 'measured', where: RC2_REC } },
+            { label: 'leftDial', input: { kind: 'axis', usage: USAGE.Ry }, fact: { kind: 'measured', where: RC2_REC } },
+            { label: 'rightDial', input: { kind: 'axis', usage: USAGE.Rz }, fact: { kind: 'sourced', url: 'https://github.com/rusty407/dji-rc2-linux-joystick (the sixth value; it did not move in the record)' } }
+        ],
+        notes: ['controllers.note.rc2Throttle'],
+        keepSaved: true
+    },
+    {
         id: 'edgetx-joystick',
         name: 'EdgeTX / OpenTX radio',
         match: { usb: [{ ...EDGETX_USB }], axisUsages: null, logical: null, minButtons: 0, edgeTxLayout: true },
@@ -193,10 +246,12 @@ export interface DeviceSeen {
     buttonCount: number;
     /** WebHID: the descriptor reads exactly as the EdgeTX USB joystick (Classic) */
     edgeTxLayout: boolean;
+    /** WebHID: the name the device gives */
+    productName?: string;
 }
 
 /** A WebHID device as seen through its descriptor (the reader's own rules: game-control collections only, at most 8 axes). */
-export function seenFromHid(d: { vendorId: number; productId: number; collections?: readonly HidCollectionInfo[] }): DeviceSeen {
+export function seenFromHid(d: { vendorId: number; productId: number; productName?: string; collections?: readonly HidCollectionInfo[] }): DeviceSeen {
     const layouts = layoutsFromCollections(d.collections);
     const axes = layouts.flatMap((l) => l.axes).filter((a) => a.ch >= 0).sort((a, b) => a.ch - b.ch);
     let buttons = 0;
@@ -209,7 +264,8 @@ export function seenFromHid(d: { vendorId: number; productId: number; collection
         logical: axes.map((a) => [a.lo, a.hi]),
         axisCount: axes.length,
         buttonCount: Math.min(buttons, FRAME_BUTTONS),
-        edgeTxLayout: readsAsEdgeTx(layouts)
+        edgeTxLayout: readsAsEdgeTx(layouts),
+        ...(d.productName ? { productName: d.productName } : {})
     };
 }
 
@@ -255,7 +311,8 @@ export function recognise(seen: DeviceSeen, table: readonly KnownDevice[] = KNOW
     for (const device of table) {
         const m = device.match;
         if (!m.usb.some((u) => u.vendorId === seen.vendorId && u.productId === seen.productId)) continue;
-        if (seen.buttonCount < m.minButtons) continue;
+        if (seen.buttonCount < m.minButtons || seen.buttonCount > (m.maxButtons ?? Infinity)) continue;
+        if (m.productName !== undefined && seen.productName !== m.productName) continue;
         if (seen.path === 'hid') {
             if (m.edgeTxLayout && !seen.edgeTxLayout) continue;
             if (m.axisUsages && !(seen.axisUsages && sameUsages(seen.axisUsages, m.axisUsages))) continue;
@@ -342,12 +399,13 @@ export function knownProfile(match: KnownMatch, deviceKey: string, deviceName: s
  * The known setup to offer for a saved setup of a recognised controller that does not know the
  * controller (no `known`: the wizard's, saved before v0.8 recognised it, such as a DJI setup with the
  * flight-mode switch on one bit), or null: the device has no known mapping, or the setup already knows
- * it (its known setup, a wizard run on it since v0.8, or one the pilot kept: keepOwnSetup). The app
+ * it (its known setup, a wizard run on it since v0.8, or one the pilot kept: keepOwnSetup), or the entry
+ * keeps saved setups (keepSaved). The app
  * shows the offer where the pilot meets that setup: on the Controls screen's radio in use, on the
  * saved setup's check screen, and once at load when the setup came back by itself (app/input.ts).
  */
 export function knownOffer(saved: Profile, match: KnownMatch | null): Profile | null {
-    if (!match?.device.mapping || saved.known === match.device.id) return null;
+    if (!match?.device.mapping || match.device.keepSaved || saved.known === match.device.id) return null;
     const p = knownProfile(match, saved.deviceKey, match.device.name);
     // the pilot's throttle style belongs to the controller, not to its setup: the known setup keeps it (review m1)
     if (p && saved.throttleStyle) p.throttleStyle = saved.throttleStyle;

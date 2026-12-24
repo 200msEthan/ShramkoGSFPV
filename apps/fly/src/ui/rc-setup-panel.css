@@ -1,0 +1,46 @@
+/* The one-time setup of a DJI controller (rc-setup-panel.ts): fits the first screen at 1366x768 and 844x390, the green button
+   is the largest thing on it. */
+.rc-setup { max-width: 920px; }
+.rc-setup [hidden] { display: none; }
+.rc-setup h1 { font-size: 26px; }
+.rc-setup h1:focus { outline: none; }
+.rc-setup-lead { font-size: 17px; margin: 14px 0 18px; }
+.rc-setup-main { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: center; padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); }
+.rc-setup-get { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rc-setup-get p { margin: 0; text-align: center; overflow-wrap: anywhere; }
+.rc-setup-get .btn.big { min-height: 76px; font-size: 21px; text-align: center; }
+.rc-setup-main > .btn.big { justify-self: start; }
+.rc-setup-steps { list-style: none; counter-reset: rcs; margin: 0; padding: 0; display: grid; gap: 14px; }
+.rc-setup-steps li { counter-increment: rcs; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 18px; line-height: 1.3; }
+.rc-setup-steps li::before { content: counter(rcs); width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; display: grid; place-items: center; }
+.rc-setup-code { display: block; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #0b0e12; font: 12.5px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+.rc-setup-say { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: 17px; margin: 18px 0 10px; }
+.rc-setup-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); animation: rc-setup-dot 1.4s ease-in-out infinite; }
+.rc-setup[data-kind='differs'] .rc-setup-dot { animation: none; background: var(--warn); }
+@keyframes rc-setup-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rc-setup-dot { animation: none; } }
+.rc-setup-help { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid #5b4a12; background: #2a2108; color: #fde68a; }
+.rc-setup-honest, .rc-setup-helper { margin: 0 0 6px; }
+.rc-setup-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 6px; }
+.rc-setup-link { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; text-align: left; cursor: pointer; }
+.rc-setup-link:hover { color: var(--fg); }
+.rc-setup-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the device choice: two equal ways to connect, side by side where they fit */
+.radio-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; max-width: 900px; }
+.radio-ways .choice { margin: 10px 0 0; }
+.radio-ways .btn.big { min-height: 64px; padding: 10px 18px; }
+@media (max-width: 640px) {
+    .radio-ways, .rc-setup-main { grid-template-columns: minmax(0, 1fr); }
+    .rc-setup-main { gap: 18px; padding: 14px; }
+}
+@media (max-height: 500px) {
+    .rc-setup h1 { font-size: 20px; }
+    .rc-setup-lead { font-size: 14px; margin: 4px 0 8px; }
+    .rc-setup-main { padding: 10px 14px; gap: 18px; }
+    .rc-setup-get .btn.big { min-height: 60px; font-size: 18px; }
+    .rc-setup-steps { gap: 6px; }
+    .rc-setup-steps li { font-size: 15px; grid-template-columns: 26px minmax(0, 1fr); }
+    .rc-setup-steps li::before { width: 26px; height: 26px; }
+    .rc-setup-say { font-size: 15px; margin: 8px 0 4px; }
+    .rc-setup-foot { margin-top: 0; }
+}
