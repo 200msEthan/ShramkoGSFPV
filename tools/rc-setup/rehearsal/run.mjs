@@ -7,7 +7,7 @@
 //        [--libusb <folder of the unpacked libusb-win32 archive>] [--site <folder of a release build>]
 //
 // --steps       only these steps (see the lists at the end; "core" is the owner's story from the refusal to the second Undo,
-//               "turns" the changes between DJI's programs and the simulator, "part" what is installed and removed)
+//               "allTurns" the changes between DJI's programs and the simulator, "part" what is installed and removed)
 // --skip-setup  the negative control: everything as always, only the program is never run. The run must fail.
 // --stop-service  the second negative control: the service is stopped after Setup, so the step "turns" must fail
 // --site        the steps "site" and "siteDriver" open this release build of the simulator with the same virtual controller
@@ -233,7 +233,13 @@ async function fresh() {
     if (!usbip.attached('1-1')) await attach('1-1');
     const s = await until((x) => x.controllers.length > 0, 'the controller is there');
     if ((s.service.installed || s.controllers.some((c) => c.interfaces.some(onWinUsb))) && !SKIP_SETUP) await setup('--undo', '--quiet');
-    return until((x) => x.controllers.length === 1 && channel(x)?.problem === 28, 'the stick channel has no driver');
+    const bare = (x) => x.controllers.length === 1 && channel(x)?.problem === 28;
+    const now = await until((x) => channel(x) && (bare(x) || channel(x).started || channel(x).service === ''), 'Windows has settled');
+    if (!bare(now) && !SKIP_SETUP) { // a step that broke off left the other driver behind
+        await removeOtherDriver();
+        await replugged('1-1');
+    }
+    return until(bare, 'the stick channel has no driver');
 }
 
 /** a plug-in has settled: with the service running it ends set up, without it with the driver Windows chose */
@@ -356,7 +362,7 @@ const STEPS = {
         await sleep(1000);
         const r = await setup('--setup', '--quiet');
         note('programLog', r.json?.log);
-        check('Setup works again while the page tries, and the controller answers it', r.code === 0 && r.json?.outcome === 'done' && r.json.answered === true && r.json.sticks?.length === 6 && r.json.changed === true, r);
+        check('Setup works again while the page tries: the controller answers, or the page had the channel first', r.code === 0 && r.json?.changed === true && (r.json.outcome === 'in-use-by-browser' || (r.json.outcome === 'done' && r.json.answered === true && r.json.sticks?.length === 6)), r);
         const c = await waiting;
         note('claim', c);
         check('the waiting page gets the channel', c.ok, c);
@@ -485,6 +491,7 @@ const STEPS = {
     async forbidden() {
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'nothing is connected');
+        await setup('--undo', '--quiet'); // nothing left from the steps before
         usbip.plug('1-2', new VirtualController({ kind: 'goggles', serial: 'TESTSERIAL0002' }));
         await attach('1-2');
         const s = await until((x) => x.otherDji, 'the other DJI device is there');
@@ -809,11 +816,11 @@ if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Ma
 
 const CORE = ['attach', 'refused', 'setup', 'samePage', 'whileFlying', 'replug', 'undo', 'second'];
 const EXTRA = ['noId', 'silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'partly', 'socket', 'window', 'rights'];
-const TURNS = ['turns', 'turnsRestart', 'turnsBackground', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'upgrade', 'whileDji', 'cost'];
+const TURNS = ['turns', 'turnsPeek', 'turnsRestart', 'turnsBackground', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'upgrade', 'whileDji', 'cost'];
 Object.assign(STEPS, turnsSteps({ HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, removeOtherDriver, channel, onWinUsb }));
-const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra,turns,part');
-const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : n === 'turns' && !process.argv.includes('--stop-service') ? TURNS : n === 'part' ? PART : [n]);
-for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, turns, part, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }
+const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra,allTurns,part');
+const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : n === 'allTurns' ? TURNS : n === 'part' ? PART : [n]);
+for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, allTurns, part, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }
 
 let web = null;
 try {

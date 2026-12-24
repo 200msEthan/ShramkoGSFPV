@@ -80,6 +80,7 @@ export function turnsSteps(x) {
         note('serviceLog', (await serviceLog()).split(/\r?\n/).slice(-60));
         await setup('--undo', '--quiet');
         await removeOtherDriver();
+        await replugged('1-1'); // without its driver the channel is in a state of its own until the next plug-in
     }
     /** What stays of a DJI program's folder goes, too. */
     const clean = () => rmSync('C:\\Program Files (x86)\\DJI Product', { recursive: true, force: true });
@@ -153,6 +154,34 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
             await apart();
         },
 
+        /** a page behind another window takes the channel for a moment every few seconds: the hand-over must fit into its gaps */
+        async turnsPeek() {
+            await together();
+            await take();
+            check('control: the page can have the channel', (await rc('poll', 0, 250, 20000)).ok);
+            await letGo();
+            const there = [], back = [];
+            for (const wait of [200, 1500, 3000]) {
+                await rc('startPeeks', 0, 3000, 400);
+                await sleep(1500 + wait);
+                const a = await assistant(), got = await a.when('sticks', 30000);
+                there.push(got);
+                await sleep(8000);
+                const taken = a.events().filter(([, w]) => w.startsWith('lost')).length;
+                check(`the page looked again and again and took nothing from the DJI program (${wait})`, got !== null && taken === 0, a.events().slice(-6));
+                const t = await a.close();
+                let open = null;
+                for (const end = Date.now() + 30000; Date.now() < end && !(open = (await rc('peeks')).find(([at, w]) => at > t && w === 'open'));) await sleep(100);
+                back.push(open ? open[0] - t : null);
+                await rc('stopPeeks');
+                await letGo();
+            }
+            note('fromStartToSticksMs', there);
+            note('pageAgainAfterCloseMs', back);
+            check('every turn, there and back', !there.includes(null) && !back.includes(null), { there, back });
+            await apart();
+        },
+
         /** an update restarts the controller while DJI's program is at work */
         async turnsRestart() {
             await together();
@@ -190,8 +219,9 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
 
             const b = await assistant();
             check('the next turn', await b.when('sticks', 20000) !== null, b.events());
+            const holder = await background(['--reads']); // it waits for the channel and has it as soon as the window's part ends
+            await sleep(1000);
             await b.close();
-            const holder = await background(['--reads']);
             check('control: the background part holds the channel', await holder.when('sticks', 20000) !== null, holder.events());
             await sleep(25000);
             const s = await status();
@@ -338,13 +368,14 @@ Get-ItemProperty '${ENTRY}' | Select-Object * -ExcludeProperty PS* | ConvertTo-J
             const ports = await ps(`Get-NetTCPConnection -OwningProcess ${s.ProcessId} -ErrorAction SilentlyContinue | Out-String; Get-NetUDPEndpoint -OwningProcess ${s.ProcessId} -ErrorAction SilentlyContinue | Out-String; [IO.Directory]::GetFiles('\\\\.\\pipe\\') -match 'Shramko'; (Get-Process -Id ${s.ProcessId}).Modules.ModuleName -match 'ws2_32|winhttp|wininet|Forms' `);
             check('no connection, no port, no pipe, no network or window library', ports.out.trim() === '', ports.out);
             // an ordinary person can neither change the file nor stop the service
-            const file = join(OUT, 'person.txt');
+            const file = join(OUT, 'person.txt'), batch = join(OUT, 'person.cmd');
             rmSync(file, { force: true });
-            await ps(`runas.exe /trustlevel:0x20000 "cmd.exe /c (sc.exe stop ${SERVICE} & echo x>\`"${FOLDER}\\ShramkoControllerSetup.exe.config\`" & copy /y C:\\Windows\\win.ini \`"${FOLDER}\\ShramkoControllerSetup.exe\`") > \`"${file}\`" 2>&1"`);
+            writeFileSync(batch, ['@echo off', `call :all > "${file}" 2>&1`, 'exit /b', ':all', `sc.exe stop ${SERVICE}`, `echo x> "${FOLDER}\\ShramkoControllerSetup.exe.config"`, `copy /y C:\\Windows\\win.ini "${FOLDER}\\ShramkoControllerSetup.exe"`, `del "${FOLDER}\\log.txt"`, 'echo end', ''].join('\r\n'));
+            await ps(`runas.exe /trustlevel:0x20000 '${batch}'`);
             await sleep(5000);
             const tried = existsSync(file) ? readFileSync(file, 'utf8') : '';
             note('anOrdinaryPersonTries', tried.trim());
-            check('an ordinary person cannot change or stop it', (await serviceOf()).State === 'Running' && !existsSync(`${FOLDER}\\ShramkoControllerSetup.exe.config`) && (tried.match(/denied|FAILED 5/gi) ?? []).length >= 3, tried);
+            check('an ordinary person cannot change or stop it', (await serviceOf()).State === 'Running' && !existsSync(`${FOLDER}\\ShramkoControllerSetup.exe.config`) && (tried.match(/denied|FAILED 5/gi) ?? []).length >= 4 && /end\s*$/.test(tried), tried);
 
             const once = await setup('--setup', '--quiet');
             check('Setup again touches nothing', once.json?.outcome === 'already' && !once.json.changed && (await serviceOf()).ProcessId === s.ProcessId, once);
@@ -390,13 +421,14 @@ Get-ItemProperty '${ENTRY}' | Select-Object * -ExcludeProperty PS* | ConvertTo-J
         /** a computer with the setup of the published version 1.0.0 */
         async upgrade() {
             await fresh();
+            await installOtherDriver(); // before the setup: a DJI program installed later puts its own driver on the channel at once
+            await until(theirs, 'the other driver is on the channel');
             const old = join(OUT, 'v1.0.0', 'ShramkoControllerSetup.exe');
             mkdirSync(join(OUT, 'v1.0.0'), { recursive: true });
             const r = await ps(`Invoke-WebRequest '${V1.url}' -OutFile '${old}'; (Get-FileHash '${old}').Hash.ToLower()`);
             if (r.out.trim() !== V1.sha) { rmSync(old, { force: true }); throw new Error(`version 1.0.0 has another SHA-256: ${r.out} ${r.err}`); }
             const first = JSON.parse((await sh(old, ['--setup', '--quiet'])).out);
             check('version 1.0.0 sets it up', first.version === '1.0.0' && first.outcome === 'done', first);
-            await installOtherDriver();
             const s = await status();
             check('1.1.0 says "one more step", not "done"', s.verdict === 'one-more-step' && !s.service.installed, s);
             const w = await drive('en', 'upgrade', 'One more step', 'Set up my controller', 'Done. Go back to the browser');

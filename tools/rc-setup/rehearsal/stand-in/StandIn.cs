@@ -23,6 +23,8 @@ internal static class StandIn
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr usb_get_busses();
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr usb_open(IntPtr device);
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int usb_close(IntPtr handle);
+    [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr usb_strerror();
+    [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int usb_set_configuration(IntPtr handle, int number);
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int usb_claim_interface(IntPtr handle, int number);
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int usb_release_interface(IntPtr handle, int number);
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int usb_bulk_write(IntPtr handle, int pipe, byte[] bytes, int size, int timeout);
@@ -77,11 +79,20 @@ internal static class StandIn
         byte[] ask = { 0x55, 0x0d, 0x04, 0x33, 0x0a, 0x06, 0xeb, 0x34, 0x40, 0x06, 0x01, 0x74, 0x24 };
         var answer = new byte[4096];
         usb_init();
+        string said = "";
         while (true)
         {
             IntPtr device = Find(), handle = device == IntPtr.Zero ? IntPtr.Zero : usb_open(device);
-            if (handle == IntPtr.Zero) { Thread.Sleep(100); continue; }
-            if (usb_claim_interface(handle, 0) < 0) { usb_close(handle); Thread.Sleep(100); continue; }
+            string trouble = device == IntPtr.Zero ? "no device" : handle == IntPtr.Zero ? "not opened" : usb_set_configuration(handle, 1) < 0 ? "no configuration" : usb_claim_interface(handle, 0) < 0 ? "not claimed" : null;
+            if (trouble != null)
+            {
+                if (device != IntPtr.Zero) trouble += ": " + Marshal.PtrToStringAnsi(usb_strerror());
+                if (handle != IntPtr.Zero) usb_close(handle);
+                if (trouble != said) Say(said = trouble);
+                Thread.Sleep(100);
+                continue;
+            }
+            said = "";
             Say("open");
             int good = 0, silent = 0;
             long told = Environment.TickCount;

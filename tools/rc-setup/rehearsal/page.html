@@ -15,7 +15,7 @@ const events = [];
 navigator.usb.addEventListener('connect', (e) => events.push({ at: Math.round(performance.now()), what: 'connect', product: e.device.productId }));
 navigator.usb.addEventListener('disconnect', (e) => events.push({ at: Math.round(performance.now()), what: 'disconnect', product: e.device.productId }));
 
-let dev = null, reading = null, pending = null;
+let dev = null, reading = null, pending = null, peeking = null;
 
 const shape = (d) => d && {
     vendor: d.vendorId, product: d.productId, name: d.productName,
@@ -115,6 +115,24 @@ window.rc = {
     /** Reads in the background while something else happens; stopReading() gives the same numbers. */
     startReading(n, ms) { reading = window.rc.read(n, ms); return true; },
     stopReading() { return reading; },
+    /**
+     * The simulator behind another window: it lets the controller go, takes it for a moment every few seconds to see whether a stick
+     * moved, and lets it go again. Runs until stopPeeks(); every try with its time (Date.now()).
+     */
+    startPeeks(n, gap, hold) {
+        const tries = [];
+        peeking = { on: true, tries, end: (async () => {
+            while (peeking.on) {
+                const r = await window.rc.claim(n);
+                tries.push([Date.now(), r.ok ? 'open' : r.error]);
+                if (r.ok) { await sleep(hold); await dev.close().catch(() => undefined); }
+                await sleep(gap);
+            }
+        })() };
+        return true;
+    },
+    peeks() { return peeking.tries; },
+    async stopPeeks() { peeking.on = false; await peeking.end; return peeking.tries; },
     /** Lets the controller go. false: a claim is still pending, only a new page can end it. */
     async letGo() {
         if (pending) return false;

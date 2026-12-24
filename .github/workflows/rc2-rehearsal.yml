@@ -98,7 +98,7 @@ jobs:
           - { part: cases, steps: 'attach,noId,silent,otherDriver,unplugged,forbidden,rights' }
           - { part: more, steps: 'attach,two,partly,socket' }
           - { part: window, steps: 'attach,window,upgrade,whileDji' }
-          - { part: turns, steps: 'attach,turns,turnsRestart' }
+          - { part: turns, steps: 'attach,turns,turnsPeek,turnsRestart' }
           - { part: turns2, steps: 'attach,turnsBackground,turnsLater,turnsWho,turnsQuick,turnsService' }
           - { part: part, steps: 'attach,install,uninstall' }
           - { part: cost, steps: 'attach,cost' }
