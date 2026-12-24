@@ -10,6 +10,7 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - [x] 3 page: DJI button, watch, setup screen, quiet old helper, texts in 4 languages, dead code removed
 - [x] 4 tests with negative controls (below)
 - [x] 5 probes on GitHub, screenshots looked at; the page with the real program and real Chrome on Windows (below)
+- [x] 5a the independent review's findings (`E:/dev/rc2-work/review-page.md`), see "After the review"
 - [ ] 6 lead: `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts` when the release `controller-setup-v1.0.0` is out
 
 ## The flow
@@ -25,7 +26,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 5. Later visits: a saved setup flies on load (`app/input.ts` resumeInput, as before). Nothing saved but granted: the
    Controls screen opens the check screen with no press (`autoFind`), also when the controller is plugged in later.
 6. In flight: unplugged or lost, the source looks for the same vendor and product once a second and goes on with the same
-   reader, as a gamepad does. The motors are off by the stale rule; the pilot starts them again with the stick.
+   reader, as a gamepad does. The motors are off by the stale rule and stay off with the sticks in the centre: the return
+   resets the pilot that would start them by itself (below); the pilot starts them with the stick.
 
 ## Decisions
 - A claim that says nothing for 1.5 s counts as refused and is kept. On a Windows computer without DJI Assistant 2 the channel
@@ -51,11 +53,34 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - The report says how far it got: `Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x14, channel open ...`; the same
   steps are in the page's trail (`dji: ...`).
 
+## After the review
+- No motors by themselves after a return, whatever the source. The centred pilot and a lesson's pilot ask for the motors again
+  when the model drops out (meant for a short stall and a hidden tab), so a controller that was gone started them with the
+  sticks untouched. One place stops it, `InputHost.stopMotors()` (now also for a running lesson), with two triggers:
+  `Controls.onReturn` (a radio or gamepad silent for `GONE_MS` 500 ms, an estimate, while the page ran: gamepad unplugged and
+  back, a HID radio out of range, the old helper, the RC 2) and the RC 2's own "back" for the controller in use, which also
+  holds where frames are slower than 80 ms and silence cannot be told from the page's stall. Not counted: paused time that began
+  while the source was heard (Controls and Switches borrow the frames), a hidden tab, a page that stood still.
+- The fault was older than the RC 2 work for gamepads: a pad that left the browser's list and came back did the same.
+- `findSavedRc2` gives a claim 1.5 s (`CLAIM_MS`), then gives it back when it comes and lets the next source be looked for.
+- The setup screen on Windows cannot tell "never set up" from "another tab has it". The line about other tabs comes at once when
+  this browser has a saved RC 2 setup, else with the help line. "Write to us" is on every kind but `differs` (its own button).
+- The flight's own controller picked again goes to its check screen over the same source; lost at that moment, its source gets
+  3 s to take it back (the pick gave Chrome's permission), else it is ended and the pick opens it anew.
+- An `open()` that was let go no longer closes the device: it may have another owner.
+- `differs` looks again every 5 s: an answer of another kind may be a controller that still starts up.
+- Names: also runs of 10 or more letters and digits with 4 or more digits are cut (estimate of a serial number's form).
+- The setup program speaks the language of Windows, the page its own: step 2 names the green button without its label, the DJI
+  Assistant 2 line names the link by the page's word with "Undo" in brackets.
+- Chrome missed a plug-in once in the rehearsal: the DJI button's hint and the "not connected" line say to take the cable out and
+  put it in again.
+
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (27), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (38), `app-source-return.test.ts` (25: every source gone and back, three modes), `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
-usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5.
+usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:
+controls.ts with input.ts 17, controls.ts alone 11, the other sources and texts 12.
 Probes on GitHub's Linux machines (`cloud_pages.py`), run 51605773954 on b0b795ce: `rc2-probe.mjs usb,refused,later` 19 of 19,
 `shots` 41 of 41 (1920x1080, 1366x768, 844x390; en, ru), `bridge,bridge-lna` 15 of 15, `connect-probe.mjs` 15 of 15. The
 machines have no graphics card: `RC2_NO_GPU=1` makes the flight draw less, else the stick answers come too late.
@@ -67,6 +92,9 @@ the program run with `--setup --quiet`, the check screen on the same page by its
 - No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object
   went on; the way from a refused claim (DJI Assistant 2's driver there, the owner's case) was played with this page only
   against fake USB.
+- On a page whose frames take longer than 80 ms a radio or gamepad that is gone is never taken for stale (`Controls.tick`, as
+  before this lane), so its motors run on until it is back or the pilot stops them. Seen in the code and in the slow-page test.
+- Whether a real RC 2 ever answers in another layout while it starts.
 - Whether the RC 2 has a USB serial number. Without one Chrome forgets the permission when the controller is unplugged
   (Chromium's rule for WebUSB); then "no press on later visits" is not possible, and the setup screen offers "Pick the
   controller again" after 5 s.

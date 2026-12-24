@@ -55,7 +55,7 @@
   "usb.setup.lead.differs": "Kontroler odpowiada, ale inaczej niż DJI RC 2, więc symulator nie umie jeszcze odczytać jego drążków. Wyślij nam tę listę: zawiera odpowiedź kontrolera bez numeru seryjnego, a my go dodamy.",
   "usb.setup.get": "Pobierz program do ustawienia kontrolera",
   "usb.setup.step1": "Otwórz pobrany plik.",
-  "usb.setup.step2": "Naciśnij w nim zielony przycisk i odpowiedz systemowi Windows Tak.",
+  "usb.setup.step2": "W jego oknie naciśnij zielony przycisk i odpowiedz systemowi Windows Tak.",
   "usb.setup.step3": "Wróć tutaj: ta strona ruszy dalej sama.",
   "usb.setup.linux1": "Wklej tę linię do terminala i naciśnij Enter.",
   "usb.setup.linux2": "Odłącz kontroler i podłącz go ponownie.",

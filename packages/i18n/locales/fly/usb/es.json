@@ -55,7 +55,7 @@
   "usb.setup.lead.differs": "El mando responde, pero no como el DJI RC 2, así que el simulador aún no puede leer sus palancas. Envíanos esta lista: lleva lo que respondió el mando, sin su número de serie, y lo añadiremos.",
   "usb.setup.get": "Descargar la configuración del mando",
   "usb.setup.step1": "Abre el archivo descargado.",
-  "usb.setup.step2": "Pulsa en él el botón verde y responde Sí a Windows.",
+  "usb.setup.step2": "En su ventana pulsa el botón verde y responde Sí a Windows.",
   "usb.setup.step3": "Vuelve aquí: esta página sigue sola.",
   "usb.setup.linux1": "Pega la línea en un terminal y pulsa Intro.",
   "usb.setup.linux2": "Desconecta el mando y vuelve a conectarlo.",

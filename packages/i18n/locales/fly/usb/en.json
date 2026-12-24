@@ -55,7 +55,7 @@
   "usb.setup.lead.differs": "The controller answers, but not in the way the DJI RC 2 does, so the simulator cannot read its sticks yet. Send us this list: it carries what the controller answered, without its serial number, and we will add it.",
   "usb.setup.get": "Download the controller setup",
   "usb.setup.step1": "Open the downloaded file.",
-  "usb.setup.step2": "Press the green button in it and answer Yes to Windows.",
+  "usb.setup.step2": "In its window press the green button and answer Yes to Windows.",
   "usb.setup.step3": "Come back here: this page goes on by itself.",
   "usb.setup.linux1": "Paste the line into a terminal and press Enter.",
   "usb.setup.linux2": "Unplug the controller and plug it in again.",

@@ -566,6 +566,17 @@ if (only.includes('shots')) {
                 // the first screen holds the whole panel; on the phone held sideways at least the button, the steps and the status line
                 checks[`shots.${kind}.${lang}.${w}.fits`] = w === 844 ? note.panel.mainFits : note.panel.fits;
                 if (kind === 'setup') checks[`shots.${kind}.${lang}.${w}.greenLargest`] = note.panel.big === 'rc-setup-get';
+                if (kind === 'setup' && w === 1366) {
+                    // the pilot has pressed the download: the help line, the line about other tabs, still on the first screen
+                    await ctx.route('https://github.com/**', (r) => r.abort());
+                    await page.locator('[data-action=rc-setup-get]').click();
+                    await page.bringToFront();
+                    await page.waitForTimeout(300);
+                    await page.screenshot({ path: `${dir}/setup-help-${lang}-${w}x${hgt}.png` });
+                    const p = await panelOf(page);
+                    note.helpBottom = p.bottom;
+                    checks[`shots.setupHelp.${lang}.${w}.fits`] = p.fits && p.big === 'rc-setup-get' && await page.locator('[data-testid=rc-setup-other]').isVisible();
+                }
             });
             checks[`shots.${kind}.${lang}.${w}.noPageErrors`] = (errorsOf[`shots-${kind}-${lang}-${w}`] ?? ['not run']).length === 0;
             await ctx.close();
