@@ -42,7 +42,7 @@
   "usb.untested": "{name} to kontroler DJI, z którym ten symulator nie był jeszcze testowany. Próbujemy go tak samo jak DJI RC 2.",
   "usb.rc2.lostHelper": "Program pomocniczy przestał wysyłać położenie drążków kontrolera DJI, więc silniki zostały zatrzymane. Uruchom go ponownie i otwórz Sterowanie.",
   "usb.rc2.back": "Kontroler DJI wrócił. Silniki pozostają wyłączone, dopóki ich nie uruchomisz.",
-  "usb.rc2.away": "Kontroler jest teraz wolny dla innych programów. Kliknij tutaj, a będzie działał dalej.",
+  "usb.rc2.away": "Porusz drążkiem albo kliknij tutaj, a wszystko ruszy dalej.",
   "usb.rc2.taken": "Najprawdopodobniej kontrolera używa teraz DJI Assistant 2 albo inny program DJI. Zamknij go, a symulator ruszy dalej sam.",
   "usb.connect.djiGo": "DJI RC 2 lub inny kontroler DJI z ekranem",
   "usb.connect.djiHint": "Podłącz go kablem do transmisji danych i włącz, naciśnij przycisk i wybierz go z listy Chrome. Nie ma go na liście? Wyjmij kabel i włóż go ponownie.",

@@ -210,11 +210,14 @@ export class LessonPilot {
         }
     }
 
-    /** A new source or a new lesson: nothing wanted, motors off until the first flying intent. */
-    reset(): void {
+    /**
+     * A new source or a new lesson: nothing wanted, motors off until the first flying intent. `held`: a stick held out already is
+     * none, it must come back to the centre first (a controller that came back by that very stick).
+     */
+    reset(held = false): void {
         this.arm.reset();
         this.resetFlight();
-        this.wasFlying = false;
+        this.wasFlying = held;
         this.rearm = false;
         this.stopped = false;
     }

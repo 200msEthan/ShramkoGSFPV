@@ -58,6 +58,15 @@ export const RC2_RETURN_MS = 1000;
  * two looks. The setup program gives the channel back about 2 s after a DJI program was closed (estimate, its contract).
  */
 export const RC2_TAKEN_MS = 2500;
+/**
+ * A stick or dial moved when one of the six values (364..1684, centre 1024) went further than this from where it was. The owner's
+ * RC 2 at rest says exactly 1024 (685 answers in frames-rest*.json: no noise at all), so 20, 3 % of the half way, is room for a
+ * worn stick (estimate); the smallest move that starts the motors is 53 (STICK_DEADBAND 0.08).
+ */
+export const RC2_STILL = 20;
+/** peek(): so many answers with nothing moved, or so long after the channel was taken, and it is given back (estimates) */
+export const RC2_PEEK_FRAMES = 5;
+export const RC2_PEEK_MS = 500;
 /** the frames kept for a report about a controller that answers in another layout */
 const HEARD_MAX = 4;
 /** bytes asked for per bulk read: the endpoint's max packet size, 512 (measured) */
@@ -170,7 +179,8 @@ export class DjiRc2Device {
     /** read again after an unplug, an error or rest(). `quiet`: the page had let go of it with the motors off, nobody missed it */
     onBack: ((quiet: boolean) => void) | null = null;
     /**
-     * Not read now by the page's own doing (rest): 'free' for a DJI program while the pilot is with something else; 'taken' he is
+     * Not read now by the page's own doing (rest): 'free' for a DJI program while the pilot is with something else (peek changes
+     * nothing of it); 'taken' he is
      * back and the browser may not have it, most likely such a program does. The flight view and the check screen say it.
      */
     away: 'free' | 'taken' | null = null;
@@ -179,6 +189,15 @@ export class DjiRc2Device {
     private hush = false;
     /** rest()'s letting go, waited for before the device is opened again */
     private resting: Promise<void> = Promise.resolve();
+    /** peek() under way: its answers go to no reader. `stay`: the pilot came back meanwhile; `kept`: it is read on */
+    private glance: { still: number; stay: boolean; kept: boolean; end: () => void } | null = null;
+    /** where the sticks and dials were when they last moved, and when that was */
+    private stood: number[] | null = null;
+    private movedAt = 0;
+    /** the channel that gave the last sticks: tried first */
+    private good = -1;
+    /** the next request's number; it goes on over a new opening, so an answer left over from the last one is never taken for a new one */
+    private seq = 1;
     /** bytes came and no DUML frame was in them */
     private strange = false;
     /** open() calls and close(): an open() under way sees that it was let go */
@@ -224,7 +243,7 @@ export class DjiRc2Device {
      */
     async open(onStep?: (step: Rc2Step) => void): Promise<void> {
         if (this.opened) return;
-        const channels = stickChannels(this.usb);
+        const channels = stickChannels(this.usb).sort((a, b) => Number(b.iface === this.good) - Number(a.iface === this.good));
         if (!channels.length) throw new Rc2Error('claim');
         const wasOpen = this.usb.opened;
         const my = ++this.tries;
@@ -249,15 +268,15 @@ export class DjiRc2Device {
             onStep?.('open');
             this.ch = ch;
             this.opened = true;
-            this.away = null;
+            if (!this.glance) this.away = null;
             const gen = ++this.gen;
             this.hub?.addEventListener?.('disconnect', this.onDisconnect);
             const first = new Promise<boolean>((res) => { this.answered = () => res(true); void this.wait(RC2_FIRST_MS).then(() => res(false)); });
             void this.readLoop(gen);
             void this.askLoop(gen);
-            if (await first) { onStep?.('sticks'); return; }
+            if (await first) { this.good = ch.iface; onStep?.('sticks'); return; }
             foreign ||= this.bad > 0 || this.strange;
-            await this.stop('closed', false);
+            if (gen === this.gen) await this.stop('closed', false); // else it ended meanwhile and may be open again by now
             if (my !== this.tries) break; // let go meanwhile
         }
         // let go meanwhile: the device may have another owner by now
@@ -279,7 +298,9 @@ export class DjiRc2Device {
         if (this.listeners.size > 0) return;
         reading.delete(this);
         this.returning = false;
-        if (this.opened) void this.close();
+        const looking = this.glance !== null;
+        this.glance?.end();
+        if (this.opened || looking) void this.close();
     }
 
     close(): Promise<void> {
@@ -290,9 +311,64 @@ export class DjiRc2Device {
 
     /** Ended by close() while its reader still listens (the Controls screen tried the device itself): looked for again. */
     lookAgain(first = RC2_RETURN_MS): void {
+        if (this.glance) { this.glance.stay = true; return; } // open for a look already: read on
         if (this.opened || this.listeners.size === 0) return;
         this.away = null;
         void this.lookForReturn(first);
+    }
+
+    /** ms since a stick or dial moved; 0 while it is not read */
+    get stillMs(): number {
+        return this.opened && !this.returning ? this.clock() - this.movedAt : 0;
+    }
+
+    /**
+     * After rest(), the page in view but not in front: a short look whether the pilot moved a stick or a dial since. Moved: true,
+     * and it is read on as after any return. Else, or when the browser may not have it (a DJI program has), it is given back and
+     * nobody hears of it. Nothing but the stick request is sent.
+     */
+    async peek(): Promise<boolean> {
+        if (this.opened || this.returning || this.glance || this.listeners.size === 0) return false;
+        let end = (): void => undefined;
+        const over = new Promise<void>((r) => { end = r; });
+        const g = this.glance = { still: 0, stay: false, kept: false, end };
+        await this.resting;
+        const d = await this.find();
+        if (d) {
+            this.usb = d;
+            this.open((s) => { if (s === 'open') void this.wait(RC2_PEEK_MS).then(end); }).catch(end);
+            void this.wait(CLAIM_MS).then(() => { if (!this.opened) end(); }); // a claim without an answer: given back when it comes
+            await over;
+        }
+        if (g.kept) return true;
+        this.glance = null;
+        this.resting = this.close();
+        await this.resting;
+        if (g.stay) this.lookAgain(0);
+        return false;
+    }
+
+    /** The same controller among the devices this site may open now. */
+    private async find(): Promise<UsbDeviceLike | null> {
+        const list = await this.hub?.getDevices?.().catch(() => [] as UsbDeviceLike[]) ?? [];
+        return list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x)) ?? null;
+    }
+
+    /** Read again: said to the owner before its frames go on. */
+    private isBack(): void {
+        const quiet = this.hush;
+        this.mine = this.hush = false;
+        this.away = null;
+        this.onBack?.(quiet);
+    }
+
+    /** Did a stick or a dial move? The first values are where they stand. */
+    private moved(v: number[]): boolean {
+        const was = this.stood;
+        if (was && v.every((x, i) => Math.abs(x - was[i]!) <= RC2_STILL)) return false;
+        this.stood = v;
+        this.movedAt = this.clock();
+        return was !== null;
     }
 
     /**
@@ -332,8 +408,7 @@ export class DjiRc2Device {
         for (let ms = first; on(); ms = RC2_RETURN_MS) {
             await this.wait(ms);
             if (!on()) return;
-            const list = await this.hub.getDevices().catch(() => [] as UsbDeviceLike[]);
-            const d = list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x));
+            const d = await this.find();
             if (!d) refused = false;
             if (!d || !on()) continue;
             this.usb = d;
@@ -345,10 +420,7 @@ export class DjiRc2Device {
             }
             if (!on()) { void this.stop('closed', false); return; }
             this.returning = false;
-            const quiet = this.hush;
-            this.mine = this.hush = false;
-            this.away = null;
-            this.onBack?.(quiet);
+            this.isBack();
         }
     }
 
@@ -367,6 +439,7 @@ export class DjiRc2Device {
         const ch = this.ch;
         this.ch = null;
         if (why !== 'unplug' && ch) await this.letGo(ch);
+        if (this.glance) { this.glance.end(); return; } // it left during a look nobody knows of
         if (!tell || starting) return;
         this.onEnd?.(why);
         if (why !== 'closed' && this.listeners.size > 0) void this.lookForReturn();
@@ -411,6 +484,15 @@ export class DjiRc2Device {
                 const a = this.answered;
                 this.answered = null;
                 a?.();
+                const moved = this.moved(v);
+                const g = this.glance;
+                if (g) {
+                    if (!g.stay && (!moved || this.listeners.size === 0)) { if (++g.still >= RC2_PEEK_FRAMES) g.end(); continue; }
+                    g.kept = true;
+                    this.glance = null;
+                    this.isBack();
+                    g.end();
+                }
                 const ev = { reportId: 0, data: new DataView(rc2Report(v).buffer), timeStamp: this.clock() };
                 for (const fn of this.listeners) fn(ev);
             }
@@ -422,7 +504,6 @@ export class DjiRc2Device {
      * is given up (counted in unanswered) and frees its slot. Answers do not pace the requests (see RC2_INFLIGHT).
      */
     private async askLoop(gen: number): Promise<void> {
-        let seq = 1;
         let last = this.clock();
         this.inflight = [];
         this.unheardSince = null;
@@ -444,10 +525,10 @@ export class DjiRc2Device {
             last = t0;
             const out: Promise<unknown>[] = [];
             while (this.inflight.length < RC2_INFLIGHT && (late || out.length === 0)) {
-                this.inflight.push({ seq, at: t0 });
+                this.inflight.push({ seq: this.seq, at: t0 });
                 if (this.unheardSince === null) this.unheardSince = t0;
-                out.push(this.usb.transferOut(this.ch.epOut, stickRequest(seq)));
-                seq = (seq + 1) & 0xffff;
+                out.push(this.usb.transferOut(this.ch.epOut, stickRequest(this.seq)));
+                this.seq = (this.seq + 1) & 0xffff;
             }
             if (out.length) {
                 try {

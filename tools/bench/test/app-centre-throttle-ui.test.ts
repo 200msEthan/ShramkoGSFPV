@@ -147,7 +147,7 @@ describe('the HUD: the offer on the arm card, the arm input takes it, the acro l
             frames(hud, 0, 400);
             const usual = card();
             let t = 433;
-            for (const [away, words] of [['free', /free for other programs now\. Click here/], ['taken', /Most likely DJI Assistant 2/]] as const) {
+            for (const [away, words] of [['free', /^Move a stick or click here and it goes on\.$/], ['taken', /Most likely DJI Assistant 2/]] as const) {
                 frames(hud, t, t += 400, { ...djiView(), away } as never);
                 expect(card()).toMatch(words);
                 expect(root.querySelector('ol')?.hidden).toBe(true);

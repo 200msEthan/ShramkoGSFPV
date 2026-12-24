@@ -247,13 +247,14 @@ export class InputHost {
      * Lane m92-start: the course editor stops the motors of the controller in use. They stay off until the pilot starts them
      * again: his arm switch off and on, or the centred stick's own start. Without it a drone left armed under the edit view
      * flew on: in acro a stick resting in the centre is half the power, 175 m up after 14 s of editing. The same for a
-     * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule.
+     * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule. A stick
+     * held out at that moment is no start.
      */
     stopMotors(): void {
         const c = this.ctx.controls;
         if (c.source !== 'hid' && c.source !== 'gamepad') return;
-        this.centre?.reset();
-        this.lesson?.reset();
+        this.centre?.reset(true);
+        this.lesson?.reset(true);
         c.restartGate();
     }
 

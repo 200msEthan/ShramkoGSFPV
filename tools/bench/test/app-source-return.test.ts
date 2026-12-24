@@ -348,48 +348,69 @@ describe('the DJI RC 2 itself, unplugged and plugged in again in flight (the pag
 });
 
 describe('the pilot turns to another window (devices/dji-away.ts, the page\'s own clock and timer)', () => {
-    it('motors off: the controller is given back, and back again without a word, motors off; flying: never', async () => {
+    /** the flight, the window's focus, and what the flight view was told */
+    async function windows() {
         const timers: ReturnType<typeof setInterval>[] = [];
         const old = globalThis.window;
         const page = doc as typeof doc & { hasFocus?: () => boolean };
-        let front = true;
-        page.hasFocus = () => front;
+        const w = { front: true };
+        page.hasFocus = () => w.front;
         vi.stubGlobal('window', { setInterval: (f: () => void, ms: number) => { const t = setInterval(f, ms); timers.push(t); return t; }, clearInterval });
-        const { at, sim, controls, start, end } = await rc2Flight('angle');
+        const f = await rc2Flight('angle');
         const told: string[] = [];
-        const off = D.onRadioLost((w, _r, _d, quiet) => told.push(quiet ? `${w} quiet` : w));
+        const off = D.onRadioLost((why, _r, _d, quiet) => told.push(quiet ? `${why} quiet` : why));
+        const until = async (ok: () => boolean, ms: number): Promise<boolean> => { for (const t0 = performance.now(); !ok() && performance.now() - t0 < ms;) await sleep(5); return ok(); };
+        return { ...f, w, told, until, end: async () => { off(); await f.end(); for (const t of timers) clearInterval(t); delete page.hasFocus; vi.stubGlobal('window', old); } };
+    }
+    it('motors off: the controller is given back, and back again without a word, motors off; flying: never', async () => {
+        const { at, sim, controls, start, w, told, until, end } = await windows();
         try {
-            await sleep(300);
+            await sleep(3000); // the sticks stand still
             // a glance: nothing happens to the controller
-            front = false; await sleep(700); front = true;
+            w.front = false; await sleep(700); w.front = true;
             await sleep(300);
             expect(at.d.calls).not.toContain('close');
             // another program for longer: it can have the controller, and the start card says how it goes on
-            front = false; await sleep(1700);
+            w.front = false; await sleep(1700);
             expect(at.d.opened).toBe(false);
             expect(controls.view().away).toBe('free');
             expect(told).toEqual([]);
-            front = true; await sleep(700);
-            expect(at.d.opened).toBe(true);
-            expect(performance.now() - controls.lastSampleAt).toBeLessThan(200);
+            w.front = true;
+            expect(await until(() => at.d.opened && performance.now() - controls.lastSampleAt < 100, 700)).toBe(true);
             expect(controls.view().away).toBeNull();
             expect(told).toEqual(['back quiet']);
             at.armedSince = false;
-            await sleep(1200);
+            await sleep(1000);
             expect(at.armedSince, 'the sticks untouched').toBe(false);
             await start();
             expect(sim.armed).toBe(true);
             // in flight: the window in front of the page takes nothing away
             const closes = at.d.calls.filter((c) => c === 'close').length;
-            front = false; await sleep(10_800); // longer than a paused flight is held for
+            w.front = false; await sleep(10_800); // longer than a paused flight is held for
             expect([at.d.opened, sim.armed, at.d.calls.filter((c) => c === 'close').length]).toEqual([true, true, closes]);
             expect(told).toEqual(['back quiet']);
         } finally {
-            off();
             await end();
-            for (const t of timers) clearInterval(t);
-            delete page.hasFocus;
-            vi.stubGlobal('window', old);
+        }
+    }, 30000);
+    it('a pilot in goggles, another program in front all the time: his stick brings the controller back, motors off until the next push, and he flies', async () => {
+        const { at, sim, controls, stick, start, w, told, until, end } = await windows();
+        try {
+            await sleep(300);
+            w.front = false;
+            expect(await until(() => !at.d.opened, 4500)).toBe(true);
+            at.armedSince = false;
+            stick(0.6);
+            expect(await until(() => controls.view().away === null, 4000)).toBe(true);
+            await sleep(900); // held out: that push was the call, not the start
+            expect([at.d.opened, at.armedSince, told]).toEqual([true, false, ['back quiet']]);
+            expect(performance.now() - controls.lastSampleAt).toBeLessThan(100);
+            stick(0); await sleep(250);
+            expect(at.armedSince).toBe(false);
+            await start();
+            expect([sim.armed, w.front]).toEqual([true, false]);
+        } finally {
+            await end();
         }
     }, 30000);
 });

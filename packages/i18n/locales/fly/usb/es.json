@@ -42,7 +42,7 @@
   "usb.untested": "{name} es un mando DJI con el que este simulador aún no se ha probado. Se intenta igual que el DJI RC 2.",
   "usb.rc2.lostHelper": "El programa auxiliar dejó de enviar las palancas del mando DJI, así que se pararon los motores. Vuelve a iniciarlo y abre Controles.",
   "usb.rc2.back": "El mando DJI ha vuelto. Los motores siguen parados hasta que los arranques.",
-  "usb.rc2.away": "El mando está libre ahora para otros programas. Haz clic aquí y sigue funcionando.",
+  "usb.rc2.away": "Mueve una palanca o haz clic aquí y todo sigue.",
   "usb.rc2.taken": "Lo más probable es que DJI Assistant 2 u otro programa de DJI esté usando el mando ahora. Ciérralo y el simulador sigue solo.",
   "usb.connect.djiGo": "DJI RC 2 u otro mando DJI con pantalla",
   "usb.connect.djiHint": "Conéctalo con un cable de datos y enciéndelo, pulsa el botón y elígelo en la lista de Chrome. ¿No está en la lista? Saca el cable y vuelve a ponerlo.",

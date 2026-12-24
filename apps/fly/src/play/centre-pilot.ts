@@ -72,9 +72,9 @@ export class CentrePilot {
         return this.pilot.arm.want;
     }
 
-    /** A new source or profile: motors off until the first deliberate move. */
-    reset(): void {
-        this.pilot.reset();
+    /** A new source or profile: motors off until the first deliberate move (`held`: LessonPilot.reset). */
+    reset(held = false): void {
+        this.pilot.reset(held);
         this.lastSw = null;
         this.hush = false;
         this.wasLow = null;

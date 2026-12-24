@@ -85,14 +85,26 @@ have the stick channel. The setup program's service (`tools/rc-setup`) changes t
 refuses that while a browser holds the channel, so the page lets go by itself (`devices/dji-away.ts`).
 - When: the page is not in front (tab hidden, or the window without the keyboard) for `AWAY_MS` 1 s with the motors off; for
   `AWAY_PAUSED_MS` 10 s (estimate) when the flight was paused with the motors on. Never while the motors run and the flight goes on.
+- In view but not in front there is one condition more: no stick or dial has moved for `STILL_MS` 3 s. A pilot in goggles, or one who
+  streams, flies there with another program in front and cannot click; whoever starts DJI Assistant 2 moves no stick. Moved means
+  further than `RC2_STILL` 20 of 660 from where it stood: the owner's RC 2 at rest says exactly 1024 (685 answers, no noise), 20 is room
+  for a worn stick (estimate), and the smallest move that starts the motors is 53.
+- Let go in view, the page looks every `PEEK_EVERY_MS` 3 s after the end of the last look (`DjiRc2Device.peek`): open, five answers
+  (at most `RC2_PEEK_MS` 0.5 s), closed when nothing moved. The gap leaves the setup program's service, which looks once a second, room to
+  hand the channel over. A stick moved: read on with no click. Refused, unplugged, switched off: quiet, the same pace. A hidden tab
+  is not looked at.
+- A look sends nothing but the stick request, a question the controller only answers; there is no command that switches anything on. The
+  requests' numbers go on from look to look, so an answer left over in the controller is not taken for a new one.
+- The stick that brought it back starts no motors, also not when it is still held out: it must come back to the centre first
+  (`LessonPilot.reset(held)`, now for every `stopMotors()`: a replug with a stick held out took off at once before).
 - Why 10 s: after a return the motors stay off, so a drone paused in the air falls when the flight goes on. A message read in another
   tab must not cost that. "The motors ran" is what was true when he turned away: a hidden tab stops them by itself.
 - How: `DjiRc2Device.rest()` closes the channel and the device and looks for nothing; `lookAgain(0)` takes them back at once when the
   page is in front again, through the return that a replug uses, so the motors stay off by the same rule. It holds for the flight, the
   check screen and any other reader (`djiReading`). The watch of the setup screen goes on: the program's own window is in front then.
 - Nobody hears an alarm: `onBack(quiet)` says nothing on the flight view when the motors were off; with them on it says that they stay
-  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Click here and it
-  goes on" instead of how to start: the sticks do nothing then.
+  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Move a stick or
+  click here and it goes on" instead of how to start.
 - Back, and still refused after `RC2_TAKEN_MS` 2.5 s: "Most likely DJI Assistant 2 or another DJI program is using the controller
   now", in the same places. Not on the bus: lost like after an unplug.
 - The setup screen in a browser that has a saved RC 2 setup is `taken`, with the same words and no download; "No DJI program is open?
@@ -102,8 +114,8 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
 - Playwright keeps every page "in front" (focus emulation), so a probe has to play the window's focus: see `later` in `rc2-probe.mjs`.
 
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (41), `app-source-return.test.ts` (29: every source gone and back, three modes, another window in front),
-`app-dji-away.test.ts` (11: when the page lets go, and how), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (41), `app-source-return.test.ts` (30: every source gone and back, three modes, another window in front),
+`app-dji-away.test.ts` (22: when the page lets go, and how), `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:

@@ -42,7 +42,7 @@
   "usb.untested": "{name} is a DJI controller this simulator has not been tested with yet. It is tried the same way as the DJI RC 2.",
   "usb.rc2.lostHelper": "The helper program stopped sending the DJI controller's sticks, so the motors were stopped. Start it again, then open Controls.",
   "usb.rc2.back": "The DJI controller is back. The motors stay off until you start them.",
-  "usb.rc2.away": "The controller is free for other programs now. Click here and it goes on.",
+  "usb.rc2.away": "Move a stick or click here and it goes on.",
   "usb.rc2.taken": "Most likely DJI Assistant 2 or another DJI program is using the controller now. Close it and the simulator goes on by itself.",
   "usb.connect.djiGo": "DJI RC 2 or another DJI controller with a screen",
   "usb.connect.djiHint": "Plug it in with a data cable and switch it on, press the button and pick it in Chrome's list. Not in the list? Take the cable out and put it in again.",

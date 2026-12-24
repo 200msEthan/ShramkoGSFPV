@@ -11,8 +11,9 @@
 //   later    the RC 2 granted before: nothing saved: the check screen with no press; saved (the usb run's state): the
 //            flight with no press; there the motors are started, it is unplugged (they stop) and plugged in again: its
 //            frames go on by themselves, the motors stay off with the sticks in the centre until the left stick goes up.
-//            Before that another window comes to the front: motors off, the page gives the controller back within about a second
-//            and has it again on return, with no alarm; motors on, it keeps it. Then the saved setup with the channel refused:
+//            Before that another window comes to the front: motors off and the sticks still, the page gives the controller back, looks
+//            shortly every few seconds whether a stick moved, and has it again on return or by a moved stick, with no alarm; motors
+//            on, it keeps it. Then the saved setup with the channel refused:
 //            the screen that names a DJI program as the likely cause, and the page goes on once the channel is free.
 //            That run has ?render=off (test-modes.ts): with the scan drawn on a machine without a graphics card every
 //            frame is late, and the page then never takes a silent radio for stale.
@@ -478,13 +479,14 @@ if (only.includes('later')) {
         note.chooser = s.chooser;
         checks['later.nothingSavedNoPress'] = s.wizard === 'check' && s.chooser === 0 && s.key === 'hid:2ca3:1021:DJI RC 2:12:d';
         // the browser's own word, not a played one: focus emulation off, another tab in front, and back
-        const now = () => page.evaluate(() => ({ visible: document.visibilityState, focus: document.hasFocus(), open: window.__rc2Usb.open() }));
+        // `open`: at every look within a second (the page's own short looks at the sticks end within half a second)
+        const now = () => page.evaluate(async () => { let open = true; for (let i = 0; i < 50; i++) { open &&= window.__rc2Usb.open(); await new Promise((r) => setTimeout(r, 20)); } return { visible: document.visibilityState, focus: document.hasFocus(), open }; });
         const cdp = await fresh.newCDPSession(page);
         await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
         const tab = { before: await now() };
         const other = await fresh.newPage();
         await other.bringToFront();
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(4500);
         tab.away = await now();
         await other.close();
         await page.bringToFront();
@@ -522,36 +524,58 @@ if (only.includes('later')) {
         const front = (on) => page.evaluate((f) => { document.hasFocus = () => f; window.dispatchEvent(new Event(f ? 'focus' : 'blur')); }, on);
         const usbOpen = () => page.evaluate(() => window.__rc2Usb.open());
         const words = () => page.evaluate(() => document.body.innerText);
+        const letGo = async () => { const t0 = Date.now(); while (await usbOpen() && Date.now() - t0 < 6000) await page.waitForTimeout(50); return await usbOpen() ? null : Date.now() - t0; };
+        const fresh = () => page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 200, null, { timeout: 6000 }).then(() => true, () => false);
         note.away = { openBefore: await usbOpen(), letGoMs: null };
-        const tAway = Date.now();
         await front(false);
-        for (let i = 0; i < 60 && await usbOpen(); i++) await page.waitForTimeout(50);
-        if (!await usbOpen()) note.away.letGoMs = Date.now() - tAway;
-        await page.waitForTimeout(2500); // it stays free: longer than two looks for a lost controller
-        note.away.openWhileAway = await usbOpen();
+        note.away.letGoMs = await letGo();
+        // in view behind another window for 9 s, the sticks still: how long the page has the controller each time, and the gaps
+        note.away.looks = await page.evaluate(() => new Promise((res) => {
+            const spans = [], gaps = [];
+            let open = window.__rc2Usb.open(), at = performance.now();
+            const t0 = at, w = window.__gsfpv.controls, age0 = w.lastSampleAt;
+            const k = setInterval(() => {
+                const o = window.__rc2Usb.open(), now = performance.now();
+                if (o !== open) { (open ? spans : gaps).push(Math.round(now - at)); open = o; at = now; }
+                if (now - t0 > 9000) { clearInterval(k); res({ heldMs: spans, gapsMs: gaps.slice(1), framesToFlight: w.lastSampleAt !== age0 }); }
+            }, 4);
+        }));
         note.away.card = (await state(page)).card;
         const quietAway = !/DJI controller (stopped sending|is back)/.test(await words());
         const tBack = Date.now();
         await front(true);
-        for (let i = 0; i < 60 && !await usbOpen(); i++) await page.waitForTimeout(50);
-        await page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 200, null, { timeout: 5000 }).catch(() => undefined);
+        const back = await fresh();
         note.away.backMs = Date.now() - tBack;
         note.away.armed = 0;
         for (const t1 = Date.now(); Date.now() - t1 < 2000;) { if ((await state(page)).armed) note.away.armed++; await page.waitForTimeout(50); }
         const there = await state(page);
         note.away.after = { sampleAge: there.sampleAge, card: there.card };
-        checks['later.awayLetsGo'] = note.away.openBefore && note.away.letGoMs !== null && !note.away.openWhileAway && /free for other programs/.test(note.away.card ?? '');
-        checks['later.awayComesBack'] = await usbOpen() && there.sampleAge < 500 && !/free for other programs/.test(there.card ?? '') && note.away.armed === 0;
-        checks['later.awayNoAlarm'] = quietAway && !/DJI controller (stopped sending|is back)/.test(await words());
-        const before = await state(page);
-        const flying = await start();
-        // the motors on: the window in front of the page takes nothing away
+        const L = note.away.looks;
+        checks['later.awayLetsGo'] = note.away.openBefore && note.away.letGoMs !== null && /^Move a stick or click here/.test(note.away.card ?? '');
+        checks['later.awayShortLooks'] = L.heldMs.length >= 2 && Math.max(...L.heldMs) < 700 && L.gapsMs.length >= 1 && Math.min(...L.gapsMs) >= 2950 && !L.framesToFlight;
+        checks['later.awayComesBack'] = back && await usbOpen() && there.sampleAge < 500 && !/Move a stick or click/.test(there.card ?? '') && note.away.armed === 0;
+        // goggles on, another program in front: no click, the left stick brings it back; that push starts nothing, the next one does
         await front(false);
+        note.away.letGoAgainMs = await letGo();
+        const tStick = Date.now();
+        await stick(0.6);
+        const byStick = await fresh();
+        note.away.byStickMs = Date.now() - tStick;
+        note.away.byStickArmed = 0;
+        for (const t1 = Date.now(); Date.now() - t1 < 1500;) { if ((await state(page)).armed) note.away.byStickArmed++; await page.waitForTimeout(50); }
+        await stick(0);
+        await page.waitForTimeout(400);
+        const before = await state(page);
+        note.away.byStick = { open: await usbOpen(), sampleAge: before.sampleAge, card: before.card };
+        checks['later.awayStickBringsBack'] = note.away.letGoAgainMs !== null && byStick && note.away.byStick.open && before.sampleAge < 500 && note.away.byStickArmed === 0 && !/Move a stick or click/.test(before.card ?? '');
+        checks['later.awayNoAlarm'] = quietAway && !/DJI controller (stopped sending|is back)/.test(await words());
+        const flying = await start();
+        // the motors on, still behind the other window: nothing is taken away
         await page.waitForTimeout(11000); // longer than a flight paused in the air is held for (10 s)
         const inFlight = await state(page);
-        note.away.inFlight = { open: await usbOpen(), armed: inFlight.armed, sampleAge: inFlight.sampleAge };
+        note.away.inFlight = { open: await usbOpen(), armed: inFlight.armed, sampleAge: inFlight.sampleAge, focus: await page.evaluate(() => document.hasFocus()) };
         await front(true);
-        checks['later.awayKeptInFlight'] = flying.armed && note.away.inFlight.open && inFlight.armed && inFlight.sampleAge < 500;
+        checks['later.awayKeptInFlight'] = flying.armed && note.away.inFlight.open && inFlight.armed && inFlight.sampleAge < 500 && !note.away.inFlight.focus;
         note.flying = { armedBefore: before.armed, armed: flying.armed, alt: flying.alt, throttle: flying.throttle };
         checks['later.armedBeforeUnplug'] = !before.armed && flying.armed && flying.throttle?.now === 'centred';
         await page.evaluate(() => window.__rc2Usb.unplug());
