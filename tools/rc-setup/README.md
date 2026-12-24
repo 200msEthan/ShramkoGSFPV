@@ -81,12 +81,12 @@ Seen in the rehearsal (below) on Windows Server 2025 and 2022 with Chrome 159 an
   for a controller without a USB serial number and for a second controller: the service sets them up by itself.
 - A browser tab that has the channel open keeps it. "Undo" then says that the controller is in use, and changes nothing. A DJI
   program that is opened meanwhile waits until the page lets go; the simulator's page does so by itself when its tab is not in
-  front.
+  front, or when another window is in front of it and the sticks are still.
 - Now and then Chrome misses a controller at the moment it is plugged in and does not list it. Cable out and in helps.
 - A controller with two stick channels (2CA3:1020) is done channel by channel. When the second one is in use, fails, is
   unplugged or needs a restart, the window says how many channels are done and what to do. The service finishes the rest by
-  itself when it can, "Try again" does it at once, "Undo" takes back what was done. One channel is enough to fly, because the page tries both; the window says so when the
-  controller answered on it.
+  itself when it can, "Try again" does it at once, "Undo" takes back what was done. One channel is enough to fly, because the
+  page tries both; the window says so when the controller answered on it.
 
 ## Undo
 
@@ -114,8 +114,8 @@ Use a version 1.1 or later for it. The "Undo" of version 1.0.0 does not know the
 | `--lang en\|es\|pl\|ru` | the window in this language | |
 
 `outcome` is one of `done`, `already`, `silent` (set up, no answer from the controller yet), `in-use-by-browser` (set up, the
-browser took the channel first), `with-dji` (set up, a DJI program has the controller now), `undone`, `nothing-to-undo`, `no-controller`, `not-elevated`, `not-allowed`, `busy`,
-`unplugged`, `restart`, `no-winusb-inf`, `failed` (the driver from before is back), `failed-driver-not-back`, `partly`,
+browser took the channel first), `with-dji` (set up, a DJI program has the controller now), `undone`, `nothing-to-undo`,
+`no-controller`, `not-elevated`, `not-allowed`, `busy`, `unplugged`, `restart`, `no-winusb-inf`, `failed` (the driver from before is back), `failed-driver-not-back`, `partly`,
 `part-not-installed` (nothing was changed), `part-not-removed`, `bad-arguments`. `changed` says whether this run changed anything, also when it did not finish.
 
 `partly` (exit code 4): some stick channels are done and the job stopped at the next one. `part` then has `done` and `of` (the
@@ -194,10 +194,10 @@ meanwhile, a background part stays behind, the driver is installed only later, t
 installed and removed is compared with the computer before; version 1.0.0 is downloaded and upgraded. With the service stopped
 the stand-in must get nothing, so that run must go red.
 
-`site-step.mjs` opens a release build of the simulator
-with the same controller, picks it in Chrome's own list with the mouse, runs the program beside the open page and looks whether
+`site-step.mjs` opens a release build of the simulator with the same controller, picks it in Chrome's own list with the mouse, runs the program beside the open page and looks whether
 the page goes on by itself: once with no driver on the stick channel (Chrome leaves the page without an answer) and once with
-another program's driver on it, as DJI Assistant 2 leaves it (Chrome refuses with `NetworkError`). By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
+another program's driver on it, as DJI Assistant 2 leaves it (Chrome refuses with `NetworkError`). There the stand-in is then
+opened in front of the page and closed again, twice. By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
 `[site:<branch>]` in the commit message.
 
 Limits: DJI Assistant 2 itself was never run there, only the stand-in; the machines are Windows Server, not Windows 10 or 11 at home; the controller is virtual; they run as administrator, so
