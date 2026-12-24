@@ -120,7 +120,13 @@ Before the review, real Chrome 159 on Windows Server 2025, a virtual RC 2 and th
 `site_ref` = b0b795ce), run 51605683008, job `simulator`: one press, the controller picked in Chrome's list, the setup screen,
 the program run with `--setup --quiet`, the check screen on the same page by itself, and on a later visit with no press.
 
+Version 1.1.0, on 54882f4a: run 51634881938: `usb,refused,later` 31 of 31 (the window behind another: given back after 1.24 s, frames
+again 4 ms after the return; the same with a real tab in front and the browser's own focus; 11 s in flight: kept), `usb,shots` 54 of
+54. Today's page (3d962cd9) under the same probe, run 51634954698: 28 of 31, red at `later.awayLetsGo`, `later.realTabInFrontLetsGo`,
+`later.takenSaysSo`. Helper and connect probes on 9612a9dc, run 51633886398: 15 of 15 and 13 of 13.
+
 ## Not verified
+- Version 1.1.0 with the real program, a real DJI program or a real controller: that is the joined rehearsal.
 - No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object
   went on; the way from a refused claim (DJI Assistant 2's driver there, the owner's case) was played with this page only
   against fake USB.
