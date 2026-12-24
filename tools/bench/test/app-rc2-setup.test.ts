@@ -1,0 +1,433 @@
+// The one-time setup of a DJI controller and the way it connects (docs/wip/rc2-setup.md). A fake navigator.usb whose
+// claim is refused until "the driver" is there, as on Windows before the setup program ran.
+//  - DjiWatch (devices/dji-connect.ts): the refused controller is taken again by itself, as the same USBDevice object
+//    and as a new one; a USB device that comes and the window's focus make it look at once; silent, then switched on;
+//    no chooser is ever opened by it; the steps say how far it got;
+//  - a controller with two stick channels: each is tried; one that answers in another layout says so and what it sent,
+//    without a serial number; product 0020 (drones, goggles) is never opened;
+//  - the Controls screen as the pilot lives it: one press on the DJI button, one pick, the setup screen, the driver
+//    comes, the check screen of the DJI RC 2 with Fly, no wizard and no second press; Linux and other systems;
+//    a granted controller with no saved setup needs no press at all;
+//  - in flight: unplugged and plugged in again, the frames go on by themselves.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Profile } from '../../../packages/input/src';
+import { FakeStorage } from '../../../packages/prefs/test/helpers';
+import { FakeElement, fakeDocument } from './helpers/fake-dom';
+import { FakeDji, FakeUsb } from './helpers/fake-dji';
+
+type SourceMod = typeof import('../../../apps/fly/src/devices/dji-rc2-source');
+type ConnectMod = typeof import('../../../apps/fly/src/devices/dji-connect');
+type SetupMod = typeof import('../../../apps/fly/src/devices/rc-setup');
+type PanelMod = typeof import('../../../apps/fly/src/ui/rc-setup-panel');
+type LookMod = typeof import('../../../apps/fly/src/devices/usb-look');
+type RadioMod = typeof import('../../../apps/fly/src/ui/radio');
+type HidMod = typeof import('../../../apps/fly/src/devices/hid');
+let S: SourceMod, K: ConnectMod, U: SetupMod, P: PanelMod, L: LookMod, V: RadioMod, H: HidMod;
+
+const nav: Record<string, unknown> = { languages: ['en'], language: 'en', userAgentData: { platform: 'Windows' }, platform: 'Win32', userAgent: 'Windows NT 10.0' };
+/** the window's listeners (focus, keydown) */
+const win = new EventTarget();
+
+beforeAll(async () => {
+    vi.stubGlobal('location', { search: '', pathname: '/en/fly/', href: 'http://127.0.0.1/en/fly/', origin: 'http://127.0.0.1' });
+    vi.stubGlobal('document', fakeDocument());
+    vi.stubGlobal('navigator', nav);
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    vi.stubGlobal('localStorage', new FakeStorage());
+    vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
+    vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => setTimeout(() => f(performance.now()), 16) as unknown as number);
+    vi.stubGlobal('cancelAnimationFrame', (n: number) => clearTimeout(n));
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('HTMLElement', FakeElement);
+    vi.stubGlobal('window', globalThis);
+    S = await import('../../../apps/fly/src/devices/dji-rc2-source');
+    K = await import('../../../apps/fly/src/devices/dji-connect');
+    U = await import('../../../apps/fly/src/devices/rc-setup');
+    P = await import('../../../apps/fly/src/ui/rc-setup-panel');
+    L = await import('../../../apps/fly/src/devices/usb-look');
+    V = await import('../../../apps/fly/src/ui/radio');
+    H = await import('../../../apps/fly/src/devices/hid');
+    // what the check screen reads of its own elements beyond the fake DOM's part
+    const kids = (e: FakeElement): FakeElement[] => e.children.filter((c): c is FakeElement => c instanceof FakeElement);
+    Object.defineProperties(FakeElement.prototype, {
+        clientWidth: { value: 1200, writable: true, configurable: true },
+        firstElementChild: { get(this: FakeElement) { return kids(this)[0] ?? null; }, configurable: true },
+        lastElementChild: { get(this: FakeElement) { return kids(this).at(-1) ?? null; }, configurable: true },
+        parentElement: { get(this: FakeElement) { return this.parentNode; }, configurable: true }
+    });
+});
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const until = async (ok: () => boolean, ms = 4000): Promise<boolean> => { const t0 = Date.now(); while (!ok() && Date.now() - t0 < ms) await sleep(5); return ok(); };
+const focusWindow = (): void => { win.dispatchEvent(new Event('focus')); };
+
+function watch(usb: FakeUsb, device: FakeDji, o: { everyMs?: number } = {}) {
+    const states: string[] = [];
+    const ready: InstanceType<SourceMod['DjiRc2Device']>[] = [];
+    const steps = new K.DjiSteps();
+    const w = new K.DjiWatch({
+        device: device as never, steps, hub: usb as never, everyMs: o.everyMs ?? 5,
+        say: (s, e) => { const x = e ? `${s} ${e}` : s; if (states[states.length - 1] !== x) states.push(x); },
+        ready: (d) => ready.push(d),
+        // the controller's first answer is waited for 1.5 s; here a tenth of it
+        make: (d, hub) => new S.DjiRc2Device(d, { hub: hub as never, wait: (ms) => sleep(ms / 10) })
+    });
+    w.now();
+    return { w, states, ready, steps };
+}
+
+describe('the watch: a refused controller is taken again by itself', () => {
+    it('the same USBDevice object: refused until the driver is there, then open; no chooser', async () => {
+        const usb = new FakeUsb(); usb.driver = false;
+        const d = new FakeDji(usb); usb.granted = [d];
+        const { states, ready, steps } = watch(usb, d);
+        expect(await until(() => d.calls.filter((c) => c === 'claim 0').length >= 4)).toBe(true);
+        expect(ready).toHaveLength(0);
+        expect(states).toEqual(['refused NetworkError']);
+        usb.driver = true;
+        expect(await until(() => ready.length === 1)).toBe(true);
+        expect(ready[0].usb).toBe(d);
+        expect(usb.asked).toEqual([]);
+        const [line] = steps.lines();
+        expect(line).toMatch(/^Steps: claim refused \(NetworkError\) \d+\.\d s x\d+, channel open \d+\.\d s, first sticks \d+\.\d s$/);
+        const claims = d.calls.filter((c) => c.startsWith('claim')).length;
+        await sleep(60);
+        expect(d.calls.filter((c) => c.startsWith('claim')).length).toBe(claims); // open: the watch has ended
+        expect(usb.listening('connect')).toBe(0);
+        await ready[0].close();
+    });
+    it('a new USBDevice object after the driver change: the new one is opened, the old one is not touched again', async () => {
+        const usb = new FakeUsb(); usb.driver = false;
+        const old = new FakeDji(usb); usb.granted = [old];
+        const { ready, states } = watch(usb, old);
+        expect(await until(() => old.calls.length > 3)).toBe(true);
+        usb.unplug(old);
+        expect(await until(() => states.includes('absent'))).toBe(true);
+        usb.driver = true;
+        const n = usb.replug(old, false);
+        expect(await until(() => ready.length === 1)).toBe(true);
+        expect(ready[0].usb).toBe(n);
+        await ready[0].close();
+    });
+    it('a USB device that comes and the window\'s focus: looked at once, not at the next second', async () => {
+        for (const how of ['connect', 'focus'] as const) {
+            const usb = new FakeUsb(); usb.driver = false;
+            const d = new FakeDji(usb); usb.granted = [d];
+            const { ready, w, states } = watch(usb, d, { everyMs: 60_000 });
+            expect(await until(() => states.length === 1)).toBe(true);
+            await sleep(20);
+            usb.driver = true;
+            await sleep(40);
+            expect(ready).toHaveLength(0); // control: without the event nothing happens for a minute
+            if (how === 'connect') usb.emit('connect', d); else focusWindow();
+            expect(await until(() => ready.length === 1, 1000), how).toBe(true);
+            await ready[0].close();
+            w.stop();
+        }
+    });
+    it('the driver is there but the controller is off: silent, the watch goes on, and it opens once it is switched on', async () => {
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb); d.silent = true; usb.granted = [d];
+        const { ready, states, steps } = watch(usb, d);
+        expect(await until(() => states.includes('silent'))).toBe(true);
+        expect(states).toEqual(['opening', 'silent']);
+        expect(steps.last).toBe('no sticks');
+        d.silent = false;
+        expect(await until(() => ready.length === 1)).toBe(true);
+        await ready[0].close();
+    });
+    it('stopped (another screen): nothing is opened any more and the channel is given back', async () => {
+        const usb = new FakeUsb(); usb.driver = false;
+        const d = new FakeDji(usb); usb.granted = [d];
+        const { w, ready } = watch(usb, d);
+        expect(await until(() => d.calls.length > 3)).toBe(true);
+        w.stop();
+        await sleep(20);
+        const n = d.calls.length;
+        usb.driver = true;
+        usb.emit('connect', d);
+        focusWindow();
+        await sleep(40);
+        expect(d.calls.length).toBe(n);
+        expect(ready).toHaveLength(0);
+        expect(d.opened).toBe(false);
+    });
+});
+
+describe('controllers with two stick channels (reports R-20261206-0001, R-20261209-0001)', () => {
+    const open = async (shape: ConstructorParameters<typeof FakeDji>[1]) => {
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb, shape);
+        const rc = new S.DjiRc2Device(d as never, { hub: usb as never, wait: (ms) => sleep(ms / 10) });
+        const err = await rc.open().then(() => null, (e: unknown) => e as { why: string });
+        return { d, rc, err };
+    };
+    it('the sticks on the second channel: the first is given back and the second is read; control: a lone silent channel is silent', async () => {
+        const { d, rc, err } = await open({ productId: 0x1020, productName: 'C5', channels: [3, 5], answers: 5 });
+        expect(err).toBeNull();
+        expect(d.calls.filter((c) => c !== 'open' && c !== 'close')).toEqual(['claim 3', 'release 3', 'claim 5']);
+        expect(rc.replies).toBeGreaterThan(0);
+        await rc.close();
+        const alone = await open({ channels: [3], answers: 5 });
+        expect(alone.err?.why).toBe('silent');
+        expect(alone.d.opened).toBe(false);
+    });
+    it('another layout: "differs", with what it sent in hex and no serial number; the watch says so and stops asking', async () => {
+        const { rc, err } = await open({ productId: 0x1020, productName: 'C5', layout: 'other' });
+        expect(err?.why).toBe('differs');
+        expect(rc.heard).toHaveLength(1);
+        expect(rc.heard[0]).toMatch(/06\.01 21 bytes: 00 07 09 \[16 letters\] 01 02$/);
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb, { productId: 0x1020, productName: 'C5_SN:1ZNBJ5E00C123456', layout: 'other' }); usb.granted = [d];
+        const { states, steps, w } = watch(usb, d);
+        expect(await until(() => states.includes('differs'))).toBe(true);
+        const text = L.reportText(L.lookAt(d as never), (k, p) => `${k} ${p?.name ?? ''}`, steps.lines());
+        expect(text).toContain('answers in another layout');
+        expect(text).toContain('Answer: ');
+        expect(text).not.toContain('1ZNBJ5E00C');
+        const n = d.calls.length;
+        await sleep(60);
+        expect(d.calls.length).toBe(n);
+        w.stop();
+    });
+    it('a drone or goggles (product 0020) are never opened, even with such a channel', () => {
+        const usb = new FakeUsb();
+        expect(S.hasStickChannel(new FakeDji(usb, { productId: 0x0020, productName: 'Avata360-xyz' }) as never)).toBe(false);
+        expect(S.hasStickChannel(new FakeDji(usb) as never)).toBe(true);
+    });
+});
+
+describe('the Controls screen as the pilot lives it', () => {
+    let screen: InstanceType<RadioMod['RadioScreen']> | null = null;
+    let root: FakeElement;
+    beforeEach(() => { nav.userAgentData = { platform: 'Windows' }; root = new FakeElement('div'); });
+    afterEach(() => { try { screen?.remove(); } catch { /* the fake page has no more than it needs */ } screen = null; delete nav.usb; vi.stubGlobal('localStorage', new FakeStorage()); });
+    const el = (sel: string): FakeElement | null => root.querySelector(sel);
+    const show = (usb: FakeUsb, report?: (t: string) => void): void => { nav.usb = usb; screen = new V.RadioScreen(root as never, null, { report }); };
+
+    it('Windows, first time: one press, one pick, the setup screen; the driver comes: the check screen with Fly, by itself', async () => {
+        const usb = new FakeUsb(); usb.driver = false;
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        const dji = el('[data-action="radio-connect-dji"]')!;
+        expect(dji.className).toBe(el('[data-action="radio-connect"]')!.className); // equally visible
+        dji.click();
+        expect(await until(() => el('[data-testid="rc-setup"]') !== null)).toBe(true);
+        expect(usb.asked).toEqual([{ filters: [{ vendorId: 0x2ca3 }] }]);
+        const get = el('[data-action="rc-setup-get"]')!;
+        expect(get.getAttribute('href')).toBe('https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v1.0.0/ShramkoControllerSetup.exe');
+        expect(get.getAttribute('rel')).toBe('noopener');
+        expect(root.querySelectorAll('.btn.primary')).toEqual([get]); // one big green button
+        expect(el('[data-testid="rc-setup-steps"]')!.querySelectorAll('li')).toHaveLength(3);
+        expect(el('[data-testid="rc-setup-say"]')!.textContent).toBe('Waiting for the setup to finish…');
+        expect(el('[data-testid="rc-setup-keep"]')!.getAttribute('href')).toBe('https://github.com/AndriiShramko/ShramkoGSFPV/blob/main/tools/rc-bridge/README.md');
+        expect(el('[data-action="usb-rc2-fly"]')).toBeNull(); // no button that can only fail again
+        expect(root.textContent).not.toMatch(/bridge|python/i);
+        usb.driver = true;
+        usb.replug(usb.pick);
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+        expect(el('[data-testid="rc-setup"]')).toBeNull();
+        expect(root.textContent).toContain('Recognised: DJI RC 2');
+        expect((el('[data-action="wizard-done"]') as unknown as { disabled: boolean }).disabled).toBe(false);
+        expect(usb.asked).toHaveLength(1); // no second chooser
+        let flown: { kind: string; profile: Profile | null } | null = null;
+        screen!.onDone = (c) => { flown = c as never; };
+        el('[data-action="wizard-done"]')!.click();
+        expect(flown!.kind).toBe('hid');
+        expect(flown!.profile).toMatchObject({ known: 'dji-rc-2', deviceKey: 'hid:2ca3:1021:DJI RC 2:12:d', arm: { kind: 'key' } });
+    });
+
+    it('the browser may take it (macOS, Windows after the setup): straight to the check screen, no setup screen', async () => {
+        const usb = new FakeUsb();
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        let setup = false;
+        expect(await until(() => { setup ||= el('[data-testid="rc-setup"]') !== null; return el('[data-action="wizard-done"]') !== null; })).toBe(true);
+        expect(setup).toBe(false);
+        expect(root.textContent).toContain('Recognised: DJI RC 2');
+    });
+
+    it('a later visit with nothing saved: the granted controller opens with no press; not plugged in yet: when it comes', async () => {
+        const usb = new FakeUsb();
+        usb.granted = [new FakeDji(usb)];
+        show(usb);
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+        expect(usb.asked).toEqual([]);
+        screen!.remove(); root = new FakeElement('div');
+        const later = new FakeUsb();
+        show(later);
+        await sleep(60);
+        expect(el('[data-action="radio-connect-dji"]')).not.toBeNull();
+        const d = new FakeDji(later); later.granted = [d]; later.emit('connect', d);
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+        expect(later.asked).toEqual([]);
+    });
+
+    it('Linux: the access rule to paste, with this controller\'s product id; no program for Windows; it goes on by itself too', async () => {
+        nav.userAgentData = { platform: 'Linux' };
+        const usb = new FakeUsb(); usb.driver = false;
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-testid="rc-setup-rule"]') !== null)).toBe(true);
+        const rule = el('[data-testid="rc-setup-rule"]')!.textContent;
+        expect(rule).toContain('ATTR{idVendor}=="2ca3", ATTR{idProduct}=="1021", TAG+="uaccess"');
+        expect(rule).toContain('/etc/udev/rules.d/70-');
+        expect(el('[data-action="rc-setup-get"]')).toBeNull();
+        expect(root.textContent).not.toContain('.exe');
+        usb.driver = true;
+        usb.replug(usb.pick);
+        expect(await until(() => el('[data-action="wizard-done"]') !== null)).toBe(true);
+    });
+
+    it('another system: close other programs and press again; no program, no rule', async () => {
+        nav.userAgentData = { platform: 'macOS' };
+        const usb = new FakeUsb(); usb.driver = false;
+        usb.pick = new FakeDji(usb);
+        show(usb);
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-action="rc-setup-again"]') !== null)).toBe(true);
+        expect(root.textContent).toContain('Another program or tab may be using this controller');
+        expect(el('[data-action="rc-setup-get"]')).toBeNull();
+        expect(el('[data-testid="rc-setup-rule"]')).toBeNull();
+    });
+
+    it('another layout: says it is connected but speaks differently; "Send this list" carries the steps and the answer', async () => {
+        const usb = new FakeUsb();
+        usb.pick = new FakeDji(usb, { productId: 0x1020, productName: 'C5', layout: 'other' });
+        const sent: string[] = [];
+        show(usb, (t) => sent.push(t));
+        el('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => el('[data-testid="rc-setup"]')?.getAttribute('data-kind') === 'differs')).toBe(true);
+        expect(root.textContent).toContain('Connected: C5');
+        el('[data-action="usb-look-send"]')!.click();
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toContain('USB 2CA3:1020 "C5" if: FF.43.01');
+        expect(sent[0]).toMatch(/Steps: picked .*channel open .*answers in another layout/);
+        expect(sent[0]).toContain('[16 letters]');
+        expect(sent[0]).not.toContain('1ZNBJ5E00C');
+    });
+});
+
+describe('the setup screen', () => {
+    const panel = (o: Partial<Parameters<PanelMod['rcSetupPanel']>[0]> = {}) => P.rcSetupPanel({ name: 'DJI RC 2', product: 0x1021, system: 'windows', close: new FakeElement('button') as never, again: () => undefined, pick: () => undefined, back: () => undefined, ...o });
+    const at = (p: ReturnType<typeof panel>, id: string): FakeElement => (p.el as unknown as FakeElement).querySelector(`[data-testid="${id}"]`)!;
+    it('about two minutes of waiting add one line of help; before, it is not there', async () => {
+        expect(P.HELP_AFTER_MS).toBe(120_000);
+        const p = panel({ helpAfterMs: 40 });
+        p.show('refused');
+        expect(at(p, 'rc-setup-help').hidden).toBe(true);
+        expect(await until(() => !at(p, 'rc-setup-help').hidden, 1000)).toBe(true);
+        for (const word of ['Downloads', 'Windows protected your PC', 'More info', 'Run anyway']) expect(at(p, 'rc-setup-help').textContent).toContain(word);
+        p.stop();
+    });
+    it('the driver is there, no sticks: the setup goes away, "switch it on" stays; opening keeps what is shown', () => {
+        const p = panel();
+        p.show('refused');
+        p.show('opening');
+        expect(p.kind).toBe('setup');
+        expect(at(p, 'rc-setup-say').textContent).toBe('The controller answers, opening it…');
+        p.show('silent');
+        expect(p.kind).toBe('silent');
+        expect((p.el as unknown as FakeElement).querySelector('[data-action="rc-setup-get"]')).toBeNull();
+        expect(at(p, 'rc-setup-say').textContent).toContain('Switch it on');
+        p.stop();
+    });
+    it('gone for a while: Chrome may have forgotten it, so it can be picked again; not before', async () => {
+        const p = panel({ pickAfterMs: 30 });
+        const pick = (p.el as unknown as FakeElement).querySelector('[data-action="rc-setup-pick"]')!;
+        p.show('refused'); p.show('absent');
+        expect(pick.hidden).toBe(true);
+        await sleep(40);
+        p.show('absent');
+        expect(pick.hidden).toBe(false);
+        p.show('refused');
+        expect(pick.hidden).toBe(true);
+        p.stop();
+    });
+});
+
+describe('in flight: unplugged and plugged in again', () => {
+    it('a new USBDevice object is read again by the same source: frames go on, the flight view hears lost and back', async () => {
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb); usb.granted = [d];
+        const rc = new S.DjiRc2Device(d as never, { hub: usb as never, wait: (ms) => sleep(ms / 20) });
+        S.tellWhenLost(rc);
+        const told: string[] = [];
+        const off = S.onRadioLost((why, returns) => told.push(`${why} ${returns}`));
+        const src = new H.HidSource();
+        let frames = 0;
+        src.onFrame = () => { frames++; };
+        await src.open(rc as unknown as HIDDevice);
+        expect(await until(() => frames > 3)).toBe(true);
+        usb.unplug(d);
+        const n = frames;
+        await sleep(150);
+        expect(frames).toBe(n);
+        const back = usb.replug(d, false);
+        back.values = [1684, 1024, 1024, 1024, 1024, 1024];
+        expect(await until(() => frames > n + 3)).toBe(true);
+        expect(told).toEqual(['unplug true', 'back true']);
+        expect(rc.usb).toBe(back);
+        // let go for good: a controller that comes again is not taken
+        src.close();
+        await sleep(20);
+        const third = usb.replug(back, false);
+        await sleep(200);
+        expect(third.calls).toEqual([]);
+        off();
+    });
+});
+
+describe('the program and the systems', () => {
+    it('one fixed version of the program by its tag, never "latest"; size and SHA-256 together or not at all', () => {
+        const s = U.RC_SETUP;
+        expect(s.url).toBe(`https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v${s.version}/${s.file}`);
+        expect(s.url).not.toContain('latest');
+        expect(s.bytes > 0).toBe(s.sha256 !== '');
+        if (s.sha256) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
+        expect(U.setupFacts({ ...s, bytes: 0, sha256: '' })).toBe('1.0.0');
+        expect(U.setupFacts({ ...s, bytes: 1_234_567, sha256: 'a'.repeat(64) })).toBe('1.0.0, 1.2 MB');
+    });
+    it('Windows, Linux, and the rest', () => {
+        expect(U.systemOf({ userAgentData: { platform: 'Windows' } })).toBe('windows');
+        expect(U.systemOf({ platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })).toBe('windows');
+        expect(U.systemOf({ userAgentData: { platform: 'Linux' } })).toBe('linux');
+        expect(U.systemOf({ platform: 'Linux x86_64', userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBe('linux');
+        expect(U.systemOf({ userAgentData: { platform: 'Chrome OS' }, platform: 'Linux x86_64' })).toBe('other');
+        expect(U.systemOf({ platform: 'Linux x86_64', userAgent: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)' })).toBe('other');
+        expect(U.systemOf({ userAgentData: { platform: 'Android' } })).toBe('other');
+        expect(U.systemOf({ userAgentData: { platform: 'macOS' } })).toBe('other');
+        expect(U.systemOf({ platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Darwin' })).toBe('other');
+    });
+    it('no serial number in a name the page shows or sends', () => {
+        expect(L.maskSerial('DJI RC 2')).toBe('DJI RC 2');
+        expect(L.maskSerial('USB Composite Device')).toBe('USB Composite Device');
+        expect(L.maskSerial('DJI Smart Controller_SN:1ZNBJ5E00C123456')).toBe('DJI Smart Controller_SN:...');
+        expect(L.maskSerial('Goggles3-1234567')).toBe('Goggles3-...');
+    });
+});
+
+describe('the words in four languages', () => {
+    const read = (l: string): Record<string, string> => JSON.parse(readFileSync(resolve(__dirname, `../../../packages/i18n/locales/fly/usb/${l}.json`), 'utf8'));
+    it('every setup text is translated, short, and says neither "bridge" nor Python; the program\'s button by the name on it', () => {
+        const en = read('en');
+        const keys = Object.keys(en).filter((k) => k.startsWith('usb.setup.') || k.startsWith('usb.connect.dji') || k.startsWith('usb.rc2.'));
+        expect(keys.length).toBeGreaterThan(35);
+        for (const l of ['es', 'pl', 'ru']) {
+            const d = read(l);
+            for (const k of keys) if (k !== 'usb.connect.dji') expect([l, k, d[k] !== en[k] && d[k].length > 0]).toEqual([l, k, true]);
+        }
+        for (const l of ['en', 'es', 'pl', 'ru']) {
+            const d = read(l);
+            expect(Object.values(d).join(' ')).not.toMatch(/bridge|python|мост|puente|\bmost\b/i);
+            expect(d['usb.setup.step2']).toContain('Set up my controller');
+            expect(d['usb.setup.honest']).toContain('Undo');
+            for (const k of ['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']) expect(d[k].length).toBeLessThan(90);
+        }
+    });
+});

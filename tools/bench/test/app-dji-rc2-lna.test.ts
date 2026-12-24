@@ -5,17 +5,17 @@
 //    (asking) and connects; a failed attempt while the question is open waits for the answer and connects again at
 //    once on Allow (one press); a refusal then is 'denied'; 'granted' or a browser that knows none of the names:
 //    connects as before, no asking line.
-//  - the helper block: 'prompt' shows the line that Chrome is asking (data-state 'asking') and keeps it while the
-//    question is open; Allow flies without a second press; 'denied' shows the no-answer line (how to allow it in the
-//    site settings) without a connection; a second press while asking starts over.
+//  - the helper watch (devices/helper-watch.ts): asked by the pilot, the page says that Chrome is asking; Allow connects
+//    without a second press; 'denied' makes no connection.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
 import type { FakeElement } from './helpers/fake-dom';
 
 type BridgeMod = typeof import('../../../apps/fly/src/devices/dji-rc2-bridge');
-type BlockMod = typeof import('../../../apps/fly/src/ui/usb-look-block');
-let R: BridgeMod, B: BlockMod;
+type WatchMod = typeof import('../../../apps/fly/src/devices/helper-watch');
+type PanelMod = typeof import('../../../apps/fly/src/ui/rc-setup-panel');
+let R: BridgeMod, W: WatchMod, P: PanelMod;
 
 class FakeSocket {
     static made: FakeSocket[] = [];
@@ -60,11 +60,11 @@ beforeAll(async () => {
     vi.stubGlobal('localStorage', new FakeStorage());
     vi.stubGlobal('WebSocket', FakeSocket);
     R = await import('../../../apps/fly/src/devices/dji-rc2-bridge');
-    B = await import('../../../apps/fly/src/ui/usb-look-block');
+    W = await import('../../../apps/fly/src/devices/helper-watch');
+    P = await import('../../../apps/fly/src/ui/rc-setup-panel');
 });
 
 const flush = async (n = 8): Promise<void> => { for (let i = 0; i < n; i++) await Promise.resolve(); };
-const btn = (el: FakeElement, a: string) => el.querySelector(`[data-action="${a}"]`) as unknown as { click(): void } | null;
 const outcome = (p: Promise<void>) => { const r = { v: 'pending' }; p.then(() => { r.v = 'opened'; }, (e: { why?: string }) => { r.v = e.why ?? String(e); }); return r; };
 
 describe('Rc2BridgeDevice and the Local Network Access question', () => {
@@ -141,58 +141,39 @@ describe('Rc2BridgeDevice and the Local Network Access question', () => {
     });
 });
 
-describe('the helper block while Chrome asks', () => {
-    it('prompt: the asking line stays while the question is open; Allow flies without a second press', async () => {
+describe('the helper watch while Chrome asks', () => {
+    it('asked by the pilot: the page is told Chrome is asking; Allow connects without a second press; the setup screen has the words', async () => {
         FakeSocket.made = [];
         const perm = new FakePerm('prompt');
-        vi.stubGlobal('navigator', { languages: ['en'], language: 'en', permissions: perms(perm) });
         const flown: unknown[] = [];
-        const el = B.usbLookBlock(() => undefined, (x) => flown.push(x), { helper: true }).el as unknown as FakeElement;
-        const say = el.querySelector('[data-testid="usb-bridge-say"]')!;
-        btn(el, 'usb-rc2-bridge')!.click();
+        const asking = vi.fn();
+        const w = new W.HelperWatch({ permissions: perms(perm), ready: (d) => flown.push(d), asking, device: () => new R.Rc2BridgeDevice({ permissions: perms(perm) }) });
+        w.start(true);
         await flush();
-        expect(say.getAttribute('data-state')).toBe('asking');
-        expect(say.textContent).toContain('Chrome is asking whether this site may reach apps on this device');
-        expect(say.textContent).toContain('Allow');
+        expect(asking).toHaveBeenCalledTimes(1);
         FakeSocket.made[0].refuse();
         await flush();
-        expect(say.getAttribute('data-state')).toBe('asking');
+        expect(flown).toHaveLength(0);
         perm.set('granted');
         await flush();
         FakeSocket.made[1].values();
         await flush();
-        expect(say.getAttribute('data-state')).toBe('flying');
         expect(flown).toHaveLength(1);
+        const p = P.rcSetupPanel({ name: 'DJI RC 2', product: 0x1021, system: 'windows', close: document.createElement('button'), again: () => undefined, pick: () => undefined, back: () => undefined });
+        p.show('refused');
+        p.asking();
+        const say = (p.el as unknown as FakeElement).querySelector('[data-testid="rc-setup-helper"]')!;
+        expect(say.hidden).toBe(false);
+        expect(say.textContent).toContain('Chrome is asking whether this site may reach apps on this device');
+        expect(say.textContent).toContain('Allow');
+        p.stop();
     });
-
-    it('denied: the no-answer line with the site settings, no connection; a second press while asking starts over', async () => {
+    it('denied: no connection at all', async () => {
         FakeSocket.made = [];
-        vi.stubGlobal('navigator', { languages: ['en'], language: 'en', permissions: perms(new FakePerm('denied')) });
-        const el = B.usbLookBlock(() => undefined, () => undefined, { helper: true }).el as unknown as FakeElement;
-        const say = el.querySelector('[data-testid="usb-bridge-say"]')!;
-        btn(el, 'usb-rc2-bridge')!.click();
+        const w = new W.HelperWatch({ permissions: perms(new FakePerm('denied')), ready: () => undefined });
+        w.start(true);
         await flush();
-        expect(say.getAttribute('data-state')).toBe('denied');
-        expect(say.textContent).toContain('site settings');
+        w.stop();
         expect(FakeSocket.made).toHaveLength(0);
-
-        const perm = new FakePerm('prompt');
-        vi.stubGlobal('navigator', { languages: ['en'], language: 'en', permissions: perms(perm) });
-        const flown: unknown[] = [];
-        const el2 = B.usbLookBlock(() => undefined, (x) => flown.push(x), { helper: true }).el as unknown as FakeElement;
-        const say2 = el2.querySelector('[data-testid="usb-bridge-say"]')!;
-        btn(el2, 'usb-rc2-bridge')!.click();
-        await flush();
-        FakeSocket.made[0].refuse();
-        await flush();
-        btn(el2, 'usb-rc2-bridge')!.click(); // the pilot closed the question unanswered and presses again
-        await flush();
-        expect(FakeSocket.made).toHaveLength(2);
-        expect(perm.listeners).toBe(0); // the first attempt stopped waiting
-        FakeSocket.made[1].values();
-        await flush();
-        expect(say2.getAttribute('data-state')).toBe('flying');
-        expect(flown).toHaveLength(1);
-        vi.stubGlobal('navigator', { languages: ['en'], language: 'en' });
     });
 });
