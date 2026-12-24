@@ -23,7 +23,12 @@ namespace Shramko.ControllerSetup
         private readonly LinkLabel undo, details;
         private readonly System.Windows.Forms.Timer poll;
         private readonly Log log;
-        private readonly bool live;
+        private readonly bool live, uninstall;
+        /// <summary>since when the controller is changing over; the green button comes back when that never ends</summary>
+        private Stopwatch changing;
+        private const int StuckMs = 15000;
+        /// <summary>the program's file was removed by "Uninstall": the window only tells the ending</summary>
+        private bool removed;
 
         private Snapshot now = new Snapshot();
         private bool reading, busy;
@@ -35,9 +40,10 @@ namespace Shramko.ControllerSetup
         private bool outcomeOfUndo;
 
         /// <summary>live false: the window looks at no device by itself (the tests show it what they want, see Preview)</summary>
-        public MainWindow(Log log, bool live)
+        public MainWindow(Log log, bool live, bool uninstall = false)
         {
             this.log = log;
+            this.uninstall = uninstall;
             this.live = live;
             SuspendLayout();
             Text = Texts.Get(T.Title);
@@ -121,6 +127,11 @@ namespace Shramko.ControllerSetup
         {
             base.OnShown(e);
             if (!live) return;
+            if (uninstall)
+            {
+                Show(Pnp.Now());
+                Start(true);
+            }
             Look();
             poll.Start();
         }
@@ -165,7 +176,7 @@ namespace Shramko.ControllerSetup
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 Snapshot s = null;
-                try { s = Pnp.Read(); }
+                try { s = Pnp.Now(); }
                 catch (Exception e) { log.Write("reading the devices failed: " + e.GetType().Name + " " + e.Message); }
                 Do(() =>
                 {
@@ -188,29 +199,39 @@ namespace Shramko.ControllerSetup
                 log.Write("state: " + s.State);
                 // an ending that praises the setup does not fit a controller that has left; one that explains a problem stays
                 if (outcome != null && !outcomeIsProblem && s.State != Verdict.Ready && outcome != T.Undone && outcome != T.UndoneDriver && outcome != T.NothingToUndo) outcome = null;
-                if (s.State == Verdict.Ready && outcomeIsProblem && outcome != T.Silent) outcome = null;
+                if ((outcome == T.DoneWithDji && s.State != Verdict.WithDji) || (outcome == T.DoneWithHidden && s.State != Verdict.WithHiddenPart)) outcome = null;
+                if ((s.State == Verdict.Ready || s.State == Verdict.WithDji || s.State == Verdict.WithHiddenPart) && outcomeIsProblem && outcome != T.Silent) outcome = null;
             }
+            if (s.State != Verdict.ChangingOver) changing = null;
             now = s;
-            bool there = s.Controllers.Count > 0, ready = s.State == Verdict.Ready;
-            dot.ForeColor = ready ? Good : there ? Warn : Off;
+            bool there = s.Controllers.Count > 0, ready = s.State == Verdict.Ready, dji = s.State == Verdict.WithDji, hidden = s.State == Verdict.WithHiddenPart;
+            if (s.State == Verdict.ChangingOver && changing == null) changing = Stopwatch.StartNew();
+            bool wait = changing != null && changing.ElapsedMilliseconds < StuckMs;
+            dot.ForeColor = ready || dji ? Good : there ? Warn : Off;
             if (s.Controllers.Count > 1) Put(state, Texts.Get(T.FoundMany, s.Controllers.Count));
             else if (there) Put(state, Texts.Get(T.Found, s.Controllers[0].Name ?? Texts.Get(T.AnyController)));
             else Put(state, Texts.Get(T.Connect));
 
             if (outcome != null) { Put(words, outcomeText); words.ForeColor = outcomeIsProblem ? Warn : Good; }
             else if (ready) { Put(words, Texts.Get(T.Already)); words.ForeColor = Good; }
-            else { Put(words, !there && s.OtherDji ? Texts.Get(T.OtherDji) : ""); words.ForeColor = Ink; }
+            else
+            {
+                Put(words, dji ? Texts.Get(T.WithDji, s.Dji.Title) : hidden ? Texts.Get(T.WithHidden) : s.State == Verdict.ChangingOver ? Texts.Get(T.ChangingOver) : s.State == Verdict.OneMoreStep ? Texts.Get(T.OneMoreStep) : !there && s.OtherDji ? Texts.Get(T.OtherDji) : "");
+                words.ForeColor = Ink;
+            }
             words.Visible = words.Text.Length > 0;
 
-            bool other = s.Controllers.Exists(c => c.Channels.Exists(x => x.OtherDriver));
-            Put(change, Texts.Get(T.WillChange) + "\r\n" + Texts.Get(T.NothingElse) + " " + Texts.Get(other ? T.DjiAssistant : T.UndoAnyTime));
-            change.Visible = !ready && outcome != T.SetupPart; // there the words say it already, channel by channel
+            // before the press: what it does; afterwards: what stays and how to remove it. After a job that stopped between two
+            // channels the words say it already, channel by channel
+            bool set = ready || dji || hidden || s.State == Verdict.ChangingOver;
+            Put(change, set ? Texts.Get(T.TakesTurns) + "\r\n" + Texts.Get(T.StaysHere) : Texts.Get(T.WillChange) + "\r\n" + Texts.Get(T.TakesTurns) + "\r\n" + Texts.Get(T.NothingElse));
+            change.Visible = outcome != T.SetupPart && !removed;
 
             bool check = outcome == T.Silent && ready;
             Put(button, Texts.Get(check ? T.CheckAgain : outcome != null && outcomeIsProblem && !outcomeOfUndo ? T.Again : T.Button));
-            button.Visible = !ready || check;
+            button.Visible = (!(ready || dji || hidden || wait) || check) && !removed;
             button.Enabled = there;
-            undo.Visible = s.Controllers.Exists(c => c.Channels.Exists(x => x.Ours));
+            undo.Visible = (s.Part.Installed || s.Controllers.Exists(c => c.Channels.Exists(x => x.Ours))) && !removed;
             undo.Enabled = true;
             details.Visible = outcome != null && outcomeIsProblem;
         }
@@ -301,7 +322,8 @@ namespace Shramko.ControllerSetup
             }
             log.Write("the window says: " + outcome);
             Snapshot s = now;
-            try { s = Pnp.Read(); }
+            removed = !File.Exists(Application.ExecutablePath);
+            try { s = Pnp.Now(); }
             catch (Exception e) { log.Write("reading the devices failed: " + e.GetType().Name); }
             now = s; // the words of this ending belong to the state it left behind
             Show(s);
@@ -315,6 +337,11 @@ namespace Shramko.ControllerSetup
                 case Outcome.Done:
                 case Outcome.InUse: Say(T.Done, false, null); break;
                 case Outcome.Already: Say(T.Already, false, null); break;
+                case Outcome.WithDji: Say(T.DoneWithDji, false, null); break;
+                case Outcome.WithHidden: Say(T.DoneWithHidden, false, null); break;
+                case Outcome.StayTakenBack: Say(T.StayTakenBack, true, r.Code); break;
+                case Outcome.StayFailed: Say(T.StayFailed, true, r.Code); break;
+                case Outcome.StayLeft: Say(T.StayLeft, true, r.Code); break;
                 case Outcome.Silent: Say(T.Silent, true, null); break;
                 case Outcome.NoController: Say(T.NoController, true, null); break;
                 case Outcome.Unplugged: Say(outcomeOfUndo ? T.UndoUnplugged : T.Unplugged, true, null); break;

@@ -20,7 +20,7 @@
 
   <!-- The file properties Windows shows. -->
   <PropertyGroup>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <AssemblyTitle>Shramko controller setup</AssemblyTitle>
     <Product>Shramko controller setup</Product>
     <Company>Andrii Shramko</Company>
@@ -48,6 +48,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="System.ServiceProcess" />
     <Compile Include="src/*.cs" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>

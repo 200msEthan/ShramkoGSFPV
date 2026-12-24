@@ -206,6 +206,113 @@ namespace Shramko.ControllerSetup
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool WinUsb_ReadPipe(IntPtr usb, byte pipe, [Out] byte[] buffer, uint length, out uint done, IntPtr overlapped);
 
+        // ---- the running programs: is one of DJI's at work ----------------------------------------------------------------
+
+        public const uint PROCESS_VM_READ = 0x10, PROCESS_QUERY_INFORMATION = 0x400, PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, SYNCHRONIZE = 0x100000;
+        public const uint LIST_MODULES_ALL = 3;
+
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool K32EnumProcesses([Out] uint[] ids, uint size, out uint used);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool K32EnumProcessModulesEx(IntPtr process, [Out] IntPtr[] modules, uint size, out uint needed, uint which);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern uint K32GetModuleBaseNameW(IntPtr process, IntPtr module, System.Text.StringBuilder name, uint size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern uint K32GetModuleFileNameExW(IntPtr process, IntPtr module, System.Text.StringBuilder name, uint size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool MoveFileExW(string from, string to, uint how);
+        public const uint MOVEFILE_REPLACE_EXISTING = 1, MOVEFILE_WRITE_THROUGH = 8;
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr CreateBoundaryDescriptorW(string name, uint flags);
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        public static extern void DeleteBoundaryDescriptor(IntPtr boundary);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool AddSIDToBoundaryDescriptor(ref IntPtr boundary, byte[] sid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr CreatePrivateNamespaceW(ref SECURITY_ATTRIBUTES rights, IntPtr boundary, string prefix);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr OpenPrivateNamespaceW(IntPtr boundary, string prefix);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ClosePrivateNamespace(IntPtr handle, uint flags);
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SECURITY_ATTRIBUTES { public int Size; public IntPtr Descriptor; public int Inherit; }
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ProcessIdToSessionId(uint id, out uint session);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, System.Text.StringBuilder name, ref uint length);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadProcessMemory(IntPtr process, IntPtr address, [Out] byte[] buffer, IntPtr size, out IntPtr read);
+
+        // ---- Windows tells the service of a USB device that comes or goes --------------------------------------------------
+
+        public delegate uint CM_NOTIFY_CALLBACK(IntPtr handle, IntPtr context, uint action, IntPtr data, uint size);
+
+        // the last member is a union, its longest part 200 characters
+        [StructLayout(LayoutKind.Sequential, Size = 416)]
+        public struct CM_NOTIFY_FILTER
+        {
+            public uint Size, Flags, Type, Reserved;
+            public Guid ClassGuid;
+            public static CM_NOTIFY_FILTER Interfaces(Guid interfaceClass) { return new CM_NOTIFY_FILTER { Size = 416, ClassGuid = interfaceClass }; }
+        }
+
+        [DllImport("cfgmgr32.dll", ExactSpelling = true)]
+        public static extern uint CM_Register_Notification(ref CM_NOTIFY_FILTER filter, IntPtr context, CM_NOTIFY_CALLBACK callback, out IntPtr handle);
+        [DllImport("cfgmgr32.dll", ExactSpelling = true)]
+        public static extern uint CM_Unregister_Notification(IntPtr handle);
+
+        // ---- advapi32: the service's place in Windows ----------------------------------------------------------------------
+
+        public const uint SC_MANAGER_CONNECT = 1, SC_MANAGER_CREATE_SERVICE = 2, SERVICE_QUERY_CONFIG = 1, SERVICE_QUERY_STATUS = 4, SERVICE_ALL_ACCESS = 0xF01FF;
+        public const uint SERVICE_WIN32_OWN_PROCESS = 0x10, SERVICE_AUTO_START = 2, SERVICE_ERROR_NORMAL = 1;
+        public const uint SERVICE_STOPPED = 1, SERVICE_START_PENDING = 2, SERVICE_RUNNING = 4;
+        public const int ERROR_SERVICE_ALREADY_RUNNING = 1056, ERROR_SERVICE_DOES_NOT_EXIST = 1060, ERROR_SERVICE_CANNOT_ACCEPT_CTRL = 1061;
+        public const int ERROR_SERVICE_NOT_ACTIVE = 1062, ERROR_SERVICE_MARKED_FOR_DELETE = 1072;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SERVICE_STATUS { public uint Type, State, Accepted, ExitCode, OwnExitCode, CheckPoint, WaitHint; }
+
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern IntPtr OpenSCManagerW(string machine, string database, uint access);
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern IntPtr OpenServiceW(IntPtr manager, string name, uint access);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool CloseServiceHandle(IntPtr h);
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern IntPtr CreateServiceW(IntPtr manager, string name, string shown, uint access, uint type, uint start, uint error, string command, string group, IntPtr tag, string needs, string account, string password);
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ChangeServiceConfigW(IntPtr service, uint type, uint start, uint error, string command, string group, IntPtr tag, string needs, string account, string password, string shown);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ChangeServiceConfig2W(IntPtr service, uint level, IntPtr info);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool QueryServiceConfigW(IntPtr service, IntPtr config, uint size, out uint needed);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool QueryServiceStatus(IntPtr service, out SERVICE_STATUS status);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool StartServiceW(IntPtr service, uint count, IntPtr arguments);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ControlService(IntPtr service, uint control, out SERVICE_STATUS status);
+        [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool DeleteService(IntPtr service);
+
         // ---- starting the one step with rights, the window, the console --------------------------------------------------
 
         public const uint SEE_MASK_NOCLOSEPROCESS = 0x40, SEE_MASK_NOASYNC = 0x100;

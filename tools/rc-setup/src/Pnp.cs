@@ -75,13 +75,22 @@ namespace Shramko.ControllerSetup
         public List<Controller> Controllers = new List<Controller>();
         /// <summary>a DJI device is there that this program must not touch or cannot set up</summary>
         public bool OtherDji;
+        /// <summary>the part that stays on the computer, and DJI's programs (Pnp.Now; Pnp.Read leaves them empty)</summary>
+        public StayState Part = new StayState();
+        public DjiNow Dji = new DjiNow();
 
         public string State
         {
             get
             {
                 if (Controllers.Count == 0) return Verdict.NoController;
-                return Controllers.TrueForAll(c => c.Ready) ? Verdict.Ready : Verdict.NeedsSetup;
+                bool ready = Controllers.TrueForAll(c => c.Ready);
+                if (!Part.Good) return ready ? Verdict.OneMoreStep : Verdict.NeedsSetup;
+                if (Dji.Work == AtWork.Yes) return Verdict.WithDji;
+                if (ready) return Verdict.Ready;
+                // the service puts the driver on every channel it may take; one with another program's driver waits for the green button
+                if (!Controllers.TrueForAll(c => c.Channels.TrueForAll(s => s.Ready || Turns.Takeable(s)))) return Verdict.NeedsSetup;
+                return Dji.Work == AtWork.Background ? Verdict.WithHiddenPart : Verdict.ChangingOver;
             }
         }
     }
@@ -99,11 +108,20 @@ namespace Shramko.ControllerSetup
             DriverProvider = new Native.DEVPROPKEY(Driver, 9),
             BusName = new Native.DEVPROPKEY("540b947e-8b40-45bc-a8a2-6a0b894cbda2", 4);
 
+        /// <summary>Everything the window and --status tell: the controllers, the part that stays, DJI's programs.</summary>
+        public static Snapshot Now()
+        {
+            Snapshot s = Read();
+            s.Part = Work.Part.Read();
+            s.Dji = Work.Windows.Dji();
+            return s;
+        }
+
         public static Snapshot Read()
         {
             var snap = new Snapshot();
             var byParent = new Dictionary<string, Controller>(StringComparer.OrdinalIgnoreCase);
-            foreach (string id in PresentUsbIds())
+            foreach (string id in UsbIds(Native.CM_GETIDLIST_FILTER_ENUMERATOR | Native.CM_GETIDLIST_FILTER_PRESENT))
             {
                 UsbId usb = UsbId.Parse(id);
                 if (usb == null || usb.Vendor != AllowList.Vendor) continue;
@@ -156,6 +174,26 @@ namespace Shramko.ControllerSetup
             };
         }
 
+        /// <summary>
+        /// Channels with this program's change whose controller is not connected. Windows keeps an entry for every controller, and
+        /// for one without a serial number for every USB socket it was in.
+        /// </summary>
+        public static List<StickChannel> Away()
+        {
+            var list = new List<StickChannel>();
+            foreach (string id in UsbIds(Native.CM_GETIDLIST_FILTER_ENUMERATOR))
+            {
+                UsbId usb = UsbId.Parse(id);
+                uint inst;
+                if (!AllowList.IsController(usb) || usb.Interface == null || IsPresent(id)) continue;
+                if (Native.CM_Locate_DevNodeW(out inst, id, Native.CM_LOCATE_DEVNODE_PHANTOM) != Native.CR_SUCCESS) continue;
+                if (!AllowList.IsStickChannel(id, TextList(inst, CompatibleIds))) continue;
+                var c = new StickChannel { InstanceId = id, ParentId = "", Product = usb.Product, Number = usb.Interface.Value, Service = Text(inst, Service), Inf = Text(inst, DriverInf), Provider = Text(inst, DriverProvider), Guids = RegisteredGuids(id) };
+                if (c.Ours) list.Add(c);
+            }
+            return list;
+        }
+
         public static bool IsPresent(string id)
         {
             uint inst;
@@ -178,9 +216,8 @@ namespace Shramko.ControllerSetup
             return found;
         }
 
-        private static List<string> PresentUsbIds()
+        private static List<string> UsbIds(uint flags)
         {
-            const uint flags = Native.CM_GETIDLIST_FILTER_ENUMERATOR | Native.CM_GETIDLIST_FILTER_PRESENT;
             for (int tries = 0; tries < 5; tries++)
             {
                 uint length;
