@@ -20,6 +20,10 @@ namespace Shramko.ControllerSetup
     {
         public readonly Outcome Outcome;
         public readonly string Code;
+        /// <summary>something on the channel is different from before, although the step did not work</summary>
+        public bool Changed;
+        /// <summary>the channel has the whole change, only its controller has left; it is ready at the next plug-in</summary>
+        public bool Set;
         public WorkError(Outcome outcome, string code, string text) : base(text) { Outcome = outcome; Code = code; }
     }
 
@@ -73,7 +77,7 @@ namespace Shramko.ControllerSetup
                 if (now == null) throw new WorkError(Outcome.Unplugged, "gone", "the controller left while the driver was being set");
                 if (!now.Ready)
                 {
-                    if (reboot) throw new WorkError(Outcome.Restart, "restart", "Windows wants a restart to finish: " + Describe(now));
+                    if (reboot) throw new WorkError(Outcome.Restart, "restart", "Windows wants a restart to finish: " + Describe(now)) { Changed = true };
                     throw new WorkError(Outcome.Failed, "problem " + now.Problem, "the channel did not start with WinUSB: " + Describe(now));
                 }
                 log("interface " + c.Number + ": was " + before + ", is " + Describe(now) + (reboot ? " (Windows asked for a restart, not needed)" : ""));
@@ -84,8 +88,12 @@ namespace Shramko.ControllerSetup
                 log("stopped: " + e.Message);
                 if (e.Outcome == Outcome.Restart) throw; // installed and registered; only the start is left to the restart
                 bool gone = !Pnp.IsPresent(c.InstanceId);
-                if (repair && !gone) throw; // only an id was added to a driver that was there before
-                if (gone && complete) throw new WorkError(Outcome.Unplugged, "gone", "unplugged after the driver was set; it is ready at the next plug-in");
+                if (repair && !gone) // only an id was added to a driver that was there before
+                {
+                    e.Changed = complete;
+                    throw e;
+                }
+                if (gone && complete) throw new WorkError(Outcome.Unplugged, "gone", "unplugged after the driver was set; it is ready at the next plug-in") { Changed = true, Set = true };
                 throw PutBack(c, before, gone ? new WorkError(Outcome.Unplugged, "gone", e.Message) : e, log);
             }
         }
@@ -98,13 +106,19 @@ namespace Shramko.ControllerSetup
                 log("put back: was " + before + ", is " + (now == null ? "not connected" : Describe(now)));
                 if (now == null || (string.Equals(now.Service, c.Service, StringComparison.OrdinalIgnoreCase) && string.Equals(now.Inf, c.Inf, StringComparison.OrdinalIgnoreCase)))
                     return why;
-                return new WorkError(why.Outcome == Outcome.Failed ? Outcome.FailedLeft : why.Outcome, why.Code, why.Message + "; the channel now has " + Describe(now));
+                return Left(why, "; the channel now has " + Describe(now));
             }
             catch (WorkError e)
             {
                 log("could not put it back: " + e.Message);
-                return new WorkError(why.Outcome == Outcome.Failed ? Outcome.FailedLeft : why.Outcome, why.Code, why.Message + "; putting it back failed too: " + e.Message);
+                return Left(why, "; putting it back failed too: " + e.Message);
             }
+        }
+
+        /// <summary>The channel is not as before. Whatever stopped the step, the words must say that and not "nothing was changed".</summary>
+        private static WorkError Left(WorkError why, string more)
+        {
+            return new WorkError(why.Outcome == Outcome.Unplugged ? why.Outcome : Outcome.FailedLeft, why.Code, why.Message + more) { Changed = true };
         }
 
         /// <summary>
@@ -125,7 +139,7 @@ namespace Shramko.ControllerSetup
                 bool reboot;
                 if (!Native.DiUninstallDevice(IntPtr.Zero, set, data, 0, out reboot)) throw Last(Outcome.Failed, "DiUninstallDevice");
                 log("interface " + c.Number + ": entry removed" + (reboot ? ", Windows asks for a restart" : ""));
-                if (reboot) throw new WorkError(Outcome.Restart, "restart", "Windows wants a restart to finish taking the driver off");
+                if (reboot) throw new WorkError(Outcome.Restart, "restart", "Windows wants a restart to finish taking the driver off") { Changed = true };
             }
             finally
             {
@@ -153,7 +167,7 @@ namespace Shramko.ControllerSetup
             var name = new char[512];
             uint rc = Native.CM_Query_And_Remove_SubTreeW(inst, out veto, name, (uint)name.Length, Native.CM_REMOVE_UI_NOT_OK | Native.CM_REMOVE_NO_RESTART);
             if (rc == Native.CR_REMOVE_VETOED)
-                throw new WorkError(Outcome.Busy, "in use", "interface " + c.Number + " is in use (veto " + veto + " " + Mask.Text(new string(name).TrimEnd('\0')) + "), nothing was changed");
+                throw new WorkError(Outcome.Busy, "in use", "interface " + c.Number + " is in use (veto " + veto + " " + Mask.Text(new string(name).TrimEnd('\0')) + ") and was left as it was");
             if (rc != Native.CR_SUCCESS) { log("interface " + c.Number + ": could not be stopped first (" + rc + ")"); return; }
             rc = Native.CM_Setup_DevNode(inst, 0);
             if (rc != Native.CR_SUCCESS) log("interface " + c.Number + ": CM_Setup_DevNode " + rc);

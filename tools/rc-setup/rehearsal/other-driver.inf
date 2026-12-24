@@ -1,4 +1,5 @@
-; Rehearsal only: puts the libusb-win32 driver on the stick channel of the virtual DJI RC 2, the state DJI Assistant 2
+; Rehearsal only: puts the libusb-win32 driver on the stick channel of the virtual DJI RC 2, and on the second stick channel
+; of the virtual controller that has two (its first one stays without a driver). The first is the state DJI Assistant 2
 ; leaves on a pilot's computer (DJI's own INF does the same with its build of the same driver). run.mjs signs it with a
 ; certificate made on the test machine. The two files come from the official libusb-win32 1.4.0.2 archive.
 
@@ -23,6 +24,7 @@ HKR,,Icon,,-20
 
 [Devices.NTamd64.10.0...16299]
 %Name% = Channel, USB\VID_2CA3&PID_1021&MI_00
+%Name% = Channel, USB\VID_2CA3&PID_1020&MI_01
 
 [SourceDisksNames]
 1 = %Disk%

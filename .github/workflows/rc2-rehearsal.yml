@@ -28,12 +28,18 @@ on:
     paths:
       - 'tools/rc-setup/**'
       - 'apps/fly/src/devices/dji-rc2*'
+      - 'packages/input/src/dji-duml.ts'
+      - 'packages/input/test/fixtures/dji-rc2/**'
+      - '.github/actions/rc2-machine/**'
       - '.github/workflows/rc2-rehearsal.yml'
   push:
     branches: [main, lane/rc2-setup]
     paths:
       - 'tools/rc-setup/**'
       - 'apps/fly/src/devices/dji-rc2*'
+      - 'packages/input/src/dji-duml.ts'
+      - 'packages/input/test/fixtures/dji-rc2/**'
+      - '.github/actions/rc2-machine/**'
       - '.github/workflows/rc2-rehearsal.yml'
 
 permissions:

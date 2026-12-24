@@ -73,7 +73,7 @@ namespace Shramko.ControllerSetup
                     }
                 };
                 Result r = Work.Run(o.WorkerUndo, null, line => say("L" + Mask.Text(line)));
-                say("R" + (int)r.Outcome + "|" + r.Code.Replace('|', ' ') + "|" + r.DriverAfter.Replace('|', ' '));
+                say("R" + LaunchResult.Line(r));
                 return r.ExitCode;
             }
         }
@@ -84,7 +84,9 @@ namespace Shramko.ControllerSetup
         {
             var lines = new List<string>();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            using (var file = new Log(true))
+            // with rights no file is written: the folder belongs to the person's own programs, and one of them could have turned it into a
+            // link to somewhere else. The JSON has the same lines
+            using (var file = new Log(!Work.IsAdministrator()))
             {
                 Action<string> log = line => { line = Mask.Text(line); lines.Add(clock.ElapsedMilliseconds + " ms  " + line); file.Write(line); };
                 Result r = Work.Run(o.Mode == Options.Kind.Undo, o.Device, log);
@@ -95,6 +97,7 @@ namespace Shramko.ControllerSetup
                     .Add("sticks", r.Sticks)
                     .Add("why", r.Why.Length == 0 ? null : r.Why)
                     .Add("code", r.Code.Length == 0 ? null : r.Code)
+                    .Add("part", r.Part == null ? null : r.Part.ToJson())
                     .Add("driverAfter", o.Mode == Options.Kind.Undo && r.Outcome == Outcome.Undone ? (r.DriverAfter.Length == 0 ? "none" : r.DriverAfter) : null);
                 Snapshot now = Pnp.Read();
                 return Print(j.Add("state", now.State).Add("controllers", now.Controllers.ConvertAll(c => c.ToJson())).Add("log", lines), r.ExitCode);

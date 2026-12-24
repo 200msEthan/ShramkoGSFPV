@@ -250,7 +250,7 @@ namespace Shramko.ControllerSetup.Test
                 {
                     string s = Texts.In(t, l);
                     Is(string.IsNullOrWhiteSpace(s), false, t + " " + Texts.Languages[l]);
-                    int n = Regex.Matches(s, @"\{0\}").Count;
+                    int n = Regex.Matches(s, @"\{\d\}").Count;
                     if (holes < 0) holes = n;
                     Is(n, holes, t + " " + Texts.Languages[l] + " places to fill in");
                     if (l == 3 && t != T.Title) Is(Regex.IsMatch(s, "[\u0400-\u04FF]") || s.Trim() == "{0}", true, t + " is Russian");
@@ -289,9 +289,11 @@ namespace Shramko.ControllerSetup.Test
                     w.Location = new System.Drawing.Point(-20000, -20000);
                     w.ShowInTaskbar = false;
                     w.Show();
+                    Part part = null;
                     Action<string, Snapshot, Outcome?, bool, bool> look = (name, s, end, button, undo) =>
                     {
-                        w.Preview(s, end, "0xE0000219", end == Outcome.Undone && s == dji ? "libusb0_dji" : "");
+                        w.Preview(s, end == null ? null : new LaunchResult { Outcome = end.Value, Code = "0xE0000219", DriverAfter = end == Outcome.Undone && s == dji ? "libusb0_dji" : "", Part = part },
+                            name.Contains("undo"));
                         System.Windows.Forms.Application.DoEvents();
                         if (pictures != null) Directory.CreateDirectory(pictures);
                         if (pictures != null) using (var b = new System.Drawing.Bitmap(w.Width, w.Height))
@@ -328,9 +330,247 @@ namespace Shramko.ControllerSetup.Test
                     look("14-undone", bare, Outcome.Undone, true, false);
                     look("15-undone-dji", dji, Outcome.Undone, true, false);
                     look("16-no-inf", bare, Outcome.NoInf, true, false);
+                    look("17-undo-unplugged", none, Outcome.Unplugged, true, false);
+                    Is(One(w, "go").Text, Texts.Get(T.Button), lang + ": after Undo the green button is no \"try again\"");
+                    Snapshot half = TwoChannels(true);
+                    int n = 18;
+                    foreach (bool back in new[] { false, true })
+                        foreach (Outcome why in Troubles)
+                        {
+                            part = new Part { Undo = back, Why = why, Done = 1, Of = 2, Usable = !back && why != Outcome.Unplugged };
+                            look(n++ + (back ? "-undo" : "-setup") + "-partly-" + Result.Word(why), why == Outcome.Unplugged ? none : half, Outcome.Partly, true, why != Outcome.Unplugged);
+                            Is(One(w, "go").Text, Texts.Get(back ? T.Button : T.Again), lang + ": the green button says what it does");
+                        }
                 }
             }
             Texts.Use("en");
+        }
+
+        // ---- several stick channels: a job that stops between two of them ----------------------------------------------------------------
+
+        private static readonly Outcome[] Troubles = { Outcome.Busy, Outcome.Failed, Outcome.FailedLeft, Outcome.Unplugged, Outcome.Restart };
+
+        /// <summary>A controller with two stick channels; half: the first one is set up already.</summary>
+        private static Snapshot TwoChannels(bool half)
+        {
+            var c = new Controller { Product = 0x1020, InstanceId = "C5" };
+            for (int i = 0; i < 2; i++) c.Channels.Add(Pretend.Channel("C5", i, half && i == 0));
+            var s = new Snapshot();
+            s.Controllers.Add(c);
+            return s;
+        }
+
+        /// <summary>Controllers that exist only here. DJI's driver is on every channel until Setup, and comes back with Undo.</summary>
+        private sealed class Pretend : IDevices
+        {
+            public readonly List<StickChannel> Tree = new List<StickChannel>();
+            /// <summary>the channel (its place in Tree at the start) where something goes wrong, and what</summary>
+            public string At;
+            public Outcome Trouble;
+            /// <summary>the trouble is an error nobody foresaw</summary>
+            public bool Unforeseen;
+            /// <summary>unplugged after the change was complete</summary>
+            public bool AfterTheChange;
+            public readonly HashSet<string> Talks = new HashSet<string>();
+
+            public Pretend(bool ready, params string[] controllersOfChannels)
+            {
+                foreach (string id in controllersOfChannels) Tree.Add(Channel(id, Tree.Count(c => c.ParentId == id), ready));
+            }
+
+            public static StickChannel Channel(string parent, int number, bool ready)
+            {
+                var c = new StickChannel { InstanceId = parent + "/" + number, ParentId = parent, Product = 0x1020, Number = number, Started = true, Service = "libusb0_dji", Inf = "oem131.inf" };
+                if (ready) Set(c);
+                return c;
+            }
+
+            private static void Set(StickChannel c) { c.Service = "WINUSB"; c.Inf = "winusb.inf"; c.Guids = new List<string> { Pnp.InterfaceGuid }; }
+
+            private static StickChannel Copy(StickChannel c)
+            {
+                return new StickChannel { InstanceId = c.InstanceId, ParentId = c.ParentId, Product = c.Product, Number = c.Number, Service = c.Service, Inf = c.Inf, Started = c.Started, Guids = new List<string>(c.Guids) };
+            }
+
+            private void Hit(StickChannel c)
+            {
+                if (c.InstanceId != At) return;
+                if (Unforeseen) throw new InvalidOperationException("nobody expected this");
+                StickChannel real = Tree.Single(t => t.InstanceId == c.InstanceId);
+                if (Trouble == Outcome.FailedLeft) { real.Service = ""; real.Inf = ""; real.Guids.Clear(); }
+                if (Trouble == Outcome.Unplugged) Tree.RemoveAll(t => t.ParentId == c.ParentId);
+                throw new WorkError(Trouble, "0xE0000219", "pretended") { Changed = Trouble == Outcome.FailedLeft || Trouble == Outcome.Restart || AfterTheChange, Set = AfterTheChange };
+            }
+
+            public List<StickChannel> Present() { return Tree.ConvertAll(Copy); }
+            public bool IsPresent(string id) { return Tree.Exists(c => c.InstanceId == id); }
+            public void CheckWindowsDriver(Action<string> log) { }
+
+            public void Bind(StickChannel c, Action<string> log)
+            {
+                Hit(c);
+                Set(Tree.Single(t => t.InstanceId == c.InstanceId));
+            }
+
+            public StickChannel GiveBack(StickChannel c, Action<string> log)
+            {
+                Hit(c);
+                StickChannel t = Tree.SingleOrDefault(x => x.InstanceId == c.InstanceId);
+                if (t == null) return null;
+                t.Service = "libusb0_dji"; t.Inf = "oem131.inf"; t.Guids.Clear();
+                return Copy(t);
+            }
+
+            public AskResult Ask(string id, int ms, Action<string> log)
+            {
+                return Talks.Contains(id) ? new AskResult { State = Reply.Answered, Sticks = new[] { 1024, 1024, 1024, 1024, 1024, 1024 } } : new AskResult { State = Reply.Silent };
+            }
+        }
+
+        private static void Quiet(string line) { }
+
+        /// <summary>The words of the window for a result, after its way through the pipe.</summary>
+        private static string Words(MainWindow w, Pretend p, Result r, bool undo)
+        {
+            var s = new Snapshot();
+            foreach (var g in p.Tree.GroupBy(c => c.ParentId)) s.Controllers.Add(new Controller { Product = 0x1020, InstanceId = g.Key, Channels = g.ToList() });
+            w.Preview(s, LaunchResult.Parse(LaunchResult.Line(r)), undo);
+            return One(w, "words").Text;
+        }
+
+        /// <summary>The ending of a job that changed one channel and then met this trouble at the next.</summary>
+        private static void Stops(bool undo, Outcome trouble, bool unforeseen = false)
+        {
+            string at = (undo ? "Undo, " : "Setup, ") + trouble + (unforeseen ? " (unforeseen)" : "");
+            var p = new Pretend(undo, "C5", "C5") { At = "C5/1", Trouble = trouble, Unforeseen = unforeseen };
+            Result r = undo ? Work.Undo(p, null, Quiet) : Work.Setup(p, null, Quiet);
+            foreach (string lang in Texts.Languages)
+            {
+                Texts.Use(lang);
+                using (var w = new MainWindow(new Log(false), false))
+                {
+                    string words = Words(w, p, r, undo);
+                    foreach (T no in new[] { T.Busy, T.Failed, T.FailedLeft, T.Unplugged, T.Restart })
+                        Is(words == Texts.Get(no, r.Code), false, at + " " + lang + ": says \"" + words + "\", as if no channel had been changed");
+                    Is(words.Contains(Texts.Get(undo ? T.UndoPart : T.SetupPart, 1, 2)), true, at + " " + lang + ": says what was changed and what was not");
+                    if (trouble != Outcome.Restart) Is(words.Contains(Texts.Get(T.Undo)), true, at + " " + lang + ": names Undo");
+                    if (trouble != Outcome.Restart && !undo) Is(words.Contains(Texts.Get(T.Again)), true, at + " " + lang + ": names \"Try again\"");
+                }
+            }
+            Texts.Use("en");
+            Is(Result.Word(r.Outcome), "partly", at + ": outcome");
+            Is(r.Changed, true, at + ": changed");
+            Is(r.ExitCode, 4, at + ": exit code");
+            Is(r.Part.Why, trouble, at + ": reason");
+            Is(r.Part.ToJson().ToString(), "{\"done\":1,\"of\":2,\"stoppedBy\":\"" + Result.Word(trouble) + "\",\"usable\":false}", at + ": JSON");
+        }
+
+        public static void Setup_that_stops_at_the_second_channel_busy() { Stops(false, Outcome.Busy); }
+        public static void Setup_that_stops_at_the_second_channel_failed() { Stops(false, Outcome.Failed); }
+        public static void Setup_that_stops_at_the_second_channel_failed_and_left() { Stops(false, Outcome.FailedLeft); }
+        public static void Setup_that_stops_at_the_second_channel_unplugged() { Stops(false, Outcome.Unplugged); }
+        public static void Setup_that_stops_at_the_second_channel_restart() { Stops(false, Outcome.Restart); }
+        public static void Setup_that_stops_at_the_second_channel_unforeseen() { Stops(false, Outcome.FailedLeft, true); }
+        public static void Undo_that_stops_at_the_second_channel_busy() { Stops(true, Outcome.Busy); }
+        public static void Undo_that_stops_at_the_second_channel_failed() { Stops(true, Outcome.Failed); }
+        public static void Undo_that_stops_at_the_second_channel_unplugged() { Stops(true, Outcome.Unplugged); }
+        public static void Undo_that_stops_at_the_second_channel_restart() { Stops(true, Outcome.Restart); }
+
+        /// <summary>The first channel stops the job: nothing was changed, and the plain ending is the right one.</summary>
+        public static void A_job_that_stops_at_the_first_channel_changed_nothing()
+        {
+            foreach (bool undo in new[] { false, true })
+                foreach (Outcome t in new[] { Outcome.Busy, Outcome.Failed, Outcome.Unplugged })
+                {
+                    var p = new Pretend(undo, "C5", "C5") { At = "C5/0", Trouble = t };
+                    Result r = undo ? Work.Undo(p, null, Quiet) : Work.Setup(p, null, Quiet);
+                    Is(r.Outcome, t, undo + " " + t);
+                    Is(r.Changed, false, undo + " " + t + ": changed");
+                    Is(r.ExitCode, 4, undo + " " + t + ": exit code");
+                }
+            // one channel alone, and the driver from before is not back, or a restart is needed: that is a change
+            foreach (Outcome t in new[] { Outcome.FailedLeft, Outcome.Restart })
+            {
+                Result r = Work.Setup(new Pretend(false, "RC2") { At = "RC2/0", Trouble = t }, null, Quiet);
+                Is(r.Outcome, t, "one channel " + t);
+                Is(r.Changed, true, "one channel " + t + ": changed");
+            }
+        }
+
+        /// <summary>Pressed again while the second channel is still in use: this press changed nothing, the controller is still half set up.</summary>
+        public static void Pressed_again_it_goes_on_where_it_stopped()
+        {
+            var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Busy };
+            p.Talks.Add("C5/0"); p.Talks.Add("C5/1");
+            Work.Setup(p, null, Quiet);
+            Result again = Work.Setup(p, null, Quiet);
+            Is(again.Outcome, Outcome.Partly, "still in use");
+            Is(again.Changed, false, "this press changed nothing");
+            p.At = null;
+            Result free = Work.Setup(p, null, Quiet);
+            Is(free.Outcome, Outcome.Done, "free again");
+            Is(free.Changed, true, "the second channel was set");
+            Is(p.Tree.TrueForAll(c => c.Ready), true, "both are ready");
+            p.At = "C5/1";
+            Is(Work.Undo(p, null, Quiet).Outcome, Outcome.Partly, "Undo stops");
+            p.At = null;
+            Is(Work.Undo(p, null, Quiet).Outcome, Outcome.Undone, "Undo goes on");
+            Is(p.Tree.TrueForAll(c => c.Service == "libusb0_dji"), true, "both are back");
+        }
+
+        /// <summary>The page tries every stick channel, so one that answers is enough; it is said only when it is true of every controller.</summary>
+        public static void One_channel_that_answers_is_enough_to_fly()
+        {
+            foreach (bool talks in new[] { true, false })
+            {
+                var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Busy };
+                if (talks) p.Talks.Add("C5/0");
+                Result r = Work.Setup(p, null, Quiet);
+                Is(r.Answered, talks, "answered");
+                Is(r.Part.Usable, talks, "one can fly");
+                using (var w = new MainWindow(new Log(false), false)) Is(Words(w, p, r, false).Contains(Texts.Get(T.PartUsable)), talks, "and it is said");
+            }
+            var two = new Pretend(false, "A", "B") { At = "B/0", Trouble = Outcome.Busy };
+            two.Talks.Add("A/0");
+            Result s = Work.Setup(two, null, Quiet);
+            Is(s.Outcome, Outcome.Partly, "two controllers");
+            Is(s.Answered, true, "one of them answers");
+            Is(s.Part.Usable, false, "but not every one");
+        }
+
+        public static void Unplugged_after_the_last_change_is_no_half_job()
+        {
+            var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Unplugged, AfterTheChange = true };
+            Result r = Work.Setup(p, null, Quiet);
+            Is(r.Outcome, Outcome.Unplugged, "setup"); Is(r.Changed, true, "setup: changed"); Is(r.ExitCode, 4, "setup: exit code");
+            var gone = new Pretend(true, "C5", "C5");
+            var u = new Leaves(gone);
+            Result b = Work.Undo(u, null, Quiet);
+            Is(b.Outcome, Outcome.Unplugged, "undo"); Is(b.Changed, true, "undo: changed"); Is(b.ExitCode, 4, "undo: exit code");
+            using (var w = new MainWindow(new Log(false), false)) Is(Words(w, gone, b, true), Texts.Get(T.UndoUnplugged), "undo: the words");
+        }
+
+        /// <summary>A controller that leaves right after Undo removed the first entry.</summary>
+        private sealed class Leaves : IDevices
+        {
+            private readonly Pretend p;
+            public Leaves(Pretend p) { this.p = p; }
+            public List<StickChannel> Present() { return p.Present(); }
+            public bool IsPresent(string id) { return p.IsPresent(id); }
+            public void CheckWindowsDriver(Action<string> log) { }
+            public void Bind(StickChannel c, Action<string> log) { p.Bind(c, log); }
+            public StickChannel GiveBack(StickChannel c, Action<string> log) { p.Tree.Clear(); return null; }
+            public AskResult Ask(string id, int ms, Action<string> log) { return p.Ask(id, ms, log); }
+        }
+
+        public static void The_result_goes_through_the_pipe()
+        {
+            var r = new Result { Outcome = Outcome.Partly, Code = "a|b", Part = new Part { Undo = true, Why = Outcome.Restart, Done = 2, Of = 3, Usable = true } };
+            LaunchResult l = LaunchResult.Parse(LaunchResult.Line(r));
+            Is(l.Outcome, Outcome.Partly, "outcome"); Is(l.Code, "a b", "code");
+            Is(l.Part.Undo && l.Part.Usable && l.Part.Why == Outcome.Restart && l.Part.Done == 2 && l.Part.Of == 3, true, "how far it came");
+            Is(LaunchResult.Parse(LaunchResult.Line(new Result { Outcome = Outcome.Undone, DriverAfter = "libusb0" })).DriverAfter, "libusb0", "driver");
+            foreach (string bad in new[] { "", "0", "0||", "99|||", "x|||", "16|||", "16|||1,2,3", "16|||1,99,1,2,0", "0|||1,2,3,4,1", "0||||" }) Is(LaunchResult.Parse(bad), null, "refused '" + bad + "'");
         }
 
         private static System.Windows.Forms.Control One(System.Windows.Forms.Control root, string name)

@@ -11,7 +11,8 @@ namespace Shramko.ControllerSetup
         Title, Connect, OtherDji, Found, FoundMany, AnyController, WillChange, NothingElse, DjiAssistant, UndoAnyTime,
         Button, Again, CheckAgain, Undo, PressYes, Working, Undoing, Checking,
         Done, Already, Silent, Declined, NoAnswer, NotStarted, Unfinished, Unplugged, Busy, Restart, NoInf, Failed, FailedLeft,
-        NoController, Undone, UndoneDriver, NothingToUndo, Details
+        NoController, Undone, UndoneDriver, NothingToUndo, Details,
+        UndoUnplugged, SetupPart, UndoPart, PartUsable, PartBusy, PartFailed, PartFailedLeft, PartUnplugged, PartPressAgain, PartPressUndo
     }
 
     internal static class Texts
@@ -141,10 +142,10 @@ namespace Shramko.ControllerSetup
                 "Windows nie pozwolił uruchomić konfiguracji (błąd {0}). Nic nie zostało zmienione. Spróbuj ponownie.",
                 "Windows не дал запустить настройку (ошибка {0}). Ничего не изменилось. Попробуйте ещё раз." } },
             { T.Unfinished, new[] {
-                "The setup is taking too long. Unplug the controller, connect it again and try again.",
-                "La configuración tarda demasiado. Desconecta el mando, conéctalo otra vez e inténtalo de nuevo.",
-                "Konfiguracja trwa zbyt długo. Odłącz kontroler, podłącz go ponownie i spróbuj jeszcze raz.",
-                "Настройка идёт слишком долго. Отключите пульт, подключите его снова и попробуйте ещё раз." } },
+                "The program did not finish its work. Unplug the controller, connect it again and try again.",
+                "El programa no terminó su trabajo. Desconecta el mando, conéctalo otra vez e inténtalo de nuevo.",
+                "Program nie dokończył pracy. Odłącz kontroler, podłącz go ponownie i spróbuj jeszcze raz.",
+                "Программа не довела работу до конца. Отключите пульт, подключите его снова и попробуйте ещё раз." } },
             { T.Unplugged, new[] {
                 "The controller was disconnected in the middle. Connect it again, then press the button.",
                 "El mando se desconectó a mitad del proceso. Conéctalo otra vez y pulsa el botón.",
@@ -199,7 +200,58 @@ namespace Shramko.ControllerSetup
                 "Open the log",
                 "Abrir el registro",
                 "Otwórz dziennik",
-                "Открыть журнал" } }
+                "Открыть журнал" } },
+            { T.UndoUnplugged, new[] {
+                "The controller was disconnected in the middle. Connect it again. If \"Undo\" is still there, press it once more.",
+                "El mando se desconectó a mitad del proceso. Conéctalo otra vez. Si «Deshacer» sigue ahí, púlsalo de nuevo.",
+                "Kontroler został odłączony w trakcie. Podłącz go ponownie. Jeśli „Cofnij” nadal jest widoczne, naciśnij je jeszcze raz.",
+                "Пульт отключили посреди работы. Подключите его снова. Если «Отменить» всё ещё видно, нажмите ещё раз." } },
+            // a job that stopped between two stick channels: put together by Partly below
+            { T.SetupPart, new[] {
+                "The setup is only partly done. Stick channels with Windows' own USB driver: {0} of {1}.",
+                "La configuración está hecha solo en parte. Canales de los sticks con el controlador USB propio de Windows: {0} de {1}.",
+                "Konfiguracja jest zrobiona tylko częściowo. Kanały drążków ze sterownikiem USB z systemu Windows: {0} z {1}.",
+                "Настройка сделана только частично. Каналы стиков с собственным драйвером USB из Windows: {0} из {1}." } },
+            { T.UndoPart, new[] {
+                "The change is only partly taken back. Stick channels taken back: {0} of {1}.",
+                "El cambio está deshecho solo en parte. Canales de los sticks ya restaurados: {0} de {1}.",
+                "Zmiana jest cofnięta tylko częściowo. Kanały drążków już przywrócone: {0} z {1}.",
+                "Изменение отменено только частично. Каналы стиков, где уже всё как было: {0} из {1}." } },
+            { T.PartUsable, new[] {
+                "You can fly already: the controller gives its sticks. Go back to the browser.",
+                "Ya puedes volar: el mando transmite sus sticks. Vuelve al navegador.",
+                "Możesz już latać: kontroler przekazuje ruchy drążków. Wróć do przeglądarki.",
+                "Летать уже можно: пульт передаёт стики. Вернитесь в браузер." } },
+            { T.PartBusy, new[] {
+                "The next channel is in use by another program and was left as it was. Close DJI Assistant 2 and the simulator's browser tab.",
+                "El siguiente canal lo está usando otro programa y se ha dejado como estaba. Cierra DJI Assistant 2 y la pestaña del simulador.",
+                "Następnego kanału używa inny program, więc pozostał bez zmian. Zamknij DJI Assistant 2 i kartę symulatora w przeglądarce.",
+                "Следующий канал занят другой программой и остался как был. Закройте DJI Assistant 2 и вкладку симулятора в браузере." } },
+            { T.PartFailed, new[] {
+                "At the next channel Windows reported an error ({0}). That channel has the same driver as before.",
+                "En el siguiente canal Windows ha dado un error ({0}). Ese canal tiene el mismo controlador USB que antes.",
+                "Przy następnym kanale Windows zgłosił błąd ({0}). Ten kanał ma ten sam sterownik co wcześniej.",
+                "На следующем канале Windows сообщил об ошибке ({0}). У этого канала тот же драйвер, что и раньше." } },
+            { T.PartFailedLeft, new[] {
+                "At the next channel Windows reported an error ({0}), and its driver from before could not be put back. Unplug the controller and connect it again.",
+                "En el siguiente canal Windows ha dado un error ({0}) y no se pudo recuperar su controlador USB anterior. Desconecta el mando y conéctalo otra vez.",
+                "Przy następnym kanale Windows zgłosił błąd ({0}) i nie udało się przywrócić jego poprzedniego sterownika. Odłącz kontroler i podłącz go ponownie.",
+                "На следующем канале Windows сообщил об ошибке ({0}), и его прежний драйвер вернуть не удалось. Отключите пульт и подключите его снова." } },
+            { T.PartUnplugged, new[] {
+                "The controller was disconnected in the middle. Connect it again.",
+                "El mando se desconectó a mitad del proceso. Conéctalo otra vez.",
+                "Kontroler został odłączony w trakcie. Podłącz go ponownie.",
+                "Пульт отключили посреди работы. Подключите его снова." } },
+            { T.PartPressAgain, new[] {
+                "Press \"Try again\" to finish, or \"Undo\" to take everything back.",
+                "Pulsa «Intentar de nuevo» para terminar, o «Deshacer» para volver atrás del todo.",
+                "Naciśnij „Spróbuj ponownie”, aby dokończyć, albo „Cofnij”, aby cofnąć wszystko.",
+                "Нажмите «Попробовать ещё раз», чтобы закончить, или «Отменить», чтобы вернуть всё как было." } },
+            { T.PartPressUndo, new[] {
+                "Press \"Undo\" again to take back the rest.",
+                "Pulsa «Deshacer» otra vez para deshacer el resto.",
+                "Naciśnij jeszcze raz „Cofnij”, aby cofnąć resztę.",
+                "Нажмите «Отменить» ещё раз, чтобы вернуть остальное." } }
         };
 
         private static int language = Of(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
@@ -214,7 +266,23 @@ namespace Shramko.ControllerSetup
 
         public static string Get(T t) { return All[t][language]; }
 
-        public static string Get(T t, object value) { return string.Format(CultureInfo.CurrentCulture, All[t][language], value); }
+        public static string Get(T t, params object[] values) { return string.Format(CultureInfo.CurrentCulture, All[t][language], values); }
+
+        /// <summary>What was changed and what was not, why it stopped, what to close or connect, and the button that finishes or undoes it.</summary>
+        public static string Partly(Part p, string code)
+        {
+            string s = p.Usable ? Get(T.PartUsable) + "\r\n\r\n" : "";
+            s += Get(p.Undo ? T.UndoPart : T.SetupPart, p.Done, p.Of) + " ";
+            switch (p.Why)
+            {
+                case Outcome.Restart: return s + Get(T.Restart); // nothing to press before the restart
+                case Outcome.Busy: s += Get(T.PartBusy); break;
+                case Outcome.Unplugged: s += Get(T.PartUnplugged); break;
+                case Outcome.Failed: s += Get(T.PartFailed, code); break;
+                default: s += Get(T.PartFailedLeft, code); break;
+            }
+            return s + " " + Get(p.Undo ? T.PartPressUndo : T.PartPressAgain);
+        }
 
         /// <summary>For the tests: every text in every language.</summary>
         public static string In(T t, int languageIndex) { return All[t][languageIndex]; }

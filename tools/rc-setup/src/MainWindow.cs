@@ -31,6 +31,8 @@ namespace Shramko.ControllerSetup
         private T? outcome;
         private string outcomeText;
         private bool outcomeIsProblem;
+        /// <summary>the last press was "Undo": then the green button is no "Try again", it would set the controller up</summary>
+        private bool outcomeOfUndo;
 
         /// <summary>live false: the window looks at no device by itself (the tests show it what they want, see Preview)</summary>
         public MainWindow(Log log, bool live)
@@ -202,10 +204,10 @@ namespace Shramko.ControllerSetup
 
             bool other = s.Controllers.Exists(c => c.Channels.Exists(x => x.OtherDriver));
             Put(change, Texts.Get(T.WillChange) + "\r\n" + Texts.Get(T.NothingElse) + " " + Texts.Get(other ? T.DjiAssistant : T.UndoAnyTime));
-            change.Visible = !ready;
+            change.Visible = !ready && outcome != T.SetupPart; // there the words say it already, channel by channel
 
             bool check = outcome == T.Silent && ready;
-            Put(button, Texts.Get(check ? T.CheckAgain : outcome != null && outcomeIsProblem ? T.Again : T.Button));
+            Put(button, Texts.Get(check ? T.CheckAgain : outcome != null && outcomeIsProblem && !outcomeOfUndo ? T.Again : T.Button));
             button.Visible = !ready || check;
             button.Enabled = there;
             undo.Visible = s.Controllers.Exists(c => c.Channels.Exists(x => x.Ours));
@@ -258,7 +260,7 @@ namespace Shramko.ControllerSetup
                     log.Write("unexpected: " + e.GetType().Name + " " + e.Message);
                     r = new LaunchResult { Launch = Launch.NotStarted, Code = e.GetType().Name };
                 }
-                Do(() => Finish(r));
+                Do(() => Finish(r, isUndo));
             }) { IsBackground = true };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
@@ -273,22 +275,22 @@ namespace Shramko.ControllerSetup
                 Result r;
                 try
                 {
-                    var all = new System.Collections.Generic.List<StickChannel>();
-                    foreach (Controller c in Pnp.Read().Controllers) all.AddRange(c.Channels);
-                    r = all.Count == 0 ? new Result { Outcome = Outcome.NoController } : Work.Prove(all, log.Write);
+                    System.Collections.Generic.List<StickChannel> all = Work.Windows.Present();
+                    r = all.Count == 0 ? new Result { Outcome = Outcome.NoController } : Work.Prove(Work.Windows, all, log.Write);
                 }
                 catch (Exception e)
                 {
                     log.Write("unexpected: " + e.GetType().Name + " " + e.Message);
                     r = new Result { Outcome = Outcome.Silent };
                 }
-                Do(() => Finish(new LaunchResult { Launch = Launch.Finished, Outcome = r.Outcome }));
+                Do(() => Finish(new LaunchResult { Launch = Launch.Finished, Outcome = r.Outcome }, false));
             });
         }
 
-        private void Finish(LaunchResult r)
+        private void Finish(LaunchResult r, bool isUndo)
         {
             busy = false;
+            outcomeOfUndo = isUndo;
             switch (r.Launch)
             {
                 case Launch.Declined: Say(T.Declined, true, null); break;
@@ -315,7 +317,7 @@ namespace Shramko.ControllerSetup
                 case Outcome.Already: Say(T.Already, false, null); break;
                 case Outcome.Silent: Say(T.Silent, true, null); break;
                 case Outcome.NoController: Say(T.NoController, true, null); break;
-                case Outcome.Unplugged: Say(T.Unplugged, true, null); break;
+                case Outcome.Unplugged: Say(outcomeOfUndo ? T.UndoUnplugged : T.Unplugged, true, null); break;
                 case Outcome.Busy: Say(T.Busy, true, null); break;
                 case Outcome.Restart: Say(T.Restart, true, null); break;
                 case Outcome.NoInf: Say(T.NoInf, true, null); break;
@@ -323,6 +325,11 @@ namespace Shramko.ControllerSetup
                 case Outcome.Undone: Say(r.DriverAfter.Length == 0 ? T.Undone : T.UndoneDriver, false, r.DriverAfter); break;
                 case Outcome.NothingToUndo: Say(T.NothingToUndo, false, null); break;
                 case Outcome.Failed: Say(T.Failed, true, r.Code); break;
+                case Outcome.Partly:
+                    outcome = r.Part.Undo ? T.UndoPart : T.SetupPart;
+                    outcomeIsProblem = true;
+                    outcomeText = Texts.Partly(r.Part, r.Code);
+                    break;
                 case Outcome.NotElevated:
                 case Outcome.NotAllowed: Say(T.NotStarted, true, Result.Word(r.Outcome)); break;
                 default: Say(T.FailedLeft, true, r.Code); break;
@@ -337,11 +344,12 @@ namespace Shramko.ControllerSetup
         }
 
         /// <summary>For the tests: the window as it looks with these controllers and after this ending.</summary>
-        internal void Preview(Snapshot s, Outcome? ending, string code, string driverAfter)
+        internal void Preview(Snapshot s, LaunchResult ending, bool isUndo)
         {
             now = s;
             outcome = null;
-            if (ending != null) SayOutcome(new LaunchResult { Outcome = ending.Value, Code = code, DriverAfter = driverAfter });
+            outcomeOfUndo = isUndo;
+            if (ending != null) SayOutcome(ending);
             Show(s);
         }
 

@@ -1,5 +1,7 @@
-// The Windows calls this program makes. Every library comes from System32 only: the program is usually started from the
-// Downloads folder, and a file with a library's name lying there must never be loaded into it (it runs with rights).
+// The Windows calls this program makes. Their libraries come from System32 only: the program is usually started from the
+// Downloads folder, and a file with a Windows library's name lying there is not loaded into it. This holds for these
+// libraries and no further: .NET Framework itself reads "<name of the exe>.config" from the exe's folder before Main, and
+// such a file can name a .NET library to run. Nothing in the program can prevent that (README.md, "Known limits").
 
 using System;
 using System.Runtime.InteropServices;

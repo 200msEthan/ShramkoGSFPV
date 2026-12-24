@@ -2,6 +2,7 @@
 // ("Do you want to allow this app to make changes?") and listens to it through a pipe with a random name.
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -21,6 +22,34 @@ namespace Shramko.ControllerSetup
         public Outcome Outcome;
         public string Code = "";
         public string DriverAfter = "";
+        public Part Part;
+
+        /// <summary>The result as the part with rights writes it into the pipe: outcome, code, driver, and how far it came.</summary>
+        public static string Line(Result r)
+        {
+            string part = r.Part == null ? "" : (r.Part.Undo ? 1 : 0) + "," + (int)r.Part.Why + "," + r.Part.Done + "," + r.Part.Of + "," + (r.Part.Usable ? 1 : 0);
+            return (int)r.Outcome + "|" + r.Code.Replace('|', ' ') + "|" + r.DriverAfter.Replace('|', ' ') + "|" + part;
+        }
+
+        /// <summary>Reads such a line; null when it is none.</summary>
+        public static LaunchResult Parse(string s)
+        {
+            string[] p = s.Split('|');
+            int o;
+            if (p.Length != 4 || !int.TryParse(p[0], out o) || !Enum.IsDefined(typeof(Outcome), o)) return null;
+            var r = new LaunchResult { Launch = Launch.Finished, Outcome = (Outcome)o, Code = p[1], DriverAfter = p[2] };
+            if (r.Outcome != Outcome.Partly) return p[3].Length == 0 ? r : null;
+            var n = new List<int>();
+            foreach (string x in p[3].Split(','))
+            {
+                int v;
+                if (!int.TryParse(x, out v)) return null;
+                n.Add(v);
+            }
+            if (n.Count != 5 || !Enum.IsDefined(typeof(Outcome), n[1])) return null;
+            r.Part = new Part { Undo = n[0] == 1, Why = (Outcome)n[1], Done = n[2], Of = n[3], Usable = n[4] == 1 };
+            return r;
+        }
     }
 
     internal static class Elevate
@@ -80,7 +109,7 @@ namespace Shramko.ControllerSetup
                         while ((line = r.ReadLine()) != null)
                         {
                             if (line.StartsWith("L", StringComparison.Ordinal)) log(line.Substring(1));
-                            else if (line.StartsWith("R", StringComparison.Ordinal)) result = Parse(line.Substring(1)) ?? result;
+                            else if (line.StartsWith("R", StringComparison.Ordinal)) result = LaunchResult.Parse(line.Substring(1)) ?? result;
                         }
                     }
                 }
@@ -99,15 +128,7 @@ namespace Shramko.ControllerSetup
             uint code;
             if (!Native.GetExitCodeProcess(process, out code)) throw new Win32Exception(Marshal.GetLastWin32Error());
             log("the job ended without a word, exit code " + code);
-            return new LaunchResult { Launch = Launch.Finished, Outcome = Outcome.FailedLeft, Code = "exit " + code };
-        }
-
-        private static LaunchResult Parse(string s)
-        {
-            string[] p = s.Split('|');
-            int o;
-            if (p.Length != 3 || !int.TryParse(p[0], out o) || !Enum.IsDefined(typeof(Outcome), o)) return null;
-            return new LaunchResult { Launch = Launch.Finished, Outcome = (Outcome)o, Code = p[1], DriverAfter = p[2] };
+            return new LaunchResult { Launch = Launch.Unfinished }; // nobody knows how far it came, so nothing is claimed
         }
     }
 }

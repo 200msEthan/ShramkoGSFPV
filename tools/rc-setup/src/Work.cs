@@ -35,7 +35,26 @@ namespace Shramko.ControllerSetup
         /// <summary>the job did not end in time (the window's word)</summary>
         Unfinished,
         Undone,
-        NothingToUndo
+        NothingToUndo,
+        /// <summary>several stick channels: some have the change, the job stopped at the next one (Result.Part)</summary>
+        Partly
+    }
+
+    /// <summary>A job that stopped between two stick channels: how far it came and what stopped it.</summary>
+    internal sealed class Part
+    {
+        /// <summary>Busy, Failed, FailedLeft, Unplugged or Restart: how it stands with the channel that stopped the job</summary>
+        public Outcome Why;
+        public bool Undo;
+        /// <summary>channels that are done (set up, or for Undo taken back), of all that were to be done</summary>
+        public int Done, Of;
+        /// <summary>after Setup: every connected controller gives its sticks already (or the browser is reading them), so one can fly</summary>
+        public bool Usable;
+
+        public Json ToJson()
+        {
+            return new Json().Add("done", Done).Add("of", Of).Add("stoppedBy", Result.Word(Why)).Add("usable", Usable);
+        }
     }
 
     internal sealed class Result
@@ -48,6 +67,8 @@ namespace Shramko.ControllerSetup
         public int[] Sticks;
         /// <summary>after Undo: the driver Windows chose, empty for none</summary>
         public string DriverAfter = "";
+        /// <summary>only with Outcome.Partly</summary>
+        public Part Part;
 
         public int ExitCode
         {
@@ -97,6 +118,9 @@ namespace Shramko.ControllerSetup
                 return new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator);
         }
 
+        /// <summary>the real devices; the tests bring their own</summary>
+        public static readonly IDevices Windows = new WindowsDevices();
+
         public static Result Run(bool undo, string device, Action<string> log)
         {
             try
@@ -112,14 +136,14 @@ namespace Shramko.ControllerSetup
                 using (var one = new Mutex(true, @"Global\ShramkoControllerSetup.Work", out first))
                 {
                     if (!first && !Wait(one)) return new Result { Outcome = Outcome.Busy, Code = "second copy", Why = "another copy of this program is working" };
-                    try { return undo ? Undo(device, log) : Setup(device, log); }
+                    try { return undo ? Undo(Windows, device, log) : Setup(Windows, device, log); }
                     finally { one.ReleaseMutex(); }
                 }
             }
             catch (WorkError e)
             {
                 log("result: " + Result.Word(e.Outcome) + ", " + e.Message);
-                return new Result { Outcome = e.Outcome, Code = e.Code, Why = e.Message };
+                return new Result { Outcome = e.Outcome, Code = e.Code, Why = e.Message, Changed = e.Changed };
             }
             catch (UnauthorizedAccessException)
             {
@@ -127,8 +151,9 @@ namespace Shramko.ControllerSetup
             }
             catch (Exception e)
             {
+                // the jobs answer for every error on a channel themselves (Stopped), so this one came before any change
                 log("unexpected: " + e.GetType().Name + " " + Mask.Text(e.Message));
-                return new Result { Outcome = Outcome.FailedLeft, Code = e.GetType().Name, Why = Mask.Text(e.Message) };
+                return new Result { Outcome = Outcome.Failed, Code = e.GetType().Name, Why = Mask.Text(e.Message) };
             }
         }
 
@@ -138,29 +163,33 @@ namespace Shramko.ControllerSetup
             catch (AbandonedMutexException) { return true; }
         }
 
-        private static List<StickChannel> Chosen(string device)
+        private static List<StickChannel> Chosen(IDevices w, string device)
         {
-            var list = new List<StickChannel>();
-            foreach (Controller c in Pnp.Read().Controllers)
-                foreach (StickChannel s in c.Channels)
-                    if (device == null || string.Equals(device, s.InstanceId, StringComparison.OrdinalIgnoreCase)) list.Add(s);
-            return list;
+            return w.Present().FindAll(s => device == null || string.Equals(device, s.InstanceId, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static Result Setup(string device, Action<string> log)
+        internal static Result Setup(IDevices w, string device, Action<string> log)
         {
-            List<StickChannel> all = Chosen(device);
+            List<StickChannel> all = Chosen(w, device);
             if (all.Count == 0) return new Result { Outcome = Outcome.NoController, Why = "no DJI controller with a stick channel is connected" };
             bool changed = false;
+            int done = all.FindAll(c => c.Ready).Count;
             foreach (StickChannel c in all)
             {
                 log(Mask.Text(c.InstanceId) + ": " + Driver.Describe(c) + (c.Ready ? ", nothing to do" : ""));
                 if (c.Ready) continue;
-                if (!changed) Driver.CheckWindowsDriver(log);
-                Driver.Bind(c, log);
+                try
+                {
+                    if (!changed) w.CheckWindowsDriver(log);
+                    w.Bind(c, log);
+                }
+                catch (Exception e) { return Stopped(w, all, false, done, changed, e, log); }
                 changed = true;
+                done++;
             }
-            Result r = Prove(all, log);
+            Result r;
+            try { r = Prove(w, all, log); }
+            catch (Exception e) { r = new Result { Outcome = Outcome.Silent, Code = e.GetType().Name, Why = "the driver is set, asking the controller failed: " + Mask.Text(e.Message) }; }
             r.Changed = changed;
             if (!changed && (r.Outcome == Outcome.Done || r.Outcome == Outcome.InUse)) r.Outcome = Outcome.Already;
             log("result: " + Result.Word(r.Outcome));
@@ -168,10 +197,44 @@ namespace Shramko.ControllerSetup
         }
 
         /// <summary>
+        /// A job stopped at one channel. When other channels have the change (made now or in an earlier press), the ending of that
+        /// one channel ("nothing was changed", "the same driver as before") would be false for the controller: then the ending is
+        /// Partly, with the count and the reason. After Setup the finished channels are asked for the sticks: a controller with two
+        /// channels tells them on either, and the page tries both, so one that answers is enough to fly.
+        /// </summary>
+        private static Result Stopped(IDevices w, List<StickChannel> all, bool undo, int done, bool changed, Exception any, Action<string> log)
+        {
+            WorkError e = any as WorkError ?? new WorkError(Outcome.FailedLeft, any.GetType().Name, any.GetType().Name + " " + Mask.Text(any.Message)) { Changed = true };
+            var r = new Result { Outcome = e.Outcome, Code = e.Code, Why = e.Message, Changed = changed || e.Changed };
+            if (e.Set) done++;
+            bool known = e.Outcome == Outcome.Busy || e.Outcome == Outcome.Failed || e.Outcome == Outcome.FailedLeft || e.Outcome == Outcome.Unplugged || e.Outcome == Outcome.Restart;
+            if (done > 0 && done < all.Count && (changed || known))
+            {
+                r.Outcome = Outcome.Partly;
+                r.Part = new Part { Undo = undo, Why = known ? e.Outcome : Outcome.Failed, Done = done, Of = all.Count };
+                r.Why = done + " of " + all.Count + " stick channels done, then: " + e.Message;
+                if (!undo)
+                {
+                    try
+                    {
+                        List<StickChannel> set = w.Present().FindAll(c => c.Ready && all.Exists(a => a.InstanceId == c.InstanceId));
+                        Result p = Prove(w, set, log);
+                        r.Answered = p.Answered;
+                        r.Sticks = p.Sticks;
+                        r.Part.Usable = (p.Outcome == Outcome.Done || p.Outcome == Outcome.InUse) && all.TrueForAll(a => set.Exists(c => c.ParentId == a.ParentId));
+                    }
+                    catch (Exception x) { log("asking for the sticks failed: " + x.GetType().Name + " " + Mask.Text(x.Message)); }
+                }
+            }
+            log("result: " + Result.Word(r.Outcome) + ", " + r.Why);
+            return r;
+        }
+
+        /// <summary>
         /// Asks every controller for its sticks. Good is an answer on one of its channels (a controller with two uses one of them), or
         /// a channel the browser holds already.
         /// </summary>
-        public static Result Prove(List<StickChannel> all, Action<string> log)
+        public static Result Prove(IDevices w, List<StickChannel> all, Action<string> log)
         {
             var r = new Result { Outcome = Outcome.Done };
             var byController = new Dictionary<string, List<StickChannel>>(StringComparer.OrdinalIgnoreCase);
@@ -186,10 +249,10 @@ namespace Shramko.ControllerSetup
                 bool answered = false, inUse = false, gone = false;
                 foreach (StickChannel c in one)
                 {
-                    AskResult a = Channel.Ask(c.InstanceId, answered ? SecondMs : AnswerMs, log);
+                    AskResult a = w.Ask(c.InstanceId, answered ? SecondMs : AnswerMs, log);
                     if (a.State == Reply.Answered) { answered = true; r.Sticks = r.Sticks ?? a.Sticks; }
                     else if (a.State == Reply.InUse) inUse = true;
-                    else if (!Pnp.IsPresent(c.InstanceId)) gone = true;
+                    else if (!w.IsPresent(c.InstanceId)) gone = true;
                 }
                 if (answered) r.Answered = true;
                 else if (inUse) { if (r.Outcome == Outcome.Done) r.Outcome = Outcome.InUse; }
@@ -202,20 +265,28 @@ namespace Shramko.ControllerSetup
             return r;
         }
 
-        private static Result Undo(string device, Action<string> log)
+        internal static Result Undo(IDevices w, string device, Action<string> log)
         {
-            List<StickChannel> all = Chosen(device);
+            List<StickChannel> all = Chosen(w, device);
             if (all.Count == 0) return new Result { Outcome = Outcome.NoController, Why = "no DJI controller with a stick channel is connected" };
             List<StickChannel> ours = all.FindAll(c => c.Ours);
             if (ours.Count == 0) return new Result { Outcome = Outcome.NothingToUndo, Why = "this program's change is not on the controller" };
             var r = new Result { Outcome = Outcome.Undone };
+            int done = 0;
             foreach (StickChannel c in ours)
             {
                 log(Mask.Text(c.InstanceId) + ": " + Driver.Describe(c));
-                StickChannel now = Driver.GiveBack(c, log);
+                StickChannel now;
+                try
+                {
+                    now = w.GiveBack(c, log);
+                    if (now != null && now.Ours && now.Ready) throw new WorkError(Outcome.Failed, "still WinUSB", "Windows put the same driver back");
+                }
+                catch (Exception e) { return Stopped(w, ours, true, done, done > 0, e, log); }
+                done++;
                 r.Changed = true;
+                // the controller has left, but the entry is removed all the same: Windows chooses anew at the next plug-in
                 if (now == null) { r.Outcome = Outcome.Unplugged; r.Why = "the controller was unplugged"; continue; }
-                if (now.Ours && now.Ready) throw new WorkError(Outcome.Failed, "still WinUSB", "Windows put the same driver back");
                 if (now.Service.Length > 0) r.DriverAfter = now.Service;
             }
             log("result: " + Result.Word(r.Outcome) + ", driver now: " + (r.DriverAfter.Length == 0 ? "none" : r.DriverAfter));

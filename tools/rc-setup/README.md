@@ -26,7 +26,8 @@ driver comes, so a page needs a time limit of its own there.
   the channel.
 - Nothing in the controller. The only thing sent to it is the question "where are your sticks" (DUML set 06, id 01, no
   content).
-- A log without serial numbers: `%LOCALAPPDATA%\ShramkoControllerSetup\log.txt`.
+- A log without serial numbers, written by the window: `%LOCALAPPDATA%\ShramkoControllerSetup\log.txt`. The part that runs
+  with rights writes no file.
 
 It touches only the USB devices 2CA3:1021 (DJI RC 2) and 2CA3:1020, and of those only interfaces of class FF.43.01. Drones and
 goggles (2CA3:0020) and every other device are refused, also when named on the command line. No network, no telemetry, no
@@ -45,11 +46,20 @@ Seen in the rehearsal (below) on Windows Server 2025 and 2022 with Chrome 159 an
   there.
 - A browser tab that has the channel open keeps it: "Undo" then says that the controller is in use, and changes nothing.
 - Now and then Chrome misses a controller at the moment it is plugged in and does not list it. Cable out and in helps.
+- A controller with two stick channels (2CA3:1020) is done channel by channel. When the second one is in use, fails, is
+  unplugged or needs a restart, the window says how many channels are done and what to do; "Try again" goes on from there,
+  "Undo" takes back what was done. One channel is enough to fly, because the page tries both; the window says so when the
+  controller answered on it.
 
 ## Undo
 
 The small "Undo" in the window. The channel's entry is removed and Windows chooses again: DJI's driver when DJI Assistant 2 is
-installed, otherwise none, as on a new computer. Undo does nothing to a driver that another program put there.
+installed, otherwise none, as on a new computer.
+
+- It works on the controllers that are connected at that moment. For a controller that was set up in another USB socket without
+  having a serial number, or for a second controller, connect it there and press "Undo" again.
+- It takes back Windows' own driver whoever put it on the stick channel: the program cannot tell its own setup from the same
+  choice made by hand in Device Manager. Any other driver (DJI's, or one made with Zadig) it leaves alone.
 
 ## Command line (for tests)
 
@@ -63,7 +73,12 @@ installed, otherwise none, as on a new computer. Undo does nothing to a driver t
 
 `outcome` is one of `done`, `already`, `silent` (set up, no answer from the controller yet), `in-use-by-browser` (set up, the
 browser took the channel first), `undone`, `nothing-to-undo`, `no-controller`, `not-elevated`, `not-allowed`, `busy`,
-`unplugged`, `restart`, `no-winusb-inf`, `failed` (the driver from before is back), `failed-driver-not-back`, `bad-arguments`.
+`unplugged`, `restart`, `no-winusb-inf`, `failed` (the driver from before is back), `failed-driver-not-back`, `partly`,
+`bad-arguments`. `changed` says whether this run changed anything, also when it did not finish.
+
+`partly` (exit code 4): some stick channels are done and the job stopped at the next one. `part` then has `done` and `of` (the
+count), `stoppedBy` (`busy`, `failed`, `failed-driver-not-back`, `unplugged` or `restart`) and `usable` (every connected
+controller gives its sticks already).
 
 From PowerShell pipe the output (`... --status | Out-String`), or it does not wait for a program with a window.
 
@@ -89,13 +104,36 @@ certutil -hashfile ShramkoControllerSetup.exe SHA256
 
 The number must be the one in the release notes and in `apps/fly/src/devices/rc-setup.ts`.
 
+## Known limits
+
+- **A file planted beside the program.** .NET Framework reads `ShramkoControllerSetup.exe.config` from the folder of the exe
+  before the first line of the program runs, and such a file can name a .NET library in the same folder to run inside it, also
+  in the part that has rights after "Yes". Nothing in the program can prevent that. It takes two extra files with fitting
+  names in the folder of the exe, usually Downloads: from a web page that got the person to save both, or from a program that
+  already runs as this person. Windows' own libraries are not taken from there. For the careful: move the exe into a new, empty
+  folder and start it there. The thorough repair, a part with rights that does not use .NET Framework, is open.
+- **Not signed.** The exe has no publisher's signature, so Windows may warn about an unknown publisher; the SHA-256 above is
+  the only proof that the file is ours.
+
+## Making a release
+
+1. Take the file only from a green run of `rc2-rehearsal` on `main`: artifact `ShramkoControllerSetup`, with its SHA-256.
+   Never from a branch or a pull request, never a file that somebody sends.
+2. Build the same commit on another computer (see Build) and compare: `certutil -hashfile` must give the same number. If it
+   does not, nothing is published.
+3. The same number stands in `apps/fly/src/devices/rc-setup.ts` on `main`, so the page and the release name one file.
+4. Tag that commit of `main` with `controller-setup-v1.0.0`. The release has the exe alone, unpacked; its notes give the
+   SHA-256, the commit and the run, link `LICENSE`, and say that the exe is not signed and how to check it.
+5. Download the file from the published release and check its SHA-256 once more. A published file is never replaced: a repair
+   gets a new version, a new tag and a new number in the page.
+
 ## The rehearsal
 
 `rehearsal/` proves the program on GitHub's Windows machines (`.github/workflows/rc2-rehearsal.yml`), never on a person's
 computer: `virtual-controller.mjs` plays a DJI RC 2 over USB/IP, Windows sees a real USB device, the machine's own Google
 Chrome opens it, and `run.mjs` goes through the story step by step (refused, set up, the same page opens the channel, cable out
-and in, Undo, another program's driver on the channel, the cable pulled in the middle, other DJI devices, two controllers, the
-window in four languages). A second run without the program must go red. `site-step.mjs` opens a release build of the simulator
+and in, Undo, another program's driver on the channel, the cable pulled in the middle, other DJI devices, two controllers, a
+controller with one of its two channels in use, the window in four languages). A second run without the program must go red. `site-step.mjs` opens a release build of the simulator
 with the same controller, picks it in Chrome's own list with the mouse, runs the program beside the open page and looks whether
 the page goes on by itself. By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
 `[site:<branch>]` in the commit message.
