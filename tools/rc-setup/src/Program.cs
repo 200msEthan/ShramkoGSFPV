@@ -1,11 +1,13 @@
-// Shramko controller setup: puts Windows' own USB driver on the stick channel of a DJI controller, once, so a browser can
-// read the sticks (README.md). Without arguments it opens its window. No network, no telemetry, no autostart.
+// Shramko controller setup: puts Windows' own USB driver on the stick channel of a DJI controller, so a browser can read the
+// sticks, and leaves a small Windows service that hands the channel to DJI's programs while one is open (README.md). Without
+// arguments it opens its window. No network, no telemetry.
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
@@ -23,7 +25,9 @@ namespace Shramko.ControllerSetup
             if (o.Language != null) Texts.Use(o.Language);
             switch (o.Mode)
             {
-                case Options.Kind.Window: return OpenWindow();
+                case Options.Kind.Window: return OpenWindow(false);
+                case Options.Kind.Uninstall: return OpenWindow(true); // "Uninstall" in Windows' list of apps
+                case Options.Kind.Service: return TurnService.RunIt();
                 case Options.Kind.Worker: return RunWorker(o);
                 case Options.Kind.Status: return Print(StatusJson(o), Pnp.Read().Controllers.Count == 0 ? 2 : 0);
                 case Options.Kind.Setup:
@@ -34,7 +38,8 @@ namespace Shramko.ControllerSetup
 
         // ---- the window -------------------------------------------------------------------------------------------------
 
-        private static int OpenWindow()
+        [MethodImpl(MethodImplOptions.NoInlining)] // the service never loads the window's libraries
+        private static int OpenWindow(bool uninstall)
         {
             bool first;
             using (var one = new Mutex(true, @"Local\ShramkoControllerSetup.Window", out first))
@@ -47,7 +52,7 @@ namespace Shramko.ControllerSetup
                 }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new MainWindow(new Log(true), true));
+                Application.Run(new MainWindow(new Log(true), true, uninstall));
                 GC.KeepAlive(one);
             }
             return 0;
@@ -99,15 +104,15 @@ namespace Shramko.ControllerSetup
                     .Add("code", r.Code.Length == 0 ? null : r.Code)
                     .Add("part", r.Part == null ? null : r.Part.ToJson())
                     .Add("driverAfter", o.Mode == Options.Kind.Undo && r.Outcome == Outcome.Undone ? (r.DriverAfter.Length == 0 ? "none" : r.DriverAfter) : null);
-                Snapshot now = Pnp.Read();
-                return Print(j.Add("state", now.State).Add("controllers", now.Controllers.ConvertAll(c => c.ToJson())).Add("log", lines), r.ExitCode);
+                Snapshot now = Pnp.Now();
+                return Print(j.Add("state", now.State).Add("service", now.Part.ToJson()).Add("dji", now.Dji.ToJson()).Add("controllers", now.Controllers.ConvertAll(c => c.ToJson())).Add("log", lines), r.ExitCode);
             }
         }
 
         private static Json StatusJson(Options o)
         {
-            Snapshot s = Pnp.Read();
-            Json j = Head("status").Add("verdict", s.State).Add("otherDji", s.OtherDji);
+            Snapshot s = Pnp.Now();
+            Json j = Head("status").Add("verdict", s.State).Add("otherDji", s.OtherDji).Add("service", s.Part.ToJson()).Add("dji", s.Dji.ToJson());
             if (o.Device != null) j.Add("deviceAllowed", Pnp.ReadChannel(o.Device) != null);
             return j.Add("controllers", s.Controllers.ConvertAll(c => c.ToJson()));
         }

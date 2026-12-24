@@ -37,7 +37,13 @@ namespace Shramko.ControllerSetup
         Undone,
         NothingToUndo,
         /// <summary>several stick channels: some have the change, the job stopped at the next one (Result.Part)</summary>
-        Partly
+        Partly,
+        /// <summary>set up, and a DJI program has the controller now; the service gives it to the simulator afterwards</summary>
+        WithDji,
+        /// <summary>the part that stays could not be installed; nothing was changed</summary>
+        StayFailed,
+        /// <summary>Undo gave the controller back, but the part that stays could not be removed</summary>
+        StayLeft
     }
 
     /// <summary>A job that stopped between two stick channels: how far it came and what stopped it.</summary>
@@ -80,6 +86,7 @@ namespace Shramko.ControllerSetup
                     case Outcome.Already:
                     case Outcome.Silent:
                     case Outcome.InUse:
+                    case Outcome.WithDji:
                     case Outcome.Undone:
                     case Outcome.NothingToUndo: return 0;
                     case Outcome.NoController: return 2;
@@ -100,6 +107,9 @@ namespace Shramko.ControllerSetup
                 case Outcome.FailedLeft: return "failed-driver-not-back";
                 case Outcome.NothingToUndo: return "nothing-to-undo";
                 case Outcome.NoInf: return "no-winusb-inf";
+                case Outcome.WithDji: return "with-dji";
+                case Outcome.StayFailed: return "part-not-installed";
+                case Outcome.StayLeft: return "part-not-removed";
                 default: return o.ToString().ToLowerInvariant();
             }
         }
@@ -118,8 +128,9 @@ namespace Shramko.ControllerSetup
                 return new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator);
         }
 
-        /// <summary>the real devices; the tests bring their own</summary>
+        /// <summary>the real devices and the real part that stays; the tests bring their own</summary>
         public static readonly IDevices Windows = new WindowsDevices();
+        public static readonly IStay Part = new Stay();
 
         public static Result Run(bool undo, string device, Action<string> log)
         {
@@ -136,7 +147,7 @@ namespace Shramko.ControllerSetup
                 using (var one = new Mutex(true, @"Global\ShramkoControllerSetup.Work", out first))
                 {
                     if (!first && !Wait(one)) return new Result { Outcome = Outcome.Busy, Code = "second copy", Why = "another copy of this program is working" };
-                    try { return undo ? Undo(Windows, device, log) : Setup(Windows, device, log); }
+                    try { return undo ? Undo(Windows, Part, device, log) : Setup(Windows, Part, device, log); }
                     finally { one.ReleaseMutex(); }
                 }
             }
@@ -168,10 +179,104 @@ namespace Shramko.ControllerSetup
             return w.Present().FindAll(s => device == null || string.Equals(device, s.InstanceId, StringComparison.OrdinalIgnoreCase));
         }
 
-        internal static Result Setup(IDevices w, string device, Action<string> log)
+        /// <summary>
+        /// The button: the part that stays (Stay.cs) and the driver on every stick channel. With --device only that channel, and the
+        /// part is left as it is. While the driver is changed here the service stands still, so the two never work at once.
+        /// </summary>
+        internal static Result Setup(IDevices w, IStay stay, string device, Action<string> log)
         {
             List<StickChannel> all = Chosen(w, device);
             if (all.Count == 0) return new Result { Outcome = Outcome.NoController, Why = "no DJI controller with a stick channel is connected" };
+            StayState part = stay.Read();
+            bool install = device == null && !part.Good;
+            DjiNow dji = w.Dji();
+            if (part.Good && dji.Work == AtWork.Yes) return WithDji(dji, false, log);
+            if (!install && all.TrueForAll(c => c.Ready)) return Channels(w, all, null, log);
+
+            if (install)
+            {
+                w.CheckWindowsDriver(log); // before the first change
+                try
+                {
+                    if (part.Installed) stay.Stop(log);
+                    stay.Install(log);
+                    stay.Start(log); // a service that cannot run is found out before the controller is touched
+                }
+                catch (Exception e) { return NoPart(w, stay, part, e, log); }
+                if (dji.Work == AtWork.Yes) return WithDji(dji, true, log); // the service takes it from here
+            }
+            if (install || part.Running) stay.Stop(log);
+            string failed = null;
+            Result r = Channels(w, all, () =>
+            {
+                try { if (install || part.Running) stay.Start(log); }
+                catch (Exception e) { log("the service did not start again: " + e.Message); failed = e.Message; }
+            }, log);
+            bool touched = r.Changed;
+            if (install && failed == null)
+            {
+                r.Changed = true;
+                if (r.Outcome == Outcome.Already) r.Outcome = Outcome.Done; // the driver was there from version 1.0, the part is new
+            }
+            // DJI's background part has the channel open: the service waits for it, the person need not
+            if (failed == null && r.Outcome == Outcome.Busy && dji.Work == AtWork.Background && (install || part.Good)) return WithDji(dji, install, log);
+            bool ours = w.Present().Exists(c => c.Ours);
+            if (install && !part.Installed && (failed != null || (!ours && !touched && Unchanged(r.Outcome))))
+            {
+                // without the part DJI's programs would not see the controller, so then the driver goes back too
+                if (failed != null)
+                {
+                    try { foreach (StickChannel c in w.Present()) if (c.Ours) w.GiveBack(c, log); }
+                    catch (Exception e) { log("could not put it back: " + e.Message); return Ended(new Result { Outcome = Outcome.FailedLeft, Code = "service", Why = failed, Changed = true }, log); }
+                }
+                Result none = TakeAway(stay, log);
+                if (none != null) return none;
+                r.Changed = false;
+                if (failed != null) return Ended(new Result { Outcome = Outcome.StayFailed, Code = "service", Why = failed }, log);
+            }
+            return r;
+        }
+
+        /// <summary>endings after which "nothing was changed" is said</summary>
+        private static bool Unchanged(Outcome o) { return o == Outcome.Busy || o == Outcome.Failed || o == Outcome.NoInf || o == Outcome.Unplugged; }
+
+        private static Result Ended(Result r, Action<string> log)
+        {
+            log("result: " + Result.Word(r.Outcome) + (r.Why.Length > 0 ? ", " + r.Why : ""));
+            return r;
+        }
+
+        private static Result WithDji(DjiNow dji, bool changed, Action<string> log)
+        {
+            return Ended(new Result { Outcome = Outcome.WithDji, Changed = changed, Why = "a DJI program has the controller: " + string.Join(", ", dji.Files) }, log);
+        }
+
+        /// <summary>The part could not be installed: whatever is there of it goes again, or the earlier one runs on.</summary>
+        private static Result NoPart(IDevices w, IStay stay, StayState before, Exception e, Action<string> log)
+        {
+            log("the part that stays could not be installed: " + e.GetType().Name + " " + e.Message);
+            var r = new Result { Outcome = Outcome.StayFailed, Code = Code(e), Why = Mask.Text(e.Message) };
+            if (before.Installed)
+            {
+                try { stay.Start(log); }
+                catch (Exception x) { log("the earlier one did not start again: " + x.Message); r.Changed = true; }
+                return Ended(r, log);
+            }
+            return TakeAway(stay, log) ?? Ended(r, log);
+        }
+
+        /// <summary>null when the part is gone</summary>
+        private static Result TakeAway(IStay stay, Action<string> log)
+        {
+            try { stay.Remove(log); return null; }
+            catch (Exception e) { return Ended(new Result { Outcome = Outcome.StayLeft, Code = Code(e), Why = Mask.Text(e.Message), Changed = true }, log); }
+        }
+
+        private static string Code(Exception e) { return e is WorkError ? ((WorkError)e).Code : e.GetType().Name; }
+
+        /// <summary>The driver on every channel that needs it. then: called when the last driver change is over, before the sticks are asked for.</summary>
+        private static Result Channels(IDevices w, List<StickChannel> all, Action then, Action<string> log)
+        {
             bool changed = false;
             int done = all.FindAll(c => c.Ready).Count;
             foreach (StickChannel c in all)
@@ -183,10 +288,15 @@ namespace Shramko.ControllerSetup
                     if (!changed) w.CheckWindowsDriver(log);
                     w.Bind(c, log);
                 }
-                catch (Exception e) { return Stopped(w, all, false, done, changed, e, log); }
+                catch (Exception e)
+                {
+                    if (then != null) then();
+                    return Stopped(w, all, false, done, changed, e, log);
+                }
                 changed = true;
                 done++;
             }
+            if (then != null) then();
             Result r;
             try { r = Prove(w, all, log); }
             catch (Exception e) { r = new Result { Outcome = Outcome.Silent, Code = e.GetType().Name, Why = "the driver is set, asking the controller failed: " + Mask.Text(e.Message) }; }
@@ -265,12 +375,37 @@ namespace Shramko.ControllerSetup
             return r;
         }
 
-        internal static Result Undo(IDevices w, string device, Action<string> log)
+        /// <summary>
+        /// Everything back: the driver of every connected controller, the driver choice Windows keeps for those that are not
+        /// connected, and the part that stays. When one channel cannot be given back, the part stays and runs again: a controller
+        /// with this program's driver and without the service would be lost to DJI's programs. With --device only that channel.
+        /// </summary>
+        internal static Result Undo(IDevices w, IStay stay, string device, Action<string> log)
         {
-            List<StickChannel> all = Chosen(w, device);
-            if (all.Count == 0) return new Result { Outcome = Outcome.NoController, Why = "no DJI controller with a stick channel is connected" };
-            List<StickChannel> ours = all.FindAll(c => c.Ours);
-            if (ours.Count == 0) return new Result { Outcome = Outcome.NothingToUndo, Why = "this program's change is not on the controller" };
+            StayState part = device == null ? stay.Read() : new StayState();
+            List<StickChannel> away = device == null ? w.Away() : new List<StickChannel>(), all = Chosen(w, device);
+            if (!part.Installed && away.Count == 0)
+            {
+                if (all.Count == 0) return new Result { Outcome = Outcome.NoController, Why = "no DJI controller with a stick channel is connected" };
+                if (!all.Exists(c => c.Ours)) return new Result { Outcome = Outcome.NothingToUndo, Why = "this program's change is not on the controller" };
+            }
+            if (part.Installed) stay.Stop(log); // it changes nothing on the way: a turn under way goes to its end
+            Result r = GiveBackAll(w, away, device, log);
+            bool all_back = r.Outcome == Outcome.Undone || (r.Outcome == Outcome.Unplugged && r.Changed);
+            if (!part.Installed) return r;
+            if (all_back) return TakeAway(stay, log) ?? r;
+            if (part.Running)
+            {
+                stay.Start(log);
+                // the service sets again what this Undo gave back, so nothing is "partly" taken back in the end
+                if (r.Outcome == Outcome.Partly) { r.Outcome = r.Part.Why == Outcome.FailedLeft ? Outcome.Failed : r.Part.Why; r.Part = null; r.Changed = false; }
+            }
+            return r;
+        }
+
+        private static Result GiveBackAll(IDevices w, List<StickChannel> away, string device, Action<string> log)
+        {
+            List<StickChannel> ours = Chosen(w, device).FindAll(c => c.Ours);
             var r = new Result { Outcome = Outcome.Undone };
             int done = 0;
             foreach (StickChannel c in ours)
@@ -288,6 +423,12 @@ namespace Shramko.ControllerSetup
                 // the controller has left, but the entry is removed all the same: Windows chooses anew at the next plug-in
                 if (now == null) { r.Outcome = Outcome.Unplugged; r.Why = "the controller was unplugged"; continue; }
                 if (now.Service.Length > 0) r.DriverAfter = now.Service;
+            }
+            foreach (StickChannel c in away)
+            {
+                log("not connected: " + Mask.Text(c.InstanceId) + ", " + Driver.Describe(c));
+                try { w.Forget(c, log); r.Changed = true; }
+                catch (Exception e) { return Ended(new Result { Outcome = Outcome.Failed, Code = Code(e), Why = Mask.Text(e.Message), Changed = r.Changed }, log); }
             }
             log("result: " + Result.Word(r.Outcome) + ", driver now: " + (r.DriverAfter.Length == 0 ? "none" : r.DriverAfter));
             return r;

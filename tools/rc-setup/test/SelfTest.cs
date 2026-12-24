@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 
 namespace Shramko.ControllerSetup.Test
 {
-    internal static class SelfTest
+    internal static partial class SelfTest
     {
         /// <summary>folder for the pictures of the window (first argument), or null</summary>
         private static string pictures;
@@ -235,8 +235,10 @@ namespace Shramko.ControllerSetup.Test
             Is(p("--setup --quiet").Mode, Options.Kind.Setup, "setup");
             Is(p("--quiet --undo").Mode, Options.Kind.Undo, "undo");
             Is(p("--lang pl").Language, "pl", "lang");
+            Is(p("--service").Mode, Options.Kind.Service, "service");
+            Is(p("--uninstall").Mode, Options.Kind.Uninstall, "uninstall");
             foreach (string bad in new[] { "--setup", "--undo", "--setup --undo --quiet", "--force", "--device", "--setup --quiet --product 0020", "--worker setup", "--worker setup --pipe other",
-                "--worker both --pipe ShramkoControllerSetup-0123456789abcdef0123456789abcdef", "--device x", "status" })
+                "--worker both --pipe ShramkoControllerSetup-0123456789abcdef0123456789abcdef", "--device x", "status", "--service --quiet", "--status --service", "--undo --uninstall --quiet" })
                 Is(p(bad).Mode, Options.Kind.Bad, "refused '" + bad + "'");
             Is(p("--worker undo --pipe ShramkoControllerSetup-0123456789abcdef0123456789abcdef").WorkerUndo, true, "worker");
         }
@@ -262,9 +264,9 @@ namespace Shramko.ControllerSetup.Test
 
         // ---- the window ---------------------------------------------------------------------------------------------------------------
 
-        private static Snapshot Connected(string service, string inf, bool ready, int controllers = 1)
+        private static Snapshot Connected(string service, string inf, bool ready, int controllers = 1, bool part = false, AtWork dji = AtWork.No)
         {
-            var s = new Snapshot();
+            var s = new Snapshot { Part = new StayState { Installed = part, Running = part, Good = part }, Dji = new DjiNow { Work = dji, Title = "DJI Assistant 2 (Consumer Drones Series)" } };
             for (int i = 0; i < controllers; i++)
             {
                 var c = new Controller { Product = 0x1021, InstanceId = "x" + i };
@@ -279,7 +281,8 @@ namespace Shramko.ControllerSetup.Test
         public static void The_window_shows_every_state_in_every_language()
         {
             Snapshot none = new Snapshot(), other = new Snapshot { OtherDji = true }, bare = Connected("", "", false), dji = Connected("libusb0_dji", "oem131.inf", false),
-                ready = Connected("WINUSB", "winusb.inf", true), two = Connected("", "", false, 2);
+                ready = Connected("WINUSB", "winusb.inf", true, 1, true), first = Connected("WINUSB", "winusb.inf", true), open = Connected("libusb0_dji", "oem131.inf", false, 1, true, AtWork.Yes),
+                over = Connected("", "", false, 1, true), stays = new Snapshot { Part = new StayState { Installed = true, Running = true, Good = true } }, two = Connected("", "", false, 2);
             foreach (string lang in Texts.Languages)
             {
                 Texts.Use(lang);
@@ -332,6 +335,14 @@ namespace Shramko.ControllerSetup.Test
                     look("16-no-inf", bare, Outcome.NoInf, true, false);
                     look("17-undo-unplugged", none, Outcome.Unplugged, true, false);
                     Is(One(w, "go").Text, Texts.Get(T.Button), lang + ": after Undo the green button is no \"try again\"");
+                    look("40-one-more-step", first, null, true, true);
+                    look("41-with-dji", open, null, false, true);
+                    look("42-done-with-dji", open, Outcome.WithDji, false, true);
+                    look("43-changing-over", over, null, false, true);
+                    look("44-nothing-connected-part-there", stays, null, true, true);
+                    look("45-part-not-installed", dji, Outcome.StayFailed, true, false);
+                    look("46-undo-part-not-removed", stays, Outcome.StayLeft, true, true);
+                    look("47-undo-busy", ready, Outcome.Busy, false, true);
                     Snapshot half = TwoChannels(true);
                     int n = 18;
                     foreach (bool back in new[] { false, true })
@@ -389,12 +400,27 @@ namespace Shramko.ControllerSetup.Test
 
             private static StickChannel Copy(StickChannel c)
             {
-                return new StickChannel { InstanceId = c.InstanceId, ParentId = c.ParentId, Product = c.Product, Number = c.Number, Service = c.Service, Inf = c.Inf, Started = c.Started, Guids = new List<string>(c.Guids) };
+                return new StickChannel { InstanceId = c.InstanceId, ParentId = c.ParentId, Product = c.Product, Number = c.Number, Service = c.Service, Inf = c.Inf, Provider = c.Provider, Problem = c.Problem, Started = c.Started, Guids = new List<string>(c.Guids) };
             }
+
+            /// <summary>the part that stays; while it runs, Setup and Undo must not change a driver themselves</summary>
+            public readonly PretendStay Stay = new PretendStay();
+            public AtWork Programs = AtWork.No;
+            public bool Installing;
+            public readonly List<StickChannel> Gone = new List<StickChannel>();
+            /// <summary>driver changes made, steps that met the trouble, looks at the running programs</summary>
+            public int Changes, Tries, Asked;
+
+            public List<StickChannel> Away() { return Gone.ConvertAll(Copy); }
+            public void Forget(StickChannel c, Action<string> log) { Gone.RemoveAll(g => g.InstanceId == c.InstanceId); }
+            public DjiNow Dji() { Asked++; return new DjiNow { Work = Programs, Title = "DJI Assistant 2", Files = { "DJIBrowser.exe" } }; }
+            public bool Quiet() { return !Installing; }
 
             private void Hit(StickChannel c)
             {
-                if (c.InstanceId != At) return;
+                if (Stay.Running) throw new Exception("a driver change while the service runs");
+                if (c.InstanceId != At) { Changes++; return; }
+                Tries++;
                 if (Unforeseen) throw new InvalidOperationException("nobody expected this");
                 StickChannel real = Tree.Single(t => t.InstanceId == c.InstanceId);
                 if (Trouble == Outcome.FailedLeft) { real.Service = ""; real.Inf = ""; real.Guids.Clear(); }
@@ -443,7 +469,7 @@ namespace Shramko.ControllerSetup.Test
         {
             string at = (undo ? "Undo, " : "Setup, ") + trouble + (unforeseen ? " (unforeseen)" : "");
             var p = new Pretend(undo, "C5", "C5") { At = "C5/1", Trouble = trouble, Unforeseen = unforeseen };
-            Result r = undo ? Work.Undo(p, null, Quiet) : Work.Setup(p, null, Quiet);
+            Result r = undo ? Back(p) : Set(p);
             foreach (string lang in Texts.Languages)
             {
                 Texts.Use(lang);
@@ -483,7 +509,7 @@ namespace Shramko.ControllerSetup.Test
                 foreach (Outcome t in new[] { Outcome.Busy, Outcome.Failed, Outcome.Unplugged })
                 {
                     var p = new Pretend(undo, "C5", "C5") { At = "C5/0", Trouble = t };
-                    Result r = undo ? Work.Undo(p, null, Quiet) : Work.Setup(p, null, Quiet);
+                    Result r = undo ? Back(p) : Set(p);
                     Is(r.Outcome, t, undo + " " + t);
                     Is(r.Changed, false, undo + " " + t + ": changed");
                     Is(r.ExitCode, 4, undo + " " + t + ": exit code");
@@ -491,7 +517,7 @@ namespace Shramko.ControllerSetup.Test
             // one channel alone, and the driver from before is not back, or a restart is needed: that is a change
             foreach (Outcome t in new[] { Outcome.FailedLeft, Outcome.Restart })
             {
-                Result r = Work.Setup(new Pretend(false, "RC2") { At = "RC2/0", Trouble = t }, null, Quiet);
+                Result r = Set(new Pretend(false, "RC2") { At = "RC2/0", Trouble = t });
                 Is(r.Outcome, t, "one channel " + t);
                 Is(r.Changed, true, "one channel " + t + ": changed");
             }
@@ -502,19 +528,19 @@ namespace Shramko.ControllerSetup.Test
         {
             var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Busy };
             p.Talks.Add("C5/0"); p.Talks.Add("C5/1");
-            Work.Setup(p, null, Quiet);
-            Result again = Work.Setup(p, null, Quiet);
+            Set(p);
+            Result again = Set(p);
             Is(again.Outcome, Outcome.Partly, "still in use");
             Is(again.Changed, false, "this press changed nothing");
             p.At = null;
-            Result free = Work.Setup(p, null, Quiet);
+            Result free = Set(p);
             Is(free.Outcome, Outcome.Done, "free again");
             Is(free.Changed, true, "the second channel was set");
             Is(p.Tree.TrueForAll(c => c.Ready), true, "both are ready");
             p.At = "C5/1";
-            Is(Work.Undo(p, null, Quiet).Outcome, Outcome.Partly, "Undo stops");
+            Is(Back(p).Outcome, Outcome.Busy, "Undo stops");
             p.At = null;
-            Is(Work.Undo(p, null, Quiet).Outcome, Outcome.Undone, "Undo goes on");
+            Is(Back(p).Outcome, Outcome.Undone, "Undo goes on");
             Is(p.Tree.TrueForAll(c => c.Service == "libusb0_dji"), true, "both are back");
         }
 
@@ -525,14 +551,14 @@ namespace Shramko.ControllerSetup.Test
             {
                 var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Busy };
                 if (talks) p.Talks.Add("C5/0");
-                Result r = Work.Setup(p, null, Quiet);
+                Result r = Set(p);
                 Is(r.Answered, talks, "answered");
                 Is(r.Part.Usable, talks, "one can fly");
                 using (var w = new MainWindow(new Log(false), false)) Is(Words(w, p, r, false).Contains(Texts.Get(T.PartUsable)), talks, "and it is said");
             }
             var two = new Pretend(false, "A", "B") { At = "B/0", Trouble = Outcome.Busy };
             two.Talks.Add("A/0");
-            Result s = Work.Setup(two, null, Quiet);
+            Result s = Set(two);
             Is(s.Outcome, Outcome.Partly, "two controllers");
             Is(s.Answered, true, "one of them answers");
             Is(s.Part.Usable, false, "but not every one");
@@ -541,11 +567,11 @@ namespace Shramko.ControllerSetup.Test
         public static void Unplugged_after_the_last_change_is_no_half_job()
         {
             var p = new Pretend(false, "C5", "C5") { At = "C5/1", Trouble = Outcome.Unplugged, AfterTheChange = true };
-            Result r = Work.Setup(p, null, Quiet);
+            Result r = Set(p);
             Is(r.Outcome, Outcome.Unplugged, "setup"); Is(r.Changed, true, "setup: changed"); Is(r.ExitCode, 4, "setup: exit code");
             var gone = new Pretend(true, "C5", "C5");
             var u = new Leaves(gone);
-            Result b = Work.Undo(u, null, Quiet);
+            Result b = Work.Undo(u, new PretendStay(), null, Quiet);
             Is(b.Outcome, Outcome.Unplugged, "undo"); Is(b.Changed, true, "undo: changed"); Is(b.ExitCode, 4, "undo: exit code");
             using (var w = new MainWindow(new Log(false), false)) Is(Words(w, gone, b, true), Texts.Get(T.UndoUnplugged), "undo: the words");
         }
@@ -561,6 +587,10 @@ namespace Shramko.ControllerSetup.Test
             public void Bind(StickChannel c, Action<string> log) { p.Bind(c, log); }
             public StickChannel GiveBack(StickChannel c, Action<string> log) { p.Tree.Clear(); return null; }
             public AskResult Ask(string id, int ms, Action<string> log) { return p.Ask(id, ms, log); }
+            public List<StickChannel> Away() { return p.Away(); }
+            public void Forget(StickChannel c, Action<string> log) { }
+            public DjiNow Dji() { return p.Dji(); }
+            public bool Quiet() { return true; }
         }
 
         public static void The_result_goes_through_the_pipe()

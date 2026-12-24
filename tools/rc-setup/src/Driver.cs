@@ -130,6 +130,30 @@ namespace Shramko.ControllerSetup
         {
             AllowOnly(c.InstanceId);
             Release(c, log);
+            RemoveEntry(c, log);
+            uint parent;
+            if (Native.CM_Locate_DevNodeW(out parent, c.ParentId, Native.CM_LOCATE_DEVNODE_NORMAL) != Native.CR_SUCCESS) return null;
+            uint rc = Native.CM_Reenumerate_DevNode(parent, Native.CM_REENUMERATE_SYNCHRONOUS);
+            if (rc != Native.CR_SUCCESS) log("CM_Reenumerate_DevNode of the controller: " + rc);
+            var clock = Stopwatch.StartNew();
+            StickChannel now = WaitFor(c.InstanceId, Settled, SettleMs);
+            log("Windows settled after " + clock.ElapsedMilliseconds + " ms: " + (now == null ? "not connected" : Describe(now)));
+            return now;
+        }
+
+        /// <summary>
+        /// The same for a controller that is not connected: Windows keeps its entry with the driver choice, and would use it at the
+        /// next plug-in. Without the entry it chooses anew.
+        /// </summary>
+        public static void Forget(StickChannel c, Action<string> log)
+        {
+            AllowOnly(c.InstanceId);
+            if (!Pnp.Away().Exists(a => a.Ours && string.Equals(a.InstanceId, c.InstanceId, StringComparison.OrdinalIgnoreCase))) return;
+            RemoveEntry(c, log);
+        }
+
+        private static void RemoveEntry(StickChannel c, Action<string> log)
+        {
             IntPtr set = Native.SetupDiCreateDeviceInfoList(IntPtr.Zero, IntPtr.Zero);
             if (set == Native.Invalid) throw Last(Outcome.Failed, "SetupDiCreateDeviceInfoList");
             IntPtr data = IntPtr.Zero;
@@ -146,14 +170,6 @@ namespace Shramko.ControllerSetup
                 if (data != IntPtr.Zero) Marshal.FreeHGlobal(data);
                 Native.SetupDiDestroyDeviceInfoList(set);
             }
-            uint parent;
-            if (Native.CM_Locate_DevNodeW(out parent, c.ParentId, Native.CM_LOCATE_DEVNODE_NORMAL) != Native.CR_SUCCESS) return null;
-            uint rc = Native.CM_Reenumerate_DevNode(parent, Native.CM_REENUMERATE_SYNCHRONOUS);
-            if (rc != Native.CR_SUCCESS) log("CM_Reenumerate_DevNode of the controller: " + rc);
-            var clock = Stopwatch.StartNew();
-            StickChannel now = WaitFor(c.InstanceId, Settled, SettleMs);
-            log("Windows settled after " + clock.ElapsedMilliseconds + " ms: " + (now == null ? "not connected" : Describe(now)));
-            return now;
         }
 
         /// <summary>
@@ -310,9 +326,11 @@ namespace Shramko.ControllerSetup
         /// <summary>Nothing pending in Windows and the channel has a driver that runs, or has said it finds none.</summary>
         private static bool Settled(StickChannel c)
         {
-            if (Native.CMP_WaitNoPendingInstallEvents(0) != Native.WAIT_OBJECT_0) return false;
+            if (!Quiet()) return false;
             return (c.Service.Length > 0 && (c.Started || c.Problem != 0)) || c.Problem == Native.CM_PROB_FAILED_INSTALL;
         }
+
+        public static bool Quiet() { return Native.CMP_WaitNoPendingInstallEvents(0) == Native.WAIT_OBJECT_0; }
 
         /// <summary>Waits until the channel is as asked; returns what it is at the end, null when it is not connected.</summary>
         private static StickChannel WaitFor(string id, Predicate<StickChannel> good, int ms)
