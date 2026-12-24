@@ -55,7 +55,7 @@ exit /b
 :nofile
 echo.
 echo  dji-helper.py is not in this folder.
-echo  Download both files from the simulator (Controls, Connect my controller) into one folder,
+echo  Download both files from github.com/AndriiShramko/ShramkoGSFPV, tools/rc-bridge, into one folder,
 echo  then double-click start-dji-helper.cmd again.
 echo.
 pause

@@ -1,0 +1,66 @@
+# RC 2: one-time setup, then the page finds it by itself (lane rc2-page, 2026-12-24)
+
+Owner: "so that my RC controller works at once ... for all users ... everything needed got installed, connected, opened"
+(lead's contract `E:/dev/rc2-work/contract.md`). His report R-20261224-0001: Chrome refused the stick channel, he pressed
+"Fly with this controller" nine times. The Windows program is another lane (`tools/rc-setup`); this file is the page.
+
+## Status
+- [x] 1 known controller, stick directions proven on his record: `known-devices.ts` `dji-rc-2`, `rc2-known.test.ts`
+- [x] 2 source: several FF.43.01 channels, "differs", return after a replug: `dji-rc2-source.ts`
+- [x] 3 page: DJI button, watch, setup screen, quiet old helper, texts in 4 languages, dead code removed
+- [x] 4 tests with negative controls (below)
+- [ ] 5 probes on GitHub, screenshots looked at
+- [ ] 6 lead: `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts` when the release `controller-setup-v1.0.0` is out
+
+## The flow
+1. Controls, no controller in use: two equal green buttons. "Connect my controller" (HID chooser, then the DJI chooser, as
+   before) and "DJI RC 2 or another DJI controller with a screen" (DJI's USB chooser with the first press).
+2. `ui/radio.ts` `openDji` starts `DjiWatch` (`devices/dji-connect.ts`): `getDevices()`, open, claim, first sticks. Again
+   after 1 s, and at once on `navigator.usb` 'connect' and the window's focus. The device is asked for anew each time: the
+   old USBDevice may be stale after the driver change, or still right.
+3. Sticks: the check screen ("Recognised: DJI RC 2"), Fly. No wizard.
+4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `rights` (Linux,
+   the udev line), `busy` (other systems), `silent` (channel ours, no sticks: switch it on), `differs` (another layout: send
+   the list). The watch goes on under it and opens the check screen by itself. After 2 min of `setup` one line of help.
+5. Later visits: a saved setup flies on load (`app/input.ts` resumeInput, as before). Nothing saved but granted: the
+   Controls screen opens the check screen with no press (`autoFind`), also when the controller is plugged in later.
+6. In flight: unplugged or lost, the source looks for the same vendor and product once a second and goes on with the same
+   reader, as a gamepad does. The motors are off by the stale rule; the pilot starts them again with the stick.
+
+## Decisions
+- One choice screen, one setup screen, no button that can only fail again. The setup is a view of its own, so that it fits
+  the first screen; "Fly another way" leads back.
+- The download is a plain link to one version by its release tag, never "latest", in a new tab: a failed download leaves
+  the page and the picked controller as they are. The page cannot check the file's SHA-256 itself (a browser download); it
+  shows size and hash (tooltip) once the lead fills them.
+- RC 2 matched by the name the page's own source gives ('DJI RC 2'), six axes, no buttons: the RC 3 has the same USB id.
+  Other products (2CA3:1020 "C5") are tried the same way and get the wizard: their layout was never measured by us.
+- Saved RC 2 setups stay as they are and get no "use the known setup" question (`keepSaved`): it would stop a flight that
+  starts by itself today, and the wizard measured the same channels.
+- 2CA3:0020 (drones and goggles) is never opened, even if it shows such a channel.
+- The old helper program has no button. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
+  ask anything; the small link on the setup screen leads to its README, and then one try may bring Chrome's question.
+- Serial numbers: `maskSerial` on every USB name (`_SN:...`, `Goggles3-...`); an unknown answer goes into the report as hex
+  with runs of 6 or more letters and digits cut out, and frames nobody asked for only by their header (they carry names).
+- The report says how far it got: `Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x14, channel open ...`; the same
+  steps are in the page's trail (`dji: ...`).
+
+## Checks
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (22), `rc2-known.test.ts` (6),
+and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
+`app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
+usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9.
+Probes (GitHub's machines, `cloud_pages.py`): `rc2-probe.mjs usb,refused,later`, `shots`, `bridge,bridge-lna`,
+`connect-probe.mjs`.
+
+## Not verified
+- No real controller: the driver change, how Chrome shows the device after it (same object, new object, or forgotten), and
+  whether a try of the page once a second gets in the way of the program while Windows restarts the channel.
+- Whether the RC 2 has a USB serial number. Without one Chrome forgets the permission when the controller is unplugged
+  (Chromium's rule for WebUSB); then "no press on later visits" is not possible, and the setup screen offers "Pick the
+  controller again" after 5 s.
+- "C5" and "USB Composite Device": both channels are tried, the layout is unknown.
+
+## Cost notes
+- Most turns went into reading before the first edit (the brief names 20 files) and into the fake page for the check
+  screen (no parentElement, firstElementChild, HTMLElement). Cheaper: these three in `fake-dom.ts` from the start.

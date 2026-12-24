@@ -5,11 +5,16 @@ with no driver change.
 
 Flown by the owner with his RC 2 on 2026-11-13 (live site, release 73beb77e, docs/wip/connect.md).
 
+Most pilots do not need it any more: the simulator's page offers a one-time setup
+(`ShramkoControllerSetup.exe`, docs/wip/rc2-setup.md), and after it the page opens the controller by itself. This
+program is for those who want to keep DJI Assistant 2 working with the same controller: it changes no driver, and it
+has to run each time you fly.
+
 ## Why it exists
 
 The RC 2 has no game-controller (HID) part. Its sticks answer a DJI (DUML) request on USB interface 0
 (class FF.43.01). On Linux, macOS, ChromeOS and Android the page should be able to open that interface itself over
-WebUSB ("Fly with this controller" in the helper; not tested yet). On Windows with DJI Assistant 2 installed, that interface uses DJI's
+WebUSB (not tested yet). On Windows with DJI Assistant 2 installed, that interface uses DJI's
 own libusb0 driver, and Chrome can only open interfaces that use Windows' generic driver (WinUSB). This program
 reads the sticks through DJI's own 64-bit `libusb0_dji.dll` and hands them to the page over a local WebSocket.
 Measured on 2026-11-13 on the owner's PC with his RC 2: 633 stick messages in 10 s (docs/wip/rc2.md).
@@ -20,15 +25,15 @@ The pilot sees this program as "the helper program for DJI controllers".
 
 1. Needs Windows 10/11, 64-bit Python 3.8+ and DJI Assistant 2 installed; close DJI Assistant 2. No administrator
    rights.
-2. In the simulator press "Connect my controller" (Controls) and pick the DJI controller. When Chrome cannot open it
-   (Windows with DJI Assistant 2), the page offers the helper: "Download start-dji-helper.cmd" and "Download
-   dji-helper.py" (this folder's `rc_bridge.py`, saved under that name). Both into one folder. From a clone, the two
-   files of this folder work the same.
+2. Download two files of this folder into one folder: [start-dji-helper.cmd](start-dji-helper.cmd) and
+   [rc_bridge.py](rc_bridge.py) (on GitHub open each one and press the "Download raw file" button).
 3. Connect the RC 2 with a data cable and switch it on.
-4. Double-click `start-dji-helper.cmd` and leave its window open. It looks at the controller once and says
-   "Your DJI controller answers. Now open the simulator and press 'Connect my controller'.", or what is missing in
-   plain words; when the page reads the sticks it says "Your DJI controller is read: ...".
-5. The page connects by itself while its Controls screen is open (or press "Fly with the helper program").
+4. Double-click `start-dji-helper.cmd` and leave its window open. It looks at the controller once and says that your
+   DJI controller answers, or what is missing in plain words; when the page reads the sticks it says "Your DJI
+   controller is read: ...".
+5. In the simulator open Controls, press "DJI RC 2 or another DJI controller with a screen", pick the controller, and on
+   the screen that asks for the one-time setup press "I want to keep DJI Assistant 2 working with this controller".
+   Come back to the page: it connects by itself, now and on every later visit while this program runs.
 
 What `start-dji-helper.cmd` does: runs the newest `dji-helper*.py` or `rc_bridge*.py` next to it with the first Python
 that really runs (`py -3`, `python`, `python3`; a clean Windows has `python.exe` stubs in
@@ -39,8 +44,7 @@ own Startup folder (Win+R, `shell:startup` to remove it). Nothing else is writte
 `%LOCALAPPDATA%\ShramkoGSFPV\helper-autostart-asked.txt`.
 
 Notes. Standard library only, nothing to install. If Chrome asks whether the site may reach apps on this device,
-allow it. The first time, the wizard asks you to move each stick (as for any controller); later visits open the
-check screen. The RC 2's buttons are not read. Its left stick springs to the centre, so the simulator uses the
+allow it. The page knows the RC 2, so there is no stick to assign. The RC 2's buttons are not read. Its left stick springs to the centre, so the simulator uses the
 centred-throttle style: the stick starts the motors, no ARM press is needed.
 
 `python rc_bridge.py --dll <path>` points at another copy of `libusb0_dji.dll`; `--port` changes the port (the page
