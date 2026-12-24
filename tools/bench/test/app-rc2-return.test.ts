@@ -62,7 +62,7 @@ describe('one push brings the controller back and starts nothing; the next one s
             f.end();
         }
         expect(started).toEqual([]);
-    }, 30_000);
+    });
     it('held out when the page let the controller go, let go, then held out the same way: read again', async () => {
         const f = await world(m, { style: 'zero' });
         f.stick('throttle', -1);

@@ -3,6 +3,8 @@
 //   next     key N, then key Shift+G while the next scene loads: no error, and its window opens in the new scene; the link of
 //            the course of the scene that went is not kept
 //   cancel   the same press, then the load is cancelled and the scene list closed: the old scene is back and no window opens by itself
+//   mouse    a click on the view captures the mouse, key N: it is free over the loading card, and captured again once the scene is
+//            here; Cancel and the old scene back: captured again too (lane c27-cancel: a capture over the card hid the cursor)
 //   again    a scene whose walls lie on SuperSplat's CDN opened twice in the same browser: the second time they are asked by their
 //            ETag ("not modified"); the test server of with-site.mjs sends no ETag, so walls of the site itself cannot show it there
 //   node tools/bench/scripts/c24-course-probe.mjs <site> <out.json>
@@ -91,11 +93,35 @@ try {
     const opened = await wait(page, () => !!window.__gsfpv.course.dialog?.(), 5000);
     const scene = await page.evaluate(() => window.__gsfpv.session.scene.id);
     check('cancel', left && kept && list && back && !opened && scene === SCENE, { left, kept, list, back, opened, scene });
+    await page.close();
+    // 5 the mouse: captured, free while the card is up, captured again
+    const LOCKED = () => document.pointerLockElement !== null, FREE = () => document.pointerLockElement === null;
+    page = await open(null);
+    await page.mouse.click(768, 440);
+    const had = await wait(page, LOCKED, 5000);
+    slowS = 8;
+    await page.keyboard.press('KeyN');
+    await page.locator('[data-action=load-cancel]').waitFor({ state: 'visible', timeout: 40000 });
+    const free = await wait(page, FREE, 1500);
+    await page.mouse.click(300, 600); // beside the card: the cursor stays
+    await page.waitForTimeout(500);
+    const stays = await page.evaluate(FREE);
+    const here = await wait(page, () => window.__gsfpv.session?.disposed === false && !document.querySelector('.loading'), 90000);
+    const again = await wait(page, LOCKED, 3000);
+    slowS = 20;
+    await page.keyboard.press('KeyN');
+    await page.locator('[data-action=load-cancel]').click({ timeout: 40000 });
+    await page.locator('[data-testid=scenes-in-flight]').waitFor({ state: 'visible', timeout: 15000 });
+    slowS = 0;
+    await page.keyboard.press('Escape');
+    const home = await wait(page, () => window.__gsfpv.session?.disposed === false && !document.querySelector('.loading'), 60000);
+    const afterCancel = await wait(page, LOCKED, 3000);
+    check('mouse', had && free && stays && here && again && home && afterCancel, { had, free, stays, here, again, home, afterCancel });
 } catch (e) {
     check('run', false, { error: String(e.message).slice(0, 300) });
 }
 check('no page error', errors.length === 0, { errors });
 await Promise.race([browser.close().catch(() => 0), new Promise((r) => setTimeout(r, 8000))]);
-const pass = steps.every((s) => s.pass) && steps.length === 5;
+const pass = steps.every((s) => s.pass) && steps.length === 6;
 writeFileSync(out, JSON.stringify({ check: 'c24-course-probe', pass, steps }, null, 1));
 process.exit(pass ? 0 : 1);

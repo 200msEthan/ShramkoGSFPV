@@ -73,6 +73,29 @@ describe('the rule alone', () => {
         expect(n).toBe(1296);
         expect(wrong).toEqual([]);
     });
+    it('held at 0.17 to 0.2 for a second, then through the centre to the other side: one push, no start', () => {
+        const wrong: string[] = [];
+        for (const held of [0.17, 0.18, 0.2]) for (const T of [150, 200, 300, 400]) for (const dt of DTS) for (const s of [1, -1]) {
+            const r = new P.RestFirst();
+            r.start(false);
+            let t = 0, waits = true;
+            for (; t < 1000; t += dt) waits = r.waits(keys(s * held, 'forward'), 5000 + t);
+            for (let u = 0; u < T + 300; u += dt) waits = r.waits(keys(s * (held - (held + 0.9) * Math.min(1, u / T)), 'forward'), 5000 + t + u);
+            if (!waits) wrong.push(`${s * held} in ${T} every ${dt}`);
+        }
+        expect(wrong).toEqual([]);
+    });
+    it('a stick that stands at 0.17 or 0.18 and jumps by 0.06 now and then: a minute, no start by itself', () => {
+        const wrong: string[] = [];
+        for (const rest of [0.17, -0.18]) for (const dt of DTS) {
+            const r = new P.RestFirst();
+            r.start(false);
+            let seed = 7919;
+            const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+            for (let t = 0; t < 60_000; t += dt) if (!r.waits(keys(rest + (rnd() < 0.02 ? 0.06 * (2 * rnd() - 1) : 0), 'forward'), 5000 + t)) { wrong.push(`${rest} every ${dt} after ${t} ms`); break; }
+        }
+        expect(wrong).toEqual([]);
+    });
     it('further off than 0.15 is no rest', () => {
         const r = new P.RestFirst();
         r.start(false);
