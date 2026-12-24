@@ -9,7 +9,7 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - [x] 2 source: several FF.43.01 channels, "differs", return after a replug: `dji-rc2-source.ts`
 - [x] 3 page: DJI button, watch, setup screen, quiet old helper, texts in 4 languages, dead code removed
 - [x] 4 tests with negative controls (below)
-- [ ] 5 probes on GitHub, screenshots looked at
+- [x] 5 probes on GitHub, screenshots looked at; the page with the real program and real Chrome on Windows (below)
 - [ ] 6 lead: `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts` when the release `controller-setup-v1.0.0` is out
 
 ## The flow
@@ -28,6 +28,12 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
    reader, as a gamepad does. The motors are off by the stale rule; the pilot starts them again with the stick.
 
 ## Decisions
+- A claim that says nothing for 1.5 s counts as refused and is kept. On a Windows computer without DJI Assistant 2 the channel
+  has no driver at all, and Chrome 159 then neither takes nor refuses the claim until a driver comes; then it takes it. A
+  page that awaits the claim would show nothing.
+- Answers that come later than the page's 100 ms limit (a scan still loading, a slow computer) are not "switch it on": the
+  screen stays on "opening" and the watch looks again.
+- On the page 2CA3:1021 is called "DJI RC 2", whatever name USB gives it; the report keeps the USB name, serial number cut.
 - One choice screen, one setup screen, no button that can only fail again. The setup is a view of its own, so that it fits
   the first screen; "Fly another way" leads back.
 - The download is a plain link to one version by its release tag, never "latest", in a new tab: a failed download leaves
@@ -46,16 +52,21 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
   steps are in the page's trail (`dji: ...`).
 
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (22), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (27), `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
-usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9.
-Probes (GitHub's machines, `cloud_pages.py`): `rc2-probe.mjs usb,refused,later`, `shots`, `bridge,bridge-lna`,
-`connect-probe.mjs`.
+usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5.
+Probes on GitHub's Linux machines (`cloud_pages.py`), run 51605773954 on b0b795ce: `rc2-probe.mjs usb,refused,later` 19 of 19,
+`shots` 41 of 41 (1920x1080, 1366x768, 844x390; en, ru), `bridge,bridge-lna` 15 of 15, `connect-probe.mjs` 15 of 15. The
+machines have no graphics card: `RC2_NO_GPU=1` makes the flight draw less, else the stick answers come too late.
+Real Chrome 159 on Windows Server 2025, a virtual RC 2 and the real setup program (the other lane's `rc2-rehearsal.yml` with
+`site_ref` = b0b795ce), run 51605683008, job `simulator`: one press, the controller picked in Chrome's list, the setup screen,
+the program run with `--setup --quiet`, the check screen on the same page by itself, and on a later visit with no press.
 
 ## Not verified
-- No real controller: the driver change, how Chrome shows the device after it (same object, new object, or forgotten), and
-  whether a try of the page once a second gets in the way of the program while Windows restarts the channel.
+- No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object
+  went on; the way from a refused claim (DJI Assistant 2's driver there, the owner's case) was played with this page only
+  against fake USB.
 - Whether the RC 2 has a USB serial number. Without one Chrome forgets the permission when the controller is unplugged
   (Chromium's rule for WebUSB); then "no press on later visits" is not possible, and the setup screen offers "Pick the
   controller again" after 5 s.
@@ -64,3 +75,5 @@ Probes (GitHub's machines, `cloud_pages.py`): `rc2-probe.mjs usb,refused,later`,
 ## Cost notes
 - Most turns went into reading before the first edit (the brief names 20 files) and into the fake page for the check
   screen (no parentElement, firstElementChild, HTMLElement). Cheaper: these three in `fake-dom.ts` from the start.
+- Then the cloud: five runs, three of them because the machines have no graphics card. Cheaper: `RC2_NO_GPU=1` from the first
+  run. The rehearsal on Windows found what no fake had (the claim without an answer): run it before the last tests, not after.
