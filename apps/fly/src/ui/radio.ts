@@ -13,8 +13,15 @@ import type { ArmSource, Fn, Hint, KnownMatch, Profile, RawFrame, StepResult, St
 import { h, clear } from './dom';
 import { t } from '../i18n';
 import { HidSource, hidDisplayName } from '../devices/hid';
-import { DjiRc2Device, hasStickChannel, namesRc2, tellWhenLost } from '../devices/dji-rc2-source';
-import type { UsbDeviceLike, UsbHub } from '../devices/dji-rc2-source';
+import { DjiRc2Device, namesRc2, tellWhenLost } from '../devices/dji-rc2-source';
+import type { UsbDeviceLike } from '../devices/dji-rc2-source';
+import type { Rc2BridgeDevice } from '../devices/dji-rc2-bridge';
+import { DjiSteps, DjiWatch, grantedDji } from '../devices/dji-connect';
+import type { DjiState } from '../devices/dji-connect';
+import { HelperWatch } from '../devices/helper-watch';
+import { systemOf } from '../devices/rc-setup';
+import { chooseDji, lookAt, reportText, usbApi, shownName } from '../devices/usb-look';
+import type { UsbLook } from '../devices/usb-look';
 import { GamepadSource, gamepadKey } from '../devices/gamepad';
 import { autoRoute } from '../devices/auto-route';
 import type { PadSeenNow } from '../devices/auto-route';
@@ -26,6 +33,8 @@ import { modeSwitchRow, modeRowKey } from './mode-switch-row';
 import { throttleStyleRow } from './throttle-style-row';
 import { usbLookBlock } from './usb-look-block';
 import type { UsbLookBlock } from './usb-look-block';
+import { rcSetupPanel } from './rc-setup-panel';
+import type { SetupPanel } from './rc-setup-panel';
 import { SwitchesView } from './switches';
 import { knownNameNote, knownNote, knownOfferBlock, knownPanel } from './known-panel';
 import { LinkReadout, drawFrame, rateOf } from './device-rate';
@@ -33,7 +42,11 @@ import type { DeviceRate } from './device-rate';
 
 export type SourceKind = 'hid' | 'gamepad' | 'touch' | 'keyboard';
 
-/** this browser has a saved DJI RC 2 setup (the helper route is offered from the start, usb-look.ts helperOffered) */
+/** the flight's own DJI controller, lost and picked again: so many looks whether its source has it back, so far apart (3 s) */
+const OWN_LOOKS = 30;
+const OWN_LOOK_MS = 100;
+
+/** this browser has a saved DJI RC 2 setup: the old helper program may be running for it (devices/helper-watch.ts) */
 function savedRc2(): boolean {
     return namesRc2(savedKeys());
 }
@@ -171,7 +184,13 @@ export class RadioScreen {
     private primary: HTMLButtonElement | null = null; // the big green button of the wizard screen
     private guardUntil = 0; // Enter / Space do nothing until then (KEY_GUARD_MS after a stage change)
     private wzBack: (() => void) | null = null; // Back of the wizard screen (Backspace)
-    private usb: UsbLookBlock | null = null; // the DJI part of the device choice (its quiet helper watch stops with the choice)
+    private usb: UsbLookBlock | null = null; // the DJI part of the device choice
+    private dji: DjiWatch | null = null; // the DJI controller being opened, on the device choice and on the setup screen
+    private djiPanel: SetupPanel | null = null; // the setup screen while it is shown (ui/rc-setup-panel.ts)
+    private idleOwn: DjiRc2Device | null = null; // the flight's own controller, its source ended while a pick of it is tried
+    private helper: HelperWatch | null = null; // the old helper program, tried quietly
+    private steps: DjiSteps | null = null; // how far the last DJI controller got, for the report
+    private offUsb: (() => void) | null = null; // the device choice's ear for a USB device that comes
     private autoDone = false; // the device choice looked for granted devices once (lane connect C2: autoFind)
     private hidStatusEl: HTMLElement | null = null; // the device choice's HID status line (the pad watch may open a HID device)
     private padsSeen = new Set<string>(); // pads the pad watch opened by itself: Back from their wizard does not reopen it
@@ -257,8 +276,15 @@ export class RadioScreen {
         this.wizard = null;
         this.primary = null;
         this.wzBack = null;
-        this.usb?.stop();
         this.usb = null;
+        this.dji?.stop();
+        this.dji = null;
+        this.djiPanel?.stop();
+        this.djiPanel = null;
+        this.helper?.stop();
+        this.helper = null;
+        this.offUsb?.();
+        this.offUsb = null;
         clear(this.body);
     }
 
@@ -266,6 +292,7 @@ export class RadioScreen {
         this.leave();
         // a radio opened here and then cancelled: let it go, picking it again asks the browser anew
         for (const d of this.owned) if (d instanceof HidSource) { d.onFrame = null; d.close(); this.owned.delete(d); }
+        this.wakeOwn();
         this.root.setAttribute('aria-labelledby', 'radio-title');
         const hidOk = HidSource.supported();
         // the accent goes to the best way that works here: no WebHID (phones, Firefox, Safari) means
@@ -303,9 +330,15 @@ export class RadioScreen {
         const connectSay = h('p', { class: 'muted small radio-status', role: 'status', 'data-testid': 'radio-connect-say' });
         const connectBtn = h('button', { type: 'button', class: this.curDev ? 'btn' : 'btn primary big', 'data-action': 'radio-connect',
             onclick: () => void this.connectAny(connectBtn, connectSay, hidStatus, gpRate) }, t(this.connectStep === 'dji' ? 'usb.connect.dji' : 'usb.connect.go'));
-        this.body.append(h('div', { class: 'choice radio-connect', 'data-testid': 'radio-connect' },
-            connectBtn, h('p', { class: 'muted small' }, t('usb.connect.hint')), connectSay));
-        const usb = usbLookBlock(this.report, (d) => { tellWhenLost(d); void this.connectHid(hidStatus, gpRate, d as unknown as HIDDevice); }, { helper: savedRc2() });
+        // a DJI controller with a screen is never in the HID chooser, so it has a button of its own: its chooser, first press
+        const usbOk = !!usbApi();
+        const djiBtn = h('button', { type: 'button', class: this.curDev || !usbOk ? 'btn' : 'btn primary big', disabled: !usbOk, 'data-action': 'radio-connect-dji',
+            onclick: () => void this.connectDji(connectSay) }, t('usb.connect.djiGo'));
+        this.body.append(h('div', { class: 'radio-ways', 'data-testid': 'radio-connect' },
+            h('div', { class: 'choice radio-connect' }, connectBtn, h('p', { class: 'muted small' }, t('usb.connect.hint'))),
+            h('div', { class: 'choice radio-connect' }, djiBtn, h('p', { class: 'muted small' }, t(usbOk ? 'usb.connect.djiHint' : 'usb.noApi')))),
+        connectSay);
+        const usb = usbLookBlock(this.report, (d, l) => this.openDji(d, l, connectSay), () => this.steps?.lines() ?? []);
         this.usb = usb;
         this.body.append(
             h('div', { class: 'choice' },
@@ -322,24 +355,169 @@ export class RadioScreen {
                 h('button', { type: 'button', class: 'btn', 'data-action': 'radio-keyboard', onclick: () => this.done({ kind: 'keyboard', profile: null }) }, t('radio.keyboard')),
                 h('p', { class: 'muted small' }, t('radio.keyboardHint'))),
             h('p', { class: 'muted small' }, t('radio.real')),
-            // lane rc2: a DJI RC 2 whose stick channel answered goes the HID way (wizard, check screen, profile)
-            // (review R10: tellWhenLost makes an unplug or a closed bridge say one line on the flight view)
             usb.el
         );
         (this.body.querySelector<HTMLElement>('.btn.primary:not([disabled])') ?? this.body.querySelector<HTMLElement>('.btn:not([disabled])'))?.focus({ preventScroll: true });
         this.hidStatusEl = hidStatus;
         this.watchPads(gpRate);
-        if (!this.curDev && !this.autoDone) { this.autoDone = true; void this.autoFind(hidStatus, gpRate); }
+        if (!this.curDev) {
+            if (!this.autoDone) { this.autoDone = true; void this.autoFind(hidStatus, gpRate, connectSay); }
+            // a DJI controller this site knows, plugged in while the choice is open: opened with no press
+            const hub = (navigator as unknown as { usb?: EventTarget }).usb;
+            const came = (): void => { if (!this.dji) void this.findDji(connectSay); };
+            hub?.addEventListener?.('connect', came);
+            this.offUsb = () => hub?.removeEventListener?.('connect', came);
+        }
+    }
+
+    /** A DJI controller this site may open already, on the USB bus now: opened with no press. */
+    private async findDji(say: HTMLElement): Promise<boolean> {
+        const gen = this.gen;
+        const d = (await grantedDji())[0];
+        if (gen !== this.gen || this.dji) return true;
+        if (d) this.openDji(d, lookAt(d), say, savedRc2());
+        return !!d;
+    }
+
+    /** The button for DJI controllers with a screen: Chrome's USB chooser with the first press. */
+    private async connectDji(say: HTMLElement): Promise<void> {
+        say.textContent = '';
+        const r = await this.usb?.pickDji();
+        if (r === 'none') say.textContent = t('usb.connect.none');
+        else if (r === 'noapi') say.textContent = t('usb.noApi');
+        else if (r === 'shown' || r === 'failed') say.textContent = t('usb.connect.below');
+    }
+
+    /**
+     * A DJI controller with the stick channel, picked or known from before (docs/wip/rc2-setup.md). DjiWatch opens it:
+     * sticks -> the way every picked device goes (check screen); not yet -> the setup screen with what is missing, while
+     * the watch goes on, so the pilot never presses the same thing twice. `helperFirst`: this browser has a DJI RC 2
+     * setup, so the old helper program may be running: asked once before the setup screen comes.
+     */
+    private openDji(d: UsbDeviceLike, look: UsbLook, say: HTMLElement, helperFirst = false): void {
+        this.dji?.stop();
+        const cur = this.current;
+        const own = cur?.hid?.device as unknown;
+        if (cur && this.curDev && own instanceof DjiRc2Device && own.vendorId === d.vendorId && own.productId === d.productId) {
+            say.textContent = t('usb.rc2.opening');
+            void this.openOwn(cur, own, () => this.watchDji(d, look, say, helperFirst));
+        } else this.watchDji(d, look, say, helperFirst);
+    }
+
+    /**
+     * The controller the flight reads already, picked again: its check screen over the same source. A second source on the same
+     * device would close it under the first. Lost right now (unplugged, and this pick gave the site its permission back): its
+     * source takes it back within a second or so; when it does not, that source is ended while the pick is tried (two would close the
+     * device under each other) and looks again when the pick is given up (wakeOwn).
+     */
+    private async openOwn(cur: RadioChoice, own: DjiRc2Device, anew: () => void): Promise<void> {
+        const gen = this.gen;
+        for (let i = 0; i < OWN_LOOKS && !own.opened; i++) {
+            await new Promise((r) => setTimeout(r, OWN_LOOK_MS));
+            if (gen !== this.gen) return;
+        }
+        if (own.opened) { this.checkCurrent(cur); return; }
+        void own.close();
+        this.idleOwn = own;
+        anew();
+    }
+
+    /** The flight keeps its own controller after all: its source looks for it again. */
+    private wakeOwn(): void {
+        this.idleOwn?.lookAgain();
+        this.idleOwn = null;
+    }
+
+    private watchDji(d: UsbDeviceLike, look: UsbLook, say: HTMLElement, helperFirst: boolean): void {
+        const steps = this.steps = new DjiSteps();
+        steps.add('picked', { id: look.id, name: look.name, if: look.raw.join(' ') });
+        say.textContent = t('usb.rc2.opening');
+        let last: DjiState = 'opening';
+        let asked = false;
+        const gen = this.gen;
+        const watch: DjiWatch = this.dji = new DjiWatch({
+            device: d,
+            steps,
+            ready: (rc) => this.readDji(rc),
+            say: (s) => {
+                last = s;
+                if (this.djiPanel) { this.djiPanel.show(s); return; }
+                if (s === 'opening' || asked) return;
+                asked = true;
+                const helper = helperFirst && s === 'refused' ? (this.helper ??= this.makeHelper()).once() : Promise.resolve(false);
+                void helper.then((flies) => {
+                    if (!flies && gen === this.gen && this.dji === watch) this.showSetup(d, look, last);
+                });
+            }
+        });
+        watch.now();
+    }
+
+    /** The setup screen in place of the device choice; the watch that asked for it goes on. */
+    private showSetup(d: UsbDeviceLike, look: UsbLook, s: DjiState): void {
+        const watch = this.dji;
+        const steps = this.steps;
+        this.dji = null; // leave() would stop it
+        this.leave();
+        this.dji = watch;
+        this.root.setAttribute('aria-labelledby', 'radio-title');
+        const report = this.report;
+        const panel = this.djiPanel = rcSetupPanel({
+            name: shownName(look),
+            product: d.productId,
+            system: systemOf(),
+            known: savedRc2(),
+            close: this.closeBtn(),
+            again: () => watch?.now(),
+            back: () => this.choose(),
+            send: report ? () => report(reportText(look, (k, p) => t(k, p), steps?.lines() ?? [])) : undefined,
+            list: () => [`USB ${look.id} "${look.name}" ${look.raw.join(' ')}`, ...(steps?.lines() ?? [])],
+            pick: () => void this.pickAgain(),
+            helper: () => {
+                // he starts the program from its page and comes back: only then may Chrome's question come up
+                const helper = this.helper ??= this.makeHelper();
+                const back = (): void => helper.start(true);
+                addEventListener('focus', back);
+                const off = this.offUsb;
+                this.offUsb = () => { off?.(); removeEventListener('focus', back); };
+            }
+        });
+        this.body.append(panel.el);
+        panel.show(s);
+        if (panel.kind === 'setup') steps?.add('waiting for the setup');
+        (panel.main() ?? panel.el.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
+        if (savedRc2()) (this.helper = this.makeHelper()).start();
+    }
+
+    /** Chrome no longer lists the controller for this site: its chooser once more, from the setup screen. */
+    private async pickAgain(): Promise<void> {
+        const api = usbApi<UsbDeviceLike>();
+        const gen = this.gen;
+        const r = api ? await chooseDji(api).catch(() => null) : null;
+        if (!r || gen !== this.gen) return;
+        this.choose();
+        if (r.look.verdict === 'rc2') this.openDji(r.device, r.look, this.body.querySelector<HTMLElement>('[data-testid="radio-connect-say"]') ?? h('p'));
+    }
+
+    private makeHelper(): HelperWatch {
+        return new HelperWatch({ ready: (d) => this.readDji(d), asking: () => this.djiPanel?.asking() });
+    }
+
+    /** A DJI controller that sends its sticks goes the HID way: the check screen (known or saved setup), else the wizard. */
+    private readDji(d: DjiRc2Device | Rc2BridgeDevice): void {
+        tellWhenLost(d); // an unplug in flight says one line on the flight view (review R10)
+        void this.connectHid(this.hidStatusEl ?? h('p'), h('span'), d as unknown as HIDDevice);
     }
 
     /**
      * Lane connect C2 (a): what the page may open with no press and no question, once per screen: a HID controller this
-     * site was granted before, a granted DJI RC 2 over WebUSB, else (a saved RC 2 setup) the helper program when Chrome
-     * already allows the page to reach it. Each goes the way a picked device goes (connectHid: check screen or wizard).
+     * site was granted before, a granted DJI controller over WebUSB (openDji: with or without a saved setup), else (a
+     * saved RC 2 setup) the old helper program when Chrome already allows the page to reach it. Each goes the way a
+     * picked device goes (connectHid: check screen or wizard).
      */
-    private async autoFind(hidStatus: HTMLElement, gpRate: HTMLElement): Promise<void> {
+    private async autoFind(hidStatus: HTMLElement, gpRate: HTMLElement, say: HTMLElement): Promise<void> {
         const gen = this.gen;
-        const nav = (typeof navigator !== 'undefined' ? navigator : {}) as { hid?: { getDevices(): Promise<HIDDevice[]> }; usb?: Partial<UsbHub> };
+        const nav = (typeof navigator !== 'undefined' ? navigator : {}) as { hid?: { getDevices(): Promise<HIDDevice[]> } };
         const hidList = HidSource.supported() ? await nav.hid?.getDevices().catch(() => [] as HIDDevice[]) ?? [] : [];
         if (gen !== this.gen) return;
         if (hidList.length) {
@@ -348,28 +526,15 @@ export class RadioScreen {
             if (r?.kind === 'hid') { void this.connectHid(hidStatus, gpRate, hidList[r.index]); return; }
             if (r?.kind === 'pad') return;
         }
-        const usbList: UsbDeviceLike[] = nav.usb?.getDevices ? await nav.usb.getDevices().catch(() => [] as UsbDeviceLike[]) : [];
-        if (gen !== this.gen) return;
-        for (const d of usbList.filter(hasStickChannel)) {
-            const rc = new DjiRc2Device(d);
-            try {
-                await rc.open();
-            } catch {
-                continue; // claimed by DJI's driver or silent: the helper below, or a press
-            }
-            if (gen !== this.gen) { void rc.close(); return; }
-            tellWhenLost(rc);
-            void this.connectHid(hidStatus, gpRate, rc as unknown as HIDDevice);
-            return;
-        }
-        if (gen === this.gen && this.usb && (savedRc2() || usbList.some(hasStickChannel))) void this.usb.quietHelper();
+        if (await this.findDji(say) || gen !== this.gen || !savedRc2()) return;
+        (this.helper ??= this.makeHelper()).start();
     }
 
     /**
      * Lane connect C2 (b) "Connect my controller": the browser's HID chooser (radios and game controllers); nothing
-     * picked there, Chrome's USB chooser for DJI controllers (no HID part), which routes by itself (usb-look-block
-     * pickDji: the stick channel, else the helper program). Chrome opens a chooser only right after a press: when the
-     * second one cannot open at once, the button asks for one more press.
+     * picked there, Chrome's USB chooser for DJI controllers (no HID part), as the button next to it (usb-look-block
+     * pickDji). Chrome opens a chooser only right after a press: when the second one cannot open at once, the button
+     * asks for one more press.
      */
     private async connectAny(btn: HTMLButtonElement, say: HTMLElement, hidStatus: HTMLElement, gpRate: HTMLElement): Promise<void> {
         say.textContent = '';
@@ -392,7 +557,7 @@ export class RadioScreen {
         btn.textContent = t('usb.connect.go');
         if (r === 'none') say.textContent = t('usb.connect.none');
         else if (r === 'noapi') say.textContent = HidSource.supported() ? t('usb.connect.none') : t('usb.connect.noApi');
-        else say.textContent = t('usb.connect.below'); // review CN-5: the look and the next step are in the block below (brought into view)
+        else if (r !== 'opening') say.textContent = t('usb.connect.below'); // review CN-5: the look is in the block below (brought into view)
     }
 
     /**
@@ -1381,6 +1546,7 @@ export class RadioScreen {
             else d.stop();
         }
         this.owned.clear();
+        if (!this.chosen || this.handed === cd) this.wakeOwn();
         this.root.remove();
     }
 }

@@ -62,6 +62,24 @@ export interface UsbLook {
     untested: boolean;
 }
 
+/**
+ * The controller's name as the page says it. The DJI RC 2 calls itself by a board name with its serial number on USB, or
+ * Windows says "USB Composite Device" (pilots' reports): by its product id it is the DJI RC 2; others by their own name.
+ */
+export function shownName(l: { id: string; name: string }): string {
+    return l.id === `${hex(DJI_VENDOR, 4)}:${hex(DJI_RC2, 4)}` ? 'DJI RC 2' : l.name.replace(/[\s_-]*(?:SN[\s:=_-]*)?\.\.\..*$/i, '') || l.id;
+}
+
+/**
+ * A USB product name without the serial number DJI puts into it: "..._SN:1ABC..." and "Goggles3-1234567" (reports
+ * R-20261209-0001, R-20261202-0001), and any other run of 10 or more letters and digits with at least 4 digits, as DJI's serial
+ * numbers are (estimate; a model's name has fewer). Every name the page shows or sends goes through here.
+ */
+export function maskSerial(name: string): string {
+    return name.replace(/([_\s-]*SN)\s*[:=]\s*\S+/gi, '$1:...').replace(/^((?:goggles|avata)\w*)-\S+/i, '$1-...')
+        .replace(/[A-Za-z0-9]{10,}/g, (w) => (/[A-Za-z]/.test(w) && w.replace(/\D/g, '').length >= 4 ? '...' : w)).trim();
+}
+
 const hex = (n: number, w: number): string => n.toString(16).toUpperCase().padStart(w, '0');
 
 /** What the device offers, read from its descriptors (no open, no claim). */
@@ -82,15 +100,18 @@ export function lookAt(d: UsbLike): UsbLook {
         : parts.includes('joystick') ? 'connect' : d.vendorId === DJI_VENDOR && parts.includes('sticks') ? 'rc2' : parts.length === 0 ? 'empty' : 'none';
     // a DJI controller with the stick channel under another product id is tried as the RC 2 and named as untested
     const untested = verdict === 'rc2' && d.productId !== DJI_RC2;
-    return { id: `${hex(d.vendorId, 4)}:${hex(d.productId, 4)}`, name: (d.productName ?? '').trim(), parts, raw, verdict, untested };
+    return { id: `${hex(d.vendorId, 4)}:${hex(d.productId, 4)}`, name: maskSerial(d.productName ?? ''), parts, raw, verdict, untested };
 }
 
-/** The lines for the report form: the pilot's words first (`say` is the locale's t), then the numbers the owner needs. */
-export function reportText(l: UsbLook, say: (key: string, p?: Record<string, string>) => string): string {
+/**
+ * The lines for the report form: the pilot's words first (`say` is the locale's t), then the numbers the owner needs.
+ * `more`: how far connecting got and what the controller answered (devices/dji-connect.ts DjiSteps.lines).
+ */
+export function reportText(l: UsbLook, say: (key: string, p?: Record<string, string>) => string, more: readonly string[] = []): string {
     const lines = [say('usb.report.head', { name: l.name || l.id })];
     for (const p of l.parts) lines.push(`- ${say(`usb.part.${p}`)}`);
     if (!l.parts.length) lines.push(`- ${say('usb.part.none')}`);
-    lines.push(`USB ${l.id}${l.name ? ` "${l.name}"` : ''} if: ${l.raw.join(' ') || '-'}`);
+    lines.push(`USB ${l.id}${l.name ? ` "${l.name}"` : ''} if: ${l.raw.join(' ') || '-'}`, ...more);
     return lines.join('\n');
 }
 
@@ -117,8 +138,8 @@ export async function chooseDji<D extends UsbLike>(api: UsbApi<D>): Promise<{ lo
 }
 
 /**
- * The old RC bridge switch (?rcbridge=1, lane rc2) was retired in lane connect stage C2: the helper program is offered
- * by routeOf / helperOffered below. The key stays named so packages/prefs/src/migrate.ts can still list it; nothing reads it.
+ * The old RC bridge switch (?rcbridge=1, lane rc2) was retired in lane connect stage C2. The key stays named so
+ * packages/prefs/src/migrate.ts can still list it; nothing reads it.
  */
 export const RC_BRIDGE_KEY = 'gsfpv.rcBridge';
 
@@ -131,12 +152,4 @@ export type UsbRoute = 'hid' | 'rc2usb' | 'report';
  */
 export function routeOf(l: UsbLook): UsbRoute {
     return l.verdict === 'connect' ? 'hid' : l.verdict === 'rc2' ? 'rc2usb' : 'report';
-}
-
-/**
- * The helper program for DJI controllers on Windows (tools/rc-bridge) is offered exactly when the look says a DJI
- * controller with the stick channel and Chrome could not claim it, or when this browser has a saved DJI RC 2 setup.
- */
-export function helperOffered(l: UsbLook | null, claimFailed: boolean, savedRc2: boolean): boolean {
-    return savedRc2 || (!!l && l.verdict === 'rc2' && claimFailed);
 }

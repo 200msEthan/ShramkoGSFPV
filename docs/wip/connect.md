@@ -106,6 +106,9 @@ C3, what a Windows pilot needs today (measured on this PC, `U:/Temp/gsfpv-train2
 - This PC: `py -0p` lists only 3.11 per user (`AppData\Local\Programs\Python\Python311`), installed without admin.
 
 ## The flow
+The DJI part of this section (the USB chooser second, the refused claim, the helper program's files on the page) was
+replaced on 2026-12-24: docs/wip/rc2-setup.md. The rest stands.
+
 Every way a controller reaches the page before C2 (code of rc2-lna b05df5e6), what the pilot pressed, and what a
 browser lets a page do with no press:
 - Gamepad API (`devices/gamepad.ts`, `devices/reconnect.ts` findSavedGamepad): no press, no chooser. Chrome shows a

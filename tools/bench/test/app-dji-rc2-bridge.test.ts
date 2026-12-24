@@ -4,18 +4,14 @@
 //    each values message is one 12-byte report, the real HidSource reads it with the same profile key as the WebUSB
 //    source; nothing answers: 'nobridge'; the bridge without a controller: 'nocontroller'; no values: 'silent'; the
 //    bridge going away stops the source and tells onEnd; the last reader gone closes the socket.
-//  - the helper block: no connection to 127.0.0.1 when the block is built (never on page load), one on the press of
-//    "Fly through the RC bridge"; a bridge that answers hands the device to `fly`; one that does not says how to start
-//    it; control: no fly callback, no bridge action.
+//  Nothing on the page starts it: devices/helper-watch.ts tries it quietly (app-connect.test.ts).
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
-import type { FakeElement } from './helpers/fake-dom';
 
 type BridgeMod = typeof import('../../../apps/fly/src/devices/dji-rc2-bridge');
 type HidMod = typeof import('../../../apps/fly/src/devices/hid');
-type BlockMod = typeof import('../../../apps/fly/src/ui/usb-look-block');
-let R: BridgeMod, H: HidMod, B: BlockMod;
+let R: BridgeMod, H: HidMod;
 
 class FakeSocket {
     static made: FakeSocket[] = [];
@@ -31,7 +27,6 @@ class FakeSocket {
 }
 
 beforeAll(async () => {
-    // lane connect C2: the switch is gone, the helper is offered by a saved RC 2 setup ({ helper: true } below)
     vi.stubGlobal('location', { search: '?rcbridge=1', pathname: '/en/fly/', href: 'http://127.0.0.1/en/fly/?rcbridge=1', origin: 'http://127.0.0.1' });
     vi.stubGlobal('document', fakeDocument());
     vi.stubGlobal('navigator', { languages: ['en'], language: 'en' });
@@ -40,7 +35,6 @@ beforeAll(async () => {
     vi.stubGlobal('WebSocket', FakeSocket);
     R = await import('../../../apps/fly/src/devices/dji-rc2-bridge');
     H = await import('../../../apps/fly/src/devices/hid');
-    B = await import('../../../apps/fly/src/ui/usb-look-block');
 });
 
 const flush = async (n = 5): Promise<void> => { for (let i = 0; i < n; i++) await Promise.resolve(); };
@@ -49,7 +43,6 @@ function manualWait() {
     const pending: (() => void)[] = [];
     return { wait: () => new Promise<void>((r) => { pending.push(r); }), pass: () => { for (const r of pending.splice(0)) r(); } };
 }
-const btn = (el: FakeElement, a: string) => el.querySelector(`[data-action="${a}"]`) as unknown as { click(): void } | null;
 
 describe('Rc2BridgeDevice over the bridge messages', () => {
     it('opens at the first values; one 12-byte report per message; HidSource reads it as the WebUSB RC 2', async () => {
@@ -115,48 +108,5 @@ describe('Rc2BridgeDevice over the bridge messages', () => {
             sock!.say({ v: [1024, 1024, 1024, 1024, 1024, 1024] });
             expect(d.replies).toBe(1);
         }
-    });
-});
-
-describe('"Fly through the RC bridge" in the helper block', () => {
-    it('no connection when the block is built; the press connects; values hand the device to fly', async () => {
-        FakeSocket.made = [];
-        const flown: { productName: string; close(): Promise<void> }[] = [];
-        const el = B.usbLookBlock(() => undefined, (x) => flown.push(x as never), { helper: true }).el as unknown as FakeElement;
-        expect(FakeSocket.made).toHaveLength(0);
-        expect(el.textContent).toContain('start-dji-helper.cmd');
-        btn(el, 'usb-rc2-bridge')!.click();
-        expect(FakeSocket.made).toHaveLength(1);
-        expect(FakeSocket.made[0].url).toBe('ws://127.0.0.1:47310/');
-        const say = el.querySelector('[data-testid="usb-bridge-say"]')!;
-        expect(say.getAttribute('data-state')).toBe('opening');
-        FakeSocket.made[0].onopen?.({});
-        FakeSocket.made[0].say({ v: [1024, 1024, 1024, 1024, 1024, 1024] });
-        await flush();
-        expect(flown).toHaveLength(1);
-        expect(flown[0].productName).toBe('DJI RC 2');
-        expect(say.getAttribute('data-state')).toBe('flying');
-        await flown[0].close();
-    });
-
-    it('a bridge that does not answer: how to start it; one with no controller: how to connect it; control: no fly, no action', async () => {
-        FakeSocket.made = [];
-        const el = B.usbLookBlock(() => undefined, () => undefined, { helper: true }).el as unknown as FakeElement;
-        const say = el.querySelector('[data-testid="usb-bridge-say"]')!;
-        btn(el, 'usb-rc2-bridge')!.click();
-        FakeSocket.made[0].refuse();
-        await flush();
-        expect(say.getAttribute('data-state')).toBe('nobridge');
-        expect(say.textContent).toContain('does not answer');
-        expect(say.textContent).toContain('start-dji-helper.cmd');
-        btn(el, 'usb-rc2-bridge')!.click();
-        FakeSocket.made[1].onopen?.({});
-        FakeSocket.made[1].say({ state: 'no-controller', why: 'x' });
-        await flush();
-        expect(say.getAttribute('data-state')).toBe('nocontroller');
-        expect(say.textContent).toContain('does not see the controller');
-        const none = B.usbLookBlock(() => undefined).el as unknown as FakeElement;
-        expect(btn(none, 'usb-rc2-bridge')).toBeNull();
-        expect(FakeSocket.made).toHaveLength(2);
     });
 });

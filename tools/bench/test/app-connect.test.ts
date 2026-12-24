@@ -1,11 +1,11 @@
 // Lane connect, stage C2 (docs/wip/connect.md "The flow"): "Connect my controller" routes by itself.
-//  - the routing rule (devices/usb-look.ts routeOf, helperOffered): a joystick part goes the HID way, DJI's stick
-//    channel the WebUSB way, anything else to the report; the helper program for DJI controllers on Windows is
-//    offered exactly when the look says a DJI controller and the claim failed, or a saved RC 2 setup exists;
+//  - the routing rule (devices/usb-look.ts routeOf): a joystick part goes the HID way, DJI's stick channel the WebUSB
+//    way, anything else to the report;
 //  - a DJI controller with the stick channel under another product id is tried the same way and named untested;
-//  - the block (ui/usb-look-block.ts pickDji): a refused claim goes on to the helper by itself, with no ?rcbridge=1;
-//  - the helper not running: one line with the two steps, and the page connects by itself once it starts;
-//  - a quiet try never runs while Chrome's question about this device's apps would come ('prompt').
+//  - the block (ui/usb-look-block.ts pickDji): a stick channel is handed over at once (the screen opens it or shows the
+//    one-time setup, app-rc2-setup.test.ts); anything else is shown and brought into view;
+//  - the old helper program for those who have it (devices/helper-watch.ts): no button, it connects by itself once it
+//    runs; a quiet try never runs while Chrome's question about this device's apps would come ('prompt').
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
@@ -14,7 +14,8 @@ import type { FakeElement } from './helpers/fake-dom';
 type LookMod = typeof import('../../../apps/fly/src/devices/usb-look');
 type BlockMod = typeof import('../../../apps/fly/src/ui/usb-look-block');
 type BridgeMod = typeof import('../../../apps/fly/src/devices/dji-rc2-bridge');
-let L: LookMod, B: BlockMod, R: BridgeMod;
+type WatchMod = typeof import('../../../apps/fly/src/devices/helper-watch');
+let L: LookMod, B: BlockMod, R: BridgeMod, W: WatchMod;
 const nav: { languages: string[]; language: string; usb?: unknown } = { languages: ['en'], language: 'en' };
 
 beforeAll(async () => {
@@ -26,6 +27,7 @@ beforeAll(async () => {
     L = await import('../../../apps/fly/src/devices/usb-look');
     B = await import('../../../apps/fly/src/ui/usb-look-block');
     R = await import('../../../apps/fly/src/devices/dji-rc2-bridge');
+    W = await import('../../../apps/fly/src/devices/helper-watch');
 });
 
 const iface = (n: number, c: number, s = 0, p = 0) => ({ interfaceNumber: n, alternates: [{ interfaceClass: c, interfaceSubclass: s, interfaceProtocol: p }] });
@@ -34,20 +36,6 @@ const RC2 = dji(0x1021, 'DJI RC 2', [iface(0, 0xff, 0x43, 0x01), iface(2, 0xff, 
 const OTHER = dji(0x1030, 'DJI RC N3', [iface(0, 0xff, 0x43, 0x01)]);
 const JOY = dji(0x1021, 'DJI Virtual Joystick', [iface(0, 0x03)]);
 const DRONE = dji(0x0020, 'Avata360-xyz', [iface(0, 0xe0, 0x01, 0x03), iface(1, 0x08, 0x06, 0x50)]);
-
-/** an RC 2 over WebUSB whose claim Chrome refuses (Windows: the channel belongs to DJI's driver) */
-function refused(base: typeof RC2) {
-    return {
-        ...base, opened: false, configuration: null,
-        open: async function (this: { opened: boolean }) { this.opened = true; },
-        close: async function (this: { opened: boolean }) { this.opened = false; },
-        selectConfiguration: async () => undefined,
-        claimInterface: async () => { throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' }); },
-        releaseInterface: async () => undefined,
-        transferOut: async () => ({}),
-        transferIn: async () => new Promise(() => undefined)
-    };
-}
 
 /** the helper's socket: `up()` says whether the program runs now; running, it sends the sticks at rest */
 class FakeSocket {
@@ -79,15 +67,6 @@ describe('the routing rule', () => {
         expect(L.routeOf(L.lookAt(OTHER))).toBe('rc2usb');
         expect(L.routeOf(L.lookAt(DRONE))).toBe('report');
     });
-    it('the helper: a DJI controller whose claim failed, or a saved RC 2 setup; never a joystick, the drone or a claim that worked', () => {
-        expect(L.helperOffered(L.lookAt(RC2), true, false)).toBe(true);
-        expect(L.helperOffered(L.lookAt(OTHER), true, false)).toBe(true);
-        expect(L.helperOffered(L.lookAt(RC2), false, false)).toBe(false);
-        expect(L.helperOffered(L.lookAt(JOY), true, false)).toBe(false);
-        expect(L.helperOffered(L.lookAt(DRONE), true, false)).toBe(false);
-        expect(L.helperOffered(null, false, false)).toBe(false);
-        expect(L.helperOffered(null, false, true)).toBe(true);
-    });
     it('another DJI product id with the stick channel is the same route, named as untested; the RC 2 is not', () => {
         expect(L.lookAt(OTHER)).toMatchObject({ verdict: 'rc2', untested: true });
         expect(L.lookAt(RC2)).toMatchObject({ verdict: 'rc2', untested: false });
@@ -115,144 +94,102 @@ describe('a controller found by itself opens the route of its saved setup (revie
     });
 });
 
-describe('Connect my controller, the DJI step', () => {
-    it('a refused claim goes on to the helper by itself (no ?rcbridge=1) and flies when it answers; the untested name is shown', async () => {
-        nav.usb = { requestDevice: () => Promise.resolve(refused({ ...OTHER } as never)) };
-        const flown: unknown[] = [];
-        const blk = B.usbLookBlock(() => undefined, (d) => flown.push(d), { permissions: null, helperDevice: () => new R.Rc2BridgeDevice({ socket: () => new FakeSocket(true) as never, permissions: null }) });
+describe('the DJI chooser hands a controller over at once', () => {
+    it('the stick channel: to `open`, with what was seen; nothing is shown and no second button', async () => {
+        nav.usb = { requestDevice: () => Promise.resolve(OTHER) };
+        const opened: { d: unknown; id: string }[] = [];
+        const blk = B.usbLookBlock(() => undefined, (d, l) => opened.push({ d, id: l.id }));
+        expect(await blk.pickDji()).toBe('opening');
+        expect(opened).toEqual([{ d: OTHER, id: '2CA3:1030' }]);
         const el = blk.el as unknown as FakeElement;
-        expect(btn(el, 'usb-rc2-bridge')).toBeNull();
-        expect(await blk.pickDji()).toBe('trying');
-        expect(el.querySelector('[data-testid="usb-untested"]')?.textContent).toContain('not been tested');
-        expect(await until(() => flown.length === 1)).toBe(true);
-        expect(btn(el, 'usb-rc2-bridge')).not.toBeNull();
-        expect(el.querySelector('[data-testid="usb-bridge-say"]')!.getAttribute('data-state')).toBe('flying');
-        expect(el.textContent).not.toMatch(/bridge/i);
-        await (flown[0] as { close(): Promise<void> }).close();
+        expect(btn(el, 'usb-rc2-fly')).toBeNull();
+        expect(el.getAttribute('open')).toBeNull();
     });
-    it('the helper not running: the two steps in one line, then it connects by itself once the program starts', async () => {
-        let up = false;
-        let made = 0;
-        const flown: unknown[] = [];
-        const blk = B.usbLookBlock(() => undefined, (d) => flown.push(d), { helper: true, watchMs: 20, permissions: null,
-            helperDevice: () => { made++; return new R.Rc2BridgeDevice({ socket: () => new FakeSocket(up) as never, permissions: null }); } });
-        const el = blk.el as unknown as FakeElement;
-        btn(el, 'usb-rc2-bridge')!.click();
-        const say = el.querySelector('[data-testid="usb-bridge-say"]')!;
-        expect(await until(() => say.getAttribute('data-state') === 'nobridge')).toBe(true);
-        expect(say.textContent).toContain('1. Double-click start-dji-helper.cmd');
-        expect(say.textContent).toContain('2. Leave its window open');
-        expect(await until(() => made >= 3)).toBe(true);
-        expect(flown).toHaveLength(0);
-        up = true;
-        expect(await until(() => flown.length === 1)).toBe(true);
-        blk.stop();
-        await (flown[0] as { close(): Promise<void> }).close();
-    });
-    it('quiet tries only when no question can come: permission prompt makes no socket, granted connects', async () => {
-        const perm = (state: string) => ({ query: async () => ({ state, addEventListener: () => undefined, removeEventListener: () => undefined }) });
-        let socks = 0;
-        const dev = () => new R.Rc2BridgeDevice({ socket: () => { socks++; return new FakeSocket(true) as never; }, permissions: null });
-        const flown: unknown[] = [];
-        const asked = B.usbLookBlock(() => undefined, (d) => flown.push(d), { helper: true, permissions: perm('prompt'), helperDevice: dev });
-        expect(await asked.quietHelper()).toBe(false);
-        asked.stop();
-        expect(socks).toBe(0);
-        const granted = B.usbLookBlock(() => undefined, (d) => flown.push(d), { helper: true, permissions: perm('granted'), helperDevice: dev });
-        expect(await granted.quietHelper()).toBe(true);
-        expect(socks).toBe(1);
-        expect(flown).toHaveLength(1);
-        granted.stop();
-        await (flown[0] as { close(): Promise<void> }).close();
-    });
-});
-
-describe('after a press the next step is in view and acts (review CN-5, CN-6, CN-7)', () => {
-    it('a DJI pick brings the block into view, a refused claim then its helper section', async () => {
-        nav.usb = { requestDevice: () => Promise.resolve(refused({ ...RC2 } as never)) };
-        const blk = B.usbLookBlock(() => undefined, () => undefined, { permissions: null, helperDevice: () => new R.Rc2BridgeDevice({ socket: () => new FakeSocket(false) as never, permissions: null }) });
+    it('anything else: shown in the details block, which opens and comes into view (review CN-5); nothing is opened', async () => {
+        nav.usb = { requestDevice: () => Promise.resolve(DRONE) };
+        const opened: unknown[] = [];
+        const blk = B.usbLookBlock(() => undefined, (d) => opened.push(d));
         const proto = Object.getPrototypeOf(blk.el) as { scrollIntoView?: unknown };
         const seen: string[] = [];
         proto.scrollIntoView = function (this: FakeElement) { seen.push(this.getAttribute('data-testid') ?? ''); };
         try {
-            expect(await blk.pickDji()).toBe('trying');
-            expect(await until(() => seen.includes('usb-helper'))).toBe(true);
-            expect(seen[0]).toBe('usb-look');
-            // the helper does not answer: the line with "1. Double-click" itself is brought into view
-            expect(await until(() => seen.includes('usb-bridge-say'))).toBe(true);
-        } finally {
-            delete proto.scrollIntoView;
-            blk.stop();
-        }
-    });
-    it('"Fly with this controller" on the details road goes on to the helper when the claim is refused', async () => {
-        nav.usb = { requestDevice: () => Promise.resolve(refused({ ...RC2 } as never)) };
-        const flown: unknown[] = [];
-        const blk = B.usbLookBlock(() => undefined, (d) => flown.push(d), { permissions: null, helperDevice: () => new R.Rc2BridgeDevice({ socket: () => new FakeSocket(true) as never, permissions: null }) });
+            expect(await blk.pickDji()).toBe('shown');
+        } finally { delete proto.scrollIntoView; }
         const el = blk.el as unknown as FakeElement;
-        btn(el, 'usb-look')!.click();
-        expect(await until(() => btn(el, 'usb-rc2-fly') !== null)).toBe(true);
-        btn(el, 'usb-rc2-fly')!.click();
-        expect(await until(() => flown.length === 1)).toBe(true);
-        expect(flown[0]).toBeInstanceOf(R.Rc2BridgeDevice);
-        blk.stop();
-        await (flown[0] as { close(): Promise<void> }).close();
+        expect(seen).toEqual(['usb-look']);
+        expect(el.getAttribute('open')).toBe('');
+        expect(el.querySelector('[data-testid="usb-look-verdict"]')!.getAttribute('data-verdict')).toBe('drone');
+        expect(opened).toEqual([]);
     });
-    it('a press during a quiet helper try is not lost: the quiet try is let go and the press connects', async () => {
-        /** a helper socket that never answers (one quiet try under way) */
-        class Hang {
-            onopen: ((e: unknown) => void) | null = null;
-            onmessage: ((e: { data: unknown }) => void) | null = null;
-            onerror: ((e: unknown) => void) | null = null;
-            onclose: ((e: unknown) => void) | null = null;
-            close(): void { this.onclose?.({}); }
-        }
-        let made = 0;
-        const flown: unknown[] = [];
-        const blk = B.usbLookBlock(() => undefined, (d) => flown.push(d), { helper: true, permissions: null,
-            helperDevice: () => { made++; const first = made === 1; return new R.Rc2BridgeDevice({ socket: () => (first ? new Hang() : new FakeSocket(true)) as never, permissions: null }); } });
-        const el = blk.el as unknown as FakeElement;
-        void blk.quietHelper();
-        expect(await until(() => made === 1)).toBe(true);
-        btn(el, 'usb-rc2-bridge')!.click();
-        expect(await until(() => flown.length === 1)).toBe(true);
-        expect(made).toBe(2);
-        blk.stop();
-        await (flown[0] as { close(): Promise<void> }).close();
+    it('the chooser closed, no WebUSB, and a chooser that wants a fresh press after the first one', async () => {
+        nav.usb = { requestDevice: () => Promise.reject(Object.assign(new Error('none'), { name: 'NotFoundError' })) };
+        expect(await B.usbLookBlock().pickDji()).toBe('none');
+        nav.usb = { requestDevice: () => Promise.reject(Object.assign(new Error('press'), { name: 'SecurityError' })) };
+        expect(await B.usbLookBlock().pickDji(true)).toBe('gesture');
+        expect(await B.usbLookBlock().pickDji(false)).toBe('failed');
+        delete nav.usb;
+        expect(await B.usbLookBlock().pickDji()).toBe('noapi');
+    });
+    it('the block offers no program and no file: no helper section with a saved setup or without', () => {
+        const el = B.usbLookBlock(() => undefined, () => undefined).el as unknown as FakeElement;
+        expect(btn(el, 'usb-rc2-bridge')).toBeNull();
+        expect(el.querySelector('[data-testid="usb-helper-file"]')).toBeNull();
+        expect(el.textContent).not.toMatch(/bridge|python|helper/i);
     });
 });
 
-describe('the helper program\'s two files (C3)', () => {
-    it('the helper section saves both files with one press each: the repository copy first, then the page\'s own', async () => {
-        let give: (f: { name: 'start-dji-helper.cmd' | 'dji-helper.py'; url: string }[]) => void = () => undefined;
-        const ready = new Promise<{ name: 'start-dji-helper.cmd' | 'dji-helper.py'; url: string }[]>((r) => { give = r; });
-        const blk = B.usbLookBlock(() => undefined, () => undefined, { helper: true, permissions: null, helperFiles: () => ready,
-            helperDevice: () => new R.Rc2BridgeDevice({ socket: () => new FakeSocket(false) as never, permissions: null }) });
-        const el = blk.el as unknown as FakeElement;
-        btn(el, 'usb-rc2-bridge')!.click();
-        const links = el.querySelectorAll('[data-testid="usb-helper-file"]');
-        expect(links.map((a) => a.getAttribute('download'))).toEqual(['start-dji-helper.cmd', 'dji-helper.py']);
-        expect(links[1]!.getAttribute('href')).toBe('https://raw.githubusercontent.com/AndriiShramko/ShramkoGSFPV/main/tools/rc-bridge/rc_bridge.py');
-        expect(links[0]!.textContent).toBe('Download start-dji-helper.cmd');
-        give([{ name: 'start-dji-helper.cmd', url: 'blob:cmd' }, { name: 'dji-helper.py', url: 'blob:py' }]);
-        expect(await until(() => links[1]!.getAttribute('href') === 'blob:py')).toBe(true);
-        expect(links[0]!.getAttribute('href')).toBe('blob:cmd');
-        expect(links[0]!.getAttribute('target')).toBeNull();
-        expect(el.textContent).toContain('Python 3.8');
-        expect(el.textContent).not.toMatch(/bridge/i);
-        blk.stop();
+describe('the old helper program for those who have it (devices/helper-watch.ts)', () => {
+    const perm = (state: string) => ({ query: async () => ({ state, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+    function helper(o: { up: () => boolean; state?: string }) {
+        let made = 0;
+        const flown: { close(): Promise<void> }[] = [];
+        const asked: string[] = [];
+        const permissions = o.state ? perm(o.state) : null;
+        const w = new W.HelperWatch({ everyMs: 15, permissions, ready: (d) => flown.push(d), asking: () => asked.push('asking'),
+            device: () => { made++; return new R.Rc2BridgeDevice({ socket: () => new FakeSocket(o.up()) as never, permissions }); } });
+        return { w, flown, asked, made: () => made };
+    }
+    it('not running yet: tried quietly again and again, connects by itself once it runs, then stops', async () => {
+        let up = false;
+        const x = helper({ up: () => up });
+        x.w.start();
+        expect(await until(() => x.made() >= 3)).toBe(true);
+        expect(x.flown).toHaveLength(0);
+        up = true;
+        expect(await until(() => x.flown.length === 1)).toBe(true);
+        const n = x.made();
+        await new Promise((r) => setTimeout(r, 60));
+        expect(x.made()).toBe(n);
+        await x.flown[0]!.close();
     });
-    it('the bundled files are the repository\'s, the .cmd with Windows line ends', async () => {
-        const F = await import('../../../apps/fly/src/devices/helper-files');
-        const { readFileSync } = await import('node:fs');
-        const got: Record<string, string> = {};
-        const files = await F.helperFiles(undefined, (text, name) => { got[name] = text; return `blob:${name}`; });
-        expect(files.map((f) => f.url)).toEqual(['blob:start-dji-helper.cmd', 'blob:dji-helper.py']);
-        const disk = (n: string) => readFileSync(new URL(`../../rc-bridge/${n}`, import.meta.url), 'utf8');
-        expect(got['dji-helper.py']).toBe(disk('rc_bridge.py'));
-        const cmd = got['start-dji-helper.cmd']!;
-        expect(cmd.replace(/\r\n/g, '\n')).toBe(disk('start-dji-helper.cmd').replace(/\r\n/g, '\n'));
-        expect(cmd.split('\n').length - 1).toBe(cmd.split('\r\n').length - 1);
-        expect(cmd).toContain('Python is not on this computer');
+    it('quiet tries only when no question can come: prompt makes no socket, granted connects; asked by the pilot, the question may come', async () => {
+        const quiet = helper({ up: () => true, state: 'prompt' });
+        expect(await quiet.w.once()).toBe(false);
+        expect(quiet.made()).toBe(0);
+        const granted = helper({ up: () => true, state: 'granted' });
+        expect(await granted.w.once()).toBe(true);
+        expect(granted.made()).toBe(1);
+        await granted.flown[0]!.close();
+        expect(await quiet.w.once(true)).toBe(true);
+        expect(quiet.asked).toEqual(['asking']);
+        await quiet.flown[0]!.close();
+        const denied = helper({ up: () => true, state: 'denied' });
+        expect(await denied.w.once(true)).toBe(false);
+        expect(denied.made()).toBe(0);
+    });
+    it('the pilot asks while a quiet try is under way: his ask is not lost, the next try may bring the question', async () => {
+        const x = helper({ up: () => true, state: 'prompt' });
+        x.w.start(); // quiet: 'prompt', so no socket
+        x.w.start(true);
+        expect(await until(() => x.flown.length === 1)).toBe(true);
+        expect(x.asked).toEqual(['asking']);
+        await x.flown[0]!.close();
+    });
+    it('stopped while a try is under way (another screen, a controller over USB): it hands nothing over', async () => {
+        const x = helper({ up: () => true });
+        x.w.start();
+        x.w.stop();
+        await new Promise((r) => setTimeout(r, 60));
+        expect(x.flown).toHaveLength(0);
     });
 });

@@ -5,7 +5,7 @@
 import type { Profile, ThrottleStyle } from '@gsfpv/input';
 import { KeyboardSource } from '../devices/keyboard';
 import { findSavedHid, findSavedGamepad } from '../devices/reconnect';
-import { findSavedRc2, namesRc2, tellWhenLost } from '../devices/dji-rc2-source';
+import { findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '../devices/dji-rc2-source';
 import { Rc2BridgeDevice, lnaStatus } from '../devices/dji-rc2-bridge';
 import type { BridgeOptions, PermissionsLike } from '../devices/dji-rc2-bridge';
 import { HidSource } from '../devices/hid';
@@ -141,6 +141,11 @@ export class InputHost {
         this.ctx = ctx;
         this.keyboard = new KeyboardSource(ctx.controls);
         this.keyboard.onArm = () => ctx.controls.toggleArm();
+        // a controller that was gone and sends again never starts the motors with its sticks untouched: any radio or gamepad by
+        // the silence before (Controls.onReturn), and a DJI controller by its own word, which also holds on a page too slow to
+        // tell silence from its own stalls. Not when it is lost: a new gate before the stale tick would never send the disarm
+        ctx.controls.onReturn = () => this.stopMotors();
+        onRadioLost((why, _returns, d) => { if (why === 'back' && d === this.lastChoice?.hid?.device) this.stopMotors(); });
         this.easy = new EasyPilot(ctx.controls, { session: () => ctx.session, altitudeHelp: () => ctx.prefs.get('input.altitudeHelp') !== false });
         const speed = (): GameSpeed => {
             const v = ctx.prefs.get('input.gameSpeed');
@@ -239,12 +244,14 @@ export class InputHost {
     /**
      * Lane m92-start: the course editor stops the motors of the controller in use. They stay off until the pilot starts them
      * again: his arm switch off and on, or the centred stick's own start. Without it a drone left armed under the edit view
-     * flew on: in acro a stick resting in the centre is half the power, 175 m up after 14 s of editing.
+     * flew on: in acro a stick resting in the centre is half the power, 175 m up after 14 s of editing. The same for a
+     * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule.
      */
     stopMotors(): void {
         const c = this.ctx.controls;
         if (c.source !== 'hid' && c.source !== 'gamepad') return;
         this.centre?.reset();
+        this.lesson?.reset();
         c.restartGate();
     }
 

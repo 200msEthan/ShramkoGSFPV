@@ -40,11 +40,10 @@ async function block(d: Dev): Promise<FakeElement> {
 const verdictOf = (el: FakeElement): string | null => el.querySelector('[data-testid="usb-look-verdict"]')!.getAttribute('data-verdict');
 
 describe('review: records of the check', () => {
-    it('GOGGLES3-ABC (capitals): goggles, the link, no helper, route report', async () => {
+    it('GOGGLES3-ABC (capitals): goggles, the link, route report', async () => {
         const l = L.lookAt(CAPS);
         expect(l.verdict).toBe('goggles');
         expect(L.routeOf(l)).toBe('report');
-        expect(L.helperOffered(l, true, false)).toBe(false);
         const el = await block(CAPS);
         expect(verdictOf(el)).toBe('goggles');
         const a = el.querySelector('[data-testid="usb-goggles-link"]')!;

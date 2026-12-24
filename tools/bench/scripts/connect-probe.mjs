@@ -5,9 +5,10 @@
 //   returning a returning DJI RC 2 pilot: the saved setup from rc2-probe.mjs's usb run (its <out>-state.json), Chrome's
 //             Local Network Access answered 'granted' (faked in the page as rc2-probe bridge-lna does) and the replay
 //             helper running: the check screen (or flight) with no press, stick frames flowing.
-//   nohelper  a fresh profile, a DJI RC 2 whose stick channel Chrome cannot claim (Windows with DJI's driver), no helper
-//             running: one press of "Connect my controller" ends on the plain line ("1. Double-click"); then the probe
-//             starts the helper and the page connects with no second press (the wizard opens). No word "bridge" shown.
+//   nohelper  a fresh profile, a DJI RC 2 whose stick channel Chrome cannot take (Windows before the one-time setup,
+//             docs/wip/rc2-setup.md): one press of "Connect my controller" (nothing picked in the HID chooser) ends on the
+//             setup screen. The pilot wants to keep DJI Assistant 2: he presses the small link, the probe starts the old
+//             helper program, he comes back, and the page connects with no further press. No word "bridge" shown.
 // The page's helper address ws://127.0.0.1:47310/ is sent to the probe's own helper port (the owner's real helper may
 // hold 47310), so the contexts bypass the page's CSP. The helper is started and stopped by this probe.
 // Usage: node connect-probe.mjs <base with the locale> <out.json> <rc2-probe state.json> <helper port> [shots dir]
@@ -73,7 +74,9 @@ function installPage(cfg) {
             async claimInterface() { counts.claims++; throw new DOMException('Unable to claim interface.', 'NetworkError'); },
             async releaseInterface() {}, async transferOut() { throw new Error('not claimed'); }, async transferIn() { throw new Error('not claimed'); }
         };
-        const usb = { requestDevice: async () => { counts.usbChooser++; return dev; }, getDevices: async () => [], addEventListener() {}, removeEventListener() {} };
+        const picked = [];
+        Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: 'Windows', mobile: false, brands: [], getHighEntropyValues: async () => ({ platform: 'Windows' }) }), configurable: true });
+        const usb = { requestDevice: async () => { counts.usbChooser++; picked[0] = dev; return dev; }, getDevices: async () => picked.slice(), addEventListener() {}, removeEventListener() {} };
         Object.defineProperty(Navigator.prototype, 'usb', { get: () => usb, configurable: true });
         // the HID chooser closed with nothing picked (the RC 2 has no HID part)
         const hid = navigator.hid;
@@ -84,18 +87,16 @@ function installPage(cfg) {
 const look = (page) => page.evaluate(() => {
     const g = window.__gsfpv;
     const w = g?.radio?.wizard?.state;
-    const say = document.querySelector('[data-testid=usb-bridge-say]');
+    const say = document.querySelector('[data-testid=rc-setup-helper]');
+    const setup = document.querySelector('[data-testid=rc-setup]');
     const screen = document.querySelector('.screen.radio');
     return {
         ready: g?.status === 'ready', radio: !!screen, wizard: w ? (w.stage ? `${w.id}/${w.stage}` : w.id) : null,
         key: g?.radio?.hid?.key ?? w?.profile?.deviceKey ?? null, probe: window.__connectProbe,
-        say: say ? { state: say.getAttribute('data-state'), text: (say.textContent ?? '').slice(0, 400) } : null,
+        setup: setup ? { kind: setup.dataset.kind, state: setup.dataset.state, helper: say && !say.hidden ? say.textContent.slice(0, 300) : null } : null,
         bridgeWord: screen ? /bridge/i.test(screen.innerText) : null,
-        // review CN-5: the line under the button and whether the helper's line is inside the viewport
-        connectSay: (document.querySelector('[data-testid=radio-connect-say]')?.textContent ?? '').slice(0, 200),
-        // 1 px for the fractional bottom a 'nearest' scroll leaves (the line ends at the viewport's edge)
-        sayInView: say ? (() => { const r = say.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; })() : null,
-        sayBox: say ? (() => { const r = say.getBoundingClientRect(); return [Math.round(r.top * 10) / 10, Math.round(r.bottom * 10) / 10, innerHeight]; })() : null
+        // review CN-5: what the pilot must do next is inside the viewport after the press
+        getInView: setup ? (() => { const r = setup.querySelector('[data-action=rc-setup-get]')?.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; })() : null
     };
 });
 const waitFor = async (page, ok, ms) => {
@@ -106,10 +107,10 @@ const waitFor = async (page, ok, ms) => {
 };
 
 let helper = null;
-const startHelper = () => {
+const startHelper = (port = helperPort) => {
     const log = openSync(dirname(outFile) + '/connect-helper.log', 'a');
-    helper = spawn('python', ['-X', 'utf8', ROOT + '/tools/rc-bridge/rc_bridge.py', '--replay', ROOT + '/evidence/2026-11-13/rc2/frames-rest.json', '--wiggle', '--dev', '--port', String(helperPort)], { stdio: ['ignore', log, log] });
-    step(`helper started on ${helperPort} (pid ${helper.pid})`);
+    helper = spawn(process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), ['-X', 'utf8', ROOT + '/tools/rc-bridge/rc_bridge.py', '--replay', ROOT + '/evidence/2026-11-13/rc2/frames-rest.json', '--wiggle', '--dev', '--port', String(port)], { stdio: ['ignore', log, log] });
+    step(`helper started on ${port} (pid ${helper.pid})`);
 };
 const stopHelper = () => { if (helper) { helper.kill(); helper = null; step('helper stopped'); } };
 
@@ -191,36 +192,37 @@ try {
     // Chrome's Local Network Access answered 'granted' (the pilot allowed it once): headless Chrome on http://localhost
     // says 'prompt' for 'loopback-network' (measured on 2026-11-13 by this probe), and while it asks the page waits
     // for the Allow instead of retrying (no question may come by itself)
-    await run('nohelper', {}, { rc2: true, lna: 'granted' }, async (page, note) => {
+    // a port of its own: Linux keeps the first helper's port for a minute after it was stopped
+    await run('nohelper', {}, { rc2: true, lna: 'granted', port: helperPort + 1 }, async (page, note) => {
         await page.goto(url, { waitUntil: 'load' });
         await waitFor(page, (s) => s.ready && s.radio, 120000);
         await page.waitForSelector('[data-action=radio-connect]', { timeout: 10000 });
         note.permissions = await page.evaluate(async () => { try { return (await navigator.permissions.query({ name: 'loopback-network' })).state; } catch (e) { return String(e?.name ?? e); } });
         await page.locator('[data-action=radio-connect]').click();
         note.presses = 1;
-        const a = await waitFor(page, (s) => s.say?.state === 'nobridge' || !!s.wizard, 15000);
-        note.line = a.s.say;
-        note.choosers = { hid: a.s.probe.hidChooser, usb: a.s.probe.usbChooser, claims: a.s.probe.claims };
+        const a = await waitFor(page, (s) => !!s.setup || !!s.wizard, 15000);
+        note.setup = a.s.setup;
+        note.choosers = { hid: a.s.probe.hidChooser, usb: a.s.probe.usbChooser };
         note.bridgeWord = a.s.bridgeWord;
-        checks['nohelper.plainLine'] = a.s.say?.state === 'nobridge' && /1\. Double-click/.test(a.s.say.text);
+        checks['nohelper.setupScreen'] = a.s.setup?.kind === 'setup';
         checks['nohelper.noWordBridge'] = a.s.bridgeWord === false;
-        checks['nohelper.onePress'] = a.s.probe.usbChooser === 1 && a.s.probe.claims === 1;
-        await page.waitForTimeout(1200); // the smooth scroll settles (estimate)
-        const v = await look(page);
-        note.connectSay = v.connectSay;
-        note.sayInView = v.sayInView;
-        note.sayBox = v.sayBox;
-        checks['nohelper.lineUnderButton'] = /just below/.test(v.connectSay);
-        checks['nohelper.helperLineInView'] = v.sayInView === true;
-        if (shots) await page.screenshot({ path: `${shots}/connect-c2-nohelper-line.png` }).catch(() => undefined);
-        await page.waitForTimeout(3000);
-        startHelper();
-        const b = await waitFor(page, (s) => !!s.wizard || s.say?.state === 'flying', 20000);
-        await page.waitForTimeout(500);
-        const c = await look(page);
+        checks['nohelper.onePress'] = a.s.probe.usbChooser === 1;
+        checks['nohelper.nextStepInView'] = a.s.getInView === true;
+        if (shots) await page.screenshot({ path: `${shots}/connect-c2-nohelper-setup.png` }).catch(() => undefined);
+        await page.context().route('https://github.com/**', (r) => r.abort());
+        await page.locator('[data-testid=rc-setup-keep]').click();
+        await page.waitForTimeout(2500);
+        const w = await look(page);
+        note.waiting = w.setup;
+        note.socketsBeforeBack = w.probe.sockets;
+        checks['nohelper.waitsQuietly'] = !!w.setup?.helper && w.probe.sockets === 0 && !w.wizard;
+        startHelper(helperPort + 1);
+        await new Promise((r) => setTimeout(r, 1500)); // the helper's socket listening (estimate)
+        await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // he is back from the program's page
+        const b = await waitFor(page, (s) => !!s.wizard, 20000);
         note.afterHelperMs = b.ms;
-        note.after = { wizard: c.wizard, say: c.say?.state ?? null, answers: c.probe.answers };
-        checks['nohelper.connectsWhenHelperStarts'] = !!c.wizard && c.probe.answers > 0;
+        note.after = { wizard: b.s.wizard, answers: b.s.probe.answers };
+        checks['nohelper.connectsWhenHelperStarts'] = b.s.wizard === 'check' && b.s.probe.answers > 0;
     });
 } finally {
     stopHelper();

@@ -121,6 +121,7 @@ describe('the sticks in the simulator range', () => {
         expect(read(0, new DataView(rep.buffer), frame)).toBe(true);
         expect(Array.from(frame.axes)).toEqual(Array.from(stickAxes(vals, new Float32Array(8))));
         expect(hidProfileKey(dev, read, rep.length)).toBe('hid:2ca3:1021:DJI RC 2:12:d');
-        expect(recognise(seenFromHid(dev))).toBeNull();
+        expect(recognise(seenFromHid(dev))?.device.id).toBe('dji-rc-2'); // its own entry since 2026-12-24 (rc2-known.test.ts)
+        expect(recognise(seenFromHid({ ...dev, productName: undefined }))).toBeNull(); // by the shape alone: nothing, not the RC 3
     });
 });

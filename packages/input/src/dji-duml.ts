@@ -177,6 +177,31 @@ export function stickValues(f: DumlFrame): number[] | null {
     return v.every(stickRawOk) ? v : null;
 }
 
+/** a run of letters and digits this long in a payload may be a serial number: frameNote() never shows it */
+const SERIAL_RUN = 6;
+const NOTE_BYTES = 48;
+
+/**
+ * One frame as a line for a report about a controller that answers in another layout: the header, and the payload only
+ * of an answer to the stick request (the unasked frames carry the controller's own names, so they show their length).
+ * Runs of SERIAL_RUN or more letters and digits are cut out, so no serial number leaves the page.
+ */
+export function frameNote(f: DumlFrame): string {
+    const x = (n: number): string => n.toString(16).toUpperCase().padStart(2, '0');
+    const head = `${x(f.sender)}>${x(f.receiver)} ${x(f.type)} ${x(f.set)}.${x(f.id)} ${f.payload.length} bytes`;
+    if (!isStickReply(f)) return head;
+    const word = (b: number): boolean => (b >= 0x30 && b <= 0x39) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a);
+    const p = f.payload;
+    const out: string[] = [];
+    for (let i = 0; i < p.length && i < NOTE_BYTES;) {
+        let n = 0;
+        while (i + n < p.length && word(p[i + n]!)) n++;
+        if (n >= SERIAL_RUN) { out.push(`[${n} letters]`); i += n; continue; }
+        for (const end = i + Math.max(1, n); i < end && i < NOTE_BYTES; i++) out.push(x(p[i]!));
+    }
+    return `${head}: ${out.join(' ')}${p.length > NOTE_BYTES ? ' ...' : ''}`;
+}
+
 const SCALE = axisScale(RC2.MIN, RC2.MAX); // centre 1024, 660 per 1.0
 
 /** The simulator's range: -1..1 with the centre 0, clamped (the same scale the HID reader gives the report below). */

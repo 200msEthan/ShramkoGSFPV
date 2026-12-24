@@ -88,7 +88,8 @@ describe('the block for the goggles', () => {
         expect(small.className).not.toContain('btn');
         small.click();
         expect(sent).toHaveLength(1);
-        expect(sent[0]).toContain('My controller is not in the list: Goggles3-1234567');
+        expect(sent[0]).toContain('My controller is not in the list: Goggles3-...');
+        expect(sent[0]).not.toContain('1234567'); // no serial number leaves the page (docs/wip/rc2-setup.md)
         expect(sent[0]).toContain('if: 02.02.01 0A.00.00 FF.42.01');
     });
     it('no report form: no small link either (the link to the goggles page stays)', async () => {

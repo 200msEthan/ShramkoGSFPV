@@ -10,13 +10,12 @@
 //  - every string in en, es, pl and ru.
 // The screen controller's interface list is the research's expectation (docs/research/radios/dji-rc3.md), not a
 // measurement: no DJI controller with a screen ever enumerated on the owner's PC.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
 import type { FakeElement } from './helpers/fake-dom';
-import * as D from '../../../packages/input/src/dji-duml';
 
 type LookMod = typeof import('../../../apps/fly/src/devices/usb-look');
 type BlockMod = typeof import('../../../apps/fly/src/ui/usb-look-block');
@@ -138,96 +137,23 @@ describe('the block on the Controls screen', () => {
 });
 
 describe('the DJI RC 2 in the block (lane rc2)', () => {
-    /** a WebUSB device for the source: the RC 2's descriptors, a claim that works or not, one stick answer per request */
-    function usbRc2(claim: 'ok' | 'refused') {
-        const calls: string[] = [];
-        let wake: (() => void) | null = null;
-        const queue: Uint8Array[] = [];
-        const answer = (seq: number): Uint8Array => {
-            const p = new Uint8Array(19);
-            for (let i = 0; i < 6; i++) { p[1 + i * 3] = 0x00; p[2 + i * 3] = 0x04; p[3 + i * 3] = i + 1; }
-            return D.buildFrame({ sender: 0x06, receiver: 0x0a, seq, type: 0x80, set: 6, id: 1, payload: p });
-        };
-        return {
-            ...RC2, opened: false, configuration: null, calls,
-            open: async function (this: { opened: boolean }) { calls.push('open'); this.opened = true; },
-            close: async function (this: { opened: boolean }) { calls.push('close'); this.opened = false; },
-            selectConfiguration: async () => { calls.push('config'); },
-            claimInterface: async (n: number) => { calls.push(`claim ${n}`); if (claim === 'refused') throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' }); },
-            releaseInterface: async () => { calls.push('release'); },
-            transferOut: async (_ep: number, d: Uint8Array) => { queue.push(answer(d[6] | (d[7] << 8))); wake?.(); return {}; },
-            transferIn: async () => { while (!queue.length) await new Promise<void>((r) => { wake = r; }); return { status: 'ok', data: new DataView(queue.shift()!.buffer) }; }
-        };
-    }
-    it('the RC 2 offers "Fly with this controller"; a refused claim says what is wrong, that nothing is broken, what works; the list can still be sent', async () => {
-        const d = usbRc2('refused');
-        nav.usb = { requestDevice: () => Promise.resolve(d) };
-        const flown: unknown[] = [];
+    it('the look offers "Fly with this controller", which hands the device over; the list can still be sent, with the steps of the last try', async () => {
+        nav.usb = { requestDevice: () => Promise.resolve(RC2) };
+        const opened: unknown[] = [];
         const sent: string[] = [];
-        const el = B.usbLookBlock((x) => sent.push(x), (x) => flown.push(x)).el as unknown as FakeElement;
+        const el = B.usbLookBlock((x) => sent.push(x), (d) => opened.push(d), () => ['Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x9']).el as unknown as FakeElement;
         btn(el, 'usb-look').click();
         await flush();
         expect(el.querySelector('[data-testid="usb-look-verdict"]')!.getAttribute('data-verdict')).toBe('rc2');
         btn(el, 'usb-rc2-fly').click();
-        for (let i = 0; i < 5; i++) await flush();
-        const say = el.querySelector('[data-testid="usb-rc2-say"]')!;
-        expect(say.getAttribute('data-state')).toBe('claim');
-        expect(say.textContent).toContain('could not open the controller');
-        expect(say.textContent).toContain('Nothing is broken');
-        expect(say.textContent).toContain('Fly with the keyboard, a gamepad or a radio');
-        // lane connect C2: a refused claim offers the helper program by itself, and pilots never read "bridge"
-        expect(say.textContent).not.toMatch(/bridge/i);
-        expect(say.textContent).toContain('helper program');
-        expect(btn(el, 'usb-rc2-bridge')).not.toBeNull();
-        expect(flown).toEqual([]);
-        expect(d.calls).toEqual(['open', 'config', 'claim 0', 'close']);
+        expect(opened).toEqual([RC2]);
         btn(el, 'usb-look-send').click();
         expect(sent[0]).toContain('if: FF.43.01 FF.42.01');
+        expect(sent[0].split('\n').at(-1)).toBe('Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x9');
     });
-    it('the helper program: ?rcbridge=1 no longer turns it on; a saved RC 2 setup does, and a refused claim names it', async () => {
-        vi.stubGlobal('location', { search: '?rcbridge=1', pathname: '/en/fly/', href: 'http://127.0.0.1/en/fly/?rcbridge=1', origin: 'http://127.0.0.1' });
-        try {
-            expect(btn(B.usbLookBlock(() => undefined, () => undefined).el as unknown as FakeElement, 'usb-rc2-bridge')).toBeNull();
-            const d = usbRc2('refused');
-            nav.usb = { requestDevice: () => Promise.resolve(d) };
-            const el = B.usbLookBlock(() => undefined, () => undefined, { helper: true }).el as unknown as FakeElement;
-            expect(btn(el, 'usb-rc2-bridge')).not.toBeNull();
-            // the bridge text links to the program's README in the public repository (main), a file this repo has
-            const get = el.querySelector('[data-testid="usb-bridge-get"]');
-            expect(get).not.toBeNull();
-            const href = get!.getAttribute('href') ?? '';
-            const m = /^https:\/\/github\.com\/AndriiShramko\/ShramkoGSFPV\/blob\/main\/(tools\/rc-bridge\/[\w.-]+)$/.exec(href);
-            expect(m).not.toBeNull();
-            expect(existsSync(resolve(__dirname, '../../..', m![1]))).toBe(true);
-            btn(el, 'usb-look').click();
-            await flush();
-            btn(el, 'usb-rc2-fly').click();
-            for (let i = 0; i < 5; i++) await flush();
-            const say = el.querySelector('[data-testid="usb-rc2-say"]')!;
-            expect(say.textContent).toContain('Nothing is broken');
-            expect(say.textContent).toContain('helper program');
-            const none = B.usbLookBlock(() => undefined, undefined, { helper: true }).el as unknown as FakeElement; // control: no fly, no helper
-            expect(btn(none, 'usb-rc2-bridge')).toBeNull();
-        } finally {
-            vi.stubGlobal('location', { search: '', pathname: '/en/fly/', href: 'http://127.0.0.1/en/fly/', origin: 'http://127.0.0.1' });
-        }
-    });
-    it('a claim that works: the device answers and goes to the Controls screen; control: no fly callback, no fly action', async () => {
-        const d = usbRc2('ok');
-        nav.usb = { requestDevice: () => Promise.resolve(d) };
-        const flown: { productName: string; collections: unknown[]; close(): Promise<void> }[] = [];
-        let el = B.usbLookBlock(() => undefined, (x) => flown.push(x as never)).el as unknown as FakeElement;
-        btn(el, 'usb-look').click();
-        await flush();
-        btn(el, 'usb-rc2-fly').click();
-        const t0 = Date.now();
-        while (!flown.length && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 5));
-        expect(flown).toHaveLength(1);
-        expect(flown[0].productName).toBe('DJI RC 2');
-        expect(flown[0].collections).toHaveLength(1);
-        expect(el.querySelector('[data-testid="usb-rc2-say"]')!.getAttribute('data-state')).toBe('flying');
-        await flown[0].close();
-        el = B.usbLookBlock(() => undefined).el as unknown as FakeElement;
+    it('control: no way to open it (the check screen of a test mode): no fly action', async () => {
+        nav.usb = { requestDevice: () => Promise.resolve(RC2) };
+        const el = B.usbLookBlock(() => undefined).el as unknown as FakeElement;
         btn(el, 'usb-look').click();
         await flush();
         expect(el.querySelector('[data-testid="usb-look-verdict"]')!.getAttribute('data-verdict')).toBe('rc2');
@@ -240,9 +166,12 @@ describe('strings', () => {
         const dir = resolve(__dirname, '../../../packages/i18n/locales/fly/usb');
         const read = (l: string): Record<string, string> => JSON.parse(readFileSync(resolve(dir, `${l}.json`), 'utf8'));
         const en = read('en');
-        const used = ['usb.rc2.fly', 'usb.rc2.opening', 'usb.rc2.claimFailed', 'usb.rc2.claimBridge', 'usb.rc2.silent', 'usb.rc2.lost', 'usb.rc2.bridgeGet',
-            'usb.rc2.bridgeWhy', 'usb.rc2.bridge', 'usb.rc2.bridgeOpening', 'usb.rc2.bridgeAsk', 'usb.rc2.noBridge', 'usb.rc2.bridgeNoController', 'usb.title', 'usb.why', 'usb.look', 'usb.found', 'usb.send', 'usb.noApi', 'usb.nothingChosen', 'usb.failed', 'usb.report.head', 'usb.part.none',
-            'usb.connect.go', 'usb.connect.dji', 'usb.connect.hint', 'usb.connect.again', 'usb.connect.none', 'usb.connect.noApi', 'usb.connect.below', 'usb.untested', 'usb.rc2.helperFile', 'usb.rc2.helperNeeds',
+        const used = ['usb.rc2.fly', 'usb.rc2.opening', 'usb.rc2.silent', 'usb.rc2.lost', 'usb.rc2.lostHelper', 'usb.rc2.back', 'usb.rc2.bridgeAsk',
+            'usb.title', 'usb.why', 'usb.look', 'usb.found', 'usb.send', 'usb.noApi', 'usb.nothingChosen', 'usb.failed', 'usb.report.head', 'usb.part.none',
+            'usb.connect.go', 'usb.connect.dji', 'usb.connect.djiGo', 'usb.connect.djiHint', 'usb.connect.hint', 'usb.connect.again', 'usb.connect.none', 'usb.connect.noApi', 'usb.connect.below', 'usb.untested',
+            ...['title', 'busyTitle', 'silentTitle', 'differsTitle', 'get', 'step1', 'step2', 'step3', 'linux1', 'linux2', 'copy', 'copied', 'again', 'help', 'other', 'honest', 'keep', 'helperWait', 'pick', 'tell', 'back'].map((k) => `usb.setup.${k}`),
+            ...['setup', 'rights', 'busy', 'differs'].map((k) => `usb.setup.lead.${k}`),
+            ...['setup', 'rights', 'busy', 'differs', 'opening', 'absent', 'absentPick'].map((k) => `usb.setup.say.${k}`),
             ...(['joystick', 'sticks', 'storage', 'serial', 'files', 'network', 'data', 'audio', 'video', 'other'] as const).map((p) => `usb.part.${p}`),
             'usb.goggles.see', 'usb.goggles.link', 'usb.goggles.send',
             ...['connect', 'rc2', 'drone', 'goggles', 'none', 'empty'].map((v) => `usb.verdict.${v}`)];

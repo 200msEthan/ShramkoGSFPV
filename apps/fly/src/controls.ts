@@ -207,6 +207,14 @@ export interface ArmView {
     game: boolean;
 }
 
+/**
+ * A radio or gamepad that sent nothing for this long while the page kept running was gone (unplugged, switched off, out of
+ * range), not late: its next frame is a return (Controls.onReturn). Added up from the page's own frames that find it silent:
+ * the page's standstill is none of it, its events wait then. An estimate: well over the gate's 100 ms, so a short stall
+ * flies on by itself as it always did.
+ */
+export const GONE_MS = 500;
+
 /** Routes mapped channels through the arm gate into the session. */
 export class Controls {
     /** respawn.keepArmed: on by default (A.8), set by app/builtin/modes.ts from the store */
@@ -234,6 +242,14 @@ export class Controls {
     private out = new Float32Array(8);
     lastSampleAt = -1e9;
     private lastTick = 0;
+    /** how long the page ran while the radio or gamepad was silent, ms; 0: it is heard */
+    private silentMs = 0;
+    /**
+     * The radio or gamepad was gone (GONE_MS) and sends again; called before that frame flies. app/input.ts stops the motors:
+     * the pilots that start them by themselves (centred style, a lesson) took the gap for a short one and started them with
+     * the sticks untouched.
+     */
+    onReturn: (() => void) | null = null;
     source: 'hid' | 'gamepad' | 'touch' | 'keyboard' | 'sim' | null = null;
     private session: FlightSession;
     block: ArmBlock = 'noProfile';
@@ -284,6 +300,7 @@ export class Controls {
     setProfile(p: Profile | null): void {
         this.profile = p;
         this.profileGen++;
+        this.silentMs = 0;
         this.actions.reset();
         this.restartGate();
     }
@@ -361,6 +378,9 @@ export class Controls {
     /** A raw device frame through the current profile; then the actions whose switch it just turned on. */
     raw(f: RawFrame): void {
         if (!this.profile) return;
+        const gone = this.silentMs >= GONE_MS;
+        this.silentMs = 0;
+        if (gone) this.onReturn?.();
         // a game controller's sticks follow the stick mode (the same profile object when nothing moves)
         const p = profileInMode(this.profile, getStickMode());
         mapFrame(p, f, this.ch);
@@ -478,10 +498,14 @@ export class Controls {
         // the page and cannot drop out; only a radio or a gamepad can go stale. A connected gamepad
         // repeats its held values (gamepad.ts), so a pad that reports only changes stays armed
         // with the sticks still; a radio that stops sending or a pad that is gone still disarms.
-        const stalled = now - this.lastTick > 80;
+        const ran = now - this.lastTick;
+        const stalled = ran > 80;
         this.lastTick = now;
         const remote = this.source === 'hid' || this.source === 'gamepad';
         const age = remote && !stalled ? now - this.lastSampleAt : 0;
+        // while paused a screen may have the frames (Controls, Switches) and a hidden tab does not poll a gamepad: no silence
+        // begins there; one that began before goes on
+        if (age > 100 && (!this.session.paused || this.silentMs > 0)) this.silentMs += ran;
         if (this.gate.armed && (age > 100 || document.visibilityState !== 'visible')) {
             const gateIn = this.prepare(now);
             this.out[4] = this.gate.update({} as Profile, gateIn, age, document.visibilityState === 'visible', this.session.sim?.crashed ?? false);

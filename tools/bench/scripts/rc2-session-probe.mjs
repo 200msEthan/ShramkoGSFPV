@@ -82,6 +82,21 @@ step('launched ' + browser.version());
 // the CSP allows the bridge on 47310 only; the replay bridge listens on BRIDGE_PORT (the real bridge may hold 47310)
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, bypassCSP: true });
 await ctx.addInitScript(installSampler, BRIDGE_PORT);
+await ctx.addInitScript(() => {
+    // Windows before the one-time setup: an RC 2 whose channel Chrome refuses; Chrome's question about this computer answered
+    const st = Object.assign(new EventTarget(), { state: 'granted' });
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (d?.name === 'loopback-network' ? Promise.resolve(st) : q(d));
+    Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: 'Windows', mobile: false, brands: [] }), configurable: true });
+    const dev = {
+        vendorId: 0x2ca3, productId: 0x1021, productName: 'DJI RC 2', opened: false, configuration: null,
+        configurations: [{ configurationValue: 1, interfaces: [{ interfaceNumber: 0, alternates: [{ interfaceClass: 0xff, interfaceSubclass: 0x43, interfaceProtocol: 1, endpoints: [] }] }] }],
+        async open() { this.opened = true; }, async close() { this.opened = false; }, async selectConfiguration() {},
+        async claimInterface() { throw new DOMException('Unable to claim interface.', 'NetworkError'); }
+    };
+    const usb = Object.assign(new EventTarget(), { requestDevice: async () => dev, getDevices: async () => [dev] });
+    Object.defineProperty(Navigator.prototype, 'usb', { get: () => usb, configurable: true });
+});
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
@@ -91,9 +106,12 @@ const shot = (name) => page.screenshot({ path: outFile.replace(/\.json$/, `-${na
 try {
     await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&rcbridge=1&set.input.howToFly=false`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && document.querySelector('.screen.radio .choice button'), null, { timeout: 120000 });
-    await page.evaluate(() => { const d = document.querySelector('[data-testid=usb-look]'); if (d) d.open = true; });
-    await page.locator('[data-action=usb-rc2-bridge]').click();
-    step('pressed Fly through the RC bridge');
+    // docs/wip/rc2-setup.md: the helper has no button; the small link on the setup screen (the channel refused), then back
+    await ctx.route('https://github.com/**', (r) => r.abort());
+    await page.locator('[data-action=radio-connect-dji]').click();
+    await page.locator('[data-testid=rc-setup-keep]').click({ timeout: 10000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    step('asked for the old helper program');
     await page.waitForFunction(() => window.__rec.answers > 0, null, { timeout: 15000 });
     // the check screen
     await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 150000 }).catch(() => undefined);
