@@ -22,6 +22,8 @@ export class HelperWatch {
     private trying: Rc2BridgeDevice | null = null;
     private busy = false;
     private stopped = false;
+    /** the pilot asked while a quiet try was under way: the next try may bring Chrome's question */
+    private askNext = false;
     private readonly permissions: PermissionsLike | null;
 
     constructor(private readonly o: HelperOptions) {
@@ -32,9 +34,12 @@ export class HelperWatch {
     start(ask = false): void {
         if (this.stopped) return;
         clearTimeout(this.timer);
-        if (this.busy) return;
+        if (this.busy) { this.askNext ||= ask; return; }
         void this.once(ask).then((ok) => {
-            if (!ok && !this.stopped && !this.busy) this.timer = setTimeout(() => this.start(), this.o.everyMs ?? HELPER_MS);
+            if (ok || this.stopped || this.busy) return;
+            const next = this.askNext;
+            this.askNext = false;
+            this.timer = setTimeout(() => this.start(next), next ? 0 : this.o.everyMs ?? HELPER_MS);
         });
     }
 

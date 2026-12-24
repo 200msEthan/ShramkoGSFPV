@@ -177,6 +177,14 @@ describe('the old helper program for those who have it (devices/helper-watch.ts)
         expect(await denied.w.once(true)).toBe(false);
         expect(denied.made()).toBe(0);
     });
+    it('the pilot asks while a quiet try is under way: his ask is not lost, the next try may bring the question', async () => {
+        const x = helper({ up: () => true, state: 'prompt' });
+        x.w.start(); // quiet: 'prompt', so no socket
+        x.w.start(true);
+        expect(await until(() => x.flown.length === 1)).toBe(true);
+        expect(x.asked).toEqual(['asking']);
+        await x.flown[0]!.close();
+    });
     it('stopped while a try is under way (another screen, a controller over USB): it hands nothing over', async () => {
         const x = helper({ up: () => true });
         x.w.start();
