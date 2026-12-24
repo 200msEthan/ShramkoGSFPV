@@ -53,6 +53,7 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  BENCH_VISIBLE: '1' # the rehearsal presses in Chrome's own list of devices, which needs a window
 
 jobs:
   exe:

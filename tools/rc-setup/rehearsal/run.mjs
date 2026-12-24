@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { benchHeadless } from '../../bench/src/chrome.mjs';
 import { UsbipServer, VirtualController } from './virtual-controller.mjs';
 
 const HERE = fileURLToPath(new URL('./', import.meta.url)), ROOT = resolve(HERE, '../../..');
@@ -28,6 +29,8 @@ const SKIP_SETUP = process.argv.includes('--skip-setup');
 const PORT = 47400, RC2 = 0x1021, C5 = 0x1020;
 const GUID = '{7D3B0E52-6C1E-4B0B-9B8A-2F1D6E4C9A10}';
 const USBIP = 'C:\\Program Files\\USBip\\usbip.exe';
+// what the program's window must say, per language: [asks, found, button, done, undo, undone]; partly: the same without the first
+const WORDS = JSON.parse(readFileSync(join(HERE, 'locales/window-words.json'), 'utf8'));
 
 if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
     console.error('This rehearsal changes drivers and settings of the computer it runs on. It runs only on a GitHub-hosted Windows machine.');
@@ -146,7 +149,8 @@ async function chrome() {
     if (context) return;
     const { chromium } = require('playwright');
     context = await chromium.launchPersistentContext(join(OUT, 'chrome-profile'), {
-        channel: 'chrome', headless: false, viewport: { width: 1000, height: 640 },
+        // Chrome's own list of devices exists only in a window: the workflow sets BENCH_VISIBLE=1 (tools/bench/src/chrome.mjs)
+        channel: 'chrome', headless: benchHeadless(), viewport: { width: 1000, height: 640 },
         // software drawing: these machines have no graphics card
         args: ['--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', `--log-file=${join(OUT, 'chrome.log')}`, '--enable-logging', '--vmodule=*usb*=2']
     });
@@ -556,9 +560,9 @@ const STEPS = {
         check('Undo from there takes everything back and leaves the held channel alone', back.code === 0 && back.json?.outcome === 'undone' && state(back.json) === 'none libusb0', back);
 
         // the same in the window, in two languages: the words come through the pipe of the part with rights
-        for (const [lang, found, press, then, undo, taken] of [['en', 'DJI controller found', 'Set up my controller', 'You can fly already', 'Undo', 'Taken back'], ['ru', 'Пульт DJI: подключён', 'Настроить мой пульт', 'Летать уже можно', 'Отменить', 'Возвращено']]) {
+        for (const [lang, found, press, then, undo, taken] of Object.entries(WORDS.partly).map(([l, t]) => [l, ...t])) {
             const w = await drive(lang, `partly-${lang}-1-setup`, found, press, then);
-            check(`${lang}: the window says that one can fly, what is done and what to close`, w.thenMs >= 0 && !w.error && /1 (of|из) 2/.test((w.after ?? []).join(' ')) && (w.after ?? []).join(' ').includes('DJI Assistant 2'), w);
+            check(`${lang}: the window says that one can fly, what is done and what to close`, w.thenMs >= 0 && !w.error && (w.after ?? []).join(' ').includes(WORDS.oneOfTwo[lang]) && (w.after ?? []).join(' ').includes('DJI Assistant 2'), w);
             const u = await drive(lang, `partly-${lang}-2-undo`, found, undo, taken);
             check(`${lang}: "${undo}" takes it back`, u.thenMs >= 0 && !u.error && state(await status()) === 'none libusb0', u);
         }
@@ -644,10 +648,7 @@ const STEPS = {
     async window() {
         await detachAll();
         const logFile = join(process.env.LOCALAPPDATA, 'ShramkoControllerSetup', 'log.txt');
-        const w = { en: ['Connect your DJI controller', 'DJI RC 2 found', 'Set up my controller', 'Done. Go back to the browser', 'Undo', 'Taken back'],
-            es: ['Conecta tu mando DJI', 'DJI RC 2: conectado', 'Configurar mi mando', 'Listo. Vuelve al navegador', 'Deshacer', 'Deshecho'],
-            pl: ['Podłącz kontroler DJI', 'DJI RC 2: podłączony', 'Skonfiguruj mój kontroler', 'Gotowe. Wróć do przeglądarki', 'Cofnij', 'Cofnięto'],
-            ru: ['Подключите пульт DJI', 'DJI RC 2: подключён', 'Настроить мой пульт', 'Готово. Вернитесь в браузер', 'Отменить', 'Возвращено'] };
+        const w = WORDS.window;
         const empty = await drive('en', 'window-en-0-nothing', w.en[0]);
         check('no controller: it asks to connect one', empty.waitedMs >= 0 && !empty.error, empty);
         const windowWrote = existsSync(logFile);
