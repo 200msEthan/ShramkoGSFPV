@@ -9,6 +9,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>Shramko.ControllerSetup.Test</RootNamespace>
     <EnableDefaultItems>false</EnableDefaultItems>
+    <UseWindowsForms>true</UseWindowsForms>
+    <StartupObject>Shramko.ControllerSetup.Test.SelfTest</StartupObject>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
@@ -20,7 +22,8 @@
 
   <ItemGroup>
     <Compile Include="SelfTest.cs" />
-    <Compile Include="../src/Pure.cs;../src/Duml.cs;../src/Texts.cs;../src/Native.cs" />
+    <Compile Include="../src/*.cs" />
+    <EmbeddedResource Include="../app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
 </Project>

@@ -189,6 +189,7 @@ function flies(r, name = 'the sticks arrive in the page') {
 
 let rc2 = null; // the virtual RC 2 on bus id 1-1
 const channel = (s, n = 0) => s.controllers[0]?.interfaces.find((i) => i.number === n);
+const onWinUsb = (i) => i.service.toLowerCase() === 'winusb';
 const onlyChannel = (d) => Object.keys(d).every((k) => /^USB\\VID_2CA3&PID_102[01]&MI_0[01]\\/i.test(k));
 
 /** A clean start for a step: the RC 2 is attached, its channel has no driver of ours, the page holds nothing. */
@@ -198,7 +199,7 @@ async function fresh() {
     rc2.awake = true;
     if (!usbip.attached('1-1')) await attach('1-1');
     const s = await until((x) => x.controllers.length > 0, 'the controller is there');
-    if (s.controllers.some((c) => c.interfaces.some((i) => i.service === 'WinUSB')) && !SKIP_SETUP) await setup('--undo', '--quiet');
+    if (s.controllers.some((c) => c.interfaces.some(onWinUsb)) && !SKIP_SETUP) await setup('--undo', '--quiet');
     return until((x) => x.controllers.length === 1 && channel(x)?.problem === 28, 'the stick channel has no driver');
 }
 
@@ -234,11 +235,13 @@ const STEPS = {
         if (SKIP_SETUP) { log('   the program is NOT run (negative control)'); return; }
         const r = await setup('--setup', '--quiet');
         note('programLog', r.json?.log);
-        check('ends with 0 and "done"', r.code === 0 && r.json?.outcome === 'done' && r.json.changed === true, r);
-        check('the controller answered', r.json?.answered === true && r.json.sticks?.length === 6, r.json);
+        // the page's claim is still pending: it may take the channel in the moment the driver starts, before the program asks
+        check('ends with 0: the controller answered, or the waiting browser had the channel first', r.code === 0 && r.json?.changed === true
+            && ((r.json.outcome === 'done' && r.json.answered && r.json.sticks?.length === 6) || (r.json.outcome === 'in-use-by-browser' && !r.json.answered)), r);
         const c = channel(r.json);
-        check('the channel has Windows\' own driver and our interface id', c.service === 'WinUSB' && c.inf === 'winusb.inf' && c.guid && c.started && c.problem === 0, c);
-        check('only stick requests were sent to it', rc2.stats.requests > 0 && rc2.stats.otherWrites === 0, rc2.stats);
+        note('interfaceIds', await ids());
+        check('the channel has Windows\' own driver and our interface id', onWinUsb(c) && c.inf === 'winusb.inf' && c.guid && c.started && c.problem === 0, c);
+        check('nothing but stick requests was sent to it', rc2.stats.otherWrites === 0, rc2.stats);
         const d = difference(before, await tree());
         note('changedInWindows', d);
         check('nothing else in Windows changed', Object.keys(d).length === 1 && onlyChannel(d), d);
@@ -307,7 +310,7 @@ const STEPS = {
         await sleep(1000);
         const r = await setup('--setup', '--quiet');
         note('programLog', r.json?.log);
-        check('Setup works again while the page waits', r.code === 0 && ['done', 'in-use-by-browser'].includes(r.json?.outcome) && r.json.changed === true, r);
+        check('Setup works again while the page tries, and the controller answers it', r.code === 0 && r.json?.outcome === 'done' && r.json.answered === true && r.json.sticks?.length === 6 && r.json.changed === true, r);
         const c = await waiting;
         note('claim', c);
         check('the waiting page gets the channel', c.ok, c);
@@ -316,6 +319,35 @@ const STEPS = {
         const before = await tree(), once = await setup('--setup', '--quiet');
         check('Setup on a finished controller changes nothing and it answers', once.code === 0 && once.json?.outcome === 'already' && once.json.changed === false && once.json.answered === true, once);
         check('Windows is as before', Object.keys(difference(before, await tree())).length === 0);
+    },
+
+    /**
+     * Windows 10's way. Its winusb.inf brings no interface id, so there the channel opens only after our id is written and the
+     * channel is started again. These machines' winusb.inf brings one; the state is made by taking every id away.
+     */
+    async noId() {
+        await fresh();
+        await setup('--setup', '--quiet');
+        const gone = await ps(`Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' | ForEach-Object { Remove-ItemProperty -Path ($_.PSPath + '\\Device Parameters') -Name DeviceInterfaceGUIDs }`);
+        usbip.unplug('1-1');
+        await until((x) => x.verdict === 'no-controller', 'gone');
+        await attach('1-1');
+        const s = await until((x) => channel(x)?.started, 'back');
+        check('WinUSB without any id: needs setup', onWinUsb(channel(s)) && !channel(s).guid && channel(s).otherGuids === 0 && s.verdict === 'needs-setup', { s, gone });
+        await take();
+        const waiting = rc('poll', 0, 250, 60000);
+        await sleep(1500);
+        const r = await setup('--setup', '--quiet');
+        note('programLog', r.json?.log);
+        check('Setup adds the id and starts the channel again', r.code === 0 && ['done', 'in-use-by-browser'].includes(r.json?.outcome) && r.json.changed && r.json.log.some((l) => l.includes('channel restarted (0/0)')), r);
+        note('interfaceIds', await ids());
+        const c = await waiting;
+        note('claim', c);
+        check('the waiting page gets the channel', c.ok, c);
+        if (c.ok) flies(await rc('read', 0, 2500));
+        await letGo();
+        const u = await setup('--undo', '--quiet');
+        check('Undo works', u.code === 0 && u.json?.outcome === 'undone', u);
     },
 
     /** on USB, but its screen has not started: the driver is set, the words differ */
@@ -531,6 +563,9 @@ const STEPS = {
     }
 };
 
+/** the interface ids Windows has for the RC 2's stick channel, read from the registry without the program */
+const ids = async () => (await ps(`(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' | ForEach-Object { (Get-ItemProperty ($_.PSPath + '\\Device Parameters')).DeviceInterfaceGUIDs }) -join ' '`)).out.trim();
+
 async function until2(f, limit) {
     const at = Date.now();
     let r;
@@ -603,7 +638,7 @@ if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Ma
 // ---- the run -------------------------------------------------------------------------------------------------------------------------------
 
 const CORE = ['attach', 'refused', 'setup', 'samePage', 'whileFlying', 'replug', 'undo', 'second'];
-const EXTRA = ['silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'socket', 'window', 'rights'];
+const EXTRA = ['noId', 'silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'socket', 'window', 'rights'];
 const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra');
 const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => x !== 'otherDriver' || LIBUSB) : [n]);
 for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }
@@ -614,7 +649,7 @@ try {
     [result.machine.windows, result.machine.exeSha256] = m.out.trim().split(/\r?\n/);
     log(`${result.machine.windows}, program ${result.machine.exeSha256}`);
     await usbip.listen();
-    await allowInChrome([PORT, PORT + 1]);
+    await allowInChrome([PORT]); // the simulator's own page gets nothing: there the chooser is answered
     web = await serve();
     for (const name of names) {
         step = { name, ok: false, ms: 0, facts: {}, checks: [] };
@@ -628,6 +663,8 @@ try {
         save();
         if (!step.ok && ['attach'].includes(name)) break; // nothing after it can mean anything
     }
+    // the machine as it was, so the next run (the negative control) starts from a channel without a driver
+    if (!SKIP_SETUP && result.steps[0]?.ok) await fresh().catch((e) => log(`   cleaning up: ${e.message}`));
     result.ok = result.steps.length === names.length && result.steps.every((s) => s.ok);
 } catch (e) {
     log(`the rehearsal itself failed: ${e.stack}`);

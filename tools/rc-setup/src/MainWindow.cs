@@ -22,7 +22,8 @@ namespace Shramko.ControllerSetup
         private readonly Button button;
         private readonly LinkLabel undo, details;
         private readonly System.Windows.Forms.Timer poll;
-        private readonly Log log = new Log();
+        private readonly Log log;
+        private readonly bool live;
 
         private Snapshot now = new Snapshot();
         private bool reading, busy;
@@ -31,8 +32,11 @@ namespace Shramko.ControllerSetup
         private string outcomeText;
         private bool outcomeIsProblem;
 
-        public MainWindow()
+        /// <summary>live false: the window looks at no device by itself (the tests show it what they want, see Preview)</summary>
+        public MainWindow(Log log, bool live)
         {
+            this.log = log;
+            this.live = live;
             SuspendLayout();
             Text = Texts.Get(T.Title);
             Font = new Font("Segoe UI", 10.5f);
@@ -50,19 +54,14 @@ namespace Shramko.ControllerSetup
             state = new Label { AutoSize = true, MaximumSize = new Size(wide - 40, 0), Font = new Font("Segoe UI Semibold", 13f), Margin = new Padding(0, 3, 0, 0), LiveSetting = AutomationLiveSetting.Polite, Name = "state" };
             words = new Label { AutoSize = true, MaximumSize = new Size(wide, 0), Font = new Font("Segoe UI", 11.5f), Margin = new Padding(0, 14, 0, 0), LiveSetting = AutomationLiveSetting.Polite, Name = "words" };
             change = new Label { AutoSize = true, MaximumSize = new Size(wide, 0), ForeColor = Quiet, Margin = new Padding(0, 14, 0, 0), Name = "change" };
-            button = new Button
+            button = new BigButton
             {
                 Name = "go",
                 Size = new Size(wide, 56),
                 Margin = new Padding(0, 20, 0, 0),
                 Font = new Font("Segoe UI Semibold", 14f),
-                FlatStyle = FlatStyle.Flat,
-                UseVisualStyleBackColor = false,
                 Cursor = Cursors.Hand
             };
-            button.FlatAppearance.BorderSize = 0;
-            button.FlatAppearance.MouseOverBackColor = GreenHover;
-            button.FlatAppearance.MouseDownBackColor = GreenHover;
             button.Click += (s, e) => Press();
             undo = Link("undo", T.Undo);
             undo.LinkClicked += (s, e) => Start(true);
@@ -76,7 +75,7 @@ namespace Shramko.ControllerSetup
             bottom.Margin = new Padding(0, 14, 0, 0);
             bottom.Controls.Add(undo);
             bottom.Controls.Add(details);
-            var page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(28, 24, 28, 22), Location = Point.Empty };
+            var page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(28, 24, 28, 22), MinimumSize = new Size(wide + 56, 0), Location = Point.Empty };
             page.Controls.AddRange(new Control[] { top, words, change, button, bottom });
             Controls.Add(page);
             AutoSize = true;
@@ -119,6 +118,7 @@ namespace Shramko.ControllerSetup
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (!live) return;
             Look();
             poll.Start();
         }
@@ -132,7 +132,26 @@ namespace Shramko.ControllerSetup
         protected override void WndProc(ref Message m)
         {
             base.WndProc(ref m);
-            if (m.Msg == 0x219 && IsHandleCreated) Look(); // WM_DEVICECHANGE: something was plugged in or out
+            if (m.Msg == 0x219 && live && IsHandleCreated) Look(); // WM_DEVICECHANGE: something was plugged in or out
+        }
+
+        /// <summary>The green button, drawn the same in every Windows theme; grey while it cannot be pressed.</summary>
+        private sealed class BigButton : Button
+        {
+            private bool over;
+
+            public BigButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+
+            protected override void OnMouseEnter(EventArgs e) { over = true; Invalidate(); base.OnMouseEnter(e); }
+
+            protected override void OnMouseLeave(EventArgs e) { over = false; Invalidate(); base.OnMouseLeave(e); }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                using (var b = new SolidBrush(!Enabled ? GreenOff : over ? GreenHover : Green)) e.Graphics.FillRectangle(b, ClientRectangle);
+                TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? Color.White : Quiet, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -4, -4), Color.White, Green);
+            }
         }
 
         // ---- the live line ------------------------------------------------------------------------------------------------
@@ -188,24 +207,18 @@ namespace Shramko.ControllerSetup
             bool check = outcome == T.Silent && ready;
             Put(button, Texts.Get(check ? T.CheckAgain : outcome != null && outcomeIsProblem ? T.Again : T.Button));
             button.Visible = !ready || check;
-            Enable(there);
+            button.Enabled = there;
             undo.Visible = s.Controllers.Exists(c => c.Channels.Exists(x => x.Ours));
             undo.Enabled = true;
             details.Visible = outcome != null && outcomeIsProblem;
-        }
-
-        private void Enable(bool on)
-        {
-            button.Enabled = on;
-            button.BackColor = on ? Green : GreenOff;
-            button.ForeColor = on ? Color.White : Quiet;
         }
 
         private static void Put(Control c, string text)
         {
             if (c.Text == text) return; // the same words are not said again to a screen reader
             c.Text = text;
-            c.AccessibilityObject.RaiseLiveRegionChanged();
+            var spoken = c as Label;
+            if (spoken != null && spoken.LiveSetting != AutomationLiveSetting.Off && c.IsHandleCreated) c.AccessibilityObject.RaiseLiveRegionChanged();
         }
 
         // ---- the press ------------------------------------------------------------------------------------------------------
@@ -227,7 +240,7 @@ namespace Shramko.ControllerSetup
             change.Visible = false;
             details.Visible = false;
             undo.Enabled = false;
-            Enable(false);
+            button.Enabled = false;
         }
 
         private void Start(bool isUndo)
@@ -321,6 +334,15 @@ namespace Shramko.ControllerSetup
             outcome = text;
             outcomeIsProblem = problem;
             outcomeText = value == null ? Texts.Get(text) : Texts.Get(text, value);
+        }
+
+        /// <summary>For the tests: the window as it looks with these controllers and after this ending.</summary>
+        internal void Preview(Snapshot s, Outcome? ending, string code, string driverAfter)
+        {
+            now = s;
+            outcome = null;
+            if (ending != null) SayOutcome(new LaunchResult { Outcome = ending.Value, Code = code, DriverAfter = driverAfter });
+            Show(s);
         }
 
         private void OpenLog()

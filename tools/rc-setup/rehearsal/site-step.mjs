@@ -2,12 +2,14 @@
 // serve-csp.mjs, the real security policy), in the same Chrome with the same virtual DJI RC 2. What a pilot meets:
 //   1. the Controls screen while the stick channel is refused: its words and picture
 //   2. "Connect my controller", answered in Chrome's own choosers with the mouse
-//   3. the setup program is run while the page stays open: does the page go on by itself?
-//   4. a later visit: the page finds the controller with no press
+//   3. the setup program is run while the page stays open: does the page go on by itself? If not: one more press
+//   4. a later visit: does the page find the controller with no press?
+// The page gets no permission from the machine: only the pick in Chrome's chooser gives it, as at a pilot's.
 // Kept in <out>/site/: a picture and the visible words for each moment. The words are facts, not checks: the page's texts
-// belong to the page's own tests. Checked is what must hold for any page that supports the RC 2.
-//
-// To add a check for a page that knows the program: work with `look()` after the moment it belongs to.
+// belong to the page's own tests. Checked is what must hold for any page that supports the RC 2, and more for a page that knows
+// the setup program (it has the button "radio-connect-dji"): it must offer the program, go on by itself, and need no press
+// later. The page runs with its own test switch render=off (apps/fly/src/app/test-modes.ts): a machine without a graphics
+// card draws the scan so slowly that the page's timers would be measured and not its logic. So no picture shows the scan.
 
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -26,7 +28,7 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
     try {
         await chrome();
         await fresh();
-        const url = `http://localhost:${PORT}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false`;
+        const url = `http://localhost:${PORT}/en/fly/?scene=${SCENE}&nowarn=1&set.input.howToFly=false&render=off`;
         const errors = [];
         const open = async () => {
             page = await context().newPage();
@@ -41,6 +43,7 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
                 controls: !!screen, wizard: w ? (w.stage ? `${w.id}/${w.stage}` : w.id) : null,
                 key: window.__gsfpv?.radio?.hid?.key ?? w?.profile?.deviceKey ?? null,
                 under: (document.querySelector('[data-testid=radio-connect-say]')?.textContent ?? '').trim(),
+                setup: !!document.querySelector('[data-testid=rc-setup]'), // the screen that offers the program
                 words: (screen ?? document.body).innerText.replace(/\n{2,}/g, '\n').trim()
             };
         });
@@ -58,9 +61,8 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
             do { l = await look(); if (l.wizard || !l.controls) return { ok: true, ms: Date.now() - at, wizard: l.wizard, key: l.key }; await sleep(250); } while (Date.now() - at < limit);
             return { ok: false, ms: Date.now() - at, wizard: l.wizard, key: l.key };
         };
-        const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
         const chooser = async (pick, shot) => {
-            const r = await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'chooser.ps1'), ...(pick ? ['-Pick', b64(pick)] : []), '-Shot', join(dir, shot)], { limit: 60000 });
+            const r = await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'chooser.ps1'), ...(pick ? ['-Pick'] : []), '-Shot', join(dir, shot)], { limit: 60000 });
             try { return JSON.parse(r.out.trim().split(/\r?\n/).pop()); } catch { return { error: (r.out + r.err).slice(-800) }; }
         };
 
@@ -71,21 +73,31 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
         check('before the setup the page has no controller', first.controls && !first.wizard, first);
 
         // 2. the pilot's presses
-        const presses = [];
-        for (let press = 1; press <= 3; press++) {
-            const button = page.locator('[data-action=radio-connect]');
-            if (!await button.isVisible().catch(() => false)) { presses.push('no such button on this page'); break; }
-            await button.click();
-            // the first chooser is for radios and game controllers: the RC 2 is never in it; the second lists USB devices
-            const list = await chooser('KATMAI', `2-chooser-${press}`);
-            if (list.open && !list.row) await chooser('', `2-chooser-${press}-close`);
-            await sleep(2500);
-            const l = await look();
-            presses.push({ chooser: list, under: l.under, wizard: l.wizard });
-            if (list.row) break;
-        }
-        note('presses', presses);
-        const refused = await keep('2-after-the-press');
+        const knows = await page.locator('[data-action=radio-connect-dji]').count() > 0;
+        note('pageKnowsTheProgram', knows);
+        const connect = async (name) => {
+            const presses = [];
+            for (let press = 1; press <= 3; press++) {
+                const button = page.locator(knows ? '[data-action=radio-connect-dji]' : '[data-action=radio-connect]');
+                if (!await button.isVisible().catch(() => false)) { presses.push('no such button now'); break; }
+                await button.click();
+                // the older page asks for radios and game controllers first: the RC 2 is never in that list, only in the USB one
+                const list = await chooser(true, `${name}-chooser-${press}`);
+                presses.push({ ...list, under: (await look()).under });
+                if (list.picked) break;
+                await sleep(1500);
+            }
+            note(`${name}-presses`, presses);
+            return !!presses.at(-1)?.picked;
+        };
+        check('the controller is in Chrome\'s list and can be picked', await connect('2'), 'see the pictures 2-chooser');
+        if (knows) {
+            const at = Date.now();
+            let l;
+            do { l = await look(); if (l.setup) break; await sleep(200); } while (Date.now() - at < 15000);
+            check('the page offers the setup program', l.setup, { ms: Date.now() - at, words: l.words.slice(0, 400) });
+        } else await sleep(5000);
+        const refused = await keep('2-after-the-pick');
         check('while the channel is refused the page has no sticks', !refused.wizard, refused);
 
         // 3. the program is run, the page stays open
@@ -96,6 +108,13 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
         const same = await connected(20000);
         note('goesOnByItself', same);
         await keep('3-same-page-after-setup');
+        if (knows) check('the page goes on by itself after the setup', same.ok, same);
+        else if (!same.ok) {
+            await connect('3-again');
+            const again = await connected(10000);
+            await keep('3-after-another-press');
+            check('after the setup one more press connects the controller', again.ok, again);
+        }
         await page.close();
 
         // 4. a later visit
@@ -103,7 +122,7 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
         const later = await connected(30000);
         note('laterVisit', later);
         const end = await keep('4-later-visit');
-        check('a later visit has the controller with no press', later.ok, { later, words: end.words.slice(0, 600) });
+        if (knows) check('a later visit has the controller with no press', later.ok, { later, words: end.words.slice(0, 600) });
         note('pageErrors', errors);
         check('no errors on the page', errors.length === 0, errors);
     } finally {

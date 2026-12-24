@@ -14,8 +14,15 @@ namespace Shramko.ControllerSetup.Test
 {
     internal static class SelfTest
     {
-        private static int Main()
+        /// <summary>folder for the pictures of the window (first argument), or null</summary>
+        private static string pictures;
+
+        [STAThread]
+        private static int Main(string[] args)
         {
+            pictures = args.Length > 0 ? args[0] : null;
+            System.Windows.Forms.Application.EnableVisualStyles(); // text is drawn as the program draws it
+            System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
             int failed = 0, passed = 0;
             foreach (MethodInfo m in typeof(SelfTest).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly))
             {
@@ -251,6 +258,84 @@ namespace Shramko.ControllerSetup.Test
                     Is(Regex.IsMatch(s, "bridge|WebUSB|WinUSB|GUID|claim", RegexOptions.IgnoreCase), false, t + " has no jargon");
                 }
             }
+        }
+
+        // ---- the window ---------------------------------------------------------------------------------------------------------------
+
+        private static Snapshot Connected(string service, string inf, bool ready, int controllers = 1)
+        {
+            var s = new Snapshot();
+            for (int i = 0; i < controllers; i++)
+            {
+                var c = new Controller { Product = 0x1021, InstanceId = "x" + i };
+                c.Channels.Add(new StickChannel { Product = 0x1021, Service = service, Inf = inf, Started = service.Length > 0, Problem = service.Length > 0 ? 0 : 28 });
+                if (ready) c.Channels[0].Guids.Add(Pnp.InterfaceGuid);
+                s.Controllers.Add(c);
+            }
+            return s;
+        }
+
+        /// <summary>Every state in every language, far off the screen: nothing throws, nothing is cut off, one button.</summary>
+        public static void The_window_shows_every_state_in_every_language()
+        {
+            Snapshot none = new Snapshot(), other = new Snapshot { OtherDji = true }, bare = Connected("", "", false), dji = Connected("libusb0_dji", "oem131.inf", false),
+                ready = Connected("WINUSB", "winusb.inf", true), two = Connected("", "", false, 2);
+            foreach (string lang in Texts.Languages)
+            {
+                Texts.Use(lang);
+                using (var w = new MainWindow(new Log(false), false))
+                {
+                    w.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+                    w.Location = new System.Drawing.Point(-20000, -20000);
+                    w.ShowInTaskbar = false;
+                    w.Show();
+                    Action<string, Snapshot, Outcome?, bool, bool> look = (name, s, end, button, undo) =>
+                    {
+                        w.Preview(s, end, "0xE0000219", end == Outcome.Undone && s == dji ? "libusb0_dji" : "");
+                        System.Windows.Forms.Application.DoEvents();
+                        if (pictures != null) Directory.CreateDirectory(pictures);
+                        if (pictures != null) using (var b = new System.Drawing.Bitmap(w.Width, w.Height))
+                        {
+                            w.DrawToBitmap(b, new System.Drawing.Rectangle(0, 0, w.Width, w.Height));
+                            b.Save(Path.Combine(pictures, lang + "-" + name + ".png"));
+                        }
+                        string at = lang + " " + name;
+                        Is(One(w, "go").Visible, button, at + ": the button");
+                        Is(One(w, "undo").Visible, undo, at + ": Undo");
+                        foreach (string part in new[] { "state", "words", "change", "go", "undo", "details" })
+                        {
+                            System.Windows.Forms.Control c = One(w, part);
+                            if (!c.Visible) continue;
+                            var r = w.RectangleToClient(c.Parent.RectangleToScreen(c.Bounds));
+                            Is(w.ClientRectangle.Contains(r), true, at + ": " + part + " is inside the window");
+                            var need = System.Windows.Forms.TextRenderer.MeasureText(c.Text, c.Font, new System.Drawing.Size(c.MaximumSize.Width > 0 ? c.MaximumSize.Width : int.MaxValue, int.MaxValue), System.Windows.Forms.TextFormatFlags.WordBreak | System.Windows.Forms.TextFormatFlags.NoPadding);
+                            Is(need.Height <= c.Height + 2 && (part != "go" || need.Width < c.Width - 20), true, at + ": " + part + " is not cut (" + need + " in " + c.Size + ")");
+                        }
+                    };
+                    look("01-nothing", none, null, true, false);
+                    look("02-other-dji", other, null, true, false);
+                    look("03-found", bare, null, true, false);
+                    look("04-found-dji-driver", dji, null, true, false);
+                    look("05-two", two, null, true, false);
+                    look("06-already", ready, null, false, true);
+                    look("07-done", ready, Outcome.Done, false, true);
+                    look("08-silent", ready, Outcome.Silent, true, true);
+                    look("09-unplugged", none, Outcome.Unplugged, true, false);
+                    look("10-busy", dji, Outcome.Busy, true, false);
+                    look("11-restart", bare, Outcome.Restart, true, false);
+                    look("12-failed", dji, Outcome.Failed, true, false);
+                    look("13-failed-left", bare, Outcome.FailedLeft, true, false);
+                    look("14-undone", bare, Outcome.Undone, true, false);
+                    look("15-undone-dji", dji, Outcome.Undone, true, false);
+                    look("16-no-inf", bare, Outcome.NoInf, true, false);
+                }
+            }
+            Texts.Use("en");
+        }
+
+        private static System.Windows.Forms.Control One(System.Windows.Forms.Control root, string name)
+        {
+            return root.Controls.Find(name, true).Single();
         }
 
         public static void The_structures_have_the_sizes_Windows_expects_on_x64()

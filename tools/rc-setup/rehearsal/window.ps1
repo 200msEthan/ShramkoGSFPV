@@ -50,8 +50,13 @@ function WaitText($root, $want, $seconds) {
 $p = Start-Process -FilePath $Exe -ArgumentList '--lang', $Lang -PassThru
 $out = [ordered]@{ lang = $Lang; opened = $false }
 try {
-    for ($i = 0; $i -lt 100 -and $p.MainWindowHandle -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $p.Refresh() }
-    if ($p.MainWindowHandle -eq [IntPtr]::Zero) { throw 'the window did not open' }
+    [void]$p.Handle
+    for ($i = 0; $i -lt 150 -and -not $p.HasExited -and [int64]$p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 100; $p.Refresh() }
+    if ($p.HasExited) {
+        $e = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime'; StartTime = (Get-Date).AddMinutes(-1) } -MaxEvents 1 -ErrorAction SilentlyContinue
+        throw "the program ended with $($p.ExitCode): $($e.Message)"
+    }
+    if ([int64]$p.MainWindowHandle -eq 0) { throw 'the window did not open' }
     $out.opened = $true
     $root = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
     $out.title = $root.Current.Name

@@ -9,7 +9,7 @@ run-name: rc2-rehearsal ${{ github.ref_name }} ${{ inputs.site_ref }}
 #            go red)
 # site:      a release build of the simulator from site_ref with the live site's walls (as pages.yml does)
 # simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures
-# On a push the simulator part runs only when the commit message has [site].
+# On a push the simulator part runs only when the commit message has [site] (builds main) or [site:<branch or commit>].
 
 on:
   workflow_dispatch:
@@ -132,22 +132,30 @@ jobs:
           retention-days: 14
 
   site:
-    # a pull request opens its own simulator; by hand the ref is an input; a push of the lane asks for it with [site]
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[site]')
+    # a pull request opens its own simulator; by hand the ref is an input; a push of the lane asks for it with [site...]
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[site')
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      SITE_REF: ${{ inputs.site_ref || (github.event_name == 'pull_request' && github.sha) || 'main' }}
     outputs:
       ref: ${{ steps.what.outputs.ref }}
     steps:
+      - id: which
+        env:
+          ASKED: ${{ inputs.site_ref || (github.event_name == 'pull_request' && github.sha) || '' }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          said="$(printf '%s' "$MESSAGE" | grep -oE '\[site:[A-Za-z0-9._/-]+\]' | head -1 | sed -E 's/^\[site:(.*)\]$/\1/')" || true
+          ref="${ASKED:-${said:-main}}"
+          echo "ref=$ref" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ env.SITE_REF }}
+          ref: ${{ steps.which.outputs.ref }}
           fetch-depth: 0
           submodules: true
           persist-credentials: false
       - id: what
+        env:
+          SITE_REF: ${{ steps.which.outputs.ref }}
         run: echo "ref=$SITE_REF $(git rev-parse HEAD)" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

@@ -47,7 +47,7 @@ namespace Shramko.ControllerSetup
                 }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new MainWindow());
+                Application.Run(new MainWindow(new Log(true), true));
                 GC.KeepAlive(one);
             }
             return 0;
@@ -83,9 +83,10 @@ namespace Shramko.ControllerSetup
         private static int RunQuiet(Options o)
         {
             var lines = new List<string>();
-            using (var file = new Log())
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            using (var file = new Log(true))
             {
-                Action<string> log = line => { line = Mask.Text(line); lines.Add(line); file.Write(line); };
+                Action<string> log = line => { line = Mask.Text(line); lines.Add(clock.ElapsedMilliseconds + " ms  " + line); file.Write(line); };
                 Result r = Work.Run(o.Mode == Options.Kind.Undo, o.Device, log);
                 Json j = Head(o.Mode == Options.Kind.Undo ? "undo" : "setup")
                     .Add("outcome", Result.Word(r.Outcome))
@@ -145,8 +146,13 @@ namespace Shramko.ControllerSetup
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShramkoControllerSetup", "log.txt"); }
         }
 
-        public Log()
+        private readonly bool on;
+
+        /// <summary>on false: writes nothing (the tests)</summary>
+        public Log(bool on)
         {
+            this.on = on;
+            if (!on) return;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
@@ -160,6 +166,7 @@ namespace Shramko.ControllerSetup
 
         public void Write(string line)
         {
+            if (!on) return;
             lock (gate)
             {
                 try { File.AppendAllText(FilePath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff ") + Mask.Text(line) + "\r\n", new UTF8Encoding(false)); }

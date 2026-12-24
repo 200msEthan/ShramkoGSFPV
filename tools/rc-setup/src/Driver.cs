@@ -53,15 +53,22 @@ namespace Shramko.ControllerSetup
         {
             Guard(c.InstanceId);
             string before = Describe(c);
+            // Windows' driver is on it already and only the interface id is missing (someone chose the driver by hand)
+            bool repair = c.Ours && c.Started && c.Problem == 0;
             // first ask whether the channel is free. A driver that is in use refuses here, and nothing has been changed yet
             Release(c, log);
             bool complete = false;
             try
             {
-                bool reboot = Install(c.InstanceId, log);
+                bool reboot = !repair && Install(c.InstanceId, log);
                 WriteGuid(c.InstanceId, log);
                 complete = true;
-                Restart(c.InstanceId, log);
+                // winusb.sys reads the ids when it starts. The winusb.inf of newer Windows brings an id of its own, so there the
+                // channel is open to programs at once and a waiting browser may hold it by now: our id then counts from the next
+                // plug-in and nothing is stopped again. On Windows 10 there is no such id and the restart makes ours known.
+                StickChannel set = Pnp.ReadChannel(c.InstanceId);
+                if (set != null && set.Ready && Pnp.InterfacePaths(set).Count > 0) log("the channel is open to programs, no restart of it needed");
+                else Restart(c.InstanceId, log);
                 StickChannel now = WaitFor(c.InstanceId, n => n.Ready && Pnp.InterfacePaths(n).Count > 0, 10000);
                 if (now == null) throw new WorkError(Outcome.Unplugged, "gone", "the controller left while the driver was being set");
                 if (!now.Ready)
@@ -77,6 +84,7 @@ namespace Shramko.ControllerSetup
                 log("stopped: " + e.Message);
                 if (e.Outcome == Outcome.Restart) throw; // installed and registered; only the start is left to the restart
                 bool gone = !Pnp.IsPresent(c.InstanceId);
+                if (repair && !gone) throw; // only an id was added to a driver that was there before
                 if (gone && complete) throw new WorkError(Outcome.Unplugged, "gone", "unplugged after the driver was set; it is ready at the next plug-in");
                 throw PutBack(c, before, gone ? new WorkError(Outcome.Unplugged, "gone", e.Message) : e, log);
             }
@@ -142,10 +150,10 @@ namespace Shramko.ControllerSetup
             StickChannel now = Pnp.ReadChannel(c.InstanceId);
             if (now == null || !now.Started) return;
             uint inst = Locate(c.InstanceId), veto;
-            var name = new StringBuilder(512);
-            uint rc = Native.CM_Query_And_Remove_SubTreeW(inst, out veto, name, (uint)name.Capacity, Native.CM_REMOVE_UI_NOT_OK | Native.CM_REMOVE_NO_RESTART);
+            var name = new char[512];
+            uint rc = Native.CM_Query_And_Remove_SubTreeW(inst, out veto, name, (uint)name.Length, Native.CM_REMOVE_UI_NOT_OK | Native.CM_REMOVE_NO_RESTART);
             if (rc == Native.CR_REMOVE_VETOED)
-                throw new WorkError(Outcome.Busy, "in use", "interface " + c.Number + " is in use (veto " + veto + " " + Mask.Text(name.ToString()) + "), nothing was changed");
+                throw new WorkError(Outcome.Busy, "in use", "interface " + c.Number + " is in use (veto " + veto + " " + Mask.Text(new string(name).TrimEnd('\0')) + "), nothing was changed");
             if (rc != Native.CR_SUCCESS) { log("interface " + c.Number + ": could not be stopped first (" + rc + ")"); return; }
             rc = Native.CM_Setup_DevNode(inst, 0);
             if (rc != Native.CR_SUCCESS) log("interface " + c.Number + ": CM_Setup_DevNode " + rc);

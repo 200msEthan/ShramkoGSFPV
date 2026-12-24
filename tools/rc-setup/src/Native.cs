@@ -3,7 +3,6 @@
 
 using System;
 using System.Runtime.InteropServices;
-using System.Text;
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
@@ -45,7 +44,7 @@ namespace Shramko.ControllerSetup
         [DllImport("cfgmgr32.dll", ExactSpelling = true)]
         public static extern uint CM_Get_Parent(out uint parent, uint devInst, uint flags);
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint CM_Query_And_Remove_SubTreeW(uint devInst, out uint vetoType, StringBuilder vetoName, uint nameLength, uint flags);
+        public static extern uint CM_Query_And_Remove_SubTreeW(uint devInst, out uint vetoType, [Out] char[] vetoName, uint nameLength, uint flags);
         [DllImport("cfgmgr32.dll", ExactSpelling = true)]
         public static extern uint CM_Setup_DevNode(uint devInst, uint flags);
         [DllImport("cfgmgr32.dll", ExactSpelling = true)]
