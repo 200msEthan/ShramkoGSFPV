@@ -297,6 +297,7 @@ namespace Shramko.ControllerSetup.Test
             Is(PretendProcesses.Of(@"E:\x\" + title + @"\DJIEngine\DJIBrowser\DJIBrowser.exe", "", "").Title, title, "its name by the folder");
             Is(PretendProcesses.Of(@"C:\Users\anna\DJIEngine\DJIService.exe", "", "").Title, "DJI Assistant 2", "never the name of a person's folder");
             Is(PretendProcesses.Of(@"E:\da2\DJIService.exe", "", "libusb0_dji.dll").Work, AtWork.Yes, "a hidden part in a folder nobody knows: DJI's as long as it runs");
+            Is(PretendProcesses.Of(@"E:\da2\DJIService.exe", "", "libusb-1.0.dll").Work, AtWork.Yes, "the hidden part of the FPV series names no maker and has the other library");
             Is(PretendProcesses.Of(@"E:\da2\DJITool.exe", "", "libusb-1.0.dll libusb0_dji.dll").Work, AtWork.Yes, "whatever has DJI's own USB library");
 
             Is(PretendProcesses.Of(@"E:\soft\DJI Studio\1.2\DJI Studio.exe", "DJI", "", studio, entry(@"E:\soft")).Work, AtWork.No, "DJI Studio beside it stays another program");
@@ -311,8 +312,8 @@ namespace Shramko.ControllerSetup.Test
             var w = new PretendProcesses();
             for (uint i = 100; i < 200; i++) w.All.Add(i, new PretendProcesses.P { Path = @"C:\Program Files\Browser\browser.exe" });
             var d = new DjiPrograms(w, () => w.Now);
-            for (; w.Now < 60000; w.Now += 500) Is(d.Look().Work, AtWork.No, "nothing yet");
-            Is(w.Lists <= 3, true, "the list of apps was read " + w.Lists + " times in a minute");
+            for (; w.Now < 70000; w.Now += 500) Is(d.Look().Work, AtWork.No, "nothing yet");
+            Is(w.Lists <= 3, true, "the list of apps was read " + w.Lists + " times in 70 s");
             Is(w.Inside, 0, "nobody looked into the browser");
             w.List.Add(Place.Of("DJI Assistant 2 (Consumer Drones Series) version V2.1.42.0", "DJI", @"D:\tools\drone\"));
             w.All.Add(7, new PretendProcesses.P { Path = @"D:\tools\drone\DJIBrowser.exe" });
