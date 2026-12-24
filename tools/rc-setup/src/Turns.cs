@@ -25,7 +25,7 @@ namespace Shramko.ControllerSetup
     {
         /// <summary>the pause between two looks while a controller is connected (chosen)</summary>
         public const int LookMs = 500;
-        /// <summary>a channel is taken back this long after the last DJI program was seen: one that starts a second one leaves a gap (estimate)</summary>
+        /// <summary>a channel is taken back this long after the last DJI program was missed: one that starts a second one leaves a gap (estimate)</summary>
         public const int AfterCloseMs = 2000;
         /// <summary>a controller that has just come is left to Windows for this long (estimate)</summary>
         public const int ArrivedMs = 1000;
@@ -71,13 +71,14 @@ namespace Shramko.ControllerSetup
             foreach (string id in new List<string>(seen.Keys)) if (!here.Exists(c => Same(c.InstanceId, id))) seen.Remove(id);
             if (here.Count == 0) return false;
             DjiNow dji = w.Dji();
+            // from the look that misses it: the look before may be seconds old, a channel in use lets a change wait that long
+            if (dji.Work == AtWork.Yes || before == AtWork.Yes) lastWork = clock();
             if (dji.Work != before)
             {
                 log("DJI: " + (dji.Work == AtWork.Yes ? "open: " : dji.Work == AtWork.Background ? "closed, still running: " : "closed") + string.Join(", ", dji.Files));
                 before = dji.Work;
                 foreach (Seen s in seen.Values) { s.Fails = 0; s.NextTry = long.MinValue; s.Said = null; }
             }
-            if (dji.Work == AtWork.Yes) lastWork = clock();
             foreach (StickChannel c in here)
             {
                 Seen s;

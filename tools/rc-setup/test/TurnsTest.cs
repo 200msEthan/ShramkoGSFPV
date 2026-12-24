@@ -65,6 +65,14 @@ namespace Shramko.ControllerSetup.Test
             Is(l.Dji, true, "not in the first second: it may start another part of itself");
             l.Run(2000);
             Is(l.Simulator && l.P.Changes == 4, true, "back with the simulator");
+            // a hand-over that had to wait for the browser takes seconds: the pause after the closing counts from the closing
+            l.P.Programs = AtWork.Yes; l.P.Slow = () => { l.Now += 4000; l.P.Programs = AtWork.No; };
+            l.LookOnce();
+            l.P.Slow = null;
+            l.Run(1500);
+            Is(l.Dji, true, "closed right after a slow hand-over: still a pause");
+            l.Run(1500);
+            Is(l.Simulator, true, "and back");
         }
 
         public static void A_controller_that_restarts_or_comes_while_a_DJI_program_is_open_stays_DJIs()

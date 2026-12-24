@@ -121,14 +121,15 @@ window.rc = {
      */
     startPeeks(n, gap, hold) {
         const tries = [];
-        peeking = { on: true, tries, end: (async () => {
+        peeking = { on: true, tries };
+        peeking.end = (async () => {
             while (peeking.on) {
                 const r = await window.rc.claim(n);
                 tries.push([Date.now(), r.ok ? 'open' : r.error]);
                 if (r.ok) { await sleep(hold); await dev.close().catch(() => undefined); }
                 await sleep(gap);
             }
-        })() };
+        })();
         return true;
     },
     peeks() { return peeking.tries; },

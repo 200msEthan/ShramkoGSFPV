@@ -410,6 +410,8 @@ namespace Shramko.ControllerSetup.Test
             public readonly List<StickChannel> Gone = new List<StickChannel>();
             /// <summary>driver changes made, steps that met the trouble, looks at the running programs</summary>
             public int Changes, Tries, Asked;
+            /// <summary>called in the middle of a change</summary>
+            public Action Slow;
 
             public List<StickChannel> Away() { return Gone.ConvertAll(Copy); }
             public void Forget(StickChannel c, Action<string> log) { Gone.RemoveAll(g => g.InstanceId == c.InstanceId); }
@@ -419,6 +421,7 @@ namespace Shramko.ControllerSetup.Test
             private void Hit(StickChannel c)
             {
                 if (Stay.Running) throw new Exception("a driver change while the service runs");
+                if (Slow != null) Slow();
                 if (c.InstanceId != At) { Changes++; return; }
                 Tries++;
                 if (Unforeseen) throw new InvalidOperationException("nobody expected this");
