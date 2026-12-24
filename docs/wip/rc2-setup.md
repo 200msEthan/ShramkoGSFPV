@@ -87,8 +87,9 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
   `AWAY_PAUSED_MS` 10 s (estimate) when the flight was paused with the motors on. Never while the motors run and the flight goes on.
 - In view but not in front there is one condition more: no stick or dial has moved for `STILL_MS` 3 s. A pilot in goggles, or one who
   streams, flies there with another program in front and cannot click; whoever starts DJI Assistant 2 moves no stick. Moved means
-  further than `RC2_STILL` 20 of 660 from where it stood: the owner's RC 2 at rest says exactly 1024 (685 answers, no noise), 20 is room
-  for a worn stick (estimate), and the smallest move that starts the motors is 53.
+  further than `RC2_STILL` 53 of 660 from where it stood, the pilots' own deadband (0.08); the owner's RC 2 at rest says exactly 1024 (685
+  answers, no noise). In a look a stick within 53 of the centre has not moved, wherever it was let go: seen on its way through the centre, a
+  slow push would seem to rest there, and its way on would start the motors.
 - Let go in view, the page looks every `PEEK_EVERY_MS` 3 s after the end of the last look (`DjiRc2Device.peek`): open, five answers
   (at most `RC2_PEEK_MS` 0.5 s), closed when nothing moved. The gap leaves the setup program's service, which looks once a second, room to
   hand the channel over. A stick moved: read on with no click. Refused, unplugged, switched off: quiet, the same pace. A hidden tab
@@ -98,8 +99,14 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
 - The push that brings it back starts no motors, wherever on its way it is first read: after `InputHost.stopMotors()` (a return, a
   replug, the course editor) nothing starts before the sticks have rested in the centre for `REST_MS` 0.2 s (`RestFirst` in
   `play/lesson-pilot.ts`, one for the centred pilot and a lesson's). In the from-zero style a throttle anywhere from the bottom to the
-  middle is at rest: it has no spring. Easy play and the touch sticks never go through `stopMotors()`. A throttle without a spring whose
-  pilot chose the centred style: the middle is the rest there too.
+  middle is at rest: it has no spring; the same when its pilot chose the centred style by hand (`Profile.throttleRest`). Easy play and the
+  touch sticks never go through `stopMotors()`, and another input ends the wait (`InputHost.use`).
+- A worn stick does not rest at 0. Up to 0.15 off the centre (`TUNING.CENTRE_TOL`) it is at rest once it has stood still for 0.5 s, but a push
+  slow enough looks like that too: with this alone, single pushes of 4 s and longer started the motors (a model of the rule, 90 pushes for
+  each length). So out of such a rest only a quick move counts: two times 0.05 with less than 0.25 s between. A push at one speed is either never
+  still or never quick; none of 1344 pushes of 0.2 to 60 s in four shapes starts them (`app-rest-first.test.ts`). What still does: a
+  push that waits 0.5 s within 0.15 of the centre and goes on quickly, or takes 0.2 s through the centre; to the page those are two.
+  While a stick rests further off than 0.15 nothing starts after a stop.
 - Why 10 s: after a return the motors stay off, so a drone paused in the air falls when the flight goes on. A message read in another
   tab must not cost that. "The motors ran" is what was true when he turned away: a hidden tab stops them by itself.
 - How: `DjiRc2Device.rest()` closes the channel and the device and looks for nothing; `lookAgain(0)` takes them back at once when the
@@ -123,7 +130,8 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
   there. The first two sentences lead the one, the button the others. A claim without an answer means no driver at all: `setup` at once.
 - DJI Assistant 2 leaves DJIService.exe running when its window is closed, and that can keep the controller; the setup program's service does
   not take it by force (a firmware update may be running) and gives it back when that part ends, or 30 s after the window was closed if it lets
-  go (the lead, 2026-12-24). So both places say: still nothing after a minute, restart the computer (`usb.rc2.hidden`). Not on the
+  go (the lead, 2026-12-24). So both places say: still nothing after a minute, and no update is running: restart the computer
+  (`usb.rc2.hidden`; a restart in the middle of an update can harm the controller). Not on the
   `busy` screen: that part is a Windows program.
 - The link "I want to keep DJI Assistant 2 working" is gone: 1.1.0 keeps it working. But a pilot of the old helper can be back at Chrome's
   question (Chrome takes back permissions not used for long, and a newer Chrome asks where an older one did not; from memory, not
@@ -135,8 +143,9 @@ refuses that while a browser holds the channel, so the page lets go by itself (`
 
 ## Checks
 Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (46), `app-source-return.test.ts` (39: every source gone and back, three modes, another window in front),
-`app-dji-away.test.ts` (22: when the page lets go, and how), `app-rc2-return.test.ts` (21: the push that brings it back, who holds the
-channel, under a faked clock), `app-rc2-hud-words.test.ts`, `rc2-known.test.ts` (6),
+`app-dji-away.test.ts` (22: when the page lets go, and how), `app-rc2-return.test.ts` (27: the push that brings it back, who holds the
+channel, under a faked clock), `app-rest-first.test.ts` (36: sticks that do not rest at 0, every kind of pilot after a stop),
+`app-rc2-hud-words.test.ts`, `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:
@@ -168,6 +177,8 @@ it back is read on its way, 0 looks armed), `usb,shots` 54 of 54. The reviewed p
 `later.awayStickBringsBack` (24 looks with the motors armed by that push), `later.armedBeforeUnplug`, `later.awayLetsGo` and `later.takenSaysSo` (the
 words). Helper 15 of 15 and connect probes on 1ca7354e, run 51647581801; that run's flow was 33 of 34: `usb.sticksMoveOnCheck` read the roll once
 after 500 ms on a machine whose frames take over a second; the probe now waits for the value.
+
+After the second look at it, on c89d2eeb: run 51656566211: `usb,refused,later` 34 of 34, `usb,shots` 54 of 54.
 
 ## Not verified
 - Version 1.1.0 with the real program, a real DJI program or a real controller: that is the joined rehearsal.
