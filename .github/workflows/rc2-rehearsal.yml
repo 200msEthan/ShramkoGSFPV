@@ -8,7 +8,8 @@ run-name: rc2-rehearsal ${{ github.ref_name }} ${{ inputs.site_ref }}
 # rehearsal: the story on Windows Server 2025 and 2022, then the negative control (the program is not run: the rehearsal must
 #            go red)
 # site:      a release build of the simulator from site_ref with the live site's walls (as pages.yml does)
-# simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures
+# simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures; once with no
+#            driver on the stick channel and once with another program's driver on it
 # On a push the simulator part runs only when the commit message has [site] (builds main) or [site:<branch or commit>].
 
 on:
@@ -212,7 +213,7 @@ jobs:
         run: |
           echo "simulator built from: $REF"
           mkdir -p "$RUNNER_TEMP/site" && tar -xzf "$(cygpath -u "$RUNNER_TEMP")/release.tgz" -C "$(cygpath -u "$RUNNER_TEMP")/site"
-          node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out" --site "$RUNNER_TEMP/site" --steps attach,refused,site
+          node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out" --site "$RUNNER_TEMP/site" --libusb "$RUNNER_TEMP/libusb" --steps attach,refused,site,siteDriver
       - name: Leave the browser profile out
         if: always()
         shell: pwsh

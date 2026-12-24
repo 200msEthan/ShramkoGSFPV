@@ -8,7 +8,7 @@
 //
 // --steps       only these steps (see STEPS at the end; "core" is the owner's story from the refusal to the second Undo)
 // --skip-setup  the negative control: everything as always, only the program is never run. The run must fail.
-// --site        the step "site" opens this release build of the simulator with the same virtual controller
+// --site        the steps "site" and "siteDriver" open this release build of the simulator with the same virtual controller
 // Result: <out>/result.json, one line per step on the screen, exit code 0 only when every step passed.
 
 import { spawn } from 'node:child_process';
@@ -600,7 +600,7 @@ const STEPS = {
         check('control: some cuts came after a change', Object.values(cuts).some((v) => v.startsWith('4') && v.includes('changed true')), cuts);
 
         await removeOtherDriver();
-        await until((x) => x.controllers[0]?.interfaces.every((i) => i.problem === 28), 'no driver on either');
+        await until((x) => channel(x, 1)?.service === '', 'the other driver is gone');
         usbip.unplug('1-3');
         await until((x) => x.verdict === 'no-controller', 'gone');
     },
@@ -644,16 +644,18 @@ const STEPS = {
     async window() {
         await detachAll();
         const logFile = join(process.env.LOCALAPPDATA, 'ShramkoControllerSetup', 'log.txt');
-        rmSync(logFile, { force: true });
-        const alone = await setup('--setup', '--quiet');
-        check('with rights and without a window it writes no file, the JSON has the lines', !existsSync(logFile) && alone.json?.log?.length > 0, alone);
         const w = { en: ['Connect your DJI controller', 'DJI RC 2 found', 'Set up my controller', 'Done. Go back to the browser', 'Undo', 'Taken back'],
             es: ['Conecta tu mando DJI', 'DJI RC 2: conectado', 'Configurar mi mando', 'Listo. Vuelve al navegador', 'Deshacer', 'Deshecho'],
             pl: ['Podłącz kontroler DJI', 'DJI RC 2: podłączony', 'Skonfiguruj mój kontroler', 'Gotowe. Wróć do przeglądarki', 'Cofnij', 'Cofnięto'],
             ru: ['Подключите пульт DJI', 'DJI RC 2: подключён', 'Настроить мой пульт', 'Готово. Вернитесь в браузер', 'Отменить', 'Возвращено'] };
         const empty = await drive('en', 'window-en-0-nothing', w.en[0]);
         check('no controller: it asks to connect one', empty.waitedMs >= 0 && !empty.error, empty);
+        const windowWrote = existsSync(logFile);
         await fresh();
+        rmSync(logFile, { force: true });
+        const alone = await setup('--setup', '--quiet');
+        check('with rights and without a window it writes no file (the window did), the JSON has the lines', windowWrote && !existsSync(logFile) && alone.json?.log?.length > 0, alone);
+        await setup('--undo', '--quiet');
         for (const [lang, t] of Object.entries(w)) {
             const set = await drive(lang, `window-${lang}-1-setup`, t[1], t[2], t[3]);
             check(`${lang}: the button sets the controller up and says so`, set.waitedMs >= 0 && set.thenMs >= 0 && !set.error && (await status()).verdict === 'ready', set);
@@ -692,15 +694,23 @@ const STEPS = {
     },
 
     /** the simulator itself (a release build) with this controller: the Controls screen, its words and pictures */
-    async site() {
-        if (!SITE) throw new Error('--site is needed for this step');
-        const { visit } = await import('./site-step.mjs');
-        await visit({ SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, rc2: () => rc2, note, check, log, sleep, SKIP_SETUP, sh, HERE });
+    async site() { await visitSite('site'); },
+
+    /** the same with another program's driver on the stick channel, as DJI Assistant 2 leaves it: the owner's case */
+    async siteDriver() {
+        if (!LIBUSB) throw new Error('--libusb is needed for this step');
+        await visitSite('siteDriver');
     }
 };
 
 /** the interface ids Windows has for the RC 2's stick channel, read from the registry without the program */
 const ids = async () => (await ps(`(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' | ForEach-Object { (Get-ItemProperty ($_.PSPath + '\\Device Parameters')).DeviceInterfaceGUIDs }) -join ' '`)).out.trim();
+
+async function visitSite(name) {
+    if (!SITE) throw new Error('--site is needed for this step');
+    const { visit } = await import('./site-step.mjs');
+    await visit(name, { SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, note, check, log, sleep, SKIP_SETUP, sh, HERE });
+}
 
 async function until2(f, limit) {
     const at = Date.now();

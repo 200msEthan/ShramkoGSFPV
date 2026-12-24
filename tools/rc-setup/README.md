@@ -135,7 +135,8 @@ Chrome opens it, and `run.mjs` goes through the story step by step (refused, set
 and in, Undo, another program's driver on the channel, the cable pulled in the middle, other DJI devices, two controllers, a
 controller with one of its two channels in use, the window in four languages). A second run without the program must go red. `site-step.mjs` opens a release build of the simulator
 with the same controller, picks it in Chrome's own list with the mouse, runs the program beside the open page and looks whether
-the page goes on by itself. By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
+the page goes on by itself: once with no driver on the stick channel (Chrome leaves the page without an answer) and once with
+another program's driver on it, as DJI Assistant 2 leaves it (Chrome refuses with `NetworkError`). By hand: Actions, rc2-rehearsal, `site_ref` = the branch; on a push of the lane: `[site]` or
 `[site:<branch>]` in the commit message.
 
 Limits: the machines are Windows Server, not Windows 10 or 11 at home; the controller is virtual; they run as administrator, so
