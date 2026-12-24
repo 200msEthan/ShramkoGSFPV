@@ -27,6 +27,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pickBrowser } from '../src/chrome.mjs';
+import { forbidJudge } from '../src/forbid-judge.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -38,19 +39,13 @@ const FIELD = [-429.9, -20, 217.7];
 const TILE_M = 25.6;
 const RENDER = process.env.RENDER === 'on';
 const COURSE_MS = Number(process.env.COURSE_MS ?? 240000);
-const POOR_RANK = 0.2;
 /** the author's camera of eb5f51dc (tools/bench/gen-quality/set.json) */
 const SPAWN = [-8.59, 5.89, -21.18];
 
 // the two maps (walls' frame = flown frame on eb5f51dc: identity transform)
 const G = JSON.parse(readFileSync(genFile, 'utf8')).density;
 const J = JSON.parse(readFileSync(judgeFile, 'utf8'));
-const cellOf = (m, x0, z0, c, nx, nz, x, z) => { const tx = Math.floor((x - x0) / c), tz = Math.floor((z - z0) / c); return tx < 0 || tz < 0 || tx >= nx || tz >= nz ? 0 : m[tz * nx + tx]; };
-const genAt = (p) => cellOf(G.mass, G.x0, G.z0, G.cell, G.nx, G.nz, p[0], p[2]);
-const sorted = J.mass.filter((_, i) => J.count[i] > 0).sort((a, b) => a - b);
-const rankAt = (p) => { const m = cellOf(J.mass, J.x0, J.z0, J.tileM, J.nx, J.nz, p[0], p[2]); let lo = 0, hi = sorted.length; while (lo < hi) { const md = (lo + hi) >> 1; if (sorted[md] < m) lo = md + 1; else hi = md; } return Math.round((lo / sorted.length) * 1000) / 1000; };
-const genOk = (p) => genAt(p) >= G.median;
-const judgeOk = (p) => rankAt(p) >= POOR_RANK;
+const { genAt, rankAt, genOk, judgeOk } = forbidJudge(G, J);
 const nearestAllowed = (p) => {
     let best = null, bd = Infinity;
     for (let t = 0; t < G.nx * G.nz; t++) {
@@ -87,7 +82,8 @@ const READ = () => {
     try { density = c && c.density ? c.density() : 'no hook'; } catch { density = 'error'; }
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0,
-        poses: poses.map((p) => p.pos.map((v) => Math.round(v * 100) / 100)),
+        // the places as the course has them: the maps' cells are asked with them (lane c27-gate; digest() rounds)
+        poses: poses.map((p) => [...p.pos]),
         request: c ? c.request ?? null : null, plan: c && c.plan ? { ok: c.plan.ok, eased: c.plan.eased ?? null } : null,
         drone: sim ? [sim[0], sim[1], sim[2]] : null, density,
         pause: !!document.querySelector('.pause-menu'),
@@ -114,7 +110,8 @@ const HOLD = ([p, q]) => {
 };
 const LEVEL = [1, 0, 0, 0];
 const flat = (a, b) => (a && b ? Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) * 10) / 10 : null);
-const digest = (s) => s.poses.map((p) => p.join(',')).join(';');
+/** the gates' places to a centimetre: the same course or another */
+const digest = (s) => s.poses.map((p) => p.map((v) => Math.round(v * 100) / 100).join(',')).join(';');
 const courseUp = (s) => s.gates > 0 && s.drawn > 0;
 const judged = (poses) => poses.map((p) => ({ at: [p[0], p[2]], gen: genAt(p), rank: rankAt(p) }));
 
