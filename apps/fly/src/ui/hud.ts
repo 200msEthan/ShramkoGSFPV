@@ -91,13 +91,14 @@ class ArmCard {
         if (!v || !show || block === null) return;
         // no signal, hidden tab, crashed, no profile: only the reason, the steps do not apply. The centred style (lane
         // center-throttle) has no arming steps either: one line says how its motors start (a stick moved)
-        const reasonOnly = block === 'stale' || block === 'hidden' || block === 'crashed' || block === 'noProfile';
+        const away = awayText(v);
+        const reasonOnly = away !== '' || block === 'stale' || block === 'hidden' || block === 'crashed' || block === 'noProfile';
         const plain = reasonOnly || centred;
         this.list.hidden = plain;
         // the centred style has nothing to arm: no "To arm" heading over its one line (review m2)
-        this.title.hidden = centred && !reasonOnly;
+        this.title.hidden = away !== '' || (centred && !reasonOnly);
         this.art.el.style.display = plain ? 'none' : '';
-        this.reason.textContent = reasonOnly ? t(`arm.blocked.${block}`) : centred ? t(acro ? 'throttle.card.acro' : 'throttle.card.centred') : '';
+        this.reason.textContent = away || reasonOnly ? away || t(`arm.blocked.${block}`) : centred ? t(acro ? 'throttle.card.acro' : 'throttle.card.centred') : '';
         this.el.classList.toggle('centred', centred && !reasonOnly);
         if (plain) return;
         const ch = v.ch;
@@ -182,9 +183,15 @@ class KeyCard {
     }
 }
 
+/** A DJI controller the page let go of itself: how it goes on, before any word about starting the motors; '' for every other. */
+function awayText(v: ArmView | undefined): string {
+    return v?.away ? t(v.away === 'free' ? 'usb.rc2.away' : 'usb.rc2.taken') : '';
+}
+
 /** The arm hint in the words of the input in use: keyboard and touch pilots have no arm switch. */
 function gateText(block: Exclude<ArmBlock, null>, v: ArmView | undefined, centred = false, acro = false): string {
     const src = v?.source ?? null;
+    if (v?.away) return awayText(v);
     // the centred style (lane center-throttle): the gate is fed the start of the motors, its 'switch' is not the pilot's;
     // the spoken line says what the card says (review m2)
     const reasonOnly = block === 'stale' || block === 'hidden' || block === 'crashed' || block === 'noProfile';

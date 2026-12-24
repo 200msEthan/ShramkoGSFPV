@@ -8,6 +8,7 @@
 // wizard walks itself on the sticks of the record (its autopilot); on the check screen "Fly" at the record second
 // FLY_S (default 70: after the owner's throttle-down at 59 s and arm-dial flip at 65-66 s, before his throttle-up at
 // 84 s). Record second 0 = the first stick answer the page got.
+// For a page before version 1.1.0 of the controller setup (3d962cd9 and older): the link it presses on the setup screen is gone.
 // Usage: node rc2-session-probe.mjs <base with the locale, e.g. http://localhost:5780/en> <out.json> [FLY_S] [END_S]
 // Screenshots: <out>-check.png, <out>-flight-<s>.png. Prints one last line of JSON (summary); exit 0 when the run ended.
 import { fileURLToPath } from 'node:url';

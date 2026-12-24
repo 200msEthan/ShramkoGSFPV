@@ -5,7 +5,8 @@
 import type { Profile, ThrottleStyle } from '@gsfpv/input';
 import { KeyboardSource } from '../devices/keyboard';
 import { findSavedHid, findSavedGamepad } from '../devices/reconnect';
-import { findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '../devices/dji-rc2-source';
+import { DjiRc2Device, findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '../devices/dji-rc2-source';
+import { letGoWhenAway } from '../devices/dji-away';
 import { Rc2BridgeDevice, lnaStatus } from '../devices/dji-rc2-bridge';
 import type { BridgeOptions, PermissionsLike } from '../devices/dji-rc2-bridge';
 import { HidSource } from '../devices/hid';
@@ -146,6 +147,7 @@ export class InputHost {
         // tell silence from its own stalls. Not when it is lost: a new gate before the stale tick would never send the disarm
         ctx.controls.onReturn = () => this.stopMotors();
         onRadioLost((why, _returns, d) => { if (why === 'back' && d === this.lastChoice?.hid?.device) this.stopMotors(); });
+        letGoWhenAway({ motors: () => ctx.controls.gate.armed, paused: () => ctx.session.paused });
         this.easy = new EasyPilot(ctx.controls, { session: () => ctx.session, altitudeHelp: () => ctx.prefs.get('input.altitudeHelp') !== false });
         const speed = (): GameSpeed => {
             const v = ctx.prefs.get('input.gameSpeed');
@@ -397,7 +399,8 @@ export class InputHost {
         // device's link meter (v0.9 lane E)
         const pad = c.kind === 'gamepad' ? c.gamepad : undefined;
         const meter = c.kind === 'hid' ? c.hid?.link : c.kind === 'gamepad' ? c.gamepad?.link : undefined;
-        ctx.controls.useDevice(pad ? () => pad.pollNow() : null, meter ? (now) => meter.stats(now) : null);
+        const dji = c.kind === 'hid' ? c.hid?.device as unknown : null;
+        ctx.controls.useDevice(pad ? () => pad.pollNow() : null, meter ? (now) => meter.stats(now) : null, dji instanceof DjiRc2Device ? () => dji.away : null);
         // a new input starts easy play from the ground: motors off until its first flying input
         if (c.kind !== prev?.kind) { this.easy.reset(); this.game.reset(); this.lesson?.reset(); }
         // the centred style starts every new controller from the ground; its style comes from app/builtin/throttle-style.ts

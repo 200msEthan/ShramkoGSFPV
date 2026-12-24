@@ -11,8 +11,9 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - [x] 4 tests with negative controls (below)
 - [x] 5 probes on GitHub, screenshots looked at; the page with the real program and real Chrome on Windows (below)
 - [x] 5a the independent review's findings (`E:/dev/rc2-work/review-page.md`), see "After the review"
-- [x] 6 `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts`: 162816, e7a51709... (the same bytes on this computer and on
-  GitHub's two Windows versions)
+- [x] 6 `bytes` and `sha256` of 1.0.0 in `apps/fly/src/devices/rc-setup.ts` (live since 2026-12-24)
+- [x] 7 version 1.1.0, the page's side: DJI's own programs keep working, see "Version 1.1.0"
+- [ ] 8 lead: `bytes` and `sha256` of 1.1.0 in `rc-setup.ts` (0 and '' until its release is out; the live check `rc-setup-file` is red until then)
 
 ## The flow
 1. Controls, no controller in use: two equal green buttons. "Connect my controller" (HID chooser, then the DJI chooser, as
@@ -21,7 +22,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
    after 1 s, and at once on `navigator.usb` 'connect' and the window's focus. The device is asked for anew each time: the
    old USBDevice may be stale after the driver change, or still right.
 3. Sticks: the check screen ("Recognised: DJI RC 2"), Fly. No wizard.
-4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `rights` (Linux,
+4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `taken` (the same in a
+   browser it has flown in), `rights` (Linux,
    the udev line), `busy` (other systems), `silent` (channel ours, no sticks: switch it on), `differs` (another layout: send
    the list). The watch goes on under it and opens the check screen by itself. The press on the download (or 2 min of `setup`) brings one line about Windows' blue window for a new program.
 5. Later visits: a saved setup flies on load (`app/input.ts` resumeInput, as before). Nothing saved but granted: the
@@ -47,8 +49,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - Saved RC 2 setups stay as they are and get no "use the known setup" question (`keepSaved`): it would stop a flight that
   starts by itself today, and the wizard measured the same channels.
 - 2CA3:0020 (drones and goggles) is never opened, even if it shows such a channel.
-- The old helper program has no button. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
-  ask anything; the small link on the setup screen leads to its README, and then one try may bring Chrome's question.
+- The old helper program has no button and no link. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
+  ask anything.
 - Serial numbers: `maskSerial` on every USB name (`_SN:...`, `Goggles3-...`); an unknown answer goes into the report as hex
   with runs of 6 or more letters and digits cut out, and frames nobody asked for only by their header (they carry names).
 - The report says how far it got: `Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x14, channel open ...`; the same
@@ -72,13 +74,36 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - An `open()` that was let go no longer closes the device: it may have another owner.
 - `differs` looks again every 5 s: an answer of another kind may be a controller that still starts up.
 - Names: also runs of 10 or more letters and digits with 4 or more digits are cut (estimate of a serial number's form).
-- The setup program speaks the language of Windows, the page its own: step 2 names the green button without its label, the DJI
-  Assistant 2 line names the link by the page's word with "Undo" in brackets.
+- The setup program speaks the language of Windows, the page its own: step 2 names the green button without its label, the line
+  about DJI's programs names "Undo" by the page's word with the English one in brackets.
 - Chrome missed a plug-in once in the rehearsal: the DJI button's hint and the "not connected" line say to take the cable out and
   put it in again.
 
+## Version 1.1.0: DJI's own programs keep working
+Owner, 2026-12-24: the setup must not cost anybody DJI's own programs, and nobody should have to think of it. Only one program can
+have the stick channel. The setup program's service (`tools/rc-setup`) changes the driver over while a DJI program is open; Windows
+refuses that while a browser holds the channel, so the page lets go by itself (`devices/dji-away.ts`).
+- When: the page is not in front (tab hidden, or the window without the keyboard) for `AWAY_MS` 1 s with the motors off; for
+  `AWAY_PAUSED_MS` 10 s (estimate) when the flight was paused with the motors on. Never while the motors run and the flight goes on.
+- Why 10 s: after a return the motors stay off, so a drone paused in the air falls when the flight goes on. A message read in another
+  tab must not cost that. "The motors ran" is what was true when he turned away: a hidden tab stops them by itself.
+- How: `DjiRc2Device.rest()` closes the channel and the device and looks for nothing; `lookAgain(0)` takes them back at once when the
+  page is in front again, through the return that a replug uses, so the motors stay off by the same rule. It holds for the flight, the
+  check screen and any other reader (`djiReading`). The watch of the setup screen goes on: the program's own window is in front then.
+- Nobody hears an alarm: `onBack(quiet)` says nothing on the flight view when the motors were off; with them on it says that they stay
+  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Click here and it
+  goes on" instead of how to start: the sticks do nothing then.
+- Back, and still refused after `RC2_TAKEN_MS` 2.5 s: "Most likely DJI Assistant 2 or another DJI program is using the controller
+  now", in the same places. Not on the bus: lost like after an unplug.
+- The setup screen in a browser that has a saved RC 2 setup is `taken`, with the same words and no download; "No DJI program is open?
+  Set the controller up again" leads to the setup. A claim without an answer means no driver at all, so that stays `setup`.
+- The link "I want to keep DJI Assistant 2 working" is gone, and with it the page's part in Chrome's question about programs on this
+  device: `HelperWatch` never causes it.
+- Playwright keeps every page "in front" (focus emulation), so a probe has to play the window's focus: see `later` in `rc2-probe.mjs`.
+
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (40), `app-source-return.test.ts` (28: every source gone and back, three modes), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (41), `app-source-return.test.ts` (29: every source gone and back, three modes, another window in front),
+`app-dji-away.test.ts` (11: when the page lets go, and how), `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:

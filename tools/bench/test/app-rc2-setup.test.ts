@@ -301,12 +301,13 @@ describe('the Controls screen as the pilot lives it', () => {
         expect(await until(() => el('[data-testid="rc-setup"]') !== null)).toBe(true);
         expect(usb.asked).toEqual([{ filters: [{ vendorId: 0x2ca3 }] }]);
         const get = el('[data-action="rc-setup-get"]')!;
-        expect(get.getAttribute('href')).toBe('https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v1.0.0/ShramkoControllerSetup.exe');
+        expect(get.getAttribute('href')).toBe('https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v1.1.0/ShramkoControllerSetup.exe');
         expect(get.getAttribute('rel')).toBe('noopener');
         expect(root.querySelectorAll('.btn.primary')).toEqual([get]); // one big green button
         expect(el('[data-testid="rc-setup-steps"]')!.querySelectorAll('li')).toHaveLength(3);
         expect(el('[data-testid="rc-setup-say"]')!.textContent).toBe('Waiting for the setup to finish…');
-        expect(el('[data-testid="rc-setup-keep"]')!.getAttribute('href')).toBe('https://github.com/AndriiShramko/ShramkoGSFPV/blob/main/tools/rc-bridge/README.md');
+        expect(root.textContent).toContain('DJI\'s own programs keep working');
+        expect(root.textContent).not.toMatch(/will not see/);
         expect(el('[data-action="usb-rc2-fly"]')).toBeNull(); // no button that can only fail again
         expect(root.textContent).not.toMatch(/bridge|python/i);
         usb.driver = true;
@@ -552,22 +553,44 @@ describe('the setup screen', () => {
         expect(at(p, 'rc-setup-help').hidden).toBe(true);
         p.stop();
     });
-    it('the setup was done already: a line about other tabs and programs, at once when this browser has a saved setup, else with the help', () => {
-        const known = panel({ known: true });
-        known.show('refused');
-        expect(at(known, 'rc-setup-other').hidden).toBe(false);
-        expect(at(known, 'rc-setup-other').textContent).toMatch(/close other tabs and programs/);
-        known.show('silent');
-        expect(at(known, 'rc-setup-other').hidden).toBe(true);
+    it('the first time: the line about other tabs and programs comes with the help, Windows only', () => {
         const p = panel();
-        p.show('refused');
+        p.show('refused', 'NetworkError');
+        expect(p.kind).toBe('setup');
         expect(at(p, 'rc-setup-other').hidden).toBe(true); // the first time there is one thing to do
         (p.main() as unknown as FakeElement).click();
         expect(at(p, 'rc-setup-other').hidden).toBe(false);
+        expect(at(p, 'rc-setup-other').textContent).toMatch(/close other tabs and programs/);
         const linux = panel({ system: 'linux', known: true });
-        linux.show('refused');
-        expect(at(linux, 'rc-setup-other').hidden).toBe(true);
-        for (const x of [known, p, linux]) x.stop();
+        linux.show('refused', 'NetworkError');
+        expect([linux.kind, at(linux, 'rc-setup-other').hidden]).toEqual(['rights', true]);
+        for (const x of [p, linux]) x.stop();
+    });
+    it('it flew in this browser and is refused now: most likely a DJI program has it, no download; the setup is a small link', () => {
+        const p = panel({ known: true });
+        const root = p.el as unknown as FakeElement;
+        const q = (a: string): FakeElement | null => root.querySelector(`[data-action="${a}"]`);
+        p.show('refused', 'NetworkError');
+        expect(p.kind).toBe('taken');
+        expect(root.textContent).toMatch(/Most likely DJI Assistant 2 or another DJI program is using this controller now\. Close it and this page goes on by itself\./);
+        expect(at(p, 'rc-setup-say').textContent).toBe('Waiting until the controller is free\u2026');
+        expect(q('rc-setup-get')).toBeNull();
+        expect(q('rc-setup-anew')!.hidden).toBe(false);
+        p.show('opening'); // it goes on: the same screen until the check screen comes
+        expect(p.kind).toBe('taken');
+        // no DJI program is open: the setup after all, and the watch's next look does not take it away
+        q('rc-setup-anew')!.click();
+        expect(p.kind).toBe('setup');
+        p.show('refused', 'NetworkError');
+        expect(p.kind).toBe('setup');
+        expect(q('rc-setup-get')).not.toBeNull();
+        expect([q('rc-setup-anew')!.hidden, at(p, 'rc-setup-other').hidden]).toEqual([true, false]);
+        p.stop();
+        // a claim without an answer: no driver on the channel at all, so no DJI program has it
+        const none = panel({ known: true });
+        none.show('refused', 'NoAnswer');
+        expect(none.kind).toBe('setup');
+        none.stop();
     });
     it('"Write to us" is there wherever a pilot may be stuck: setup, rights, busy, silent', () => {
         let sent = 0;
@@ -650,8 +673,8 @@ describe('the program and the systems', () => {
         expect(s.url).not.toContain('latest');
         expect(s.bytes > 0).toBe(s.sha256 !== '');
         if (s.sha256) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
-        expect(U.setupFacts({ ...s, bytes: 0, sha256: '' })).toBe('1.0.0');
-        expect(U.setupFacts({ ...s, bytes: 1_234_567, sha256: 'a'.repeat(64) })).toBe('1.0.0, 1.2 MB');
+        expect(U.setupFacts({ ...s, bytes: 0, sha256: '' })).toBe('1.1.0');
+        expect(U.setupFacts({ ...s, bytes: 1_234_567, sha256: 'a'.repeat(64) })).toBe('1.1.0, 1.2 MB');
     });
     it('Windows, Linux, and the rest', () => {
         expect(U.systemOf({ userAgentData: { platform: 'Windows' } })).toBe('windows');
@@ -692,11 +715,14 @@ describe('the words in four languages', () => {
         }
         for (const l of ['en', 'es', 'pl', 'ru']) {
             const d = read(l);
-            expect(Object.values(d).join(' ')).not.toMatch(/bridge|python|\u043c\u043e\u0441\u0442|puente|\bmost\b/i);
+            // "most" is a bridge in Polish and an ordinary word in English
+            expect(Object.values(d).join(' ')).not.toMatch(l === 'en' ? /bridge|python/i : /bridge|python|\u043c\u043e\u0441\u0442|puente|\bmost\b/i);
             // the program speaks the language of Windows, which may be another than the page's: no label of the green button,
             // and the link by the page's word with the English one
             expect(d['usb.setup.step2']).not.toMatch(/Set up my controller|["\u201c\u00ab\u201e](?!\u0414\u0430)/);
             expect(d['usb.setup.honest']).toContain({ en: '\u201cUndo\u201d', es: '\u00abDeshacer\u00bb (Undo)', pl: '\u201eCofnij\u201d (Undo)', ru: '\u00ab\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c\u00bb (Undo)' }[l]!);
+            // the page cannot see which program has the controller: likely, never certain
+            for (const k of ['usb.setup.lead.taken', 'usb.rc2.taken']) expect(d[k]).toMatch({ en: /^Most likely /, es: /^Lo m\u00e1s probable /, pl: /^Najprawdopodobniej /, ru: /^\u0421\u043a\u043e\u0440\u0435\u0435 \u0432\u0441\u0435\u0433\u043e/ }[l]!);
             // "is back" is true in every mode and style: it names no stick
             expect(d['usb.rc2.back']).not.toMatch(/stick|palanca|dr\u0105\u017c|\u0441\u0442\u0438\u043a/i);
             for (const k of ['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']) expect(d[k].length).toBeLessThan(90);

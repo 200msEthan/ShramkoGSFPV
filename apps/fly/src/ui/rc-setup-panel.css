@@ -23,7 +23,7 @@
 @keyframes rc-setup-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .rc-setup-dot { animation: none; } }
 .rc-setup-help { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid #5b4a12; background: #2a2108; color: #fde68a; }
-.rc-setup-other, .rc-setup-honest, .rc-setup-helper { margin: 0 0 6px; }
+.rc-setup-other, .rc-setup-honest { margin: 0 0 6px; }
 .rc-setup-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 6px; }
 .rc-setup-link { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; text-align: left; cursor: pointer; }
 .rc-setup-link:hover { color: var(--fg); }

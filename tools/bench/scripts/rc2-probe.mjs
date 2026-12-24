@@ -11,6 +11,9 @@
 //   later    the RC 2 granted before: nothing saved: the check screen with no press; saved (the usb run's state): the
 //            flight with no press; there the motors are started, it is unplugged (they stop) and plugged in again: its
 //            frames go on by themselves, the motors stay off with the sticks in the centre until the left stick goes up.
+//            Before that another window comes to the front: motors off, the page gives the controller back within about a second
+//            and has it again on return, with no alarm; motors on, it keeps it. Then the saved setup with the channel refused:
+//            the screen that names a DJI program as the likely cause, and the page goes on once the channel is free.
 //            That run has ?render=off (test-modes.ts): with the scan drawn on a machine without a graphics card every
 //            frame is late, and the page then never takes a silent radio for stale.
 //   shots    the device choice, the setup screen of each kind and the check screen at 1920x1080, 1366x768 and 844x390
@@ -187,6 +190,7 @@ function installFakeRc2(cfg) {
     const tell = (type, device) => { const e = new Event(type); e.device = device; usb.dispatchEvent(e); };
     usb.requestDevice = async () => { bus.chooser++; if (!bus.granted.includes(dev)) bus.granted.push(dev); return dev; };
     usb.getDevices = async () => bus.granted.slice();
+    bus.open = () => dev.opened;
     bus.unplug = () => { const d = dev; d.left = true; d.opened = false; bus.granted = bus.granted.filter((x) => x !== d); wake?.(); tell('disconnect', d); };
     bus.plug = () => { queue.length = 0; dev = makeDev(); bus.granted.push(dev); tell('connect', dev); };
     // Windows put its driver on the channel: the controller comes back as a new device the browser may take
@@ -473,6 +477,20 @@ if (only.includes('later')) {
         const s = await state(page);
         note.chooser = s.chooser;
         checks['later.nothingSavedNoPress'] = s.wizard === 'check' && s.chooser === 0 && s.key === 'hid:2ca3:1021:DJI RC 2:12:d';
+        // the browser's own word, not a played one: focus emulation off, another tab in front, and back
+        const now = () => page.evaluate(() => ({ visible: document.visibilityState, focus: document.hasFocus(), open: window.__rc2Usb.open() }));
+        const cdp = await fresh.newCDPSession(page);
+        await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+        const tab = { before: await now() };
+        const other = await fresh.newPage();
+        await other.bringToFront();
+        await page.waitForTimeout(3000);
+        tab.away = await now();
+        await other.close();
+        await page.bringToFront();
+        await page.waitForTimeout(1500);
+        tab.back = await now();
+        note.tab = tab;
     });
     await fresh.close();
     const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
@@ -497,8 +515,41 @@ if (only.includes('later')) {
         };
         await stick(0);
         await page.waitForTimeout(500);
+        // DJI's own program needs the controller (docs/wip/rc2-setup.md, "Version 1.1.0"). Playwright keeps every page "in front"
+        // (its focus emulation), so the window's focus is played: document.hasFocus and the event, as a window that goes behind
+        const front = (on) => page.evaluate((f) => { document.hasFocus = () => f; window.dispatchEvent(new Event(f ? 'focus' : 'blur')); }, on);
+        const usbOpen = () => page.evaluate(() => window.__rc2Usb.open());
+        const words = () => page.evaluate(() => document.body.innerText);
+        note.away = { openBefore: await usbOpen(), letGoMs: null };
+        const tAway = Date.now();
+        await front(false);
+        for (let i = 0; i < 60 && await usbOpen(); i++) await page.waitForTimeout(50);
+        if (!await usbOpen()) note.away.letGoMs = Date.now() - tAway;
+        await page.waitForTimeout(2500); // it stays free: longer than two looks for a lost controller
+        note.away.openWhileAway = await usbOpen();
+        note.away.card = (await state(page)).card;
+        const quietAway = !/DJI controller (stopped sending|is back)/.test(await words());
+        const tBack = Date.now();
+        await front(true);
+        for (let i = 0; i < 60 && !await usbOpen(); i++) await page.waitForTimeout(50);
+        await page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 200, null, { timeout: 5000 }).catch(() => undefined);
+        note.away.backMs = Date.now() - tBack;
+        note.away.armed = 0;
+        for (const t1 = Date.now(); Date.now() - t1 < 2000;) { if ((await state(page)).armed) note.away.armed++; await page.waitForTimeout(50); }
+        const there = await state(page);
+        note.away.after = { sampleAge: there.sampleAge, card: there.card };
+        checks['later.awayLetsGo'] = note.away.openBefore && note.away.letGoMs !== null && !note.away.openWhileAway && /free for other programs/.test(note.away.card ?? '');
+        checks['later.awayComesBack'] = await usbOpen() && there.sampleAge < 500 && !/free for other programs/.test(there.card ?? '') && note.away.armed === 0;
+        checks['later.awayNoAlarm'] = quietAway && !/DJI controller (stopped sending|is back)/.test(await words());
         const before = await state(page);
         const flying = await start();
+        // the motors on: the window in front of the page takes nothing away
+        await front(false);
+        await page.waitForTimeout(3000);
+        const inFlight = await state(page);
+        note.away.inFlight = { open: await usbOpen(), armed: inFlight.armed, sampleAge: inFlight.sampleAge };
+        await front(true);
+        checks['later.awayKeptInFlight'] = flying.armed && note.away.inFlight.open && inFlight.armed && inFlight.sampleAge < 500;
         note.flying = { armedBefore: before.armed, armed: flying.armed, alt: flying.alt, throttle: flying.throttle };
         checks['later.armedBeforeUnplug'] = !before.armed && flying.armed && flying.throttle?.now === 'centred';
         await page.evaluate(() => window.__rc2Usb.unplug());
@@ -530,21 +581,37 @@ if (only.includes('later')) {
         note.again = { armed: again.armed, alt: again.alt, crashed: again.crashed };
         checks['later.stickStartsMotorsAgain'] = again.armed;
     });
-    checks['later.noPageErrors'] = [...(errorsOf.later ?? ['not run']), ...(errorsOf['later-fresh'] ?? ['not run'])].length === 0;
     await known.close();
+    // the controller flew in this browser and Windows' driver is DJI's now: a DJI program is open, then closed
+    const taken = await browser.newContext({ ...ctxOpts, storageState: stateFile });
+    await taken.addInitScript(installFakeRc2, { refuse: true, granted: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
+    await run('later-taken', taken, async (page, note) => {
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.waitForSelector('[data-testid=rc-setup]', { timeout: 90000 });
+        note.kind = await page.locator('[data-testid=rc-setup]').getAttribute('data-kind');
+        note.text = (await page.locator('[data-testid=rc-setup]').innerText()).replace(/\s+/g, ' ').slice(0, 400);
+        checks['later.takenSaysSo'] = note.kind === 'taken' && /Most likely DJI Assistant 2/.test(note.text) && await page.locator('[data-action=rc-setup-get]').count() === 0;
+        await page.evaluate(() => { window.__rc2Usb.driver = true; });
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 40000 }).catch(() => undefined);
+        const s = await state(page);
+        note.wizard = s.wizard;
+        checks['later.takenGoesOn'] = s.wizard === 'check' && s.chooser === 0;
+    });
+    await taken.close();
+    checks['later.noPageErrors'] = ['later', 'later-fresh', 'later-taken'].flatMap((n) => errorsOf[n] ?? ['not run']).length === 0;
 }
 
 if (only.includes('shots')) {
     const dir = outFile.replace(/\.json$/, '-shots');
     mkdirSync(dir, { recursive: true });
     out.shots = [];
-    const kinds = { setup: { refuse: true, system: 'windows' }, rights: { refuse: true, system: 'linux' }, busy: { refuse: true, system: 'mac' }, silent: { system: 'windows', silent: true }, differs: { system: 'windows', foreign: true }, check: { system: 'windows' } };
+    const kinds = { setup: { refuse: true, system: 'windows' }, taken: { refuse: true, system: 'windows', known: true }, rights: { refuse: true, system: 'linux' }, busy: { refuse: true, system: 'mac' }, silent: { system: 'windows', silent: true }, differs: { system: 'windows', foreign: true }, check: { system: 'windows' } };
     for (const lang of ['en', 'ru']) for (const [w, hgt] of [[1920, 1080], [1366, 768], [844, 390]]) {
         for (const [kind, cfg] of Object.entries(kinds)) {
             // every size in both languages for the setup; the other kinds at the middle size, the check screen in en
             if (kind !== 'setup' && w !== 1366) continue;
             if (kind === 'check' && lang !== 'en') continue;
-            const ctx = await browser.newContext({ ...ctxOpts, viewport: { width: w, height: hgt }, colorScheme: 'dark' });
+            const ctx = await browser.newContext({ ...ctxOpts, viewport: { width: w, height: hgt }, colorScheme: 'dark', ...(cfg.known ? { storageState: outFile.replace(/\.json$/, '-state.json') } : {}) });
             await ctx.addInitScript(installFakeRc2, { ...cfg, answer: fakeAnswer, bridgePort, drawMs });
             await run(`shots-${kind}-${lang}-${w}`, ctx, async (page, note) => {
                 const b = base.replace(/\/en$/, `/${lang}`);
@@ -654,34 +721,26 @@ if (only.includes('bridge')) {
     await ctx.close();
 }
 
-// bridge-lna (only when named; lane rc2-lna): a pilot who keeps DJI Assistant 2 presses the small link on the setup
-// screen and comes back to the page. 'prompt': the page says that Chrome is asking; after the fake Allow the check screen
-// opens with no second press. 'denied': no socket. The helper must be running, as for 'bridge'.
+// bridge-lna (only when named; lane rc2-lna): a pilot with a saved RC 2 setup, so the page tries the old helper by itself, but never
+// so that Chrome would ask. 'prompt': no socket; allowed meanwhile: the next quiet try connects. 'denied': no socket. The helper
+// must be running, as for 'bridge'.
 if (only.includes('bridge-lna')) {
     for (const mode of ['prompt', 'denied']) {
-        const ctx = await browser.newContext(ctxOpts);
-        await ctx.route('https://github.com/**', (r) => r.abort());
+        const ctx = await browser.newContext({ ...ctxOpts, storageState: outFile.replace(/\.json$/, '-state.json') });
         await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
         await ctx.addInitScript(installFakeLna, { mode });
         const name = `bridge-lna-${mode}`;
         await run(name, ctx, async (page, note) => {
             await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}`, { waitUntil: 'load' });
             await controlsUp(page);
-            await page.locator('[data-action=radio-connect-dji]').click();
-            await page.locator('[data-testid=rc-setup-keep]').click({ timeout: 30000 });
-            const helperSay = () => page.evaluate(() => document.querySelector('[data-testid=rc-setup-helper]')?.textContent ?? '');
-            note.waiting = await helperSay();
-            note.socketsBeforeBack = (await state(page)).probe.sockets;
-            await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // the pilot is back from the program's page
-            await page.waitForTimeout(3000);
-            note.after3s = await helperSay();
+            await page.waitForTimeout(5000);
             note.sockets = (await state(page)).probe.sockets;
-            if (mode === 'denied') { checks['bridgeLna.deniedNoSocket'] = note.sockets === 0; return; }
-            checks['bridgeLna.promptAsks'] = note.socketsBeforeBack === 0 && /Allow/.test(note.after3s);
+            checks[`bridgeLna.${mode}NoSocket`] = note.sockets === 0;
+            if (mode === 'denied') return;
             await page.evaluate(() => window.__lnaAllow());
             await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 }).catch(() => undefined);
             note.wizard = (await state(page)).wizard;
-            checks['bridgeLna.allowConnects'] = note.wizard === 'check';
+            checks['bridgeLna.allowedConnects'] = note.wizard === 'check';
         });
         checks[`bridgeLna.${mode}.noPageErrors`] = (errorsOf[name] ?? ['not run']).length === 0;
         await ctx.close();

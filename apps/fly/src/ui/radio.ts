@@ -433,20 +433,22 @@ export class RadioScreen {
         steps.add('picked', { id: look.id, name: look.name, if: look.raw.join(' ') });
         say.textContent = t('usb.rc2.opening');
         let last: DjiState = 'opening';
+        let why: string | null = null;
         let asked = false;
         const gen = this.gen;
         const watch: DjiWatch = this.dji = new DjiWatch({
             device: d,
             steps,
             ready: (rc) => this.readDji(rc),
-            say: (s) => {
+            say: (s, error) => {
                 last = s;
-                if (this.djiPanel) { this.djiPanel.show(s); return; }
+                why = error;
+                if (this.djiPanel) { this.djiPanel.show(s, error); return; }
                 if (s === 'opening' || asked) return;
                 asked = true;
                 const helper = helperFirst && s === 'refused' ? (this.helper ??= this.makeHelper()).once() : Promise.resolve(false);
                 void helper.then((flies) => {
-                    if (!flies && gen === this.gen && this.dji === watch) this.showSetup(d, look, last);
+                    if (!flies && gen === this.gen && this.dji === watch) this.showSetup(d, look, last, why);
                 });
             }
         });
@@ -454,7 +456,7 @@ export class RadioScreen {
     }
 
     /** The setup screen in place of the device choice; the watch that asked for it goes on. */
-    private showSetup(d: UsbDeviceLike, look: UsbLook, s: DjiState): void {
+    private showSetup(d: UsbDeviceLike, look: UsbLook, s: DjiState, error: string | null): void {
         const watch = this.dji;
         const steps = this.steps;
         this.dji = null; // leave() would stop it
@@ -472,18 +474,10 @@ export class RadioScreen {
             back: () => this.choose(),
             send: report ? () => report(reportText(look, (k, p) => t(k, p), steps?.lines() ?? [])) : undefined,
             list: () => [`USB ${look.id} "${look.name}" ${look.raw.join(' ')}`, ...(steps?.lines() ?? [])],
-            pick: () => void this.pickAgain(),
-            helper: () => {
-                // he starts the program from its page and comes back: only then may Chrome's question come up
-                const helper = this.helper ??= this.makeHelper();
-                const back = (): void => helper.start(true);
-                addEventListener('focus', back);
-                const off = this.offUsb;
-                this.offUsb = () => { off?.(); removeEventListener('focus', back); };
-            }
+            pick: () => void this.pickAgain()
         });
         this.body.append(panel.el);
-        panel.show(s);
+        panel.show(s, error);
         if (panel.kind === 'setup') steps?.add('waiting for the setup');
         (panel.main() ?? panel.el.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
         if (savedRc2()) (this.helper = this.makeHelper()).start();
@@ -500,7 +494,7 @@ export class RadioScreen {
     }
 
     private makeHelper(): HelperWatch {
-        return new HelperWatch({ ready: (d) => this.readDji(d), asking: () => this.djiPanel?.asking() });
+        return new HelperWatch({ ready: (d) => this.readDji(d) });
     }
 
     /** A DJI controller that sends its sticks goes the HID way: the check screen (known or saved setup), else the wizard. */
@@ -1376,6 +1370,9 @@ export class RadioScreen {
 
         /** The hint line: the answer to a refused press first, then what the wizard says. */
         const hintOf = (st: WizardState, now: number): string => {
+            // let go by the page itself, or a DJI program has it (devices/dji-away.ts): the drawing stands still, so it is said
+            const dji = kind === 'hid' ? bad.device as unknown : null;
+            if (dji instanceof DjiRc2Device && dji.away) return t(dji.away === 'free' ? 'usb.rc2.away' : 'usb.rc2.taken');
             let hn: Hint | null = st.hint;
             if (refusal && (!hn || hn.key === refusal.hint.key || now - refusal.at < REFUSAL_MS)) hn = hn && hn.key === refusal.hint.key ? hn : refusal.hint;
             if (kind === 'hid' && st.id === 'connect' && (bad.badReports ?? 0) > 0) return t('wizard.hint.badReport', { len: bad.lastBadLen ?? 0 });

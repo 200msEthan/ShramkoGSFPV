@@ -7,8 +7,7 @@
 //             helper running: the check screen (or flight) with no press, stick frames flowing.
 //   nohelper  a fresh profile, a DJI RC 2 whose stick channel Chrome cannot take (Windows before the one-time setup,
 //             docs/wip/rc2-setup.md): one press of "Connect my controller" (nothing picked in the HID chooser) ends on the
-//             setup screen. The pilot wants to keep DJI Assistant 2: he presses the small link, the probe starts the old
-//             helper program, he comes back, and the page connects with no further press. No word "bridge" shown.
+//             setup screen with its next step in view. No word "bridge" shown.
 // The page's helper address ws://127.0.0.1:47310/ is sent to the probe's own helper port (the owner's real helper may
 // hold 47310), so the contexts bypass the page's CSP. The helper is started and stopped by this probe.
 // Usage: node connect-probe.mjs <base with the locale> <out.json> <rc2-probe state.json> <helper port> [shots dir]
@@ -87,13 +86,12 @@ function installPage(cfg) {
 const look = (page) => page.evaluate(() => {
     const g = window.__gsfpv;
     const w = g?.radio?.wizard?.state;
-    const say = document.querySelector('[data-testid=rc-setup-helper]');
     const setup = document.querySelector('[data-testid=rc-setup]');
     const screen = document.querySelector('.screen.radio');
     return {
         ready: g?.status === 'ready', radio: !!screen, wizard: w ? (w.stage ? `${w.id}/${w.stage}` : w.id) : null,
         key: g?.radio?.hid?.key ?? w?.profile?.deviceKey ?? null, probe: window.__connectProbe,
-        setup: setup ? { kind: setup.dataset.kind, state: setup.dataset.state, helper: say && !say.hidden ? say.textContent.slice(0, 300) : null } : null,
+        setup: setup ? { kind: setup.dataset.kind, state: setup.dataset.state } : null,
         bridgeWord: screen ? /bridge/i.test(screen.innerText) : null,
         // review CN-5: what the pilot must do next is inside the viewport after the press
         getInView: setup ? (() => { const r = setup.querySelector('[data-action=rc-setup-get]')?.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; })() : null
@@ -209,20 +207,6 @@ try {
         checks['nohelper.onePress'] = a.s.probe.usbChooser === 1;
         checks['nohelper.nextStepInView'] = a.s.getInView === true;
         if (shots) await page.screenshot({ path: `${shots}/connect-c2-nohelper-setup.png` }).catch(() => undefined);
-        await page.context().route('https://github.com/**', (r) => r.abort());
-        await page.locator('[data-testid=rc-setup-keep]').click();
-        await page.waitForTimeout(2500);
-        const w = await look(page);
-        note.waiting = w.setup;
-        note.socketsBeforeBack = w.probe.sockets;
-        checks['nohelper.waitsQuietly'] = !!w.setup?.helper && w.probe.sockets === 0 && !w.wizard;
-        startHelper(helperPort + 1);
-        await new Promise((r) => setTimeout(r, 1500)); // the helper's socket listening (estimate)
-        await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // he is back from the program's page
-        const b = await waitFor(page, (s) => !!s.wizard, 20000);
-        note.afterHelperMs = b.ms;
-        note.after = { wizard: b.s.wizard, answers: b.s.probe.answers };
-        checks['nohelper.connectsWhenHelperStarts'] = b.s.wizard === 'check' && b.s.probe.answers > 0;
     });
 } finally {
     stopHelper();

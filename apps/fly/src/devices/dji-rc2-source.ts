@@ -8,7 +8,8 @@
 // resolves to 'centred' from the rest the wizard and the rest watch see, as for the DJI FPV Remote Controller 3.
 //
 // On Windows the claim fails unless the interface uses Windows' generic USB driver (WinUSB); with DJI Assistant 2
-// installed it uses DJI's libusb0 driver (measured in stage 1), without it none. The page then offers the one-time setup
+// installed it uses DJI's libusb0 driver (measured in stage 1), without it none, and after the setup DJI's again while a DJI
+// program is open (devices/dji-away.ts). The page then offers the one-time setup
 // and waits for it (devices/dji-connect.ts, ui/rc-setup-panel.ts, docs/wip/rc2-setup.md).
 // Unplugged, or a transfer that fails: the source stops and sends nothing more; Controls disarms a radio that went
 // silent (the stale rule of ArmGate, 100 ms), and onEnd tells the owner. While someone still reads it (the flight, the
@@ -52,6 +53,11 @@ export const CLAIM_MS = 1500;
 export const RC2_SILENT_MS = 1000;
 /** a controller lost while it is read is looked for this often (chosen, not measured) */
 export const RC2_RETURN_MS = 1000;
+/**
+ * Let go by the page itself (devices/dji-away.ts) and not open again so long after the pilot is back: said on the page. Between
+ * two looks. The setup program gives the channel back about 2 s after a DJI program was closed (estimate, its contract).
+ */
+export const RC2_TAKEN_MS = 2500;
 /** the frames kept for a report about a controller that answers in another layout */
 const HEARD_MAX = 4;
 /** bytes asked for per bulk read: the endpoint's max packet size, 512 (measured) */
@@ -139,6 +145,10 @@ export interface Rc2Options {
 const defaultHub = (): UsbHub | null => (globalThis.navigator as unknown as { usb?: UsbHub } | undefined)?.usb ?? null;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** the controllers somebody reads now, open or looked for (devices/dji-away.ts) */
+const reading = new Set<DjiRc2Device>();
+export const djiReading: ReadonlySet<DjiRc2Device> = reading;
+
 /** The RC 2 shaped as a WebHID device for HidSource (see the header). */
 export class DjiRc2Device {
     readonly vendorId: number;
@@ -157,8 +167,18 @@ export class DjiRc2Device {
     heard: string[] = [];
     /** the source stopped: 'unplug' (the device left), 'error' (a transfer failed), 'closed' (let go) */
     onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null = null;
-    /** after an unplug or an error: the same controller is read again */
-    onBack: (() => void) | null = null;
+    /** read again after an unplug, an error or rest(). `quiet`: the page had let go of it with the motors off, nobody missed it */
+    onBack: ((quiet: boolean) => void) | null = null;
+    /**
+     * Not read now by the page's own doing (rest): 'free' for a DJI program while the pilot is with something else; 'taken' he is
+     * back and the browser may not have it, most likely such a program does. The flight view and the check screen say it.
+     */
+    away: 'free' | 'taken' | null = null;
+    /** the last end was rest()'s: nobody was told of it; `hush` with the motors off */
+    private mine = false;
+    private hush = false;
+    /** rest()'s letting go, waited for before the device is opened again */
+    private resting: Promise<void> = Promise.resolve();
     /** bytes came and no DUML frame was in them */
     private strange = false;
     /** open() calls and close(): an open() under way sees that it was let go */
@@ -229,6 +249,7 @@ export class DjiRc2Device {
             onStep?.('open');
             this.ch = ch;
             this.opened = true;
+            this.away = null;
             const gen = ++this.gen;
             this.hub?.addEventListener?.('disconnect', this.onDisconnect);
             const first = new Promise<boolean>((res) => { this.answered = () => res(true); void this.wait(RC2_FIRST_MS).then(() => res(false)); });
@@ -247,13 +268,16 @@ export class DjiRc2Device {
     }
 
     addEventListener(type: string, fn: ReportListener): void {
-        if (type === 'inputreport') this.listeners.add(fn);
+        if (type !== 'inputreport') return;
+        this.listeners.add(fn);
+        reading.add(this);
     }
 
     /** The last reader gone (HidSource.close): the channel is let go, so nothing polls in the background. */
     removeEventListener(type: string, fn: ReportListener): void {
         if (type !== 'inputreport' || !this.listeners.delete(fn)) return;
         if (this.listeners.size > 0) return;
+        reading.delete(this);
         this.returning = false;
         if (this.opened) void this.close();
     }
@@ -265,8 +289,22 @@ export class DjiRc2Device {
     }
 
     /** Ended by close() while its reader still listens (the Controls screen tried the device itself): looked for again. */
-    lookAgain(): void {
-        if (!this.opened && this.listeners.size > 0) void this.lookForReturn();
+    lookAgain(first = RC2_RETURN_MS): void {
+        if (this.opened || this.listeners.size === 0) return;
+        this.away = null;
+        void this.lookForReturn(first);
+    }
+
+    /**
+     * The pilot turned to something else (devices/dji-away.ts): the channel is given back and not looked for until lookAgain(),
+     * or Windows could not hand it to DJI's own program. `motors`: they were on, so the return is told. False: it was not read.
+     */
+    rest(motors: boolean): boolean {
+        if (!this.opened && !this.returning) return false;
+        if (this.opened && !this.returning) { this.mine = true; this.hush = !motors; }
+        if (this.mine) this.away = 'free';
+        this.resting = this.close();
+        return true;
     }
 
     private async letGo(ch: StickChannel): Promise<void> {
@@ -278,24 +316,39 @@ export class DjiRc2Device {
      * Lost while it is read: the same controller (vendor, product) back among the devices this site may open is opened
      * again, by itself, and its frames go on to the same reader. The motors stay off until the pilot starts them.
      */
-    private async lookForReturn(): Promise<void> {
+    private async lookForReturn(first = RC2_RETURN_MS): Promise<void> {
         if (this.returning || !this.hub?.getDevices) return;
         this.returning = true;
         const my = ++this.looks;
         const on = (): boolean => this.returning && my === this.looks;
-        while (on()) {
-            await this.wait(RC2_RETURN_MS);
+        let refused = false;
+        if (this.mine) void this.wait(first + RC2_TAKEN_MS).then(() => {
+            if (!on()) return;
+            if (refused) { this.away = 'taken'; return; }
+            this.mine = this.hush = false; // unplugged or switched off meanwhile: lost like any other
+            this.onEnd?.('unplug');
+        });
+        await this.resting;
+        for (let ms = first; on(); ms = RC2_RETURN_MS) {
+            await this.wait(ms);
             if (!on()) return;
             const list = await this.hub.getDevices().catch(() => [] as UsbDeviceLike[]);
             const d = list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x));
+            if (!d) refused = false;
             if (!d || !on()) continue;
             this.usb = d;
             try {
                 await this.open();
-            } catch { continue; /* still starting up, or not free yet: the next look */ }
+            } catch (e) {
+                refused = e instanceof Rc2Error && e.why === 'claim';
+                continue; // still starting up, or not free yet: the next look
+            }
             if (!on()) { void this.stop('closed', false); return; }
             this.returning = false;
-            this.onBack?.();
+            const quiet = this.hush;
+            this.mine = this.hush = false;
+            this.away = null;
+            this.onBack?.(quiet);
         }
     }
 
@@ -416,7 +469,7 @@ export class DjiRc2Device {
  * says so once on the flight view. The stale rule has already stopped the motors; this only names the cause.
  * The flight view listens (app/builtin/hud.ts: hud.flash with usb.rc2.lost, .lostHelper, .back); 'closed' (the page let go) says nothing.
  */
-type LostListener = (why: 'unplug' | 'error' | 'back', returns: boolean, device: unknown) => void;
+type LostListener = (why: 'unplug' | 'error' | 'back', returns: boolean, device: unknown, quiet: boolean) => void;
 const lostListeners = new Set<LostListener>();
 
 export function onRadioLost(fn: LostListener): () => void {
@@ -426,13 +479,14 @@ export function onRadioLost(fn: LostListener): () => void {
 
 /**
  * Sets the device's onEnd so that an end the pilot did not choose reaches onRadioLost's listeners, and 'back' when the
- * controller is read again. `returns`: this source looks for the controller by itself (WebUSB; the helper does not).
+ * controller is read again. `returns`: this source looks for the controller by itself (WebUSB; the helper does not). `quiet`: a
+ * return with nothing to say (DjiRc2Device.onBack).
  */
-export function tellWhenLost(d: { onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null; onBack?: (() => void) | null }): void {
+export function tellWhenLost(d: { onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null; onBack?: ((quiet: boolean) => void) | null }): void {
     const returns = 'onBack' in d;
-    const tell = (why: 'unplug' | 'error' | 'back'): void => { for (const fn of [...lostListeners]) fn(why, returns, d); };
+    const tell = (why: 'unplug' | 'error' | 'back', quiet = false): void => { for (const fn of [...lostListeners]) fn(why, returns, d, quiet); };
     d.onEnd = (why) => { if (why !== 'closed') tell(why); };
-    if (returns) d.onBack = () => tell('back');
+    if (returns) d.onBack = (quiet) => tell('back', quiet);
 }
 
 /**

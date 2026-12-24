@@ -286,57 +286,110 @@ describe('what goes on as before: the motors start again by themselves', () => {
     });
 });
 
+/** the real DjiRc2Device on a fake bus, flown by the real InputHost, Controls and flight model in the page's own time */
+async function rc2Flight(mode: Mode) {
+    const usb = new FakeUsb();
+    const at = { d: new FakeDji(usb), armedSince: false, top: 0 };
+    usb.granted = [at.d];
+    const rc = new D.DjiRc2Device(at.d as never, { hub: usb as never });
+    D.tellWhenLost(rc);
+    await rc.open();
+    const hid = new H.HidSource();
+    await hid.open(rc as never);
+    const sim = new Sim(params('pavo20pro-3s', { crashOn: false }), new FloorWorld());
+    sim.reset(0, 0.05, 0, 0, { soc: 1 });
+    const session = { sim, paused: false, collision: null, input: (ch: ArrayLike<number>) => sim.setChannels(Float32Array.from(ch)), beforeStep: null };
+    const controls = new C.Controls(session as never);
+    const host = new I.InputHost({ controls, prefs: { get: () => undefined }, session } as never);
+    host.use({ kind: 'hid', profile: RC2(), hid }, false);
+    controls.setMode(mode);
+    host.setThrottleStyle('centred');
+    let last = performance.now();
+    const loop = setInterval(() => {
+        const now = performance.now();
+        controls.tick(now);
+        if (session.paused) { last = now; return; }
+        for (; last + 1 <= now; last++) { sim.step(); if (sim.armed) at.armedSince = true; }
+        at.top = Math.max(at.top, sim.s[SIM.py]);
+    }, 16);
+    const stick = (v: number): void => { at.d.values[2] = Math.round(1024 + v * 660); };
+    const start = async (): Promise<void> => { if (mode === 'acro') { stick(-1); await sleep(400); stick(0.1); await sleep(500); } else { stick(0.6); await sleep(700); stick(0); await sleep(200); } };
+    return { usb, at, rc, sim, session, controls, stick, start, end: async () => { clearInterval(loop); await rc.close(); } };
+}
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
 describe('the DJI RC 2 itself, unplugged and plugged in again in flight (the page\'s own clock)', () => {
-    const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
     for (const mode of MODES) it(mode, async () => {
-        const usb = new FakeUsb();
-        let d = new FakeDji(usb);
-        usb.granted = [d];
-        const rc = new D.DjiRc2Device(d as never, { hub: usb as never });
-        D.tellWhenLost(rc);
-        await rc.open();
-        const hid = new H.HidSource();
-        await hid.open(rc as never);
-        const sim = new Sim(params('pavo20pro-3s', { crashOn: false }), new FloorWorld());
-        sim.reset(0, 0.05, 0, 0, { soc: 1 });
-        const session = { sim, paused: false, collision: null, input: (ch: ArrayLike<number>) => sim.setChannels(Float32Array.from(ch)), beforeStep: null };
-        const controls = new C.Controls(session as never);
-        const host = new I.InputHost({ controls, prefs: { get: () => undefined }, session } as never);
-        host.use({ kind: 'hid', profile: RC2(), hid }, false);
-        controls.setMode(mode);
-        host.setThrottleStyle('centred');
-        let last = performance.now(), top = 0, armedSince = false;
-        const loop = setInterval(() => {
-            const now = performance.now();
-            controls.tick(now);
-            for (; last + 1 <= now; last++) { sim.step(); if (sim.armed) armedSince = true; }
-            top = Math.max(top, sim.s[SIM.py]);
-        }, 16);
-        const stick = (v: number): void => { d.values[2] = Math.round(1024 + v * 660); };
-        const start = async (): Promise<void> => { if (mode === 'acro') { stick(-1); await sleep(400); stick(0.1); await sleep(500); } else { stick(0.6); await sleep(700); stick(0); await sleep(200); } };
+        const { usb, at, sim, start, end } = await rc2Flight(mode);
         try {
             await sleep(200);
             await start();
             expect(sim.armed, 'flies').toBe(true);
-            usb.unplug(d);
+            usb.unplug(at.d);
             await sleep(700);
             expect(sim.armed).toBe(false);
             const told: string[] = [];
             const off = D.onRadioLost((w) => told.push(w));
-            d = usb.replug(d);
+            at.d = usb.replug(at.d);
             for (let i = 0; i < 300 && !told.length; i++) await sleep(10);
             off();
             expect(told).toEqual(['back']);
-            armedSince = false;
-            top = 0;
+            at.armedSince = false;
+            at.top = 0;
             await sleep(1500);
-            expect(armedSince).toBe(false);
+            expect(at.armedSince).toBe(false);
             expect(sim.armed).toBe(false);
             await start();
             expect(sim.armed).toBe(true);
         } finally {
-            clearInterval(loop);
-            await rc.close();
+            await end();
         }
     }, 15000);
+});
+
+describe('the pilot turns to another window (devices/dji-away.ts, the page\'s own clock and timer)', () => {
+    it('motors off: the controller is given back, and back again without a word, motors off; flying: never', async () => {
+        const timers: ReturnType<typeof setInterval>[] = [];
+        const old = globalThis.window;
+        const page = doc as typeof doc & { hasFocus?: () => boolean };
+        let front = true;
+        page.hasFocus = () => front;
+        vi.stubGlobal('window', { setInterval: (f: () => void, ms: number) => { const t = setInterval(f, ms); timers.push(t); return t; }, clearInterval });
+        const { at, sim, controls, start, end } = await rc2Flight('angle');
+        const told: string[] = [];
+        const off = D.onRadioLost((w, _r, _d, quiet) => told.push(quiet ? `${w} quiet` : w));
+        try {
+            await sleep(300);
+            // a glance: nothing happens to the controller
+            front = false; await sleep(700); front = true;
+            await sleep(300);
+            expect(at.d.calls).not.toContain('close');
+            // another program for longer: it can have the controller, and the start card says how it goes on
+            front = false; await sleep(1700);
+            expect(at.d.opened).toBe(false);
+            expect(controls.view().away).toBe('free');
+            expect(told).toEqual([]);
+            front = true; await sleep(700);
+            expect(at.d.opened).toBe(true);
+            expect(performance.now() - controls.lastSampleAt).toBeLessThan(200);
+            expect(controls.view().away).toBeNull();
+            expect(told).toEqual(['back quiet']);
+            at.armedSince = false;
+            await sleep(1200);
+            expect(at.armedSince, 'the sticks untouched').toBe(false);
+            await start();
+            expect(sim.armed).toBe(true);
+            // in flight: the window in front of the page takes nothing away
+            const closes = at.d.calls.filter((c) => c === 'close').length;
+            front = false; await sleep(2500);
+            expect([at.d.opened, sim.armed, at.d.calls.filter((c) => c === 'close').length]).toEqual([true, true, closes]);
+            expect(told).toEqual(['back quiet']);
+        } finally {
+            off();
+            await end();
+            for (const t of timers) clearInterval(t);
+            delete page.hasFocus;
+            vi.stubGlobal('window', old);
+        }
+    }, 20000);
 });
