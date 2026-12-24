@@ -74,8 +74,8 @@ only 887f27aa has it. The check now writes both values: `map` over 1 with `rank`
 ## Not verified
 - The repaired checks were not run in a browser (no browser on this computer); their reading was run on a page's stub, their judge on
   the real maps. The next live run is the proof.
-- The red run itself cannot be laid again: its address was not kept. Its numbers (11 gates, one refused, map and rank 0, gate 1 3 m
-  from the place) are the common shape of the 76.
+- The red run itself cannot be laid again: its address was not kept. That it was the rounding is by its shape: one
+  gate read at map and rank 0, as 52 of the 78 here, against 1 of the 4000 courses with such a gate by its own place.
 - 39e63ce9 (16 seeds a place), 7a475d38 (26) and generation 4 (44) are few: 7 to 55 s a course.
 
 ## Cost notes
