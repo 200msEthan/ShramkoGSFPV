@@ -84,7 +84,12 @@ controls.ts with input.ts 17, controls.ts alone 11, the other sources and texts 
 Probes on GitHub's Linux machines (`cloud_pages.py`), run 51605773954 on b0b795ce: `rc2-probe.mjs usb,refused,later` 19 of 19,
 `shots` 41 of 41 (1920x1080, 1366x768, 844x390; en, ru), `bridge,bridge-lna` 15 of 15, `connect-probe.mjs` 15 of 15. The
 machines have no graphics card: `RC2_NO_GPU=1` makes the flight draw less, else the stick answers come too late.
-Real Chrome 159 on Windows Server 2025, a virtual RC 2 and the real setup program (the other lane's `rc2-rehearsal.yml` with
+After the review: run 51613490765 on 1f526e95: `usb,refused,later` 23 of 23 (`later` flies first: armed before the unplug, 0 of
+57 looks armed in the 3 s after the return, the stick starts the motors again), helper 15 of 15, connect 15 of 15, shots 41 of
+41; run 51614839172 on 1c5591ef: shots 43 of 43 (also the screen after the press on the download). Negative control of the
+probe, run 51613561602, the same page with controls.ts and input.ts of e26bc23a: 15 of 16, red only at
+`later.motorsStayOffAfterReturn` (armed in 55 of 57 looks).
+Before the review, real Chrome 159 on Windows Server 2025, a virtual RC 2 and the real setup program (the other lane's `rc2-rehearsal.yml` with
 `site_ref` = b0b795ce), run 51605683008, job `simulator`: one press, the controller picked in Chrome's list, the setup screen,
 the program run with `--setup --quiet`, the check screen on the same page by itself, and on a later visit with no press.
 
@@ -105,3 +110,5 @@ the program run with `--setup --quiet`, the check screen on the same page by its
   screen (no parentElement, firstElementChild, HTMLElement). Cheaper: these three in `fake-dom.ts` from the start.
 - Then the cloud: five runs, three of them because the machines have no graphics card. Cheaper: `RC2_NO_GPU=1` from the first
   run. The rehearsal on Windows found what no fake had (the claim without an answer): run it before the last tests, not after.
+- After the review: most turns went into one fake that hung a test run (the keyboard's 2 ms timer under a faked clock). Cheaper:
+  the reviewer's own rig had the stub for it; take a proof's stubs over whole.
