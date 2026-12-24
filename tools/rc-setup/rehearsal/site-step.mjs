@@ -39,9 +39,13 @@ export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, set
         const now = () => page.evaluate(() => { const c = window.__gsfpv?.controls; return { focus: document.hasFocus(), visible: document.visibilityState, source: c?.source ?? null, sampleAge: c ? Math.round(performance.now() - c.lastSampleAt) : null }; });
         const flying = async (limit) => { const at = Date.now(); let n; do { n = await now(); if (n.source === 'hid' && n.sampleAge < 500) return { ok: true, ms: Date.now() - at, ...n }; await sleep(100); } while (Date.now() - at < limit); return { ok: false, ms: Date.now() - at, ...n }; };
         hold([1024, 1024, 1024, 1024, 1024, 1024]);
+        // from the check screen into the flight: only there the page tells how old the last sticks are
+        await page.locator('[data-action=wizard-done]').click();
+        await page.waitForFunction(() => !document.querySelector('.screen.radio'), null, { timeout: 30000 });
         const before = await flying(20000);
         note('beforeTheDjiProgram', before);
-        check('the page has the sticks', before.ok, before);
+        check('the page flies with the sticks', before.ok, before);
+        await keep('5-in-the-flight');
         const a = await standIn({ HERE, OUT, LIBUSB, sh, sleep }).assistant();
         await a.when('window', 15000);
         // the person's click on the new window
@@ -61,12 +65,12 @@ $w = [H]::FindWindowW([NullString]::Value, 'Stand-in for a DJI program')
         await sleep(12000);
         check('it keeps them: the page only looks', !a.events().some(([, w]) => w.startsWith('lost')), a.events().slice(-5));
         note('pageMeanwhile', await now());
-        await keep('5-dji-program-open');
+        await keep('6-dji-program-open');
         const closed = await a.close();
         const back = await flying(40000);
         note('pageAgainAfterCloseMs', back.ok ? Date.now() - closed : null);
         check('closed: the page has the sticks again with no press and no reload', back.ok, back);
-        await keep('6-dji-program-closed');
+        await keep('7-dji-program-closed');
         // and once more with the page in the background tab, where it lets go at once
         const other = await context().newPage();
         await other.bringToFront();
