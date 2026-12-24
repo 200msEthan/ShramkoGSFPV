@@ -166,11 +166,11 @@ describe('strings', () => {
         const dir = resolve(__dirname, '../../../packages/i18n/locales/fly/usb');
         const read = (l: string): Record<string, string> => JSON.parse(readFileSync(resolve(dir, `${l}.json`), 'utf8'));
         const en = read('en');
-        const used = ['usb.rc2.fly', 'usb.rc2.opening', 'usb.rc2.silent', 'usb.rc2.lost', 'usb.rc2.lostHelper', 'usb.rc2.back', 'usb.rc2.bridgeAsk',
+        const used = ['usb.rc2.fly', 'usb.rc2.opening', 'usb.rc2.silent', 'usb.rc2.lost', 'usb.rc2.lostHelper', 'usb.rc2.back', 'usb.rc2.away', 'usb.rc2.taken', 'usb.rc2.hidden', 'usb.rc2.bridgeAsk',
             'usb.title', 'usb.why', 'usb.look', 'usb.found', 'usb.send', 'usb.noApi', 'usb.nothingChosen', 'usb.failed', 'usb.report.head', 'usb.part.none',
             'usb.connect.go', 'usb.connect.dji', 'usb.connect.djiGo', 'usb.connect.djiHint', 'usb.connect.hint', 'usb.connect.again', 'usb.connect.none', 'usb.connect.noApi', 'usb.connect.below', 'usb.untested',
-            ...['title', 'busyTitle', 'silentTitle', 'differsTitle', 'get', 'step1', 'step2', 'step3', 'linux1', 'linux2', 'copy', 'copied', 'again', 'help', 'other', 'honest', 'keep', 'helperWait', 'pick', 'tell', 'back'].map((k) => `usb.setup.${k}`),
-            ...['setup', 'rights', 'busy', 'differs'].map((k) => `usb.setup.lead.${k}`),
+            ...['title', 'busyTitle', 'silentTitle', 'differsTitle', 'get', 'step1', 'step2', 'step3', 'linux1', 'linux2', 'copy', 'copied', 'again', 'help', 'other', 'honest', 'anew', 'none', 'helper', 'pick', 'tell', 'back'].map((k) => `usb.setup.${k}`),
+            ...['setup', 'taken', 'rights', 'busy', 'differs'].map((k) => `usb.setup.lead.${k}`),
             ...['setup', 'rights', 'busy', 'differs', 'opening', 'absent', 'absentPick'].map((k) => `usb.setup.say.${k}`),
             ...(['joystick', 'sticks', 'storage', 'serial', 'files', 'network', 'data', 'audio', 'video', 'other'] as const).map((p) => `usb.part.${p}`),
             'usb.goggles.see', 'usb.goggles.link', 'usb.goggles.send',

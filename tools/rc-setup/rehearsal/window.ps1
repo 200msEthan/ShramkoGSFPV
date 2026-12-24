@@ -7,7 +7,8 @@ param(
     [string]$WaitFor = '',                            # text (part) that must be in the window before the click
     [string]$Click = '',                              # name of the button or link to click
     [string]$Then = '',                               # text (part) that must be there after the click
-    [int]$Limit = 40
+    [int]$Limit = 40,
+    [string]$More = ''                                # one more argument for the program
 )
 $ErrorActionPreference = 'Stop'
 $WaitFor = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($WaitFor))
@@ -47,7 +48,7 @@ function WaitText($root, $want, $seconds) {
     return -1
 }
 
-$p = Start-Process -FilePath $Exe -ArgumentList '--lang', $Lang -PassThru
+$p = Start-Process -FilePath $Exe -ArgumentList (@('--lang', $Lang) + @($More | Where-Object { $_ })) -PassThru
 $out = [ordered]@{ lang = $Lang; opened = $false }
 try {
     [void]$p.Handle

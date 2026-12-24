@@ -43,8 +43,9 @@ export const hud: Feature = {
             h.flash(t(on ? 'walls.switchedOn' : 'walls.switchedOff'), 3500);
         });
         // review R10 (lane rc2): the DJI RC 2 or its helper stopped by itself; the stale rule already stopped the motors.
-        // Over WebUSB the source takes the controller back by itself (dji-rc2-source.ts lookForReturn) and says so
-        onRadioLost((why, returns) => h.flash(t(why === 'back' ? 'usb.rc2.back' : returns ? 'usb.rc2.lost' : 'usb.rc2.lostHelper'), 8000));
+        // Over WebUSB the source takes the controller back by itself (dji-rc2-source.ts lookForReturn) and says so, but not after
+        // the page's own letting go with the motors off (devices/dji-away.ts)
+        onRadioLost((why, returns, _d, quiet) => quiet || h.flash(t(why === 'back' ? 'usb.rc2.back' : returns ? 'usb.rc2.lost' : 'usb.rc2.lostHelper'), 8000));
         ctx.keys.on('hud.toggle', (e) => {
             // any form field (a slider too) keeps its H; a screen or a panel on top has its own keys
             if (e.repeat || isFormField(e.target) || document.querySelector('#ui .screen, #ui .panel')) return;

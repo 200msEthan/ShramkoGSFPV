@@ -205,6 +205,8 @@ export interface ArmView {
     link: ((now: number) => LinkStats) | null;
     /** the game scheme flies (easy play with the keyboard, v0.9): mouse look, W A S D, Space and Shift; its card is the key card */
     game: boolean;
+    /** a DJI controller the page let go of itself (DjiRc2Device.away): the card says that, not how to start */
+    away: 'free' | 'taken' | null;
 }
 
 /**
@@ -260,6 +262,7 @@ export class Controls {
     private pollHook: (() => void) | null = null;
     /** The meter of the device in use (HidSource.link / GamepadSource.link), for the HUD's F3 line. */
     private linkOf: ((now: number) => LinkStats) | null = null;
+    private awayOf: (() => ArmView['away']) | null = null;
     /**
      * Fly by Sound's lesson pilot (v0.12, play/lesson-pilot.ts; app/input.ts installs it while a lesson runs, for
      * every source): reads the source's channels as the pilot's intents (`ch`) and writes the channels to fly
@@ -272,7 +275,7 @@ export class Controls {
 
     constructor(session: FlightSession) {
         this.session = session;
-        this.armView = { ch: this.ch, armKind: null, armLabel: '', presses: 0, profileGen: 0, mode: 2, source: null, easy: false, link: null, game: false };
+        this.armView = { ch: this.ch, armKind: null, armLabel: '', presses: 0, profileGen: 0, mode: 2, source: null, easy: false, link: null, game: false, away: null };
     }
 
     /** A new scene (E.4): the same input, profile and arm gate feed the new session. */
@@ -286,9 +289,10 @@ export class Controls {
      * `poll` run just before each frame steps the physics (null: nothing to read), and the link
      * meter F3 reads. Called by app/input.ts when the input changes.
      */
-    useDevice(poll: (() => void) | null, link: ((now: number) => LinkStats) | null): void {
+    useDevice(poll: (() => void) | null, link: ((now: number) => LinkStats) | null, away: (() => ArmView['away']) | null = null): void {
         this.pollHook = poll;
         this.linkOf = link;
+        this.awayOf = away;
         this.session.beforeStep = poll;
     }
 
@@ -434,6 +438,7 @@ export class Controls {
         v.easy = this.play === 'easy' && (this.source === 'touch' || this.source === 'keyboard');
         v.link = this.source === 'hid' || this.source === 'gamepad' ? this.linkOf : null;
         v.game = this.gameKeys();
+        v.away = this.awayOf?.() ?? null;
         return v;
     }
 

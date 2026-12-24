@@ -9,5 +9,5 @@
         "en": ["DJI controller found", "Set up my controller", "You can fly already", "Undo", "Taken back"],
         "ru": ["Пульт DJI: подключён", "Настроить мой пульт", "Летать уже можно", "Отменить", "Возвращено"]
     },
-    "oneOfTwo": {"en": "1 of 2", "ru": "1 из 2"}
+    "oneOfTwo": {"en": ["1 of 2", "Close the simulator's browser tab"], "ru": ["1 из 2", "Закройте вкладку симулятора"]}
 }

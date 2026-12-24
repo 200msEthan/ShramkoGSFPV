@@ -23,6 +23,7 @@ import type { LessonAssists } from '@shramko/sonic-fpv';
 import { LessonPilot, flyingIntent, intentsOf } from './lesson-pilot';
 import { GAME_SPEEDS, KEY_TURN_DPS } from './game';
 import type { GameSpeed } from './game';
+import type { RestFirst } from './lesson-pilot';
 
 /** What the centred pilot reads around it. */
 export interface CentreEnv {
@@ -36,6 +37,8 @@ export interface CentreEnv {
     speed(): GameSpeed;
     /** the controller arms with a toggle button (every press flips; the DJI's start/stop button): any press stops the motors */
     toggleArm(): boolean;
+    /** the page stopped the motors: when a move may start them again */
+    rest?: RestFirst;
 }
 
 /** The lesson assists the centred style flies with in a mode, at a speed. */
@@ -104,21 +107,22 @@ export class CentrePilot {
         this.lastSw = sw;
         let src: Float32Array = ch;
         const low = ch[2] <= ACRO_START_LOW;
+        const keys = intentsOf(ch);
+        const waits = !!this.env.rest?.waits(keys, tMs);
         if (mode === 'acro' && !this.pilot.arm.want) {
             // the raw throttle would start at the stick's centre (half power): only the stick brought down to the bottom
             // starts the motors (an edge: a stop pressed with the stick down does not start them again)
-            if (low && this.wasLow === false && !this.hush) this.pilot.arm.request();
+            if (low && this.wasLow === false && !this.hush && !waits) this.pilot.arm.request();
             this.quiet.set(ch);
             this.quiet[0] = 0; this.quiet[1] = 0; this.quiet[2] = 0; this.quiet[3] = 0;
             src = this.quiet;
         }
         this.wasLow = low;
-        if (this.hush) {
-            if (flyingIntent(intentsOf(ch))) {
-                this.quiet.set(ch);
-                this.quiet[0] = 0; this.quiet[1] = 0; this.quiet[2] = 0; this.quiet[3] = 0;
-                src = this.quiet;
-            } else this.hush = false;
+        if (this.hush && !flyingIntent(keys)) this.hush = false;
+        if (this.hush || waits) {
+            this.quiet.set(ch);
+            this.quiet[0] = 0; this.quiet[1] = 0; this.quiet[2] = 0; this.quiet[3] = 0;
+            src = this.quiet;
         }
         this.pilot.apply(src, out, tMs);
     }

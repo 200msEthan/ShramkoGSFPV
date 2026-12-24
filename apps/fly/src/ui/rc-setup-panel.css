@@ -9,7 +9,9 @@
 .rc-setup-get { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .rc-setup-get p { margin: 0; text-align: center; overflow-wrap: anywhere; }
 .rc-setup-get .btn.big { min-height: 76px; font-size: 21px; text-align: center; }
-.rc-setup-main > .btn.big { justify-self: start; }
+.rc-setup-main > .btn { justify-self: start; }
+.rc-setup-none { margin: 0; }
+.rc-setup-hidden { margin: 0 0 14px; }
 .rc-setup-steps { list-style: none; counter-reset: rcs; margin: 0; padding: 0; display: grid; gap: 14px; }
 .rc-setup-steps li { counter-increment: rcs; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 18px; line-height: 1.3; }
 .rc-setup-steps li::before { content: counter(rcs); width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; display: grid; place-items: center; }
@@ -23,7 +25,7 @@
 @keyframes rc-setup-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .rc-setup-dot { animation: none; } }
 .rc-setup-help { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid #5b4a12; background: #2a2108; color: #fde68a; }
-.rc-setup-other, .rc-setup-honest, .rc-setup-helper { margin: 0 0 6px; }
+.rc-setup-other, .rc-setup-honest { margin: 0 0 6px; }
 .rc-setup-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 6px; }
 .rc-setup-link { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; text-align: left; cursor: pointer; }
 .rc-setup-link:hover { color: var(--fg); }

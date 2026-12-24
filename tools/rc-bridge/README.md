@@ -5,9 +5,9 @@ with no driver change.
 
 Flown by the owner with his RC 2 on 2026-11-13 (live site, release 73beb77e, docs/wip/connect.md).
 
-Most pilots do not need it any more: the simulator's page offers a one-time setup
-(`ShramkoControllerSetup.exe`, docs/wip/rc2-setup.md), and after it the page opens the controller by itself. This
-program is for those who want to keep DJI Assistant 2 working with the same controller: it changes no driver, and it
+Nobody new needs it any more. The simulator's page offers a one-time setup (`ShramkoControllerSetup.exe`,
+docs/wip/rc2-setup.md); after it the page opens the controller by itself, and since version 1.1.0 of that program DJI Assistant 2
+and DJI's other programs keep working too. This program still works for those who fly with it already: it changes no driver, and it
 has to run each time you fly.
 
 ## Why it exists
@@ -31,9 +31,11 @@ The pilot sees this program as "the helper program for DJI controllers".
 4. Double-click `start-dji-helper.cmd` and leave its window open. It looks at the controller once and says that your
    DJI controller answers, or what is missing in plain words; when the page reads the sticks it says "Your DJI
    controller is read: ...".
-5. In the simulator open Controls, press "DJI RC 2 or another DJI controller with a screen", pick the controller, and on
-   the screen that asks for the one-time setup press "I want to keep DJI Assistant 2 working with this controller".
-   Come back to the page: it connects by itself, now and on every later visit while this program runs.
+5. In a browser in which the RC 2 has flown before, the simulator connects by itself while this program runs, now and on
+   every later visit. If Chrome wants to ask first whether the site may reach apps on this device, the page does not ask
+   by itself: open Controls, press "DJI RC 2 or another DJI controller with a screen", pick the controller, and on the screen that
+   comes press "I use the older helper program: connect to it", then Allow in Chrome's small window. In a browser that has
+   never flown the RC 2 the page does not look for this program: use the one-time setup on that screen.
 
 What `start-dji-helper.cmd` does: runs the newest `dji-helper*.py` or `rc_bridge*.py` next to it with the first Python
 that really runs (`py -3`, `python`, `python3`; a clean Windows has `python.exe` stubs in
@@ -43,8 +45,7 @@ it offers "start with Windows" (default N after 20 s); Y writes one file, `Shram
 own Startup folder (Win+R, `shell:startup` to remove it). Nothing else is written except the marker
 `%LOCALAPPDATA%\ShramkoGSFPV\helper-autostart-asked.txt`.
 
-Notes. Standard library only, nothing to install. If Chrome asks whether the site may reach apps on this device,
-allow it. The page knows the RC 2, so there is no stick to assign. The RC 2's buttons are not read. Its left stick springs to the centre, so the simulator uses the
+Notes. Standard library only, nothing to install. The page knows the RC 2, so there is no stick to assign. The RC 2's buttons are not read. Its left stick springs to the centre, so the simulator uses the
 centred-throttle style: the stick starts the motors, no ARM press is needed.
 
 `python rc_bridge.py --dll <path>` points at another copy of `libusb0_dji.dll`; `--port` changes the port (the page

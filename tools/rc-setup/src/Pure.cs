@@ -110,6 +110,10 @@ namespace Shramko.ControllerSetup
     internal static class Verdict
     {
         public const string Ready = "ready", NeedsSetup = "needs-setup", NoController = "no-controller";
+        /// <summary>set up by version 1.0: the part that stays is missing (or older); a DJI program has the controller; the service is at it</summary>
+        public const string OneMoreStep = "one-more-step", WithDji = "with-dji", ChangingOver = "changing-over";
+        /// <summary>the DJI program's window is closed, a hidden part of it still runs: the service waits for it</summary>
+        public const string WithHiddenPart = "with-hidden-dji-part";
 
         /// <summary>
         /// Ready: Windows' own USB driver runs on it and at least one interface id is registered, so a browser can open it. An id
@@ -136,7 +140,7 @@ namespace Shramko.ControllerSetup
         }
     }
 
-    /// <summary>Hides serial numbers before anything is shown or written.</summary>
+    /// <summary>Hides serial numbers and people's names before anything is shown or written.</summary>
     internal static class Mask
     {
         // USB\VID_2CA3&PID_1021\<serial>. A part Windows made itself always has a "&" in it and is no serial number.
@@ -146,10 +150,18 @@ namespace Shramko.ControllerSetup
         // the product name of a DJI controller ends with "_SN:<serial>"
         private static readonly Regex Named = new Regex(@"(SN[:=])\s*[^\s"",;]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        // a path in quotes, as Windows' and .NET's errors name a file: only the file's own name stays
+        private static readonly Regex Quoted = new Regex(@"(['""])(?:[A-Z]:|\\)[^'""]*\\([^'""\\]*)\1", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // anywhere else: the name of a person's folder, and Windows' number for a person
+        private static readonly Regex Person = new Regex(@"(\\Users\\)(?:[^\\'""]+(?=\\)|[^\\'""\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Sid = new Regex(@"\bS-1-5-21(?:-\d+)+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>For everything that is written down or shown to others: no serial number, no name of a person, no path to a person's files.</summary>
         public static string Text(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
-            return Named.Replace(Instance.Replace(s, "$1***"), "$1***");
+            s = Named.Replace(Instance.Replace(s, "$1***"), "$1***");
+            return Sid.Replace(Person.Replace(Quoted.Replace(s, "$1...\\$2$1"), "$1***"), "S-1-5-21-***");
         }
     }
 
@@ -219,7 +231,7 @@ namespace Shramko.ControllerSetup
     /// <summary>What was asked on the command line.</summary>
     internal sealed class Options
     {
-        public enum Kind { Window, Status, Setup, Undo, Worker, Bad }
+        public enum Kind { Window, Uninstall, Status, Setup, Undo, Worker, Service, Bad }
 
         public Kind Mode = Kind.Window;
         /// <summary>--device: only this stick channel (it must still pass the allow-list)</summary>
@@ -244,6 +256,8 @@ namespace Shramko.ControllerSetup
                     case "--status": if (!o.Take(Kind.Status)) return o; break;
                     case "--setup": if (!o.Take(Kind.Setup)) return o; break;
                     case "--undo": if (!o.Take(Kind.Undo)) return o; break;
+                    case "--uninstall": if (!o.Take(Kind.Uninstall)) return o; break;
+                    case "--service": if (args.Length != 1) return Fail("--service is started by Windows only"); o.Mode = Kind.Service; return o;
                     case "--quiet": quiet = true; break;
                     case "--device":
                     case "--lang":
@@ -274,7 +288,7 @@ namespace Shramko.ControllerSetup
         {
             if (Mode == Kind.Window) { Mode = k; return true; }
             Mode = Kind.Bad;
-            Error = "only one of --status, --setup, --undo";
+            Error = "only one of --status, --setup, --undo, --uninstall";
             return false;
         }
 

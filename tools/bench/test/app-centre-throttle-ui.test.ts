@@ -140,6 +140,24 @@ describe('the HUD: the offer on the arm card, the arm input takes it, the acro l
         frames(hud, 7033, 7033, djiView(2));
         expect(took.length).toBe(2);
     });
+    it('the page let go of a DJI controller itself (devices/dji-away.ts): the card says how it goes on, not how to start; then as before', () => {
+        for (const style of ['centred', 'zero'] as const) {
+            const { hud, root } = hudWith(() => style);
+            const card = (): string => root.querySelector('.reason')!.textContent;
+            frames(hud, 0, 400);
+            const usual = card();
+            let t = 433;
+            for (const [away, words] of [['free', /^Hold a stick out for about three seconds, or click here, and it goes on\.$/], ['taken', /^A DJI program or another tab may be using the controller\./]] as const) {
+                frames(hud, t, t += 400, { ...djiView(), away } as never);
+                expect(card()).toMatch(words);
+                expect(root.querySelector('.gate-msg')!.textContent, 'the spoken line').toMatch(words);
+                expect(root.querySelector('ol')?.hidden).toBe(true);
+                expect(root.querySelector('h3')?.hidden).toBe(true);
+            }
+            frames(hud, t, t + 400, { ...djiView(), away: null } as never);
+            expect(card()).toBe(usual);
+        }
+    });
     it('control: in the centred style there is no offer and the arm input takes nothing', () => {
         const { hud, took, root } = hudWith(() => 'centred');
         frames(hud, 0, 4000);

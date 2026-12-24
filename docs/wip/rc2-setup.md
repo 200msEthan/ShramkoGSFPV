@@ -11,8 +11,9 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - [x] 4 tests with negative controls (below)
 - [x] 5 probes on GitHub, screenshots looked at; the page with the real program and real Chrome on Windows (below)
 - [x] 5a the independent review's findings (`E:/dev/rc2-work/review-page.md`), see "After the review"
-- [x] 6 `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts`: 162816, e7a51709... (the same bytes on this computer and on
-  GitHub's two Windows versions)
+- [x] 6 `bytes` and `sha256` of 1.0.0 in `apps/fly/src/devices/rc-setup.ts` (live since 2026-12-24)
+- [x] 7 version 1.1.0, the page's side: DJI's own programs keep working, see "Version 1.1.0"
+- [ ] 8 lead: `bytes` and `sha256` of 1.1.0 in `rc-setup.ts` (0 and '' until its release is out; the live check `rc-setup-file` is red until then)
 
 ## The flow
 1. Controls, no controller in use: two equal green buttons. "Connect my controller" (HID chooser, then the DJI chooser, as
@@ -21,7 +22,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
    after 1 s, and at once on `navigator.usb` 'connect' and the window's focus. The device is asked for anew each time: the
    old USBDevice may be stale after the driver change, or still right.
 3. Sticks: the check screen ("Recognised: DJI RC 2"), Fly. No wizard.
-4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `rights` (Linux,
+4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `taken` (the same in a
+   browser it has flown in), `rights` (Linux,
    the udev line), `busy` (other systems), `silent` (channel ours, no sticks: switch it on), `differs` (another layout: send
    the list). The watch goes on under it and opens the check screen by itself. The press on the download (or 2 min of `setup`) brings one line about Windows' blue window for a new program.
 5. Later visits: a saved setup flies on load (`app/input.ts` resumeInput, as before). Nothing saved but granted: the
@@ -47,8 +49,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - Saved RC 2 setups stay as they are and get no "use the known setup" question (`keepSaved`): it would stop a flight that
   starts by itself today, and the wizard measured the same channels.
 - 2CA3:0020 (drones and goggles) is never opened, even if it shows such a channel.
-- The old helper program has no button. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
-  ask anything; the small link on the setup screen leads to its README, and then one try may bring Chrome's question.
+- The old helper program has no button of its own. It is tried quietly when a saved RC 2 setup exists, and only when Chrome will not
+  ask anything; where Chrome would ask, the setup screen offers it ("Version 1.1.0").
 - Serial numbers: `maskSerial` on every USB name (`_SN:...`, `Goggles3-...`); an unknown answer goes into the report as hex
   with runs of 6 or more letters and digits cut out, and frames nobody asked for only by their header (they carry names).
 - The report says how far it got: `Steps: picked 0.0 s, claim refused (NetworkError) 0.1 s x14, channel open ...`; the same
@@ -72,13 +74,78 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - An `open()` that was let go no longer closes the device: it may have another owner.
 - `differs` looks again every 5 s: an answer of another kind may be a controller that still starts up.
 - Names: also runs of 10 or more letters and digits with 4 or more digits are cut (estimate of a serial number's form).
-- The setup program speaks the language of Windows, the page its own: step 2 names the green button without its label, the DJI
-  Assistant 2 line names the link by the page's word with "Undo" in brackets.
+- The setup program speaks the language of Windows, the page its own: step 2 names the green button without its label, the line
+  about DJI's programs names "Undo" by the page's word with the English one in brackets.
 - Chrome missed a plug-in once in the rehearsal: the DJI button's hint and the "not connected" line say to take the cable out and
   put it in again.
 
+## Version 1.1.0: DJI's own programs keep working
+Owner, 2026-12-24: the setup must not cost anybody DJI's own programs, and nobody should have to think of it. Only one program can
+have the stick channel. The setup program's service (`tools/rc-setup`) changes the driver over while a DJI program is open; Windows
+refuses that while a browser holds the channel, so the page lets go by itself (`devices/dji-away.ts`).
+- When: the page is not in front (tab hidden, or the window without the keyboard) for `AWAY_MS` 1 s with the motors off; for
+  `AWAY_PAUSED_MS` 10 s (estimate) when the flight was paused with the motors on. Never while the motors run and the flight goes on.
+- In view but not in front there is one condition more: no stick or dial has moved for `STILL_MS` 3 s. A pilot in goggles, or one who
+  streams, flies there with another program in front and cannot click; whoever starts DJI Assistant 2 moves no stick. Moved means
+  further than `RC2_STILL` 53 of 660 from where it stood, the pilots' own deadband (0.08); the owner's RC 2 at rest says exactly 1024 (685
+  answers, no noise). In a look a stick within 53 of the centre has not moved, wherever it was let go: seen on its way through the centre, a
+  slow push would seem to rest there, and its way on would start the motors.
+- Let go in view, the page looks every `PEEK_EVERY_MS` 3 s after the end of the last look (`DjiRc2Device.peek`): open, five answers
+  (at most `RC2_PEEK_MS` 0.5 s), closed when nothing moved. The gap leaves the setup program's service, which looks once a second, room to
+  hand the channel over. A stick moved: read on with no click. Refused, unplugged, switched off: quiet, the same pace. A hidden tab
+  is not looked at.
+- A look sends nothing but the stick request, a question the controller only answers; there is no command that switches anything on. The
+  requests' numbers go on from look to look, so an answer left over in the controller is not taken for a new one.
+- The push that brings it back starts no motors, wherever on its way it is first read: after `InputHost.stopMotors()` (a return, a
+  replug, the course editor) nothing starts before the sticks have rested in the centre for `REST_MS` 0.2 s (`RestFirst` in
+  `play/lesson-pilot.ts`, one for the centred pilot and a lesson's). In the from-zero style a throttle anywhere from the bottom to the
+  middle is at rest: it has no spring; the same when its pilot chose the centred style by hand (`Profile.throttleRest`). Easy play and the
+  touch sticks never go through `stopMotors()`, and another input ends the wait (`InputHost.use`).
+- A worn stick does not rest at 0. Up to 0.15 off the centre (`TUNING.CENTRE_TOL`) it is at rest once it has stood still for 0.5 s, but a push
+  slow enough looks like that too: with this alone, single pushes of 4 s and longer started the motors (a model of the rule, 90 pushes for
+  each length). So out of such a rest only a quick move counts: two times 0.05 with less than 0.25 s between. A push at one speed is either never
+  still or never quick; none of 1344 pushes of 0.2 to 60 s in four shapes starts them (`app-rest-first.test.ts`). What still does: a
+  push that waits 0.5 s within 0.15 of the centre and goes on quickly, or takes 0.2 s through the centre; to the page those are two.
+  While a stick rests further off than 0.15 nothing starts after a stop.
+- Why 10 s: after a return the motors stay off, so a drone paused in the air falls when the flight goes on. A message read in another
+  tab must not cost that. "The motors ran" is what was true when he turned away: a hidden tab stops them by itself.
+- How: `DjiRc2Device.rest()` closes the channel and the device and looks for nothing; `lookAgain(0)` takes them back at once when the
+  page is in front again, through the return that a replug uses, so the motors stay off by the same rule. It holds for the flight, the
+  check screen and any other reader (`djiReading`). The watch of the setup screen goes on: the program's own window is in front then.
+- Nobody hears an alarm: `onBack(quiet)` says nothing on the flight view when the motors were off; with them on it says that they stay
+  off. While the page is in view but not in front, the start card (`Controls.view().away`) and the check screen say "Hold a stick
+  out for about three seconds, or click here, and it goes on" instead of how to start. A flick between two looks is not seen (out and back in
+  1 s: 20 of 62 moments, the review's count), so the words ask for a stick held. Not on the bus: no such words, a stick would not help.
+- It starts before the page looks for the controller of last time (`resumeInput`), so a controller opened while a heavy scan loads is let go
+  too; until the flight is there nobody flies (`letGoWhenAway`).
+- A page that still looks for the return of a controller (refused, or lost) and is in view behind another window rests and looks every 3 s as
+  well: `stillMs` is Infinity while nothing is read.
+- Two controllers of a kind: the same USBDevice object, after a replug the one with the same serial number, else the first.
+- Back, and the same for `RC2_TAKEN_MS` 2.5 s without a change (Windows may be handing the channel over meanwhile): refused, or a claim
+  without an answer: "A DJI program or another tab may be using the controller ...", in the same places, with Controls for the
+  rest; not on the bus or silent, also after that word: lost like after an unplug.
+- The setup screen in a browser that has a saved RC 2 setup is `taken`. "Saved" does not say how it flew there, so the words hold in every
+  case, and the setup is a button on the same screen: a DJI program or another tab has it (with 1.0.0 set up it can only be a tab: DJI's
+  programs cannot have the channel there); or Undo was pressed; or it flew with the old helper program and DJI's own driver has always been
+  there. The first two sentences lead the one, the button the others. A claim without an answer means no driver at all: `setup` at once.
+- DJI Assistant 2 leaves DJIService.exe running when its window is closed, and that can keep the controller; the setup program's service does
+  not take it by force (a firmware update may be running) and gives it back when that part ends, or 30 s after the window was closed if it lets
+  go (the lead, 2026-12-24). So both places say: still nothing after a minute, and no update is running: restart the computer
+  (`usb.rc2.hidden`; a restart in the middle of an update can harm the controller). Not on the
+  `busy` screen: that part is a Windows program.
+- The link "I want to keep DJI Assistant 2 working" is gone: 1.1.0 keeps it working. But a pilot of the old helper can be back at Chrome's
+  question (Chrome takes back permissions not used for long, and a newer Chrome asks where an older one did not; from memory, not
+  measured), and then the page never tried and said nothing. So `HelperWatch` reports it (`mayAsk`) and the setup screen offers "I use the
+  older helper program: connect to it"; only that press may make Chrome ask. Without a saved setup there is no such offer.
+- `rc-setup-release.test.ts` is red until `bytes` and `sha256` of the published program stand in `devices/rc-setup.ts`: the train's `vitest`
+  gate stops a page whose download leads to nothing.
+- Playwright keeps every page "in front" (focus emulation), so a probe has to play the window's focus: see `later` in `rc2-probe.mjs`.
+
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (40), `app-source-return.test.ts` (28: every source gone and back, three modes), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (46), `app-source-return.test.ts` (39: every source gone and back, three modes, another window in front),
+`app-dji-away.test.ts` (22: when the page lets go, and how), `app-rc2-return.test.ts` (27: the push that brings it back, who holds the
+channel, under a faked clock), `app-rest-first.test.ts` (36: sticks that do not rest at 0, every kind of pilot after a stop),
+`app-rc2-hud-words.test.ts`, `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:
@@ -95,7 +162,26 @@ Before the review, real Chrome 159 on Windows Server 2025, a virtual RC 2 and th
 `site_ref` = b0b795ce), run 51605683008, job `simulator`: one press, the controller picked in Chrome's list, the setup screen,
 the program run with `--setup --quiet`, the check screen on the same page by itself, and on a later visit with no press.
 
+Version 1.1.0, on 54882f4a: run 51634881938: `usb,refused,later` 31 of 31 (the window behind another: given back after 1.24 s, frames
+again 4 ms after the return; the same with a real tab in front and the browser's own focus; 11 s in flight: kept), `usb,shots` 54 of
+54. Today's page (3d962cd9) under the same probe, run 51634954698: 28 of 31, red at `later.awayLetsGo`, `later.realTabInFrontLetsGo`,
+`later.takenSaysSo`. Helper and connect probes on 9612a9dc, run 51633886398: 15 of 15 and 13 of 13.
+
+In view behind another window, on 2c6cc397: run 51638551118: `usb,refused,later` 33 of 33 (let go after 1.24 s, two looks of 40 and 36 ms
+with 3.21 s between them on the probe's own USB device, back 2.98 s after the stick was moved, armed in 0 looks of 1.5 s with the stick
+held out); shots 54 of 54, run 51639418440. The page of c67182db under the same probe, run 51639335045: 28 of 33, red at
+`later.awayLetsGo` (the words), `later.awayShortLooks`, `later.awayStickBringsBack` and the two checks that fly after it.
+
+After the second review, on 600cf013: run 51645935758: `usb,refused,later` 34 of 34 (new: `later.undoneFindsTheSetup`; the stick that brings
+it back is read on its way, 0 looks armed), `usb,shots` 54 of 54. The reviewed page c3dec8ac under the same probe, run 51647638187: 30 of 34, red at
+`later.awayStickBringsBack` (24 looks with the motors armed by that push), `later.armedBeforeUnplug`, `later.awayLetsGo` and `later.takenSaysSo` (the
+words). Helper 15 of 15 and connect probes on 1ca7354e, run 51647581801; that run's flow was 33 of 34: `usb.sticksMoveOnCheck` read the roll once
+after 500 ms on a machine whose frames take over a second; the probe now waits for the value.
+
+After the second look at it, on c89d2eeb: run 51656566211: `usb,refused,later` 34 of 34, `usb,shots` 54 of 54.
+
 ## Not verified
+- Version 1.1.0 with the real program, a real DJI program or a real controller: that is the joined rehearsal.
 - No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object
   went on; the way from a refused claim (DJI Assistant 2's driver there, the owner's case) was played with this page only
   against fake USB.

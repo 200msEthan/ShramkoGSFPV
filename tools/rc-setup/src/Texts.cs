@@ -8,11 +8,12 @@ namespace Shramko.ControllerSetup
 {
     internal enum T
     {
-        Title, Connect, OtherDji, Found, FoundMany, AnyController, WillChange, NothingElse, DjiAssistant, UndoAnyTime,
+        Title, Connect, OtherDji, Found, FoundMany, AnyController, WillChange, NothingElse, TakesTurns, StaysHere,
         Button, Again, CheckAgain, Undo, PressYes, Working, Undoing, Checking,
         Done, Already, Silent, Declined, NoAnswer, NotStarted, Unfinished, Unplugged, Busy, Restart, NoInf, Failed, FailedLeft,
         NoController, Undone, UndoneDriver, NothingToUndo, Details,
-        UndoUnplugged, SetupPart, UndoPart, PartUsable, PartBusy, PartFailed, PartFailedLeft, PartUnplugged, PartPressAgain, PartPressUndo
+        UndoUnplugged, SetupPart, UndoPart, PartUsable, PartBusy, PartFailed, PartFailedLeft, PartUnplugged, PartPressAgain, PartPressUndo,
+        OneMoreStep, WithDji, ChangingOver, DoneWithDji, WithHidden, DoneWithHidden, StayFailed, StayTakenBack, StayLeft, ServiceDescription
     }
 
     internal static class Texts
@@ -52,25 +53,25 @@ namespace Shramko.ControllerSetup
                 "Kontroler DJI",
                 "Пульт DJI" } },
             { T.WillChange, new[] {
-                "What the button does: it puts Windows' own USB driver on the controller's stick channel.",
-                "Qué hace el botón: pone el controlador USB propio de Windows en el canal de los sticks del mando.",
-                "Co robi przycisk: ustawia sterownik USB z systemu Windows na kanale drążków kontrolera.",
-                "Что делает кнопка: ставит собственный драйвер USB из Windows на канал стиков пульта." } },
+                "What the button does: it puts Windows' own USB driver on the controller's stick channel and installs one small part that stays on the computer.",
+                "Qué hace el botón: pone el controlador USB propio de Windows en el canal de los sticks del mando e instala una pequeña parte que se queda en el ordenador.",
+                "Co robi przycisk: ustawia sterownik USB z systemu Windows na kanale drążków kontrolera i instaluje jedną małą część, która zostaje na komputerze.",
+                "Что делает кнопка: ставит собственный драйвер USB из Windows на канал стиков пульта и устанавливает одну маленькую часть, которая остаётся на компьютере." } },
             { T.NothingElse, new[] {
                 "Nothing else on the computer or in the controller changes.",
                 "Nada más cambia en el ordenador ni en el mando.",
                 "Nic innego nie zmienia się ani w komputerze, ani w kontrolerze.",
                 "Больше ничего не меняется ни в компьютере, ни в пульте." } },
-            { T.DjiAssistant, new[] {
-                "DJI Assistant 2 will not see this controller until you press \"Undo\".",
-                "DJI Assistant 2 no verá este mando hasta que pulses «Deshacer».",
-                "DJI Assistant 2 nie zobaczy tego kontrolera, dopóki nie naciśniesz „Cofnij”.",
-                "DJI Assistant 2 не будет видеть этот пульт, пока вы не нажмёте «Отменить»." } },
-            { T.UndoAnyTime, new[] {
-                "You can take it back with \"Undo\".",
-                "Puedes volver atrás con «Deshacer».",
-                "Możesz to cofnąć przyciskiem „Cofnij”.",
-                "Вернуть всё назад можно кнопкой «Отменить»." } },
+            { T.TakesTurns, new[] {
+                "DJI's programs keep working. While one of them is open, the controller belongs to it. When you close it, the simulator gets the controller back by itself. A hidden part of the DJI program can delay that.",
+                "Los programas de DJI siguen funcionando. Mientras uno está abierto, el mando es suyo. Cuando lo cierras, el simulador recupera el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "Programy DJI działają dalej. Gdy któryś jest otwarty, kontroler należy do niego. Gdy go zamkniesz, symulator sam odzyska kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Программы DJI работают как раньше. Пока одна из них открыта, пульт у неё. Когда вы её закроете, симулятор сам получит пульт обратно. Скрытая часть программы DJI может это задержать." } },
+            { T.StaysHere, new[] {
+                "One small part of this program stays on the computer for that. \"Undo\" removes it and takes everything back. If something switches that part off (an antivirus, for example), DJI's programs do not see the controller: open this program and press the green button.",
+                "Para eso, una pequeña parte de este programa se queda en el ordenador. «Deshacer» la elimina y lo deja todo como estaba. Si algo la desactiva (un antivirus, por ejemplo), los programas de DJI no ven el mando: abre este programa y pulsa el botón verde.",
+                "Do tego jedna mała część tego programu zostaje na komputerze. „Cofnij” usuwa ją i przywraca wszystko. Jeśli coś ją wyłączy (na przykład antywirus), programy DJI nie zobaczą kontrolera: otwórz wtedy ten program i naciśnij zielony przycisk.",
+                "Для этого на компьютере остаётся маленькая часть этой программы. «Отменить» удаляет её и возвращает всё как было. Если что-то её отключит (например, антивирус), программы DJI не увидят пульт: откройте эту программу и нажмите зелёную кнопку." } },
             { T.Button, new[] {
                 "Set up my controller",
                 "Configurar mi mando",
@@ -152,10 +153,10 @@ namespace Shramko.ControllerSetup
                 "Kontroler został odłączony w trakcie. Podłącz go ponownie i naciśnij przycisk.",
                 "Пульт отключили посреди работы. Подключите его снова и нажмите кнопку." } },
             { T.Busy, new[] {
-                "Another program is using the controller. Close DJI Assistant 2 and the simulator's browser tab, then try again. Nothing was changed.",
-                "Otro programa está usando el mando. Cierra DJI Assistant 2 y la pestaña del simulador e inténtalo de nuevo. No se ha cambiado nada.",
-                "Inny program używa kontrolera. Zamknij DJI Assistant 2 i kartę symulatora w przeglądarce, a potem spróbuj ponownie. Nic nie zostało zmienione.",
-                "Пульт занят другой программой. Закройте DJI Assistant 2 и вкладку симулятора в браузере и попробуйте ещё раз. Ничего не изменилось." } },
+                "Another program is using the controller. Close the simulator's browser tab and any other program that uses the controller, then try again. Nothing was changed.",
+                "Otro programa está usando el mando. Cierra la pestaña del simulador y cualquier otro programa que use el mando e inténtalo de nuevo. No se ha cambiado nada.",
+                "Inny program używa kontrolera. Zamknij kartę symulatora w przeglądarce i każdy inny program, który używa kontrolera, a potem spróbuj ponownie. Nic nie zostało zmienione.",
+                "Пульт занят другой программой. Закройте вкладку симулятора в браузере и другие программы, которые используют пульт, и попробуйте ещё раз. Ничего не изменилось." } },
             { T.Restart, new[] {
                 "Windows needs a restart to finish. Restart the computer, connect the controller and open this program again.",
                 "Windows necesita reiniciarse para terminar. Reinicia el ordenador, conecta el mando y abre este programa otra vez.",
@@ -182,15 +183,15 @@ namespace Shramko.ControllerSetup
                 "Kontroler nie jest już podłączony. Podłącz go i naciśnij przycisk.",
                 "Пульт больше не подключён. Подключите его и нажмите кнопку." } },
             { T.Undone, new[] {
-                "Taken back. The stick channel has no driver now.",
-                "Deshecho. El canal de los sticks no tiene ahora ningún controlador USB.",
-                "Cofnięto. Kanał drążków nie ma teraz sterownika.",
-                "Возвращено. У канала стиков сейчас нет драйвера." } },
+                "Taken back. Nothing of this program runs on the computer any more, and Windows chooses the controller's driver again.",
+                "Deshecho. Ya no funciona nada de este programa en el ordenador, y Windows vuelve a elegir el controlador USB del mando.",
+                "Cofnięto. Na komputerze nie działa już nic z tego programu, a sterownik kontrolera znów wybiera Windows.",
+                "Возвращено. На компьютере больше не работает ничего из этой программы, а драйвер пульта снова выбирает Windows." } },
             { T.UndoneDriver, new[] {
-                "Taken back. Windows chose this driver for the stick channel: {0}.",
-                "Deshecho. Windows ha elegido este controlador USB para el canal de los sticks: {0}.",
-                "Cofnięto. Windows wybrał dla kanału drążków ten sterownik: {0}.",
-                "Возвращено. Windows выбрал для канала стиков этот драйвер: {0}." } },
+                "Taken back. Nothing of this program runs on the computer any more. Windows chose this driver for the stick channel: {0}.",
+                "Deshecho. Ya no funciona nada de este programa en el ordenador. Windows ha elegido este controlador USB para el canal de los sticks: {0}.",
+                "Cofnięto. Na komputerze nie działa już nic z tego programu. Windows wybrał dla kanału drążków ten sterownik: {0}.",
+                "Возвращено. На компьютере больше не работает ничего из этой программы. Windows выбрал для канала стиков этот драйвер: {0}." } },
             { T.NothingToUndo, new[] {
                 "There is nothing to take back: this program has changed nothing on this controller.",
                 "No hay nada que deshacer: este programa no ha cambiado nada en este mando.",
@@ -223,10 +224,10 @@ namespace Shramko.ControllerSetup
                 "Możesz już latać: kontroler przekazuje ruchy drążków. Wróć do przeglądarki.",
                 "Летать уже можно: пульт передаёт стики. Вернитесь в браузер." } },
             { T.PartBusy, new[] {
-                "The next channel is in use by another program and was left as it was. Close DJI Assistant 2 and the simulator's browser tab.",
-                "El siguiente canal lo está usando otro programa y se ha dejado como estaba. Cierra DJI Assistant 2 y la pestaña del simulador.",
-                "Następnego kanału używa inny program, więc pozostał bez zmian. Zamknij DJI Assistant 2 i kartę symulatora w przeglądarce.",
-                "Следующий канал занят другой программой и остался как был. Закройте DJI Assistant 2 и вкладку симулятора в браузере." } },
+                "The next channel is in use by another program and was left as it was. Close the simulator's browser tab and any other program that uses the controller.",
+                "El siguiente canal lo está usando otro programa y se ha dejado como estaba. Cierra la pestaña del simulador y cualquier otro programa que use el mando.",
+                "Następnego kanału używa inny program, więc pozostał bez zmian. Zamknij kartę symulatora w przeglądarce i każdy inny program, który używa kontrolera.",
+                "Следующий канал занят другой программой и остался как был. Закройте вкладку симулятора в браузере и другие программы, которые используют пульт." } },
             { T.PartFailed, new[] {
                 "At the next channel Windows reported an error ({0}). That channel has the same driver as before.",
                 "En el siguiente canal Windows ha dado un error ({0}). Ese canal tiene el mismo controlador USB que antes.",
@@ -251,7 +252,57 @@ namespace Shramko.ControllerSetup
                 "Press \"Undo\" again to take back the rest.",
                 "Pulsa «Deshacer» otra vez para deshacer el resto.",
                 "Naciśnij jeszcze raz „Cofnij”, aby cofnąć resztę.",
-                "Нажмите «Отменить» ещё раз, чтобы вернуть остальное." } }
+                "Нажмите «Отменить» ещё раз, чтобы вернуть остальное." } },
+            { T.OneMoreStep, new[] {
+                "One more step: DJI's programs do not see this controller yet. Press the button, and from then on the controller changes over by itself.",
+                "Falta un paso: los programas de DJI todavía no ven este mando. Pulsa el botón y, a partir de ahí, el mando cambiará solo.",
+                "Jeszcze jeden krok: programy DJI nie widzą teraz tego kontrolera. Naciśnij przycisk, a od tej pory kontroler będzie przełączał się sam.",
+                "Остался один шаг: программы DJI пока не видят этот пульт. Нажмите кнопку, и дальше пульт будет переключаться сам." } },
+            { T.WithDji, new[] {
+                "{0} has the controller now. When you close it, the simulator gets the controller by itself. A hidden part of the DJI program can delay that.",
+                "{0} tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "{0} ma teraz kontroler. Gdy zamkniesz ten program, symulator sam dostanie kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Пульт сейчас у программы {0}. Когда вы её закроете, симулятор сам получит пульт. Скрытая часть программы DJI может это задержать." } },
+            { T.ChangingOver, new[] {
+                "The controller is changing over to the simulator. This takes a few seconds. If a DJI program is open, close it.",
+                "El mando está pasando al simulador. Tarda unos segundos. Si hay un programa de DJI abierto, ciérralo.",
+                "Kontroler przełącza się na symulator. To potrwa kilka sekund. Jeśli otwarty jest program DJI, zamknij go.",
+                "Пульт переключается на симулятор. Это займёт несколько секунд. Если открыта программа DJI, закройте её." } },
+            { T.DoneWithDji, new[] {
+                "Done. A DJI program has the controller now. When you close it, the simulator gets the controller by itself. A hidden part of the DJI program can delay that.",
+                "Listo. Un programa de DJI tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "Gotowe. Kontroler ma teraz program DJI. Gdy go zamkniesz, symulator sam dostanie kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Готово. Пульт сейчас у программы DJI. Когда вы её закроете, симулятор сам получит пульт. Скрытая часть программы DJI может это задержать." } },
+            { T.StayFailed, new[] {
+                "Windows did not allow the small part to be installed (error {0}). Everything is as it was before. Try again.",
+                "Windows no permitió instalar la pequeña parte del programa (error {0}). Todo está como antes. Inténtalo de nuevo.",
+                "Windows nie pozwolił zainstalować małej części programu (błąd {0}). Wszystko jest tak jak wcześniej. Spróbuj ponownie.",
+                "Windows не дал установить маленькую часть программы (ошибка {0}). Всё осталось как было. Попробуйте ещё раз." } },
+            { T.WithHidden, new[] {
+                "The DJI program is closed, but a hidden part of it still runs. It may be finishing an update, so the simulator waits for it and then gets the controller by itself. If that takes long and no update is running, restart the computer.",
+                "El programa de DJI está cerrado, pero una parte oculta sigue en marcha. Puede estar terminando una actualización, así que el simulador la espera y después recibe el mando solo. Si tarda mucho y no hay ninguna actualización en curso, reinicia el ordenador.",
+                "Program DJI jest zamknięty, ale jego ukryta część nadal działa. Może kończyć aktualizację, dlatego symulator czeka na nią, a potem sam dostanie kontroler. Jeśli trwa to długo i nie ma żadnej aktualizacji, uruchom komputer ponownie.",
+                "Программа DJI закрыта, но её скрытая часть ещё работает. Возможно, она заканчивает обновление, поэтому симулятор ждёт её, а потом сам получит пульт. Если это длится долго и обновление не идёт, перезагрузите компьютер." } },
+            { T.DoneWithHidden, new[] {
+                "Done. The DJI program is closed, but a hidden part of it still runs. It may be finishing an update, so the simulator waits for it and then gets the controller by itself. If that takes long and no update is running, restart the computer.",
+                "Listo. El programa de DJI está cerrado, pero una parte oculta sigue en marcha. Puede estar terminando una actualización, así que el simulador la espera y después recibe el mando solo. Si tarda mucho y no hay ninguna actualización en curso, reinicia el ordenador.",
+                "Gotowe. Program DJI jest zamknięty, ale jego ukryta część nadal działa. Może kończyć aktualizację, dlatego symulator czeka na nią, a potem sam dostanie kontroler. Jeśli trwa to długo i nie ma żadnej aktualizacji, uruchom komputer ponownie.",
+                "Готово. Программа DJI закрыта, но её скрытая часть ещё работает. Возможно, она заканчивает обновление, поэтому симулятор ждёт её, а потом сам получит пульт. Если это длится долго и обновление не идёт, перезагрузите компьютер." } },
+            { T.StayTakenBack, new[] {
+                "The small part of this program does not run (error {0}), so everything was taken back. DJI's programs have the controller, the simulator does not. Try again.",
+                "La pequeña parte de este programa no funciona (error {0}), así que se ha deshecho todo. Los programas de DJI tienen el mando, el simulador no. Inténtalo de nuevo.",
+                "Mała część tego programu nie działa (błąd {0}), więc wszystko zostało cofnięte. Kontroler mają programy DJI, a symulator nie. Spróbuj ponownie.",
+                "Маленькая часть этой программы не работает (ошибка {0}), поэтому всё возвращено как было. Пульт у программ DJI, у симулятора его нет. Попробуйте ещё раз." } },
+            { T.StayLeft, new[] {
+                "The small part of this program could not be removed from the computer (error {0}). Restart the computer, open this program and press \"Undo\" again.",
+                "No se pudo eliminar del ordenador la pequeña parte de este programa (error {0}). Reinicia el ordenador, abre este programa y pulsa «Deshacer» otra vez.",
+                "Nie udało się usunąć z komputera małej części tego programu (błąd {0}). Uruchom komputer ponownie, otwórz ten program i naciśnij jeszcze raz „Cofnij”.",
+                "Не удалось удалить с компьютера маленькую часть этой программы (ошибка {0}). Перезагрузите компьютер, откройте эту программу и ещё раз нажмите «Отменить»." } },
+            { T.ServiceDescription, new[] {
+                "Lets DJI's programs and the ShramkoGSFPV simulator take turns with the controller. \"Undo\" in Shramko controller setup removes it.",
+                "Permite que los programas de DJI y el simulador ShramkoGSFPV se turnen con el mando. «Deshacer» en Shramko controller setup lo elimina.",
+                "Pozwala programom DJI i symulatorowi ShramkoGSFPV używać kontrolera na zmianę. „Cofnij” w Shramko controller setup usuwa tę usługę.",
+                "Позволяет программам DJI и симулятору ShramkoGSFPV пользоваться пультом по очереди. Удаляется кнопкой «Отменить» в Shramko controller setup." } }
         };
 
         private static int language = Of(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);

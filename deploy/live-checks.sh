@@ -762,9 +762,11 @@ run p-start-server-routes startroutes
 # same shared chunk; no file of apps/fly/src/admin changed.
 # Car 25 moved the pin to its build 4a92587e (evidence/2026-12-24/int4-car25/dist-admin.sha256): the texts of the DJI setup screen, the
 # same shared chunk; the page is the live one but for the names of two bundles, no file of apps/fly/src/admin changed.
+# Car 26 moved the pin to its build 9e86d2e6 (evidence/2026-12-24/int4-car26/dist-admin.sha256): more texts of the DJI setup screen, the
+# same two bundle names, no file of apps/fly/src/admin changed.
 adminfile() {
   local want got
-  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-24/int4-car25/dist-admin.sha256")
+  want=$(cut -d' ' -f1 "$REPO/evidence/2026-12-24/int4-car26/dist-admin.sha256")
   got=$(curl -s -m 30 "$SITE/admin/" | sha256sum | cut -d' ' -f1)
   echo "admin/index.html sha256 live $got, checked $want"
   [ -n "$want" ] && [ "$got" = "$want" ]

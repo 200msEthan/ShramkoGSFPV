@@ -5,7 +5,8 @@
 import type { Profile, ThrottleStyle } from '@gsfpv/input';
 import { KeyboardSource } from '../devices/keyboard';
 import { findSavedHid, findSavedGamepad } from '../devices/reconnect';
-import { findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '../devices/dji-rc2-source';
+import { DjiRc2Device, findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '../devices/dji-rc2-source';
+import { letGoWhenAway } from '../devices/dji-away';
 import { Rc2BridgeDevice, lnaStatus } from '../devices/dji-rc2-bridge';
 import type { BridgeOptions, PermissionsLike } from '../devices/dji-rc2-bridge';
 import { HidSource } from '../devices/hid';
@@ -15,7 +16,7 @@ import { EasyPilot } from '../play/easy';
 import { GAME_SPEED_IDS } from '../play/game';
 import type { GameSpeed } from '../play/game';
 import { GamePilot } from '../play/game-pilot';
-import { LessonPilot, lessonMode, rayClearance, rayClearanceUp } from '../play/lesson-pilot';
+import { LessonPilot, lessonMode, rayClearance, rayClearanceUp, RestFirst } from '../play/lesson-pilot';
 import { CentrePilot } from '../play/centre-pilot';
 import { openFeedback } from './builtin/feedback';
 import { groundClearance } from '../play/ground';
@@ -50,6 +51,8 @@ export function expectResume(): boolean {
 
 /** The touch sticks or keyboard flown last time, or a granted radio / connected gamepad with a trusted setup. */
 export async function resumeInput(): Promise<RadioChoice | null> {
+    // a heavy scan loads for minutes: a controller opened here is let go when the pilot turns away, as in flight
+    letGoWhenAway();
     const last = loadLastInput();
     if (last?.kind === 'touch' || last?.kind === 'keyboard') return { kind: last.kind, profile: null };
     const keys = Object.keys(loadProfiles()).filter((k) => trusted(k, last));
@@ -127,6 +130,8 @@ export class InputHost {
      * gamepad or HID controller whose throttle style is 'centred' while no lesson runs. Built on first use.
      */
     private centre: CentrePilot | null = null;
+    /** after stopMotors(): the sticks rest before a move starts the motors, whichever pilot flies */
+    private readonly rest = new RestFirst();
     private centreFn: ((ch: Float32Array, out: Float32Array, t: number) => void) | null = null;
     /** the throttle style flying now, and the one asked for (app/builtin/throttle-style.ts); a change waits for the motors to stop */
     private style: ThrottleStyle = 'zero';
@@ -146,6 +151,7 @@ export class InputHost {
         // tell silence from its own stalls. Not when it is lost: a new gate before the stale tick would never send the disarm
         ctx.controls.onReturn = () => this.stopMotors();
         onRadioLost((why, _returns, d) => { if (why === 'back' && d === this.lastChoice?.hid?.device) this.stopMotors(); });
+        letGoWhenAway({ motors: () => ctx.controls.gate.armed, paused: () => ctx.session.paused });
         this.easy = new EasyPilot(ctx.controls, { session: () => ctx.session, altitudeHelp: () => ctx.prefs.get('input.altitudeHelp') !== false });
         const speed = (): GameSpeed => {
             const v = ctx.prefs.get('input.gameSpeed');
@@ -209,7 +215,8 @@ export class InputHost {
                 sim: () => ctx.session.sim ?? null,
                 paused: () => ctx.session.paused,
                 ground: (sim) => rayClearance(ctx.session.collision, sim),
-                above: (sim) => rayClearanceUp(ctx.session.collision, sim)
+                above: (sim) => rayClearanceUp(ctx.session.collision, sim),
+                rest: this.rest
             }, assists);
             this.lesson = pilot;
         }
@@ -245,11 +252,14 @@ export class InputHost {
      * Lane m92-start: the course editor stops the motors of the controller in use. They stay off until the pilot starts them
      * again: his arm switch off and on, or the centred stick's own start. Without it a drone left armed under the edit view
      * flew on: in acro a stick resting in the centre is half the power, 175 m up after 14 s of editing. The same for a
-     * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule.
+     * controller that was gone and is back (the constructor); a running lesson's pilot starts the motors by the same rule. A stick
+     * out of its rest at that moment is no start, wherever its push goes on to (RestFirst).
      */
     stopMotors(): void {
         const c = this.ctx.controls;
         if (c.source !== 'hid' && c.source !== 'gamepad') return;
+        const r = c.profile?.throttleRest; // a throttle without a spring, set to the centred style by hand, rests below the middle too
+        this.rest.start(this.style !== 'centred' || r === 'bottom' || r === 'parked');
         this.centre?.reset();
         this.lesson?.reset();
         c.restartGate();
@@ -300,7 +310,8 @@ export class InputHost {
             toggleArm: () => {
                 const a = ctx.controls.profile?.arm;
                 return !!a && (a.kind === 'key' || (a.kind === 'button' && !!a.toggle));
-            }
+            },
+            rest: this.rest
         });
         return this.centre;
     }
@@ -397,11 +408,12 @@ export class InputHost {
         // device's link meter (v0.9 lane E)
         const pad = c.kind === 'gamepad' ? c.gamepad : undefined;
         const meter = c.kind === 'hid' ? c.hid?.link : c.kind === 'gamepad' ? c.gamepad?.link : undefined;
-        ctx.controls.useDevice(pad ? () => pad.pollNow() : null, meter ? (now) => meter.stats(now) : null);
+        const dji = c.kind === 'hid' ? c.hid?.device as unknown : null;
+        ctx.controls.useDevice(pad ? () => pad.pollNow() : null, meter ? (now) => meter.stats(now) : null, dji instanceof DjiRc2Device ? () => dji.away : null);
         // a new input starts easy play from the ground: motors off until its first flying input
         if (c.kind !== prev?.kind) { this.easy.reset(); this.game.reset(); this.lesson?.reset(); }
         // the centred style starts every new controller from the ground; its style comes from app/builtin/throttle-style.ts
-        if (c.kind !== prev?.kind || c.profile !== prev?.profile) this.centre?.reset();
+        if (c.kind !== prev?.kind || c.profile !== prev?.profile) { this.rest.clear(); this.centre?.reset(); }
         this.installStyle();
         if (c.kind === 'touch') this.touch = this.makeTouch();
         this.keyboard.setActive(c.kind === 'keyboard');

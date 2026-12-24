@@ -143,9 +143,9 @@ describe('the old helper program for those who have it (devices/helper-watch.ts)
     function helper(o: { up: () => boolean; state?: string }) {
         let made = 0;
         const flown: { close(): Promise<void> }[] = [];
-        const asked: string[] = [];
         const permissions = o.state ? perm(o.state) : null;
-        const w = new W.HelperWatch({ everyMs: 15, permissions, ready: (d) => flown.push(d), asking: () => asked.push('asking'),
+        const asked: (boolean | 'may ask')[] = [];
+        const w = new W.HelperWatch({ everyMs: 15, permissions, ready: (d) => flown.push(d), asking: (on) => asked.push(on), mayAsk: () => asked.push('may ask'),
             device: () => { made++; return new R.Rc2BridgeDevice({ socket: () => new FakeSocket(o.up()) as never, permissions }); } });
         return { w, flown, asked, made: () => made };
     }
@@ -162,7 +162,7 @@ describe('the old helper program for those who have it (devices/helper-watch.ts)
         expect(x.made()).toBe(n);
         await x.flown[0]!.close();
     });
-    it('quiet tries only when no question can come: prompt makes no socket, granted connects; asked by the pilot, the question may come', async () => {
+    it('quiet tries only when no question can come: prompt makes no socket and says that Chrome would ask, granted connects, denied none; asked by the pilot, the question may come', async () => {
         const quiet = helper({ up: () => true, state: 'prompt' });
         expect(await quiet.w.once()).toBe(false);
         expect(quiet.made()).toBe(0);
@@ -170,10 +170,11 @@ describe('the old helper program for those who have it (devices/helper-watch.ts)
         expect(await granted.w.once()).toBe(true);
         expect(granted.made()).toBe(1);
         await granted.flown[0]!.close();
-        expect(await quiet.w.once(true)).toBe(true);
-        expect(quiet.asked).toEqual(['asking']);
-        await quiet.flown[0]!.close();
         const denied = helper({ up: () => true, state: 'denied' });
+        expect(quiet.asked).toEqual(['may ask']);
+        expect(await quiet.w.once(true)).toBe(true);
+        expect(quiet.asked).toEqual(['may ask', true, false]);
+        await quiet.flown[0]!.close();
         expect(await denied.w.once(true)).toBe(false);
         expect(denied.made()).toBe(0);
     });
@@ -182,7 +183,7 @@ describe('the old helper program for those who have it (devices/helper-watch.ts)
         x.w.start(); // quiet: 'prompt', so no socket
         x.w.start(true);
         expect(await until(() => x.flown.length === 1)).toBe(true);
-        expect(x.asked).toEqual(['asking']);
+        expect(x.asked).toEqual(['may ask', true, false]);
         await x.flown[0]!.close();
     });
     it('stopped while a try is under way (another screen, a controller over USB): it hands nothing over', async () => {

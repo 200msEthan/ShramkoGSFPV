@@ -5,17 +5,15 @@
 //    (asking) and connects; a failed attempt while the question is open waits for the answer and connects again at
 //    once on Allow (one press); a refusal then is 'denied'; 'granted' or a browser that knows none of the names:
 //    connects as before, no asking line.
-//  - the helper watch (devices/helper-watch.ts): asked by the pilot, the page says that Chrome is asking; Allow connects
-//    without a second press; 'denied' makes no connection.
+//  - the helper watch (devices/helper-watch.ts): by itself it never makes Chrome ask, 'prompt' and 'denied' make no connection;
+//    asked by the pilot, the page says that Chrome is asking, and Allow connects without a second press.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../packages/prefs/test/helpers';
 import { fakeDocument } from './helpers/fake-dom';
-import type { FakeElement } from './helpers/fake-dom';
 
 type BridgeMod = typeof import('../../../apps/fly/src/devices/dji-rc2-bridge');
 type WatchMod = typeof import('../../../apps/fly/src/devices/helper-watch');
-type PanelMod = typeof import('../../../apps/fly/src/ui/rc-setup-panel');
-let R: BridgeMod, W: WatchMod, P: PanelMod;
+let R: BridgeMod, W: WatchMod;
 
 class FakeSocket {
     static made: FakeSocket[] = [];
@@ -61,7 +59,6 @@ beforeAll(async () => {
     vi.stubGlobal('WebSocket', FakeSocket);
     R = await import('../../../apps/fly/src/devices/dji-rc2-bridge');
     W = await import('../../../apps/fly/src/devices/helper-watch');
-    P = await import('../../../apps/fly/src/ui/rc-setup-panel');
 });
 
 const flush = async (n = 8): Promise<void> => { for (let i = 0; i < n; i++) await Promise.resolve(); };
@@ -142,15 +139,30 @@ describe('Rc2BridgeDevice and the Local Network Access question', () => {
 });
 
 describe('the helper watch while Chrome asks', () => {
-    it('asked by the pilot: the page is told Chrome is asking; Allow connects without a second press; the setup screen has the words', async () => {
+    it('while Chrome would ask: no connection, so no question; allowed elsewhere meanwhile: it connects', async () => {
         FakeSocket.made = [];
         const perm = new FakePerm('prompt');
         const flown: unknown[] = [];
-        const asking = vi.fn();
-        const w = new W.HelperWatch({ permissions: perms(perm), ready: (d) => flown.push(d), asking, device: () => new R.Rc2BridgeDevice({ permissions: perms(perm) }) });
+        const w = new W.HelperWatch({ everyMs: 5, permissions: perms(perm), ready: (d) => flown.push(d), device: () => new R.Rc2BridgeDevice({ permissions: perms(perm) }) });
+        w.start();
+        await new Promise((r) => setTimeout(r, 40));
+        expect(FakeSocket.made).toHaveLength(0);
+        perm.set('granted');
+        for (let i = 0; i < 100 && !FakeSocket.made.length; i++) await new Promise((r) => setTimeout(r, 5));
+        FakeSocket.made[0].values();
+        await flush();
+        expect(flown).toHaveLength(1);
+        w.stop();
+    });
+    it('asked by the pilot: the page is told that Chrome is asking; Allow connects without a second press, and the word goes away', async () => {
+        FakeSocket.made = [];
+        const perm = new FakePerm('prompt');
+        const flown: unknown[] = [];
+        const asking: boolean[] = [];
+        const w = new W.HelperWatch({ permissions: perms(perm), ready: (d) => flown.push(d), asking: (on) => asking.push(on), device: () => new R.Rc2BridgeDevice({ permissions: perms(perm) }) });
         w.start(true);
         await flush();
-        expect(asking).toHaveBeenCalledTimes(1);
+        expect(asking).toEqual([true]);
         FakeSocket.made[0].refuse();
         await flush();
         expect(flown).toHaveLength(0);
@@ -159,14 +171,8 @@ describe('the helper watch while Chrome asks', () => {
         FakeSocket.made[1].values();
         await flush();
         expect(flown).toHaveLength(1);
-        const p = P.rcSetupPanel({ name: 'DJI RC 2', product: 0x1021, system: 'windows', close: document.createElement('button'), again: () => undefined, pick: () => undefined, back: () => undefined });
-        p.show('refused');
-        p.asking();
-        const say = (p.el as unknown as FakeElement).querySelector('[data-testid="rc-setup-helper"]')!;
-        expect(say.hidden).toBe(false);
-        expect(say.textContent).toContain('Chrome is asking whether this site may reach apps on this device');
-        expect(say.textContent).toContain('Allow');
-        p.stop();
+        expect(asking).toEqual([true, false]);
+        w.stop();
     });
     it('denied: no connection at all', async () => {
         FakeSocket.made = [];

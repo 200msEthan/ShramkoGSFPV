@@ -1,13 +1,15 @@
 // The rehearsal: ShramkoControllerSetup.exe, a virtual DJI controller (virtual-controller.mjs over USB/IP) and the machine's
 // real Google Chrome, step by step. Only for a test machine with the USB/IP client installed (.github/workflows/
-// rc2-rehearsal.yml installs it): it changes drivers, writes a Chrome policy and trusts a test certificate. It refuses to
-// run anywhere else.
+// rc2-rehearsal.yml installs it): it changes drivers, installs a service, writes a Chrome policy and trusts a test
+// certificate. It refuses to run anywhere else.
 //
 //   node tools/rc-setup/rehearsal/run.mjs --exe <ShramkoControllerSetup.exe> --out <folder> [--steps a,b] [--skip-setup]
 //        [--libusb <folder of the unpacked libusb-win32 archive>] [--site <folder of a release build>]
 //
-// --steps       only these steps (see STEPS at the end; "core" is the owner's story from the refusal to the second Undo)
+// --steps       only these steps (see the lists at the end; "core" is the owner's story from the refusal to the second Undo,
+//               "allTurns" the changes between DJI's programs and the simulator, "part" what is installed and removed)
 // --skip-setup  the negative control: everything as always, only the program is never run. The run must fail.
+// --stop-service  the second negative control: the service is stopped after Setup, so the step "turns" must fail
 // --site        the steps "site" and "siteDriver" open this release build of the simulator with the same virtual controller
 // Result: <out>/result.json, one line per step on the screen, exit code 0 only when every step passed.
 
@@ -18,6 +20,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { benchHeadless } from '../../bench/src/chrome.mjs';
+import { turnsSteps } from './turns-steps.mjs';
 import { UsbipServer, VirtualController } from './virtual-controller.mjs';
 
 const HERE = fileURLToPath(new URL('./', import.meta.url)), ROOT = resolve(HERE, '../../..');
@@ -223,14 +226,23 @@ const onlyChannel = (d) => Object.keys(d).every((k) => /^USB\\VID_2CA3&PID_102[0
 
 /** A clean start for a step: the RC 2 is attached, its channel has no driver of ours, the page holds nothing. */
 async function fresh() {
+    await chrome();
     await letGo();
     if (!rc2) { rc2 = usbip.plug('1-1', new VirtualController({ kind: 'rc2' })); rc2.play(); }
     rc2.awake = true;
     if (!usbip.attached('1-1')) await attach('1-1');
     const s = await until((x) => x.controllers.length > 0, 'the controller is there');
-    if (s.controllers.some((c) => c.interfaces.some(onWinUsb)) && !SKIP_SETUP) await setup('--undo', '--quiet');
-    return until((x) => x.controllers.length === 1 && channel(x)?.problem === 28, 'the stick channel has no driver');
+    if ((s.service.installed || s.controllers.some((c) => c.interfaces.some(onWinUsb))) && !SKIP_SETUP) await setup('--undo', '--quiet');
+    const bare = (x) => x.controllers.length === 1 && channel(x)?.problem === 28;
+    const now = await until((x) => channel(x) && (bare(x) || channel(x).started || channel(x).service === ''), 'Windows has settled');
+    if (!bare(now) && !SKIP_SETUP) { // a step that broke off left the other driver behind
+        await noOtherDriver();
+    }
+    return until(bare, 'the stick channel has no driver');
 }
+
+/** a plug-in has settled: with the service running it ends set up, without it with the driver Windows chose */
+const settled = (s) => s.controllers.length === 1 && (s.service.good ? s.verdict === 'ready' : s.controllers[0].interfaces.every((i) => i.problem === 28 || i.started));
 
 const STEPS = {
     /** a pilot's computer without DJI's program: the channel has no driver */
@@ -349,7 +361,7 @@ const STEPS = {
         await sleep(1000);
         const r = await setup('--setup', '--quiet');
         note('programLog', r.json?.log);
-        check('Setup works again while the page tries, and the controller answers it', r.code === 0 && r.json?.outcome === 'done' && r.json.answered === true && r.json.sticks?.length === 6 && r.json.changed === true, r);
+        check('Setup works again while the page tries: the controller answers, or the page had the channel first', r.code === 0 && r.json?.changed === true && (r.json.outcome === 'in-use-by-browser' || (r.json.outcome === 'done' && r.json.answered === true && r.json.sticks?.length === 6)), r);
         const c = await waiting;
         note('claim', c);
         check('the waiting page gets the channel', c.ok, c);
@@ -367,6 +379,7 @@ const STEPS = {
     async noId() {
         await fresh();
         await setup('--setup', '--quiet');
+        await ps('Stop-Service ShramkoControllerSetup'); // the service would do it first, see below
         const gone = await ps(`Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' | ForEach-Object { Remove-ItemProperty -Path ($_.PSPath + '\\Device Parameters') -Name DeviceInterfaceGUIDs }`);
         usbip.unplug('1-1');
         await until((x) => x.verdict === 'no-controller', 'gone');
@@ -385,6 +398,10 @@ const STEPS = {
         check('the waiting page gets the channel', c.ok, c);
         if (c.ok) flies(await rc('read', 0, 2500));
         await letGo();
+        // the same with the service running: it adds the id by itself
+        await ps(`Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' | ForEach-Object { Remove-ItemProperty -Path ($_.PSPath + '\\Device Parameters') -Name DeviceInterfaceGUIDs }`);
+        await replugged('1-1');
+        await until((x) => x.verdict === 'ready' && channel(x).guid, 'the service has added the id');
         const u = await setup('--undo', '--quiet');
         check('Undo works', u.code === 0 && u.json?.outcome === 'undone', u);
     },
@@ -458,7 +475,7 @@ const STEPS = {
             const r = await running;
             await until((x) => x.verdict === 'no-controller', 'gone');
             await attach('1-1');
-            const s = await until((x) => x.controllers.length === 1 && (channel(x)?.problem === 28 || channel(x)?.started), 'back');
+            const s = await until(settled, 'back');
             const c = channel(s), whole = c.service === '' ? c.problem === 28 && !c.guid : s.verdict === 'ready';
             seen[after] = `${r.code} ${r.json?.outcome} -> ${c.service || 'no driver'}, ${s.verdict}`;
             check(`cable out after ${after} ms: its own words, and the channel is whole afterwards`, whole && r.json !== null && ['done', 'already', 'unplugged', 'silent', 'no-controller', 'in-use-by-browser'].includes(r.json.outcome), { run: r, status: c });
@@ -473,6 +490,7 @@ const STEPS = {
     async forbidden() {
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'nothing is connected');
+        await setup('--undo', '--quiet'); // nothing left from the steps before
         usbip.plug('1-2', new VirtualController({ kind: 'goggles', serial: 'TESTSERIAL0002' }));
         await attach('1-2');
         const s = await until((x) => x.otherDji, 'the other DJI device is there');
@@ -529,6 +547,7 @@ const STEPS = {
      * that comes out at many moments: never "nothing was changed" when something was.
      */
     async partly() {
+        await chrome();
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'nothing is connected');
         const c5 = usbip.plug('1-3', new VirtualController({ kind: 'c5', serial: 'TESTSERIAL0003' }));
@@ -562,24 +581,28 @@ const STEPS = {
         // the same in the window, in two languages: the words come through the pipe of the part with rights
         for (const [lang, found, press, then, undo, taken] of Object.entries(WORDS.partly).map(([l, t]) => [l, ...t])) {
             const w = await drive(lang, `partly-${lang}-1-setup`, found, press, then);
-            check(`${lang}: the window says that one can fly, what is done and what to close`, w.thenMs >= 0 && !w.error && (w.after ?? []).join(' ').includes(WORDS.oneOfTwo[lang]) && (w.after ?? []).join(' ').includes('DJI Assistant 2'), w);
+            check(`${lang}: the window says that one can fly, what is done and what to close`, w.thenMs >= 0 && !w.error && (w.after ?? []).join(' ').includes(WORDS.oneOfTwo[lang][0]) && (w.after ?? []).join(' ').includes(WORDS.oneOfTwo[lang][1]), w);
             const u = await drive(lang, `partly-${lang}-2-undo`, found, undo, taken);
             check(`${lang}: "${undo}" takes it back`, u.thenMs >= 0 && !u.error && state(await status()) === 'none libusb0', u);
         }
 
         await setup('--setup', '--quiet');
         await holder.release();
+        const freed = Date.now();
+        await until((s) => s.verdict === 'ready', 'freed: the service finishes by itself');
+        note('finishedByItselfMs', Date.now() - freed);
         const done = await setup('--setup', '--quiet');
-        check('freed: the same press finishes', done.code === 0 && done.json?.outcome === 'done' && done.json.changed === true && done.json.answered === true && done.json.state === 'ready', done);
+        check('nothing is left to press', done.code === 0 && done.json?.outcome === 'already' && done.json.changed === false && done.json.answered === true, done);
 
         const mine = await rc('poll', 1, 250, 15000);
         check('control: the page holds the second channel', mine.ok, mine);
         const u = await setup('--undo', '--quiet');
         note('undoLog', u.json?.log);
-        check('Undo: one of two, changed', half(u, true) && state(u.json) === 'none winusb', u);
+        check('Undo while the page holds one: refused, and everything stays set up', u.code === 4 && u.json?.outcome === 'busy' && u.json.changed === false && u.json.service.good, u);
+        await until((s) => s.verdict === 'ready', 'both channels are set up again');
         await letGo();
         const rest = await setup('--undo', '--quiet');
-        check('freed: Undo takes back the rest', rest.code === 0 && rest.json?.outcome === 'undone' && state(rest.json) === 'none libusb0', rest);
+        check('freed: Undo takes everything back', rest.code === 0 && rest.json?.outcome === 'undone' && state(rest.json) === 'none libusb0', rest);
 
         // the cable comes out at many moments between the start and the end of a whole job, in both directions
         const cuts = {}, whole = { '--setup': (await setup('--setup', '--quiet')).ms, '--undo': (await setup('--undo', '--quiet')).ms };
@@ -593,7 +616,7 @@ const STEPS = {
             const x = await running;
             await until((s) => s.verdict === 'no-controller', 'gone');
             await attach('1-3');
-            const s = await until((s) => s.controllers.length === 1 && s.controllers[0].interfaces.length === 2 && s.controllers[0].interfaces.every(bare), 'back'), to = state(s);
+            const s = await until((s) => s.controllers[0]?.interfaces.length === 2 && settled(s), 'back'), to = state(s);
             cuts[`${job} ${after}`] = `${x.code} ${x.json?.outcome}${x.json?.part ? ` ${x.json.part.done}/${x.json.part.of}` : ''}, changed ${x.json?.changed}: ${from} -> ${to}`;
             check(`${job}, cable out after ${after} ms: what it says is true`, x.json !== null && (from === to || x.json.changed === true) && [0, 1].every((n) => channel(s, n).service === '' || channel(s, n).started), { x, s });
             const end = await setup(job, '--quiet');
@@ -609,7 +632,7 @@ const STEPS = {
         await until((x) => x.verdict === 'no-controller', 'gone');
     },
 
-    /** another USB socket, and a controller without a serial number: does the setup stay? (a fact for the texts, no pass or fail) */
+    /** another USB socket, and a controller without a serial number: new to Windows each time, set up by the service */
     async socket() {
         await fresh();
         await setup('--setup', '--quiet');
@@ -619,29 +642,34 @@ const STEPS = {
         usbip.plug('1-2', new VirtualController({ kind: 'goggles', serial: 'TESTSERIAL0002' }));
         await attach('1-2');
         await attach('1-1');
-        const s = await until((x) => x.controllers.length === 1 && (channel(x).problem === 28 || channel(x).started), 'back in another socket');
+        const s = await until((x) => x.verdict === 'ready', 'ready in another socket');
         note('withSerialInAnotherSocket', s.verdict);
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'gone');
         const bare = usbip.plug('1-4', new VirtualController({ kind: 'rc2', serial: null }));
         bare.play();
         await attach('1-4');
-        await until((x) => channel(x)?.problem === 28, 'a controller without a serial number');
+        await until((x) => x.verdict === 'ready', 'a controller without a serial number is ready with no press');
         const r = await setup('--setup', '--quiet');
-        check('Setup works without a serial number', r.code === 0 && r.json?.answered, r);
+        check('it answers', r.code === 0 && r.json?.outcome === 'already' && r.json.answered, r);
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'gone');
         await attach('1-4');
-        const same = await until((x) => x.controllers.length === 1 && (channel(x).problem === 28 || channel(x).started), 'back in the same socket');
+        const same = await until((x) => x.verdict === 'ready', 'back in the same socket');
         note('withoutSerialInTheSameSocket', same.verdict);
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'gone');
         await attach('1-2');
         await attach('1-4');
-        const other = await until((x) => x.controllers.length === 1 && (channel(x).problem === 28 || channel(x).started), 'back in another socket');
+        const other = await until((x) => x.verdict === 'ready', 'back in another socket');
         note('withoutSerialInAnotherSocket', other.verdict);
         await detachAll();
         await until((x) => x.verdict === 'no-controller', 'gone');
+        // Windows keeps an entry for every one of these sockets; Undo takes the driver choice off all of them
+        const kept = async () => (await ps(`(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2CA3&PID_1021&MI_00' -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath).Service -eq 'WinUSB' } | Measure-Object).Count`)).out.trim();
+        note('entriesWithOurDriver', await kept());
+        const u = await setup('--undo', '--quiet');
+        check('Undo with nothing connected takes them all', u.code === 0 && u.json?.outcome === 'undone' && await kept() === '0', { u, kept: await kept() });
     },
 
     /** the window itself: four languages, a real mouse on the green button, on "Undo" */
@@ -710,7 +738,7 @@ const ids = async () => (await ps(`(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControl
 async function visitSite(name) {
     if (!SITE) throw new Error('--site is needed for this step');
     const { visit } = await import('./site-step.mjs');
-    await visit(name, { SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, note, check, log, sleep, SKIP_SETUP, sh, HERE });
+    await visit(name, { SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, note, check, log, sleep, SKIP_SETUP, sh, ps, HERE, LIBUSB, hold: (v) => rc2.hold(v) });
 }
 
 async function until2(f, limit) {
@@ -721,8 +749,8 @@ async function until2(f, limit) {
 }
 
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
-async function drive(lang, shot, waitFor, click = '', then = '') {
-    const r = await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'window.ps1'), '-Exe', EXE, '-Lang', lang, '-Shot', join(OUT, shot),
+async function drive(lang, shot, waitFor, click = '', then = '', { exe = EXE, args = '' } = {}) {
+    const r = await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'window.ps1'), '-Exe', exe, ...(args ? ['-More', args] : []), '-Lang', lang, '-Shot', join(OUT, shot),
         ...(waitFor ? ['-WaitFor', b64(waitFor)] : []), ...(click ? ['-Click', b64(click), '-Then', b64(then)] : [])], { limit: 150000 });
     let j = null;
     try { j = JSON.parse(r.out.trim().split(/\r?\n/).pop()); } catch { j = { error: `${r.code} ${r.out.slice(-1500)} ${r.err.slice(-1500)}` }; }
@@ -761,6 +789,20 @@ $names | ForEach-Object { pnputil.exe /delete-driver $_ /uninstall /force | Out-
     log(`   other driver removed: ${(r.out + r.err).trim().replace(/\s*\r?\n\s*/g, ' | ')}`);
 }
 
+/**
+ * The other driver gone and the RC 2 as new. Windows keeps the entry of a channel whose driver was uninstalled, without a driver
+ * and without a problem, also over a plug-in; without the entry it looks at the channel again and finds no driver (problem 28).
+ */
+async function noOtherDriver() {
+    await removeOtherDriver();
+    const r = await ps(`Get-PnpDevice -InstanceId 'USB\\VID_2CA3&PID_1021&MI_00\\*' -ErrorAction SilentlyContinue | ForEach-Object { pnputil.exe /remove-device $_.InstanceId | Out-Host }`);
+    log(`   the channel's entry: ${(r.out + r.err).trim().replace(/\s*\r?\n\s*/g, ' | ')}`);
+    usbip.unplug('1-1');
+    await until((x) => x.verdict === 'no-controller', 'the RC 2 has left');
+    await sleep(1000);
+    await attach('1-1');
+}
+
 /** Opens the first device of the libusb-win32 driver and keeps it open until told. */
 function holdLibusb() {
     const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `
@@ -787,9 +829,11 @@ if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Ma
 
 const CORE = ['attach', 'refused', 'setup', 'samePage', 'whileFlying', 'replug', 'undo', 'second'];
 const EXTRA = ['noId', 'silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'partly', 'socket', 'window', 'rights'];
-const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra');
-const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : [n]);
-for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }
+const TURNS = ['turns', 'turnsPeek', 'turnsRestart', 'turnsBackground', 'turnsWhere', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'guarded', 'upgrade', 'whileDji', 'cost'];
+Object.assign(STEPS, turnsSteps({ HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb }));
+const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra,allTurns,part');
+const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : n === 'allTurns' ? TURNS : n === 'part' ? PART : [n]);
+for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, allTurns, part, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }
 
 let web = null;
 try {
