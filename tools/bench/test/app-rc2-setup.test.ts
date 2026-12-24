@@ -424,7 +424,7 @@ describe('the words in four languages', () => {
         }
         for (const l of ['en', 'es', 'pl', 'ru']) {
             const d = read(l);
-            expect(Object.values(d).join(' ')).not.toMatch(/bridge|python|мост|puente|\bmost\b/i);
+            expect(Object.values(d).join(' ')).not.toMatch(/bridge|python|\u043c\u043e\u0441\u0442|puente|\bmost\b/i);
             expect(d['usb.setup.step2']).toContain('Set up my controller');
             expect(d['usb.setup.honest']).toContain('Undo');
             for (const k of ['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']) expect(d[k].length).toBeLessThan(90);
