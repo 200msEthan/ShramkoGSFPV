@@ -1,23 +1,27 @@
 // Lane rc2 page probe (docs/wip/rc2.md, stage 3): the DJI RC 2 on the simulator page.
 //   usb      a fake navigator.usb with the owner's RC 2 (USB 2CA3:1021, interface 0 FF.43.01 with bulk 1 in/out,
 //            interface 2 FF.42.01, as measured on 2026-11-13) that answers every DUML stick request with a DUML stick
-//            reply (the recorded frame layout, values from the probe's hands). The Controls screen's "My controller is
-//            not in the list": look, the verdict 'rc2', "Fly with this controller"; the wizard (the hands follow its
-//            screens as in hid-source-probe.mjs) to the check screen; there the roll stick moves from the centre to the
-//            right and the check screen's frames follow; Fly; the left stick goes up from the centre and the drone
-//            climbs (+1 m or more, armed). +1 m and 2.5 s are the estimates of centre-throttle-probe.mjs.
-//   refused  the same device whose claimInterface rejects (Chrome on Windows with DJI's driver): the helper says the
-//            claim failed in plain words, no flight.
-//   bridge   (after usb, same browser profile, so the saved setup of 'hid:2ca3:1021:DJI RC 2:12:d' opens the check at
-//            once) the Shramko RC bridge (tools/rc-bridge) must be running on ws://127.0.0.1:47310: no WebSocket is made
-//            on page load; "Fly through the RC bridge" connects, the check screen opens, stick frames arrive.
-//            With BRIDGE_EXPECT=blocked (the page served with a CSP that lacks the bridge) the pass is the reverse:
-//            the helper says the bridge does not answer and the browser logged a CSP refusal.
+//            reply (the recorded frame layout, values from the probe's hands). One press of the DJI button on the
+//            Controls screen: the check screen of the recognised controller, no wizard; there the roll stick moves from
+//            the centre to the right and the check screen's frames follow; Fly; the left stick goes up from the centre
+//            and the drone climbs (+1 m or more, armed). +1 m and 2.5 s are the estimates of centre-throttle-probe.mjs.
+//   refused  Windows before the one-time setup (docs/wip/rc2-setup.md): the same device whose claimInterface rejects.
+//            One press: the setup screen with one green download button; then "the driver" comes (the device returns as
+//            a new USBDevice object): the check screen by itself, no second press and no second chooser.
+//   later    the RC 2 granted before: nothing saved: the check screen with no press; saved (the usb run's state): the
+//            flight with no press; there it is unplugged and plugged in again and its frames go on by themselves.
+//   shots    the device choice, the setup screen of each kind and the check screen at 1920x1080, 1366x768 and 844x390
+//            in en and ru; the setup must fit the screen without scrolling and its green button be the largest thing.
+//   bridge   (after usb, its saved setup) the old helper program (tools/rc-bridge) must be running on
+//            ws://127.0.0.1:47310: with the page allowed to reach it the check screen or the flight comes with no press.
+//            With BRIDGE_EXPECT=blocked (the page served with a CSP that lacks the helper's address) the pass is the
+//            reverse: nothing connects and the browser logged a CSP refusal.
 //            On an https base (the live site) the probe first grants Chrome's Local Network Access permission for the
 //            site (grantLoopback: what a pilot's Allow does; lane rc2-lna) and records which call worked.
-//   bridge-nogrant  (only when named) a fresh profile without that grant: what the helper says, after how many ms.
+//   bridge-lna  (only when named) the small link on the setup screen while Chrome asks for that permission.
 // Pass needs every check of every run. Against a build of origin/main (no RC 2 support) usb and refused must fail.
-// Usage: node rc2-probe.mjs <base with the locale, e.g. http://localhost:5393/en> <out.json> [usb,refused,bridge]
+// Usage: node rc2-probe.mjs <base with the locale, e.g. http://localhost:5393/en> <out.json> [usb,refused,later,shots]
+// later and bridge read the usb run's saved setup (<out>-state.json): run usb first, or in the same call.
 // Prints ONE last line of JSON {pass, checks}; exit 0 only on pass.
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -29,7 +33,7 @@ const require = createRequire(ROOT + '/tools/bench/package.json');
 const { chromium } = require('playwright');
 const base = process.argv[2] ?? 'http://localhost:5393/en';
 const outFile = process.argv[3] ?? ROOT + '/.cache/rc2-probe.json';
-const only = process.argv[4] ? process.argv[4].split(',') : ['usb', 'refused', 'bridge'];
+const only = process.argv[4] ? process.argv[4].split(',') : ['usb', 'refused', 'later', 'shots'];
 const bridgeBlocked = process.env.BRIDGE_EXPECT === 'blocked';
 const fakeAnswer = process.env.RC2_FAKE_ANSWER === 'timer' ? 'timer' : 'message';
 const bridgePort = Number(process.env.RC2_BRIDGE_PORT) || 0;
@@ -39,7 +43,7 @@ const RUN_LIMIT_MS = 120000; // a run takes 30-60 s (2026-11-13 runs); twice the
 const scene = '887f27aa'; // open sky above the spawn (centre-throttle-probe.mjs)
 mkdirSync(dirname(outFile), { recursive: true });
 
-/** In the page, before the app: navigator.usb with one fake RC 2 and hands that follow the wizard; WebSocket counted. */
+/** In the page, before the app: the system's name, navigator.usb with one fake RC 2 and hands that follow the wizard; WebSocket counted. */
 function installFakeRc2(cfg) {
     const counts = { sockets: 0, requests: 0, replies: 0, claims: 0 };
     window.__rc2Probe = counts;
@@ -114,22 +118,33 @@ function installFakeRc2(cfg) {
     };
     const iface = (n, sub, eps) => ({ interfaceNumber: n, alternates: [{ interfaceClass: 0xff, interfaceSubclass: sub, interfaceProtocol: 1, endpoints: eps }] });
     const bulk = [{ endpointNumber: 1, direction: 'in', type: 'bulk' }, { endpointNumber: 1, direction: 'out', type: 'bulk' }];
+    if (cfg.system) {
+        const [name, platform] = { windows: ['Windows', 'Win32'], linux: ['Linux', 'Linux x86_64'], mac: ['macOS', 'MacIntel'] }[cfg.system];
+        Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: name, mobile: false, brands: [], getHighEntropyValues: async () => ({ platform: name }) }), configurable: true });
+        Object.defineProperty(Navigator.prototype, 'platform', { get: () => platform, configurable: true });
+    }
     const queue = [];
     let wake = null;
     const pending = [];
     const mc = new MessageChannel();
     mc.port1.onmessage = () => { if (pending.length) queue.push(pending.shift()); wake?.(); };
-    const dev = {
-        vendorId: 0x2ca3, productId: 0x1021, productName: 'DJI RC 2', manufacturerName: 'DJI', opened: false, configuration: null,
+    // the bus: `driver` = the browser may take the channel; a replug gives a new object, the old one only throws
+    const bus = { driver: !cfg.refuse, granted: [], chooser: 0, silent: !!cfg.silent, foreign: !!cfg.foreign };
+    window.__rc2Usb = bus;
+    const gone = () => new DOMException('The device was disconnected.', 'NotFoundError');
+    const makeDev = () => ({
+        vendorId: 0x2ca3, productId: cfg.foreign ? 0x1020 : 0x1021, productName: cfg.foreign ? 'C5' : 'DJI RC 2', left: false, manufacturerName: 'DJI', opened: false, configuration: null,
         configurations: [{ configurationValue: 1, interfaces: [iface(0, 0x43, bulk), iface(2, 0x42, [])] }],
-        async open() { this.opened = true; },
+        async open() { if (this.left) throw gone(); this.opened = true; },
         async close() { this.opened = false; },
         async selectConfiguration(v) { this.configuration = { configurationValue: v }; },
-        async claimInterface() { counts.claims++; if (cfg.refuse) throw new DOMException('Unable to claim interface.', 'NetworkError'); },
+        async claimInterface() { counts.claims++; if (!bus.driver) throw new DOMException('Unable to claim interface.', 'NetworkError'); },
         async releaseInterface() {},
         async transferOut(_ep, d) {
+            if (this.left) throw gone();
             counts.requests++;
-            const b = reply(d[6] | (d[7] << 8), values());
+            if (bus.silent) return { status: 'ok', bytesWritten: d.length };
+            const b = reply(d[6] | (d[7] << 8), bus.foreign ? [9999, 7, 7, 7, 7, 7] : values());
             // the answer arrives as a task of its own, as a USB completion does (a message, not a timer: in flight the
             // page ran timers about 9 times a second); the real answer time was not measured
             // RC2_FAKE_ANSWER=timer: the earlier fake, the answer 2 ms after its request (estimate)
@@ -138,13 +153,23 @@ function installFakeRc2(cfg) {
             return { status: 'ok', bytesWritten: d.length };
         },
         async transferIn() {
-            while (!queue.length) await new Promise((r) => { wake = r; });
+            while (!queue.length && !this.left) await new Promise((r) => { wake = r; });
+            if (this.left) throw gone();
             counts.replies++;
             const b = queue.shift();
             return { status: 'ok', data: new DataView(b.buffer) };
         }
-    };
-    const usb = { requestDevice: async () => dev, getDevices: async () => [], addEventListener() {}, removeEventListener() {} };
+    });
+    let dev = makeDev();
+    if (cfg.granted) bus.granted.push(dev);
+    const usb = new EventTarget();
+    const tell = (type, device) => { const e = new Event(type); e.device = device; usb.dispatchEvent(e); };
+    usb.requestDevice = async () => { bus.chooser++; if (!bus.granted.includes(dev)) bus.granted.push(dev); return dev; };
+    usb.getDevices = async () => bus.granted.slice();
+    bus.unplug = () => { const d = dev; d.left = true; d.opened = false; bus.granted = bus.granted.filter((x) => x !== d); wake?.(); tell('disconnect', d); };
+    bus.plug = () => { queue.length = 0; dev = makeDev(); bus.granted.push(dev); tell('connect', dev); };
+    // Windows put its driver on the channel: the controller comes back as a new device the browser may take
+    bus.install = () => { bus.unplug(); bus.driver = true; bus.plug(); };
     Object.defineProperty(Navigator.prototype, 'usb', { get: () => usb, configurable: true });
 }
 
@@ -157,17 +182,36 @@ const state = (page) => page.evaluate(() => {
         wizard: w ? (w.stage ? `${w.id}/${w.stage}` : w.id) : null, profileKey: w?.profile?.deviceKey ?? null,
         key: src?.key ?? null, reports: src?.reports ?? null, badReports: src?.badReports ?? null,
         armed: !!hd?.armed, crashed: !!hd?.crashed, alt: hd?.altitude ?? null, radio: !!document.querySelector('.screen.radio'),
-        probe: window.__rc2Probe, axes: window.__rc2Axes ?? null,
+        probe: window.__rc2Probe, chooser: window.__rc2Usb?.chooser ?? null, axes: window.__rc2Axes ?? null,
+        source: g?.controls?.source ?? null, sampleAge: g?.controls ? performance.now() - g.controls.lastSampleAt : null,
         throttle: g?.throttle ? (({ resolved, setting, centre, now }) => ({ resolved, setting, centre, now }))(g.throttle()) : null,
         card: (() => { const c = document.querySelector('.arm-card'); return c && !c.classList.contains('hidden') ? (c.querySelector('.reason')?.textContent ?? '').slice(0, 200) : null; })()
     };
 });
-/** the Controls screen's helper, opened (a <details>) */
-async function openHelper(page) {
-    // lane connect C2: a page that connected by itself is already past the device choice (wizard or check screen)
+/** the Controls screen is up (a page that connected by itself is already past the device choice) */
+async function controlsUp(page) {
     await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && (document.querySelector('.screen.radio .choice button') || window.__gsfpv?.radio?.wizard?.state), null, { timeout: 120000 });
-    await page.evaluate(() => { const d = document.querySelector('[data-testid=usb-look]'); if (d) d.open = true; });
 }
+/** the setup screen as the pilot sees it: what it offers, and whether it fits the screen without scrolling */
+const panelOf = (page) => page.evaluate(() => {
+    const p = document.querySelector('[data-testid=rc-setup]');
+    if (!p) return { kind: null };
+    const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const inView = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; };
+    const btns = [...p.querySelectorAll('a, button')].filter(shown);
+    const area = (e) => { const r = e.getBoundingClientRect(); return r.width * r.height; };
+    const main = [...p.querySelectorAll('.rc-setup-main > *, .rc-setup-say, h1')].filter(shown);
+    return {
+        kind: p.dataset.kind, state: p.dataset.state, text: p.innerText.replace(/\s+/g, ' ').slice(0, 900),
+        href: p.querySelector('[data-action=rc-setup-get]')?.getAttribute('href') ?? null,
+        steps: p.querySelectorAll('[data-testid=rc-setup-steps] li').length,
+        greens: btns.filter((b) => b.classList.contains('primary')).length,
+        deadEnd: !!p.querySelector('[data-action=usb-rc2-fly]'),
+        big: btns.sort((a, b) => area(b) - area(a))[0]?.dataset.action ?? null,
+        fits: [...p.querySelectorAll('*')].filter(shown).every(inView), mainFits: main.every(inView),
+        bottom: Math.round(p.getBoundingClientRect().bottom)
+    };
+});
 /** the frames the check screen gets: a tap on the HID source's frame callback */
 const tapFrames = (page) => page.evaluate(() => {
     const src = window.__gsfpv?.radio?.hid;
@@ -294,32 +338,31 @@ async function stackOf(cdp) {
     return Promise.race([paused, new Promise((r) => setTimeout(() => r('no pause in 10 s (not in script?)'), 10000))]);
 }
 
-if (only.includes('usb') || only.includes('bridge')) usbCtx = await browser.newContext(ctxOpts);
+if (only.includes('usb')) usbCtx = await browser.newContext(ctxOpts);
 
 if (only.includes('usb')) {
-    await usbCtx.addInitScript(installFakeRc2, { refuse: false, answer: fakeAnswer, bridgePort });
+    await usbCtx.addInitScript(installFakeRc2, { refuse: false, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('usb', usbCtx, async (page, note) => {
         await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
         step('usb: loaded');
-        await openHelper(page);
-        step('usb: helper open');
-        await page.locator('[data-action=usb-look]').click();
-        await page.waitForSelector('[data-testid=usb-look-verdict]', { timeout: 10000 });
-        note.verdict = await page.getAttribute('[data-testid=usb-look-verdict]', 'data-verdict');
-        checks['usb.verdictRc2'] = note.verdict === 'rc2';
-        await page.locator('[data-action=usb-rc2-fly]').click();
+        await controlsUp(page);
         const t0 = Date.now();
+        await page.locator('[data-action=radio-connect-dji]').click();
         note.path = [];
         let s = await state(page);
-        while (Date.now() - t0 < 150000) {
+        while (Date.now() - t0 < 20000) {
             s = await state(page);
             if (note.path[note.path.length - 1] !== s.wizard) note.path.push(s.wizard);
             if (s.wizard === 'check') break;
-            await page.waitForTimeout(200);
+            await page.waitForTimeout(50);
         }
-        note.checkAfterS = Math.round((Date.now() - t0) / 1000);
-        step(`usb: wizard ${s.wizard} after ${note.checkAfterS} s`);
+        note.checkAfterMs = Date.now() - t0;
+        step(`usb: ${s.wizard} after ${note.checkAfterMs} ms, path ${note.path.join(' > ')}`);
         checks['usb.checkScreen'] = s.wizard === 'check' && s.profileKey === 'hid:2ca3:1021:DJI RC 2:12:d' && s.key === s.profileKey && s.badReports === 0;
+        checks['usb.noWizard'] = note.path.filter(Boolean).join() === 'check';
+        checks['usb.onePress'] = s.chooser === 1;
+        note.recognised = await page.evaluate(() => (document.querySelector('.screen.radio')?.innerText ?? '').match(/[^\n]*DJI RC 2[^\n]*/g)?.slice(0, 4) ?? null);
+        checks['usb.recognised'] = !!note.recognised?.some((x) => /Recognised: DJI RC 2/.test(x));
         // the sticks move on the check screen: roll from the centre to the right
         await page.evaluate(() => { window.__rc2Hands.fixed = { A: 0, E: 0, T: 0, R: 0, arm: false }; });
         await tapFrames(page);
@@ -332,8 +375,8 @@ if (only.includes('usb')) {
         note.axesRest = rest;
         note.axesMoved = moved;
         const diff = rest && moved ? moved.map((v, i) => Math.abs(v - rest[i])) : [];
-        // one axis moved by most of its travel, the others stayed (which index is roll depends on the wizard's mapping)
-        checks['usb.sticksMoveOnCheck'] = diff.length === 6 && diff.filter((d) => d > 0.8).length === 1 && diff.filter((d) => d > 0.1).length === 1;
+        // roll (the first value) moved by most of its travel, the others stayed
+        checks['usb.sticksMoveOnCheck'] = diff.length === 6 && diff[0] > 0.8 && diff.filter((d) => d > 0.1).length === 1;
         await page.waitForTimeout(1200); // the check screen watches where the throttle rests
         await page.locator('[data-action=wizard-done]').click();
         await page.waitForFunction(() => !document.querySelector('.screen.radio'), null, { timeout: 15000 });
@@ -343,7 +386,7 @@ if (only.includes('usb')) {
         await curCdp.send('Profiler.enable');
         await curCdp.send('Profiler.start');
         note.profiling = true;
-        // the arm switch the wizard took (the left dial) stays where it was on the check screen: centred style needs none
+        // no arm switch: the centred style starts the motors with the stick
         await page.evaluate(() => { const w = window.__rc2Watch; if (w) Object.assign(w, { maxAge: 0, ageOver100: 0, maxFrame: 0, frames: 0, blocks: {}, replies0: window.__rc2Probe?.replies ?? 0, t0: performance.now() }); window.__rc2Hands.fixed.T = 0.6; });
         note.climb = [];
         for (let i = 0; i < 10; i++) { await page.waitForTimeout(250); const x = await state(page); note.climb.push({ alt: x.alt, motors: x.throttle?.centre?.arm ?? null, crashed: x.crashed }); }
@@ -368,22 +411,109 @@ if (only.includes('usb')) {
 
 if (only.includes('refused')) {
     const ctx = await browser.newContext(ctxOpts);
-    await ctx.addInitScript(installFakeRc2, { refuse: true, answer: fakeAnswer, bridgePort });
+    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('refused', ctx, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
-        await openHelper(page);
-        await page.locator('[data-action=usb-look]').click();
-        await page.locator('[data-action=usb-rc2-fly]').click({ timeout: 10000 });
-        await page.waitForFunction(() => document.querySelector('[data-testid=usb-rc2-say]')?.getAttribute('data-state') === 'claim', null, { timeout: 10000 });
-        note.say = await page.textContent('[data-testid=usb-rc2-say]');
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+        await controlsUp(page);
+        await page.locator('[data-action=radio-connect-dji]').click();
+        await page.waitForSelector('[data-testid=rc-setup]', { timeout: 10000 });
+        note.panel = await panelOf(page);
+        checks['refused.setupScreen'] = note.panel.kind === 'setup' && note.panel.steps === 3 && /\/releases\/download\/controller-setup-v[\d.]+\/ShramkoControllerSetup\.exe$/.test(note.panel.href ?? '');
+        checks['refused.oneGreenButton'] = note.panel.greens === 1 && !note.panel.deadEnd;
+        checks['refused.plainWords'] = !/bridge|python/i.test(note.panel.text);
+        await page.waitForTimeout(3500);
         const s = await state(page);
-        note.probe = s.probe;
-        // lane connect C2: the helper is named a small helper program, never a bridge
-        checks['refused.saysClaimFailed'] = /could not open the controller's stick channel/.test(note.say) && /helper program/.test(note.say) && !/bridge/i.test(note.say);
-        checks['refused.stillOnControls'] = s.radio && s.wizard === null && s.probe.claims === 1;
+        note.claims = s.probe.claims;
+        checks['refused.watchesQuietly'] = s.probe.claims >= 3 && s.probe.claims <= 8 && s.chooser === 1 && s.radio && s.wizard === null;
+        const t0 = Date.now();
+        await page.evaluate(() => window.__rc2Usb.install());
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 });
+        note.checkAfterDriverMs = Date.now() - t0;
+        const b = await state(page);
+        checks['refused.goesOnByItself'] = b.wizard === 'check' && b.key === 'hid:2ca3:1021:DJI RC 2:12:d' && b.chooser === 1;
+        checks['refused.flyReady'] = await page.locator('[data-action=wizard-done]').isEnabled();
     });
     checks['refused.noPageErrors'] = (errorsOf.refused ?? ['not run']).length === 0;
     await ctx.close();
+}
+
+if (only.includes('later')) {
+    const stateFile = outFile.replace(/\.json$/, '-state.json');
+    const fresh = await browser.newContext(ctxOpts);
+    await fresh.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await run('later-fresh', fresh, async (page, note) => {
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 120000 });
+        const s = await state(page);
+        note.chooser = s.chooser;
+        checks['later.nothingSavedNoPress'] = s.wizard === 'check' && s.chooser === 0 && s.key === 'hid:2ca3:1021:DJI RC 2:12:d';
+    });
+    await fresh.close();
+    const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
+    await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    await run('later', known, async (page, note) => {
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && window.__gsfpv?.controls?.source === 'hid' && !document.querySelector('.screen.radio'), null, { timeout: 120000 });
+        await page.waitForTimeout(1000);
+        const s = await state(page);
+        checks['later.fliesWithNoPress'] = s.chooser === 0 && !s.radio && s.sampleAge < 500;
+        await page.evaluate(() => window.__rc2Usb.unplug());
+        await page.waitForTimeout(2500);
+        const off = await state(page);
+        note.offSampleAge = off.sampleAge;
+        note.saysLost = await page.evaluate(() => /DJI controller stopped sending/.test(document.body.innerText));
+        const t0 = Date.now();
+        await page.evaluate(() => window.__rc2Usb.plug());
+        await page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 300, null, { timeout: 10000 }).catch(() => undefined);
+        note.backAfterMs = Date.now() - t0;
+        await page.waitForTimeout(600);
+        const on = await state(page);
+        note.onSampleAge = on.sampleAge;
+        note.saysBack = await page.evaluate(() => /DJI controller is back/.test(document.body.innerText));
+        checks['later.replugStops'] = off.sampleAge > 2000 && note.saysLost;
+        checks['later.replugGoesOn'] = on.sampleAge < 500 && note.saysBack && !on.radio && on.chooser === 0;
+    });
+    checks['later.noPageErrors'] = [...(errorsOf.later ?? ['not run']), ...(errorsOf['later-fresh'] ?? ['not run'])].length === 0;
+    await known.close();
+}
+
+if (only.includes('shots')) {
+    const dir = outFile.replace(/\.json$/, '-shots');
+    mkdirSync(dir, { recursive: true });
+    out.shots = [];
+    const kinds = { setup: { refuse: true, system: 'windows' }, rights: { refuse: true, system: 'linux' }, busy: { refuse: true, system: 'mac' }, silent: { system: 'windows', silent: true }, differs: { system: 'windows', foreign: true }, check: { system: 'windows' } };
+    for (const lang of ['en', 'ru']) for (const [w, hgt] of [[1920, 1080], [1366, 768], [844, 390]]) {
+        for (const [kind, cfg] of Object.entries(kinds)) {
+            // every size in both languages for the setup; the other kinds at the middle size, the check screen in en
+            if (kind !== 'setup' && w !== 1366) continue;
+            if (kind === 'check' && lang !== 'en') continue;
+            const ctx = await browser.newContext({ ...ctxOpts, viewport: { width: w, height: hgt }, colorScheme: 'dark' });
+            await ctx.addInitScript(installFakeRc2, { ...cfg, answer: fakeAnswer, bridgePort });
+            await run(`shots-${kind}-${lang}-${w}`, ctx, async (page, note) => {
+                const b = base.replace(/\/en$/, `/${lang}`);
+                await page.goto(`${b}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+                await controlsUp(page);
+                await page.waitForTimeout(700);
+                if (kind === 'setup') {
+                    await page.screenshot({ path: `${dir}/choice-${lang}-${w}x${hgt}.png` });
+                    note.choice = await page.evaluate(() => ['radio-connect', 'radio-connect-dji'].map((a) => { const r = document.querySelector(`[data-action=${a}]`).getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.bottom <= innerHeight && r.right <= innerWidth }; }));
+                    checks[`shots.choice.${lang}.${w}`] = note.choice.every((r) => r.inView) && Math.abs(note.choice[0].w - note.choice[1].w) <= 1;
+                }
+                await page.locator('[data-action=radio-connect-dji]').click();
+                await page.waitForSelector(kind === 'check' ? '[data-action=wizard-done]' : `[data-testid=rc-setup][data-kind=${kind}]`, { timeout: 15000 });
+                await page.waitForTimeout(500);
+                await page.screenshot({ path: `${dir}/${kind}-${lang}-${w}x${hgt}.png` });
+                if (kind === 'check') return;
+                note.panel = await panelOf(page);
+                out.shots.push({ kind, lang, w, fits: note.panel.fits, big: note.panel.big, bottom: note.panel.bottom });
+                // the first screen holds the whole panel; on the phone held sideways at least the button, the steps and the status line
+                checks[`shots.${kind}.${lang}.${w}.fits`] = w === 844 ? note.panel.mainFits : note.panel.fits;
+                if (kind === 'setup') checks[`shots.${kind}.${lang}.${w}.greenLargest`] = note.panel.big === 'rc-setup-get';
+            });
+            checks[`shots.${kind}.${lang}.${w}.noPageErrors`] = (errorsOf[`shots-${kind}-${lang}-${w}`] ?? ['not run']).length === 0;
+            await ctx.close();
+        }
+    }
 }
 
 /**
@@ -419,88 +549,9 @@ const permStates = (page) => page.evaluate(async () => {
     return r;
 });
 
-if (only.includes('bridge')) {
-    if (!only.includes('usb')) await usbCtx.addInitScript(installFakeRc2, { refuse: false, answer: fakeAnswer, bridgePort });
-    await run('bridge', usbCtx, async (page, note, csp) => {
-        if (!bridgeBlocked) await grantLoopback(page, note);
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
-        if (base.startsWith('https:')) note.permissions = await permStates(page);
-        await openHelper(page);
-        await page.waitForTimeout(1500);
-        note.socketsBeforePress = (await state(page)).probe.sockets;
-        // lane connect C2 (a): with the saved RC 2 setup and Chrome not asking, the page reaches the helper by itself
-        // (a socket at load is allowed then); with the CSP blocking it, the quiet try fails and the press shows the line
-        note.autoConnected = !!(await state(page)).wizard;
-        if (!note.autoConnected) await page.locator('[data-action=usb-rc2-bridge]').click();
-        // connected: the Controls screen moves on to the check (the helper and its line leave the page)
-        // 'asking' (Chrome's loopback question is 'prompt' on http://localhost) is passed on the way: the socket still
-        // connects; the first poll saw it in the fixes run of 2026-11-13 although the check screen came (race, not a fault)
-        await page.waitForFunction(() => { const s = document.querySelector('[data-testid=usb-bridge-say]')?.getAttribute('data-state'); return (s && s !== 'opening' && s !== 'asking') || !!window.__gsfpv?.radio?.wizard?.state; }, null, { timeout: 10000 }).catch(() => undefined);
-        const said = await page.evaluate(() => { const e = document.querySelector('[data-testid=usb-bridge-say]'); return e ? { state: e.getAttribute('data-state'), text: e.textContent } : null; });
-        note.sayState = said ? said.state : 'flying';
-        note.say = said?.text ?? '';
-        if (bridgeBlocked) {
-            checks['bridge.blockedSaysNoBridge'] = note.sayState === 'nobridge' && /does not answer/.test(note.say);
-            checks['bridge.blockedByCsp'] = csp.some((m) => /ws:\/\/127\.0\.0\.1:47310/.test(m));
-            return;
-        }
-        checks['bridge.connected'] = note.sayState === 'flying';
-        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 }).catch(() => undefined);
-        const a = await state(page);
-        await page.waitForTimeout(2000);
-        const b = await state(page);
-        note.check = { wizard: b.wizard, key: b.key, reportsIn2s: (b.reports ?? 0) - (a.reports ?? 0), badReports: b.badReports };
-        await tapFrames(page);
-        await page.waitForTimeout(300);
-        note.axes = (await state(page)).axes;
-        checks['bridge.checkScreenAtOnce'] = b.wizard === 'check' && b.key === 'hid:2ca3:1021:DJI RC 2:12:d';
-        // 2 s of frames: at least 50 (the real bridge gave 63 per second on 2026-11-13; 25 per second is the floor here)
-        checks['bridge.framesFlow'] = note.check.reportsIn2s >= 50 && b.badReports === 0;
-        checks['bridge.cspQuiet'] = csp.length === 0;
-    });
-    checks['bridge.noPageErrors'] = (errorsOf.bridge ?? ['not run']).length === 0;
-}
-
-// bridge-nogrant (only when asked for): a fresh profile on an https base without the Local Network Access grant, the
-// path of a pilot who has not answered Chrome's prompt yet (headless: the prompt never gets an answer). Records what the
-// helper says and after how many ms; passes when the line says something other than 'opening' within 10 s and the page
-// threw nothing. No grant, no Allow: what the pilot sees after Allow is the 'bridge' run.
-if (only.includes('bridge-nogrant')) {
-    const ctx = await browser.newContext(ctxOpts);
-    await ctx.addInitScript(installFakeRc2, { refuse: true, answer: fakeAnswer, bridgePort });
-    await run('bridge-nogrant', ctx, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
-        if (base.startsWith('https:')) note.permissions = await permStates(page);
-        await openHelper(page);
-        await refuseFirst(page);
-        const t0 = Date.now();
-        await page.locator('[data-action=usb-rc2-bridge]').click();
-        await page.waitForFunction(() => { const s = document.querySelector('[data-testid=usb-bridge-say]')?.getAttribute('data-state'); return (s && s !== 'opening') || !!window.__gsfpv?.radio?.wizard?.state; }, null, { timeout: 10000 }).catch(() => undefined);
-        note.afterMs = Date.now() - t0;
-        const said = await page.evaluate(() => { const e = document.querySelector('[data-testid=usb-bridge-say]'); return e ? { state: e.getAttribute('data-state'), text: e.textContent } : null; });
-        note.sayState = said ? said.state : 'flying';
-        note.say = said?.text ?? '';
-        // 3 s later: still the same line (a pending prompt is not given up), and how many sockets the page made
-        await page.waitForTimeout(3000);
-        note.sayStateAfter3s = await page.evaluate(() => document.querySelector('[data-testid=usb-bridge-say]')?.getAttribute('data-state') ?? 'gone');
-        note.sockets = (await state(page)).probe.sockets;
-        checks['bridgeNoGrant.answered'] = !!note.sayState && note.sayState !== 'opening';
-    });
-    checks['bridgeNoGrant.noPageErrors'] = (errorsOf['bridge-nogrant'] ?? ['not run']).length === 0;
-    await ctx.close();
-}
-
-// bridge-lna (only when named; lane rc2-lna): Chrome's question simulated in the page, on any base, so the page's own
-// handling is seen in a browser: navigator.permissions.query('loopback-network') answers a fake status, and while it is
-// not 'granted' the page's sockets go to a closed port (as Chrome blocks them). 'prompt': the helper shows the asking
-// line and keeps it 3 s; after the fake Allow (state 'granted' and a change event) the wizard opens with no second
-// press. 'denied': the no-answer line (site settings), no socket. The bridge must be running, as for 'bridge'.
-/** lane connect C2: in a fresh profile the helper is offered after the stick channel was refused (helperOffered) */
-async function refuseFirst(page) {
-    await page.locator('[data-action=usb-look]').click();
-    await page.locator('[data-action=usb-rc2-fly]').click({ timeout: 10000 });
-    await page.waitForSelector('[data-action=usb-rc2-bridge]', { timeout: 10000 });
-}
+// The page tries the old helper by itself only when Chrome lets it with no question: on an http base Chrome's answer
+// for 'loopback-network' is 'prompt' (measured on 2026-11-13), so the probe answers it as 'granted' or 'prompt' or
+// 'denied' in the page; while it is not granted the page's sockets go to a closed port, as Chrome blocks them.
 const installFakeLna = ({ mode }) => {
     const st = new EventTarget();
     st.state = mode;
@@ -510,39 +561,59 @@ const installFakeLna = ({ mode }) => {
     const Inner = window.WebSocket;
     window.WebSocket = class extends Inner { constructor(u, ...r) { super(st.state === 'granted' ? u : 'ws://127.0.0.1:9/', ...r); } };
 };
+if (only.includes('bridge')) {
+    const ctx = await browser.newContext({ ...ctxOpts, storageState: outFile.replace(/\.json$/, '-state.json') });
+    await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
+    if (!base.startsWith('https:')) await ctx.addInitScript(installFakeLna, { mode: 'granted' });
+    await run('bridge', ctx, async (page, note, csp) => {
+        if (!bridgeBlocked) await grantLoopback(page, note);
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
+        if (base.startsWith('https:')) note.permissions = await permStates(page);
+        await page.waitForFunction(() => window.__gsfpv?.status === 'ready', null, { timeout: 120000 });
+        await page.waitForFunction(() => window.__gsfpv?.controls?.source === 'hid' || !!window.__gsfpv?.radio?.wizard?.state, null, { timeout: bridgeBlocked ? 5000 : 15000 }).catch(() => undefined);
+        const a = await state(page);
+        note.reached = a.wizard ?? (a.source === 'hid' ? 'flight' : 'controls');
+        note.sampleAge = a.sampleAge;
+        if (bridgeBlocked) {
+            checks['bridge.blockedStaysOnControls'] = note.reached === 'controls';
+            checks['bridge.blockedByCsp'] = csp.some((m) => /ws:\/\/127\.0\.0\.1:47310/.test(m));
+            return;
+        }
+        checks['bridge.connectsWithNoPress'] = (note.reached === 'check' || note.reached === 'flight') && a.chooser === 0;
+        checks['bridge.cspQuiet'] = csp.length === 0;
+    });
+    checks['bridge.noPageErrors'] = (errorsOf.bridge ?? ['not run']).length === 0;
+    await ctx.close();
+}
+
+// bridge-lna (only when named; lane rc2-lna): a pilot who keeps DJI Assistant 2 presses the small link on the setup
+// screen and comes back to the page. 'prompt': the page says that Chrome is asking; after the fake Allow the check screen
+// opens with no second press. 'denied': no socket. The helper must be running, as for 'bridge'.
 if (only.includes('bridge-lna')) {
     for (const mode of ['prompt', 'denied']) {
         const ctx = await browser.newContext(ctxOpts);
-        await ctx.addInitScript(installFakeRc2, { refuse: true, answer: fakeAnswer, bridgePort });
+        await ctx.route('https://github.com/**', (r) => r.abort());
+        await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
         await ctx.addInitScript(installFakeLna, { mode });
         const name = `bridge-lna-${mode}`;
         await run(name, ctx, async (page, note) => {
             await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
-            await openHelper(page);
-            await refuseFirst(page);
-            const sayOf = () => page.evaluate(() => { const e = document.querySelector('[data-testid=usb-bridge-say]'); return e ? { state: e.getAttribute('data-state'), text: e.textContent } : { state: 'gone', text: '' }; });
-            await page.locator('[data-action=usb-rc2-bridge]').click();
-            note.clicks = 1;
-            await page.waitForFunction(() => { const s = document.querySelector('[data-testid=usb-bridge-say]')?.getAttribute('data-state'); return !!s && s !== 'opening'; }, null, { timeout: 10000 }).catch(() => undefined);
-            note.first = await sayOf();
-            if (mode === 'denied') {
-                note.sockets = (await state(page)).probe.sockets;
-                checks['bridgeLna.deniedSaysSettings'] = note.first.state === 'denied' && /site settings/.test(note.first.text);
-                checks['bridgeLna.deniedNoSocket'] = note.sockets === 0;
-                return;
-            }
+            await controlsUp(page);
+            await page.locator('[data-action=radio-connect-dji]').click();
+            await page.locator('[data-testid=rc-setup-keep]').click({ timeout: 10000 });
+            const helperSay = () => page.evaluate(() => document.querySelector('[data-testid=rc-setup-helper]')?.textContent ?? '');
+            note.waiting = await helperSay();
+            note.socketsBeforeBack = (await state(page)).probe.sockets;
+            await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // the pilot is back from the program's page
             await page.waitForTimeout(3000);
-            note.after3s = await sayOf();
-            note.socketsWhileAsking = (await state(page)).probe.sockets;
-            checks['bridgeLna.promptAsks'] = note.first.state === 'asking' && /Allow/.test(note.first.text) && note.after3s.state === 'asking';
-            const t0 = Date.now();
+            note.after3s = await helperSay();
+            note.sockets = (await state(page)).probe.sockets;
+            if (mode === 'denied') { checks['bridgeLna.deniedNoSocket'] = note.sockets === 0; return; }
+            checks['bridgeLna.promptAsks'] = note.socketsBeforeBack === 0 && /Allow/.test(note.after3s);
             await page.evaluate(() => window.__lnaAllow());
-            await page.waitForFunction(() => !!window.__gsfpv?.radio?.wizard?.state, null, { timeout: 15000 }).catch(() => undefined);
-            note.wizardAfterMs = Date.now() - t0;
-            const b = await state(page);
-            note.wizard = b.wizard;
-            note.socketsAfterAllow = b.probe.sockets;
-            checks['bridgeLna.allowConnectsWithOnePress'] = !!b.wizard;
+            await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 }).catch(() => undefined);
+            note.wizard = (await state(page)).wizard;
+            checks['bridgeLna.allowConnects'] = note.wizard === 'check';
         });
         checks[`bridgeLna.${mode}.noPageErrors`] = (errorsOf[name] ?? ['not run']).length === 0;
         await ctx.close();
