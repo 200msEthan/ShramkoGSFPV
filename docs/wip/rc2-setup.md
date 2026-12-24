@@ -21,7 +21,7 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 3. Sticks: the check screen ("Recognised: DJI RC 2"), Fly. No wizard.
 4. Not yet: `ui/rc-setup-panel.ts` in place of the choice, by what is wrong: `setup` (Windows, refused), `rights` (Linux,
    the udev line), `busy` (other systems), `silent` (channel ours, no sticks: switch it on), `differs` (another layout: send
-   the list). The watch goes on under it and opens the check screen by itself. After 2 min of `setup` one line of help.
+   the list). The watch goes on under it and opens the check screen by itself. The press on the download (or 2 min of `setup`) brings one line about Windows' blue window for a new program.
 5. Later visits: a saved setup flies on load (`app/input.ts` resumeInput, as before). Nothing saved but granted: the
    Controls screen opens the check screen with no press (`autoFind`), also when the controller is plugged in later.
 6. In flight: unplugged or lost, the source looks for the same vendor and product once a second and goes on with the same

@@ -68,7 +68,7 @@
   "usb.setup.say.opening": "El mando responde, abriéndolo…",
   "usb.setup.say.absent": "El mando no está conectado ahora. Conéctalo y enciéndelo: esta página sigue sola.",
   "usb.setup.say.differs": "El mando está conectado.",
-  "usb.setup.help": "¿Aún no? El archivo está en tu carpeta Descargas. Windows puede mostrar una ventana azul, «Windows protegió su PC», porque el programa es nuevo y lo tiene poca gente: pulsa «Más información» y luego «Ejecutar de todas formas». En el programa pulsa el botón verde y después Sí.",
+  "usb.setup.help": "El archivo está en tu carpeta Descargas; si Chrome pregunta por él, consérvalo. Windows puede mostrar una ventana azul, «Windows protegió su PC», porque el programa es nuevo y lo tiene poca gente: pulsa «Más información» y luego «Ejecutar de todas formas». En el programa pulsa el botón verde y después Sí.",
   "usb.setup.honest": "DJI Assistant 2 no verá este mando hasta que pulses «Undo» (deshacer) en el mismo programa. El programa no cambia nada más.",
   "usb.setup.keep": "Quiero que DJI Assistant 2 siga funcionando con este mando",
   "usb.setup.helperWait": "Inicia el programa auxiliar como dice esa página y deja su ventana abierta: esta página se conecta sola.",

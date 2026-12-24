@@ -68,7 +68,7 @@
   "usb.setup.say.opening": "Kontroler odpowiada, otwieram go…",
   "usb.setup.say.absent": "Kontroler nie jest teraz podłączony. Podłącz go i włącz: ta strona ruszy dalej sama.",
   "usb.setup.say.differs": "Kontroler jest podłączony.",
-  "usb.setup.help": "Jeszcze nie działa? Plik jest w folderze Pobrane. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo program jest nowy i mało kto go ma: naciśnij „Więcej informacji”, a potem „Uruchom mimo to”. W programie naciśnij zielony przycisk, a potem Tak.",
+  "usb.setup.help": "Plik jest w folderze Pobrane; jeśli Chrome o niego zapyta, zachowaj go. Windows może pokazać niebieskie okno „System Windows ochronił ten komputer”, bo program jest nowy i mało kto go ma: naciśnij „Więcej informacji”, a potem „Uruchom mimo to”. W programie naciśnij zielony przycisk, a potem Tak.",
   "usb.setup.honest": "DJI Assistant 2 nie zobaczy tego kontrolera, dopóki nie naciśniesz „Undo” (cofnij) w tym samym programie. Program nie zmienia niczego więcej.",
   "usb.setup.keep": "Chcę, żeby DJI Assistant 2 nadal działał z tym kontrolerem",
   "usb.setup.helperWait": "Uruchom program pomocniczy tak, jak opisuje tamta strona, i zostaw jego okno otwarte: ta strona połączy się z nim sama.",

@@ -68,7 +68,7 @@
   "usb.setup.say.opening": "The controller answers, opening it…",
   "usb.setup.say.absent": "The controller is not connected right now. Plug it in and switch it on: this page goes on by itself.",
   "usb.setup.say.differs": "The controller is connected.",
-  "usb.setup.help": "Not there yet? The file is in your Downloads folder. Windows may show a blue window “Windows protected your PC”, because the program is new and few people have it: press “More info”, then “Run anyway”. In the program press the green button, then Yes.",
+  "usb.setup.help": "The file is in your Downloads folder; if Chrome asks about it, keep it. Windows may show a blue window “Windows protected your PC”, because the program is new and few people have it: press “More info”, then “Run anyway”. In the program press the green button, then Yes.",
   "usb.setup.honest": "DJI Assistant 2 will not see this controller until you press Undo in the same program. The program changes nothing else.",
   "usb.setup.keep": "I want to keep DJI Assistant 2 working with this controller",
   "usb.setup.helperWait": "Start the helper program as that page says and leave its window open: this page connects to it by itself.",

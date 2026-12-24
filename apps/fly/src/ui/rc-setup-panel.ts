@@ -14,7 +14,10 @@ import type { DjiState } from '../devices/dji-connect';
 import { RC_SETUP, setupFacts, udevLine } from '../devices/rc-setup';
 import type { SystemName } from '../devices/rc-setup';
 
-/** the help line comes after this long on the setup (the lead's brief: about two minutes) */
+/**
+ * The help line (Windows' blue window about a new program, which most pilots meet) comes with the press on the download;
+ * without a press, after this long on the setup.
+ */
 export const HELP_AFTER_MS = 120_000;
 /** a controller gone this long: the pilot may choose it anew (Chrome forgets a controller without a serial number; estimate) */
 export const PICK_AFTER_MS = 5000;
@@ -90,6 +93,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         h('div', { class: 'rc-setup-foot' }, pick, keep, tell, back));
     // started when the setup is shown: a pilot who only switches the controller on needs no word about a download
     let helpTimer: ReturnType<typeof setTimeout> | undefined;
+    const helpNow = (): void => { help.textContent = t('usb.setup.help'); help.hidden = kind !== 'setup'; };
 
     const steps = (keys: string[]): HTMLElement => h('ol', { class: 'rc-setup-steps', 'data-testid': 'rc-setup-steps' }, ...keys.map((k) => h('li', {}, h('span', {}, t(k)))));
 
@@ -103,10 +107,10 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         const parts: HTMLElement[] = [];
         if (k === 'setup') {
             // a new tab: if the file could not be had, this page and the picked controller stay as they are
-            big = h('a', { class: 'btn primary big rc-setup-go', href: RC_SETUP.url, target: '_blank', rel: 'noopener', 'data-action': 'rc-setup-get' }, t('usb.setup.get'));
+            big = h('a', { class: 'btn primary big rc-setup-go', href: RC_SETUP.url, target: '_blank', rel: 'noopener', 'data-action': 'rc-setup-get', onclick: helpNow }, t('usb.setup.get'));
             parts.push(h('div', { class: 'rc-setup-get' }, big, h('p', { class: 'muted small', 'data-testid': 'rc-setup-file', title: RC_SETUP.sha256 ? `SHA-256 ${RC_SETUP.sha256}` : undefined }, `${RC_SETUP.file}, ${setupFacts()}`)),
                 steps(['usb.setup.step1', 'usb.setup.step2', 'usb.setup.step3']));
-            helpTimer ??= setTimeout(() => { help.textContent = t('usb.setup.help'); help.hidden = kind !== 'setup'; }, o.helpAfterMs ?? HELP_AFTER_MS);
+            helpTimer ??= setTimeout(helpNow, o.helpAfterMs ?? HELP_AFTER_MS);
         } else if (k === 'rights') {
             const line = udevLine(o.product);
             const copied = h('span', { class: 'muted small', role: 'status' });

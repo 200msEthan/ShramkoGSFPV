@@ -398,6 +398,17 @@ describe('the setup screen', () => {
         for (const word of ['Downloads', 'Windows protected your PC', 'More info', 'Run anyway']) expect(at(p, 'rc-setup-help').textContent).toContain(word);
         p.stop();
     });
+    it('the press on the download brings the line about Windows\' blue window at once', () => {
+        const p = panel();
+        p.show('refused');
+        expect(at(p, 'rc-setup-help').hidden).toBe(true);
+        (p.main() as unknown as FakeElement).click();
+        expect(at(p, 'rc-setup-help').hidden).toBe(false);
+        expect(at(p, 'rc-setup-help').textContent).toContain('Run anyway');
+        p.show('silent');
+        expect(at(p, 'rc-setup-help').hidden).toBe(true);
+        p.stop();
+    });
     it('the driver is there, no sticks: the setup goes away, "switch it on" stays; opening keeps what is shown', () => {
         const p = panel();
         p.show('refused');
