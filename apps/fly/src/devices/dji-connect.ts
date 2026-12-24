@@ -5,19 +5,14 @@
 // stale, or still be the right one. DjiSteps is the memory of how far it got: the page's trail and the report say it.
 // No DOM: the window's focus comes in through `focus`.
 import { trail } from '../app/trail/trail';
-import { DjiRc2Device, Rc2Error, hasStickChannel } from './dji-rc2-source';
+import { CLAIM_MS, DjiRc2Device, Rc2Error, hasStickChannel } from './dji-rc2-source';
 import type { UsbDeviceLike, UsbHub } from './dji-rc2-source';
 import { lookAt, maskSerial } from './usb-look';
 
 /** the pause between two looks (chosen, not measured) */
 export const WATCH_MS = 1000;
-/**
- * A claim that has said nothing for so long counts as refused, and is kept: on a channel without any driver Chrome 159 for
- * Windows neither takes nor refuses it until a driver comes, and then it is taken (the setup program's rehearsal, GitHub's
- * Windows machines, 2026-12-24). Meanwhile Chrome lets nobody claim or close the device, so a new try could only fail. The
- * time is the rehearsal's own.
- */
-export const CLAIM_MS = 1500;
+/** the pause is so many times longer while it answers in another layout: that rarely changes (a controller still starting up) */
+const DIFFERS_PACE = 5;
 /** an open channel whose attempt never ends (a device leaving at that moment) is given up after this (estimate) */
 export const ATTEMPT_MS = 10_000;
 
@@ -164,8 +159,7 @@ export class DjiWatch {
         if (this.stopped) return;
         this.busy = false;
         if (this.again) { this.now(); return; }
-        // it answered in another layout: it will again, until it is plugged in anew
-        if (this.state !== 'differs') this.timer = setTimeout(this.now, this.o.everyMs ?? WATCH_MS);
+        this.timer = setTimeout(this.now, (this.o.everyMs ?? WATCH_MS) * (this.state === 'differs' ? DIFFERS_PACE : 1));
     }
 
     private async attempt(d: UsbDeviceLike): Promise<void> {
@@ -177,8 +171,10 @@ export class DjiWatch {
             const done = rc.open((s) => {
                 if (this.trying !== rc) return;
                 openAt ||= performance.now();
+                // the next look at a controller that said nothing, or something else: no news until sticks come
+                if (s === 'open' && (this.state === 'silent' || this.state === 'differs')) return;
                 steps.add(s === 'open' ? 'channel open' : 'first sticks');
-                if (s === 'open' && this.state !== 'silent') this.set('opening');
+                if (s === 'open') this.set('opening');
             });
             const ended = done.then(() => true, () => true);
             for (let ms = this.o.claimMs ?? CLAIM_MS; ; ms = this.o.everyMs ?? WATCH_MS) {

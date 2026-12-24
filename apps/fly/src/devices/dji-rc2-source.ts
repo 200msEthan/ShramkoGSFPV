@@ -39,6 +39,13 @@ export const RC2_INFLIGHT = 4;
 /** no stick answer this long after the claim: the controller is silent (estimate) */
 export const RC2_FIRST_MS = 1500;
 /**
+ * A claim that has said nothing for so long counts as refused, and is kept: on a channel without any driver Chrome 159 for
+ * Windows neither takes nor refuses it until a driver comes, and then it is taken (the setup program's rehearsal, GitHub's
+ * Windows machines, 2026-12-24). Meanwhile Chrome lets nobody claim or close the device, so a new try could only fail. The
+ * time is the rehearsal's own.
+ */
+export const CLAIM_MS = 1500;
+/**
  * After the first answer: requests unanswered this long, with nothing heard since the first of them was sent, end the
  * source ('error'), so a controller that stays on the bus but goes silent is said lost (review GR-4). Estimate.
  */
@@ -230,7 +237,8 @@ export class DjiRc2Device {
             await this.stop('closed', false);
             if (my !== this.tries) break; // let go meanwhile
         }
-        if (!wasOpen && this.usb.opened) await this.usb.close().catch(() => undefined);
+        // let go meanwhile: the device may have another owner by now
+        if (my === this.tries && !wasOpen && this.usb.opened) await this.usb.close().catch(() => undefined);
         if (foreign) throw new Rc2Error('differs');
         if (refused) throw new Rc2Error('claim', refused.cause);
         throw new Rc2Error('silent');
@@ -399,7 +407,7 @@ export class DjiRc2Device {
  * says so once on the flight view. The stale rule has already stopped the motors; this only names the cause.
  * The flight view listens (app/builtin/hud.ts: hud.flash with usb.rc2.lost, .lostHelper, .back); 'closed' (the page let go) says nothing.
  */
-type LostListener = (why: 'unplug' | 'error' | 'back', returns: boolean) => void;
+type LostListener = (why: 'unplug' | 'error' | 'back', returns: boolean, device: unknown) => void;
 const lostListeners = new Set<LostListener>();
 
 export function onRadioLost(fn: LostListener): () => void {
@@ -413,7 +421,7 @@ export function onRadioLost(fn: LostListener): () => void {
  */
 export function tellWhenLost(d: { onEnd: ((why: 'unplug' | 'error' | 'closed') => void) | null; onBack?: (() => void) | null }): void {
     const returns = 'onBack' in d;
-    const tell = (why: 'unplug' | 'error' | 'back'): void => { for (const fn of [...lostListeners]) fn(why, returns); };
+    const tell = (why: 'unplug' | 'error' | 'back'): void => { for (const fn of [...lostListeners]) fn(why, returns, d); };
     d.onEnd = (why) => { if (why !== 'closed') tell(why); };
     if (returns) d.onBack = () => tell('back');
 }
@@ -430,7 +438,7 @@ export function namesRc2(keys: readonly string[]): boolean {
  * A later visit: an RC 2 the browser already may open (navigator.usb.getDevices(), no chooser, no user gesture) whose
  * profile key has a saved setup. Returns it as a HID choice (HidSource over DjiRc2Device), or null.
  */
-export async function findSavedRc2(lookup: (key: string) => Profile | null, hub: UsbHub | null = defaultHub()): Promise<Reconnected | null> {
+export async function findSavedRc2(lookup: (key: string) => Profile | null, hub: UsbHub | null = defaultHub(), claimMs = CLAIM_MS): Promise<Reconnected | null> {
     if (!hub?.getDevices) return null;
     let list: UsbDeviceLike[];
     try {
@@ -443,6 +451,13 @@ export async function findSavedRc2(lookup: (key: string) => Profile | null, hub:
         try {
             const rc = new DjiRc2Device(d, { hub });
             tellWhenLost(rc);
+            // a claim without an answer (no driver on the channel) must not hold the page: given back when it comes, and on
+            let claimed = false;
+            const opening = rc.open(() => { claimed = true; });
+            opening.catch(() => undefined);
+            const late = await Promise.race([opening.then(() => false), sleep(claimMs).then(() => !claimed)]);
+            if (late) { void rc.close(); continue; }
+            await opening;
             await src.open(rc as unknown as HIDDevice);
             const profile = lookup(src.key);
             if (profile) return { kind: 'hid', profile, hid: src };

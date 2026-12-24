@@ -67,15 +67,17 @@ export interface UsbLook {
  * Windows says "USB Composite Device" (pilots' reports): by its product id it is the DJI RC 2; others by their own name.
  */
 export function shownName(l: { id: string; name: string }): string {
-    return l.id === `${hex(DJI_VENDOR, 4)}:${hex(DJI_RC2, 4)}` ? 'DJI RC 2' : l.name.replace(/[\s_]*_SN:\.\.\..*$/, '') || l.id;
+    return l.id === `${hex(DJI_VENDOR, 4)}:${hex(DJI_RC2, 4)}` ? 'DJI RC 2' : l.name.replace(/[\s_-]*(?:SN[\s:=_-]*)?\.\.\..*$/i, '') || l.id;
 }
 
 /**
  * A USB product name without the serial number DJI puts into it: "..._SN:1ABC..." and "Goggles3-1234567" (reports
- * R-20261209-0001, R-20261202-0001). Every name the page shows or sends goes through here.
+ * R-20261209-0001, R-20261202-0001), and any other run of 10 or more letters and digits with at least 4 digits, as DJI's serial
+ * numbers are (estimate; a model's name has fewer). Every name the page shows or sends goes through here.
  */
 export function maskSerial(name: string): string {
-    return name.replace(/([_\s-]*SN)\s*[:=]\s*\S+/gi, '$1:...').replace(/^((?:goggles|avata)\w*)-\S+/i, '$1-...').trim();
+    return name.replace(/([_\s-]*SN)\s*[:=]\s*\S+/gi, '$1:...').replace(/^((?:goggles|avata)\w*)-\S+/i, '$1-...')
+        .replace(/[A-Za-z0-9]{10,}/g, (w) => (/[A-Za-z]/.test(w) && w.replace(/\D/g, '').length >= 4 ? '...' : w)).trim();
 }
 
 const hex = (n: number, w: number): string => n.toString(16).toUpperCase().padStart(w, '0');

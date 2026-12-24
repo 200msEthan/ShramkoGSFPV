@@ -13,8 +13,8 @@ import type { ArmSource, Fn, Hint, KnownMatch, Profile, RawFrame, StepResult, St
 import { h, clear } from './dom';
 import { t } from '../i18n';
 import { HidSource, hidDisplayName } from '../devices/hid';
-import { namesRc2, tellWhenLost } from '../devices/dji-rc2-source';
-import type { DjiRc2Device, UsbDeviceLike } from '../devices/dji-rc2-source';
+import { DjiRc2Device, namesRc2, tellWhenLost } from '../devices/dji-rc2-source';
+import type { UsbDeviceLike } from '../devices/dji-rc2-source';
 import type { Rc2BridgeDevice } from '../devices/dji-rc2-bridge';
 import { DjiSteps, DjiWatch, grantedDji } from '../devices/dji-connect';
 import type { DjiState } from '../devices/dji-connect';
@@ -41,6 +41,10 @@ import { LinkReadout, drawFrame, rateOf } from './device-rate';
 import type { DeviceRate } from './device-rate';
 
 export type SourceKind = 'hid' | 'gamepad' | 'touch' | 'keyboard';
+
+/** the flight's own DJI controller, lost and picked again: so many looks whether its source has it back, so far apart (3 s) */
+const OWN_LOOKS = 30;
+const OWN_LOOK_MS = 100;
 
 /** this browser has a saved DJI RC 2 setup: the old helper program may be running for it (devices/helper-watch.ts) */
 function savedRc2(): boolean {
@@ -390,6 +394,31 @@ export class RadioScreen {
      */
     private openDji(d: UsbDeviceLike, look: UsbLook, say: HTMLElement, helperFirst = false): void {
         this.dji?.stop();
+        const cur = this.current;
+        const own = cur?.hid?.device as unknown;
+        if (cur && this.curDev && own instanceof DjiRc2Device && own.vendorId === d.vendorId && own.productId === d.productId) {
+            say.textContent = t('usb.rc2.opening');
+            void this.openOwn(cur, own, () => this.watchDji(d, look, say, helperFirst));
+        } else this.watchDji(d, look, say, helperFirst);
+    }
+
+    /**
+     * The controller the flight reads already, picked again: its check screen over the same source. A second source on the same
+     * device would close it under the first. Lost right now (unplugged, and this pick gave the site its permission back): its
+     * source takes it back within a second or so; when it does not, that source is ended and the pick opens it anew.
+     */
+    private async openOwn(cur: RadioChoice, own: DjiRc2Device, anew: () => void): Promise<void> {
+        const gen = this.gen;
+        for (let i = 0; i < OWN_LOOKS && !own.opened; i++) {
+            await new Promise((r) => setTimeout(r, OWN_LOOK_MS));
+            if (gen !== this.gen) return;
+        }
+        if (own.opened) { this.checkCurrent(cur); return; }
+        void own.close();
+        anew();
+    }
+
+    private watchDji(d: UsbDeviceLike, look: UsbLook, say: HTMLElement, helperFirst: boolean): void {
         const steps = this.steps = new DjiSteps();
         steps.add('picked', { id: look.id, name: look.name, if: look.raw.join(' ') });
         say.textContent = t('usb.rc2.opening');
@@ -427,6 +456,7 @@ export class RadioScreen {
             name: shownName(look),
             product: d.productId,
             system: systemOf(),
+            known: savedRc2(),
             close: this.closeBtn(),
             again: () => watch?.now(),
             back: () => this.choose(),

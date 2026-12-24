@@ -29,6 +29,8 @@ export interface SetupPanelOptions {
     name: string;
     product: number;
     system: SystemName;
+    /** this browser has a saved setup of it: the setup program was most likely run already */
+    known?: boolean;
     /** the screen's Close button */
     close: HTMLElement;
     /** look now */
@@ -77,6 +79,8 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const sayText = h('span', { 'data-testid': 'rc-setup-say' });
     const say = h('p', { class: 'rc-setup-say', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'rc-setup-dot', 'aria-hidden': 'true' }), sayText);
     const help = h('p', { class: 'rc-setup-help', role: 'status', hidden: true, 'data-testid': 'rc-setup-help' });
+    // the setup was done and the channel is still refused: another tab or program has it. The page cannot tell the two apart
+    const other = h('p', { class: 'rc-setup-other', hidden: true, 'data-testid': 'rc-setup-other' }, t('usb.setup.other'));
     const honest = h('p', { class: 'muted small rc-setup-honest', hidden: true }, t('usb.setup.honest'));
     const helperSay = h('p', { class: 'small rc-setup-helper', role: 'status', hidden: true, 'data-testid': 'rc-setup-helper' });
     const pick = h('button', { type: 'button', class: 'btn', hidden: true, 'data-action': 'rc-setup-pick', onclick: () => o.pick() }, t('usb.setup.pick'));
@@ -89,11 +93,11 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const back = h('button', { type: 'button', class: 'rc-setup-link', 'data-action': 'rc-setup-back', onclick: () => o.back() }, t('usb.setup.back'));
     const el = h('div', { class: 'rc-setup', 'data-testid': 'rc-setup' },
         h('div', { class: 'radio-head' }, title, o.close),
-        lead, main, say, help, honest, helperSay,
+        lead, main, say, help, other, honest, helperSay,
         h('div', { class: 'rc-setup-foot' }, pick, keep, tell, back));
     // started when the setup is shown: a pilot who only switches the controller on needs no word about a download
     let helpTimer: ReturnType<typeof setTimeout> | undefined;
-    const helpNow = (): void => { help.textContent = t('usb.setup.help'); help.hidden = kind !== 'setup'; };
+    const helpNow = (): void => { help.textContent = t('usb.setup.help'); help.hidden = other.hidden = kind !== 'setup'; };
 
     const steps = (keys: string[]): HTMLElement => h('ol', { class: 'rc-setup-steps', 'data-testid': 'rc-setup-steps' }, ...keys.map((k) => h('li', {}, h('span', {}, t(k)))));
 
@@ -128,8 +132,9 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         main.replaceChildren(...parts);
         main.hidden = parts.length === 0;
         help.hidden = k !== 'setup' || !help.textContent;
+        other.hidden = help.hidden && !(k === 'setup' && o.known);
         honest.hidden = keep.hidden = k !== 'setup';
-        if (tell) tell.hidden = k !== 'silent' && k !== 'busy';
+        if (tell) tell.hidden = k === 'differs'; // there the list has its own button
     };
 
     return {
@@ -139,12 +144,12 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
             const k = setupKind(s, o.system, kind);
             if (k !== kind) build(k);
             el.setAttribute('data-state', s);
-            const text = t(s === 'refused' ? `usb.setup.say.${k}` : s === 'differs' ? 'usb.setup.say.differs' : s === 'silent' ? 'usb.rc2.silent' : `usb.setup.say.${s}`);
-            // the same words again would make a screen reader repeat them once a second
-            if (sayText.textContent !== text) sayText.textContent = text;
             if (s !== 'absent') goneAt = NaN;
             else if (Number.isNaN(goneAt)) goneAt = performance.now();
             pick.hidden = !(performance.now() - goneAt >= (o.pickAfterMs ?? PICK_AFTER_MS));
+            const text = t(s === 'absent' && !pick.hidden ? 'usb.setup.say.absentPick' : s === 'refused' ? `usb.setup.say.${k}` : s === 'differs' ? 'usb.setup.say.differs' : s === 'silent' ? 'usb.rc2.silent' : `usb.setup.say.${s}`);
+            // the same words again would make a screen reader repeat them once a second
+            if (sayText.textContent !== text) sayText.textContent = text;
         },
         asking() {
             helperSay.hidden = false;
