@@ -129,6 +129,7 @@ namespace Shramko.ControllerSetup
         public static StickChannel GiveBack(StickChannel c, Action<string> log)
         {
             AllowOnly(c.InstanceId);
+            if (Pnp.IsPresent(c.InstanceId)) Guard(c.InstanceId); // connected: it must be the stick channel still
             Release(c, log);
             RemoveEntry(c, log);
             uint parent;

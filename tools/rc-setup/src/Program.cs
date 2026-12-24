@@ -32,7 +32,7 @@ namespace Shramko.ControllerSetup
                 case Options.Kind.Status: return Print(StatusJson(o), Pnp.Read().Controllers.Count == 0 ? 2 : 0);
                 case Options.Kind.Setup:
                 case Options.Kind.Undo: return RunQuiet(o);
-                default: return Print(Head("error").Add("outcome", "bad-arguments").Add("why", o.Error), 4);
+                default: return Print(Head("error").Add("outcome", "bad-arguments").Add("why", Mask.Text(o.Error)), 4);
             }
         }
 
@@ -64,6 +64,7 @@ namespace Shramko.ControllerSetup
         {
             using (var pipe = new NamedPipeClientStream(".", o.Pipe, PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Identification))
             {
+                if (!o.WorkerUndo) Hold();
                 try { pipe.Connect(10000); }
                 catch (TimeoutException) { return 4; } // the window is gone: nobody would see what happens, so nothing is done
                 catch (IOException) { return 4; }
@@ -83,6 +84,14 @@ namespace Shramko.ControllerSetup
             }
         }
 
+        /// <summary>Before the first wait of a setup its own file is opened (OwnFile.cs). When that fails, the setup finds out later and says so.</summary>
+        private static void Hold()
+        {
+            try { OwnFile.Hold(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
         // ---- for tests and scripts ----------------------------------------------------------------------------------------
 
         private static int RunQuiet(Options o)
@@ -94,6 +103,7 @@ namespace Shramko.ControllerSetup
             using (var file = new Log(!Work.IsAdministrator()))
             {
                 Action<string> log = line => { line = Mask.Text(line); lines.Add(clock.ElapsedMilliseconds + " ms  " + line); file.Write(line); };
+                if (o.Mode == Options.Kind.Setup) Hold();
                 Result r = Work.Run(o.Mode == Options.Kind.Undo, o.Device, log);
                 Json j = Head(o.Mode == Options.Kind.Undo ? "undo" : "setup")
                     .Add("outcome", Result.Word(r.Outcome))

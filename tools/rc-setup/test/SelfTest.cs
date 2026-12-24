@@ -20,6 +20,7 @@ namespace Shramko.ControllerSetup.Test
         [STAThread]
         private static int Main(string[] args)
         {
+            if (args.Length == 2 && args[0] == "--own-file") return PlaySetup(args[1]);
             pictures = args.Length > 0 ? args[0] : null;
             System.Windows.Forms.Application.EnableVisualStyles(); // text is drawn as the program draws it
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
@@ -218,6 +219,19 @@ namespace Shramko.ControllerSetup.Test
             Is(Mask.Text(null), "", "null");
         }
 
+        /// <summary>The log and the JSON are sent to us by people: Windows' errors name files with the whole path.</summary>
+        public static void Names_of_people_and_paths_to_their_files_are_hidden()
+        {
+            foreach (string s in new[]
+            {
+                @"Could not find file 'C:\Users\Anna Maria\Downloads\ShramkoControllerSetup.exe'.", @"Access to the path ""D:\Profiles\Anna Maria\x y\a.exe"" is denied.", @"'\\server\home\Anna Maria\a.exe'",
+                @"started from C:\Users\Anna Maria\Downloads\a.exe now", @"c:\users\ANNAMA~1\x.exe", @"\Device\HarddiskVolume3\Users\Anna Maria\a.exe", @"C:\Users\Anna"
+            }) Is(Regex.IsMatch(Mask.Text(s), "anna|maria|annama", RegexOptions.IgnoreCase), false, s + " -> " + Mask.Text(s));
+            Is(Mask.Text(@"Could not find file 'C:\Users\Anna\Downloads\a.exe'."), @"Could not find file '...\a.exe'.", "the file's own name stays");
+            Is(Mask.Text("S-1-5-21-1004336348-1177238915-682003330-1001 can change it"), "S-1-5-21-*** can change it", "Windows' number for a person");
+            foreach (string s in new[] { @"copied to C:\Program Files\Shramko Controller Setup", "S-1-5-32-545 can change it", "DJI: open: DJIBrowser.exe" }) Is(Mask.Text(s), s, "stays");
+        }
+
         public static void Json_can_be_read_back()
         {
             string text = new Json().Add("a", "q\"\\\u0416\n").Add("n", 5).Add("t", true).Add("none", null)
@@ -281,7 +295,7 @@ namespace Shramko.ControllerSetup.Test
         public static void The_window_shows_every_state_in_every_language()
         {
             Snapshot none = new Snapshot(), other = new Snapshot { OtherDji = true }, bare = Connected("", "", false), dji = Connected("libusb0_dji", "oem131.inf", false),
-                ready = Connected("WINUSB", "winusb.inf", true, 1, true), first = Connected("WINUSB", "winusb.inf", true), open = Connected("libusb0_dji", "oem131.inf", false, 1, true, AtWork.Yes),
+                ready = Connected("WINUSB", "winusb.inf", true, 1, true), first = Connected("WINUSB", "winusb.inf", true), open = Connected("libusb0_dji", "oem131.inf", false, 1, true, AtWork.Yes), hidden = Connected("libusb0_dji", "oem131.inf", false, 1, true, AtWork.Background),
                 over = Connected("", "", false, 1, true), stays = new Snapshot { Part = new StayState { Installed = true, Running = true, Good = true } }, two = Connected("", "", false, 2);
             foreach (string lang in Texts.Languages)
             {
@@ -341,6 +355,9 @@ namespace Shramko.ControllerSetup.Test
                     look("43-changing-over", over, null, false, true);
                     look("44-nothing-connected-part-there", stays, null, true, true);
                     look("45-part-not-installed", dji, Outcome.StayFailed, true, false);
+                    look("48-with-hidden-part", hidden, null, false, true);
+                    look("49-done-with-hidden-part", hidden, Outcome.WithHidden, false, true);
+                    look("50-part-failed-all-taken-back", dji, Outcome.StayTakenBack, true, false);
                     look("46-undo-part-not-removed", stays, Outcome.StayLeft, true, true);
                     look("47-undo-busy", ready, Outcome.Busy, false, true);
                     Snapshot half = TwoChannels(true);

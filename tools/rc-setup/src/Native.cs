@@ -219,6 +219,28 @@ namespace Shramko.ControllerSetup
         public static extern bool K32EnumProcessModulesEx(IntPtr process, [Out] IntPtr[] modules, uint size, out uint needed, uint which);
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
         public static extern uint K32GetModuleBaseNameW(IntPtr process, IntPtr module, System.Text.StringBuilder name, uint size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern uint K32GetModuleFileNameExW(IntPtr process, IntPtr module, System.Text.StringBuilder name, uint size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool MoveFileExW(string from, string to, uint how);
+        public const uint MOVEFILE_REPLACE_EXISTING = 1, MOVEFILE_WRITE_THROUGH = 8;
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr CreateBoundaryDescriptorW(string name, uint flags);
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        public static extern void DeleteBoundaryDescriptor(IntPtr boundary);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool AddSIDToBoundaryDescriptor(ref IntPtr boundary, byte[] sid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr CreatePrivateNamespaceW(ref SECURITY_ATTRIBUTES rights, IntPtr boundary, string prefix);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        public static extern IntPtr OpenPrivateNamespaceW(IntPtr boundary, string prefix);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ClosePrivateNamespace(IntPtr handle, uint flags);
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SECURITY_ATTRIBUTES { public int Size; public IntPtr Descriptor; public int Inherit; }
         [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ProcessIdToSessionId(uint id, out uint session);
@@ -230,8 +252,6 @@ namespace Shramko.ControllerSetup
         [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ReadProcessMemory(IntPtr process, IntPtr address, [Out] byte[] buffer, IntPtr size, out IntPtr read);
-        [DllImport("kernel32.dll", ExactSpelling = true)]
-        public static extern IntPtr GetCurrentProcess();
 
         // ---- Windows tells the service of a USB device that comes or goes --------------------------------------------------
 

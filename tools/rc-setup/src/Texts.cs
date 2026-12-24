@@ -13,7 +13,7 @@ namespace Shramko.ControllerSetup
         Done, Already, Silent, Declined, NoAnswer, NotStarted, Unfinished, Unplugged, Busy, Restart, NoInf, Failed, FailedLeft,
         NoController, Undone, UndoneDriver, NothingToUndo, Details,
         UndoUnplugged, SetupPart, UndoPart, PartUsable, PartBusy, PartFailed, PartFailedLeft, PartUnplugged, PartPressAgain, PartPressUndo,
-        OneMoreStep, WithDji, ChangingOver, DoneWithDji, StayFailed, StayLeft, ServiceDescription
+        OneMoreStep, WithDji, ChangingOver, DoneWithDji, WithHidden, DoneWithHidden, StayFailed, StayTakenBack, StayLeft, ServiceDescription
     }
 
     internal static class Texts
@@ -63,15 +63,15 @@ namespace Shramko.ControllerSetup
                 "Nic innego nie zmienia się ani w komputerze, ani w kontrolerze.",
                 "Больше ничего не меняется ни в компьютере, ни в пульте." } },
             { T.TakesTurns, new[] {
-                "DJI's programs keep working. While one of them is open, the controller belongs to it. When you close it, the simulator gets the controller back by itself.",
-                "Los programas de DJI siguen funcionando. Mientras uno está abierto, el mando es suyo. Cuando lo cierras, el simulador recupera el mando solo.",
-                "Programy DJI działają dalej. Gdy któryś jest otwarty, kontroler należy do niego. Gdy go zamkniesz, symulator sam odzyska kontroler.",
-                "Программы DJI работают как раньше. Пока одна из них открыта, пульт у неё. Когда вы её закроете, симулятор сам получит пульт обратно." } },
+                "DJI's programs keep working. While one of them is open, the controller belongs to it. When you close it, the simulator gets the controller back by itself. A hidden part of the DJI program can delay that.",
+                "Los programas de DJI siguen funcionando. Mientras uno está abierto, el mando es suyo. Cuando lo cierras, el simulador recupera el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "Programy DJI działają dalej. Gdy któryś jest otwarty, kontroler należy do niego. Gdy go zamkniesz, symulator sam odzyska kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Программы DJI работают как раньше. Пока одна из них открыта, пульт у неё. Когда вы её закроете, симулятор сам получит пульт обратно. Скрытая часть программы DJI может это задержать." } },
             { T.StaysHere, new[] {
-                "One small part of this program stays on the computer for that. \"Undo\" removes it and takes everything back.",
-                "Para eso, una pequeña parte de este programa se queda en el ordenador. «Deshacer» la elimina y lo deja todo como estaba.",
-                "Do tego jedna mała część tego programu zostaje na komputerze. „Cofnij” usuwa ją i przywraca wszystko.",
-                "Для этого на компьютере остаётся маленькая часть этой программы. «Отменить» удаляет её и возвращает всё как было." } },
+                "One small part of this program stays on the computer for that. \"Undo\" removes it and takes everything back. If something switches that part off (an antivirus, for example), DJI's programs do not see the controller: open this program and press the green button.",
+                "Para eso, una pequeña parte de este programa se queda en el ordenador. «Deshacer» la elimina y lo deja todo como estaba. Si algo la desactiva (un antivirus, por ejemplo), los programas de DJI no ven el mando: abre este programa y pulsa el botón verde.",
+                "Do tego jedna mała część tego programu zostaje na komputerze. „Cofnij” usuwa ją i przywraca wszystko. Jeśli coś ją wyłączy (na przykład antywirus), programy DJI nie zobaczą kontrolera: otwórz wtedy ten program i naciśnij zielony przycisk.",
+                "Для этого на компьютере остаётся маленькая часть этой программы. «Отменить» удаляет её и возвращает всё как было. Если что-то её отключит (например, антивирус), программы DJI не увидят пульт: откройте эту программу и нажмите зелёную кнопку." } },
             { T.Button, new[] {
                 "Set up my controller",
                 "Configurar mi mando",
@@ -259,25 +259,40 @@ namespace Shramko.ControllerSetup
                 "Jeszcze jeden krok: programy DJI nie widzą teraz tego kontrolera. Naciśnij przycisk, a od tej pory kontroler będzie przełączał się sam.",
                 "Остался один шаг: программы DJI пока не видят этот пульт. Нажмите кнопку, и дальше пульт будет переключаться сам." } },
             { T.WithDji, new[] {
-                "{0} has the controller now. When you close it, the simulator gets the controller by itself.",
-                "{0} tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo.",
-                "{0} ma teraz kontroler. Gdy zamkniesz ten program, symulator sam dostanie kontroler.",
-                "Пульт сейчас у программы {0}. Когда вы её закроете, симулятор сам получит пульт." } },
+                "{0} has the controller now. When you close it, the simulator gets the controller by itself. A hidden part of the DJI program can delay that.",
+                "{0} tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "{0} ma teraz kontroler. Gdy zamkniesz ten program, symulator sam dostanie kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Пульт сейчас у программы {0}. Когда вы её закроете, симулятор сам получит пульт. Скрытая часть программы DJI может это задержать." } },
             { T.ChangingOver, new[] {
                 "The controller is changing over to the simulator. This takes a few seconds. If a DJI program is open, close it.",
                 "El mando está pasando al simulador. Tarda unos segundos. Si hay un programa de DJI abierto, ciérralo.",
                 "Kontroler przełącza się na symulator. To potrwa kilka sekund. Jeśli otwarty jest program DJI, zamknij go.",
                 "Пульт переключается на симулятор. Это займёт несколько секунд. Если открыта программа DJI, закройте её." } },
             { T.DoneWithDji, new[] {
-                "Done. A DJI program has the controller now. When you close it, the simulator gets the controller by itself.",
-                "Listo. Un programa de DJI tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo.",
-                "Gotowe. Kontroler ma teraz program DJI. Gdy go zamkniesz, symulator sam dostanie kontroler.",
-                "Готово. Пульт сейчас у программы DJI. Когда вы её закроете, симулятор сам получит пульт." } },
+                "Done. A DJI program has the controller now. When you close it, the simulator gets the controller by itself. A hidden part of the DJI program can delay that.",
+                "Listo. Un programa de DJI tiene el mando ahora. Cuando lo cierres, el simulador recibirá el mando solo. Una parte oculta del programa de DJI puede retrasarlo.",
+                "Gotowe. Kontroler ma teraz program DJI. Gdy go zamkniesz, symulator sam dostanie kontroler. Ukryta część programu DJI może to opóźnić.",
+                "Готово. Пульт сейчас у программы DJI. Когда вы её закроете, симулятор сам получит пульт. Скрытая часть программы DJI может это задержать." } },
             { T.StayFailed, new[] {
-                "Windows did not allow the small part to be installed (error {0}). The controller was not changed. Try again.",
-                "Windows no permitió instalar la pequeña parte del programa (error {0}). El mando no ha cambiado. Inténtalo de nuevo.",
-                "Windows nie pozwolił zainstalować małej części programu (błąd {0}). W kontrolerze nic się nie zmieniło. Spróbuj ponownie.",
-                "Windows не дал установить маленькую часть программы (ошибка {0}). У пульта ничего не изменилось. Попробуйте ещё раз." } },
+                "Windows did not allow the small part to be installed (error {0}). Everything is as it was before. Try again.",
+                "Windows no permitió instalar la pequeña parte del programa (error {0}). Todo está como antes. Inténtalo de nuevo.",
+                "Windows nie pozwolił zainstalować małej części programu (błąd {0}). Wszystko jest tak jak wcześniej. Spróbuj ponownie.",
+                "Windows не дал установить маленькую часть программы (ошибка {0}). Всё осталось как было. Попробуйте ещё раз." } },
+            { T.WithHidden, new[] {
+                "The DJI program is closed, but a hidden part of it still runs. It may be finishing an update, so the simulator waits for it and then gets the controller by itself. If that takes long and no update is running, restart the computer.",
+                "El programa de DJI está cerrado, pero una parte oculta sigue en marcha. Puede estar terminando una actualización, así que el simulador la espera y después recibe el mando solo. Si tarda mucho y no hay ninguna actualización en curso, reinicia el ordenador.",
+                "Program DJI jest zamknięty, ale jego ukryta część nadal działa. Może kończyć aktualizację, dlatego symulator czeka na nią, a potem sam dostanie kontroler. Jeśli trwa to długo i nie ma żadnej aktualizacji, uruchom komputer ponownie.",
+                "Программа DJI закрыта, но её скрытая часть ещё работает. Возможно, она заканчивает обновление, поэтому симулятор ждёт её, а потом сам получит пульт. Если это длится долго и обновление не идёт, перезагрузите компьютер." } },
+            { T.DoneWithHidden, new[] {
+                "Done. The DJI program is closed, but a hidden part of it still runs. It may be finishing an update, so the simulator waits for it and then gets the controller by itself. If that takes long and no update is running, restart the computer.",
+                "Listo. El programa de DJI está cerrado, pero una parte oculta sigue en marcha. Puede estar terminando una actualización, así que el simulador la espera y después recibe el mando solo. Si tarda mucho y no hay ninguna actualización en curso, reinicia el ordenador.",
+                "Gotowe. Program DJI jest zamknięty, ale jego ukryta część nadal działa. Może kończyć aktualizację, dlatego symulator czeka na nią, a potem sam dostanie kontroler. Jeśli trwa to długo i nie ma żadnej aktualizacji, uruchom komputer ponownie.",
+                "Готово. Программа DJI закрыта, но её скрытая часть ещё работает. Возможно, она заканчивает обновление, поэтому симулятор ждёт её, а потом сам получит пульт. Если это длится долго и обновление не идёт, перезагрузите компьютер." } },
+            { T.StayTakenBack, new[] {
+                "The small part of this program does not run (error {0}), so everything was taken back. DJI's programs have the controller, the simulator does not. Try again.",
+                "La pequeña parte de este programa no funciona (error {0}), así que se ha deshecho todo. Los programas de DJI tienen el mando, el simulador no. Inténtalo de nuevo.",
+                "Mała część tego programu nie działa (błąd {0}), więc wszystko zostało cofnięte. Kontroler mają programy DJI, a symulator nie. Spróbuj ponownie.",
+                "Маленькая часть этой программы не работает (ошибка {0}), поэтому всё возвращено как было. Пульт у программ DJI, у симулятора его нет. Попробуйте ещё раз." } },
             { T.StayLeft, new[] {
                 "The small part of this program could not be removed from the computer (error {0}). Restart the computer, open this program and press \"Undo\" again.",
                 "No se pudo eliminar del ordenador la pequeña parte de este programa (error {0}). Reinicia el ordenador, abre este programa y pulsa «Deshacer» otra vez.",

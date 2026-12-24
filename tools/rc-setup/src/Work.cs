@@ -3,7 +3,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
 
@@ -43,7 +46,11 @@ namespace Shramko.ControllerSetup
         /// <summary>the part that stays could not be installed; nothing was changed</summary>
         StayFailed,
         /// <summary>Undo gave the controller back, but the part that stays could not be removed</summary>
-        StayLeft
+        StayLeft,
+        /// <summary>set up, and a hidden part of a DJI program still runs; the service waits for it</summary>
+        WithHidden,
+        /// <summary>the part that stays does not run any more, so everything was taken back: DJI's programs have the controller</summary>
+        StayTakenBack
     }
 
     /// <summary>A job that stopped between two stick channels: how far it came and what stopped it.</summary>
@@ -87,6 +94,7 @@ namespace Shramko.ControllerSetup
                     case Outcome.Silent:
                     case Outcome.InUse:
                     case Outcome.WithDji:
+                    case Outcome.WithHidden:
                     case Outcome.Undone:
                     case Outcome.NothingToUndo: return 0;
                     case Outcome.NoController: return 2;
@@ -110,8 +118,62 @@ namespace Shramko.ControllerSetup
                 case Outcome.WithDji: return "with-dji";
                 case Outcome.StayFailed: return "part-not-installed";
                 case Outcome.StayLeft: return "part-not-removed";
+                case Outcome.WithHidden: return "with-hidden-dji-part";
+                case Outcome.StayTakenBack: return "part-failed-all-taken-back";
                 default: return o.ToString().ToLowerInvariant();
             }
+        }
+    }
+
+    /// <summary>
+    /// A place for names that only administrators can make or open (Windows calls it a private namespace), so nobody else can
+    /// hold this program's lock and keep Setup and Undo waiting.
+    /// </summary>
+    internal sealed class AdministratorsOnly : IDisposable
+    {
+        public const string Prefix = "ShramkoControllerSetup";
+        private const int AlreadyExists = 183;
+        private IntPtr boundary, place;
+
+        public AdministratorsOnly() : this(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), Prefix, Prefix) { }
+
+        /// <summary>
+        /// who: whoever makes or opens the place must be this (the tests are no administrators); name: of the place, the same for
+        /// every copy; prefix: what this process calls it
+        /// </summary>
+        internal AdministratorsOnly(SecurityIdentifier who, string name, string prefix)
+        {
+            var rights = new RawSecurityDescriptor("D:P(A;;GA;;;SY)(A;;GA;;;" + who.Value + ")");
+            byte[] sd = new byte[rights.BinaryLength], sid = new byte[who.BinaryLength];
+            rights.GetBinaryForm(sd, 0);
+            who.GetBinaryForm(sid, 0);
+            IntPtr p = Marshal.AllocHGlobal(sd.Length);
+            try
+            {
+                Marshal.Copy(sd, 0, p, sd.Length);
+                boundary = Native.CreateBoundaryDescriptorW(name, 0);
+                if (boundary == IntPtr.Zero || !Native.AddSIDToBoundaryDescriptor(ref boundary, sid)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                var a = new Native.SECURITY_ATTRIBUTES { Size = Marshal.SizeOf(typeof(Native.SECURITY_ATTRIBUTES)), Descriptor = p };
+                for (int i = 0; place == IntPtr.Zero; i++)
+                {
+                    place = Native.CreatePrivateNamespaceW(ref a, boundary, prefix);
+                    if (place != IntPtr.Zero) break;
+                    int e = Marshal.GetLastWin32Error();
+                    if (e != AlreadyExists) throw new Win32Exception(e);
+                    place = Native.OpenPrivateNamespaceW(boundary, prefix); // another copy made it, and may just be ending
+                    if (place == IntPtr.Zero && i == 20) throw new Win32Exception(Marshal.GetLastWin32Error());
+                    if (place == IntPtr.Zero) Thread.Sleep(50);
+                }
+            }
+            catch { Dispose(); throw; }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+
+        public void Dispose()
+        {
+            if (place != IntPtr.Zero) Native.ClosePrivateNamespace(place, 0);
+            if (boundary != IntPtr.Zero) Native.DeleteBoundaryDescriptor(boundary);
+            place = boundary = IntPtr.Zero;
         }
     }
 
@@ -144,7 +206,8 @@ namespace Shramko.ControllerSetup
                         return new Result { Outcome = Outcome.NotAllowed, Why = "this program touches only the stick channel (FF.43.01) of the DJI controllers 2CA3:1021 and 2CA3:1020" };
                 }
                 bool first;
-                using (var one = new Mutex(true, @"Global\ShramkoControllerSetup.Work", out first))
+                using (new AdministratorsOnly())
+                using (var one = new Mutex(true, AdministratorsOnly.Prefix + @"\Work", out first))
                 {
                     if (!first && !Wait(one)) return new Result { Outcome = Outcome.Busy, Code = "second copy", Why = "another copy of this program is working" };
                     try { return undo ? Undo(Windows, Part, device, log) : Setup(Windows, Part, device, log); }
@@ -155,10 +218,6 @@ namespace Shramko.ControllerSetup
             {
                 log("result: " + Result.Word(e.Outcome) + ", " + e.Message);
                 return new Result { Outcome = e.Outcome, Code = e.Code, Why = e.Message, Changed = e.Changed };
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return new Result { Outcome = Outcome.Busy, Code = "second copy", Why = "another copy of this program is working for another user" };
             }
             catch (Exception e)
             {
@@ -190,20 +249,25 @@ namespace Shramko.ControllerSetup
             StayState part = stay.Read();
             bool install = device == null && !part.Good;
             DjiNow dji = w.Dji();
-            if (part.Good && dji.Work == AtWork.Yes) return WithDji(dji, false, log);
+            // the button does not touch the channel either while a hidden part runs: it may be finishing an update. The service knows
+            // when to ask for it (Turns.cs). With --device there is only the asking of now
+            bool theirs = dji.Work == AtWork.Yes || (dji.Work == AtWork.Background && device == null && !all.TrueForAll(c => c.Ready));
+            if (part.Good && theirs) return WithDji(dji, false, log);
             if (!install && all.TrueForAll(c => c.Ready)) return Channels(w, all, null, log);
+            bool ours = all.Exists(c => c.Ours) || part.Installed; // it was set up before this press
 
             if (install)
             {
                 w.CheckWindowsDriver(log); // before the first change
                 try
                 {
+                    stay.Prepare(log); // until here an earlier part works on, whatever goes wrong
                     if (part.Installed) stay.Stop(log);
                     stay.Install(log);
                     stay.Start(log); // a service that cannot run is found out before the controller is touched
                 }
                 catch (Exception e) { return NoPart(w, stay, part, e, log); }
-                if (dji.Work == AtWork.Yes) return WithDji(dji, true, log); // the service takes it from here
+                if (theirs) return WithDji(dji, true, log); // the service takes it from here
             }
             if (install || part.Running) stay.Stop(log);
             string failed = null;
@@ -220,19 +284,12 @@ namespace Shramko.ControllerSetup
             }
             // DJI's background part has the channel open: the service waits for it, the person need not
             if (failed == null && r.Outcome == Outcome.Busy && dji.Work == AtWork.Background && (install || part.Good)) return WithDji(dji, install, log);
-            bool ours = w.Present().Exists(c => c.Ours);
-            if (install && !part.Installed && (failed != null || (!ours && !touched && Unchanged(r.Outcome))))
+            if (failed != null) return AllBack(w, stay, ours, "service", failed, log);
+            if (install && !part.Installed && !touched && Unchanged(r.Outcome) && !w.Present().Exists(c => c.Ours))
             {
-                // without the part DJI's programs would not see the controller, so then the driver goes back too
-                if (failed != null)
-                {
-                    try { foreach (StickChannel c in w.Present()) if (c.Ours) w.GiveBack(c, log); }
-                    catch (Exception e) { log("could not put it back: " + e.Message); return Ended(new Result { Outcome = Outcome.FailedLeft, Code = "service", Why = failed, Changed = true }, log); }
-                }
                 Result none = TakeAway(stay, log);
                 if (none != null) return none;
                 r.Changed = false;
-                if (failed != null) return Ended(new Result { Outcome = Outcome.StayFailed, Code = "service", Why = failed }, log);
             }
             return r;
         }
@@ -248,19 +305,46 @@ namespace Shramko.ControllerSetup
 
         private static Result WithDji(DjiNow dji, bool changed, Action<string> log)
         {
-            return Ended(new Result { Outcome = Outcome.WithDji, Changed = changed, Why = "a DJI program has the controller: " + string.Join(", ", dji.Files) }, log);
+            bool open = dji.Work == AtWork.Yes;
+            return Ended(new Result { Outcome = open ? Outcome.WithDji : Outcome.WithHidden, Changed = changed, Why = (open ? "a DJI program has the controller: " : "a hidden part of a DJI program still runs: ") + string.Join(", ", dji.Files) }, log);
         }
 
-        /// <summary>The part could not be installed: whatever is there of it goes again, or the earlier one runs on.</summary>
+        /// <summary>
+        /// The part does not run, and without it DJI's programs would not see a controller that has Windows' driver. So that driver
+        /// goes too, everywhere, and what is left of the part. before: the controller was set up before this press.
+        /// </summary>
+        private static Result AllBack(IDevices w, IStay stay, bool before, string code, string why, Action<string> log)
+        {
+            Result back = GiveBackAll(w, w.Away(), null, log);
+            if (back.Outcome != Outcome.Undone && !(back.Outcome == Outcome.Unplugged && back.Changed))
+                return Ended(new Result { Outcome = Outcome.FailedLeft, Code = code, Why = why + "; taking the driver back: " + back.Why, Changed = true }, log);
+            Result none = TakeAway(stay, log);
+            if (none != null) return none;
+            return Ended(new Result { Outcome = before ? Outcome.StayTakenBack : Outcome.StayFailed, Code = code, Why = why, Changed = before }, log);
+        }
+
+        /// <summary>
+        /// The part could not be installed. The earlier one works on: in most cases it was not even stopped. When it does not start
+        /// again, everything is taken back. When there was none, what is there of the new one goes.
+        /// </summary>
         private static Result NoPart(IDevices w, IStay stay, StayState before, Exception e, Action<string> log)
         {
             log("the part that stays could not be installed: " + e.GetType().Name + " " + e.Message);
-            var r = new Result { Outcome = Outcome.StayFailed, Code = Code(e), Why = Mask.Text(e.Message) };
+            string why = Mask.Text(e.Message);
+            var r = new Result { Outcome = Outcome.StayFailed, Code = Code(e), Why = why };
             if (before.Installed)
             {
-                try { stay.Start(log); }
-                catch (Exception x) { log("the earlier one did not start again: " + x.Message); r.Changed = true; }
-                return Ended(r, log);
+                try
+                {
+                    stay.Restore(log);
+                    stay.Start(log); // it may run already
+                    return Ended(r, log);
+                }
+                catch (Exception x)
+                {
+                    log("the earlier one did not start again: " + x.Message);
+                    return AllBack(w, stay, true, r.Code, why, log);
+                }
             }
             return TakeAway(stay, log) ?? Ended(r, log);
         }

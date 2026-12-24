@@ -25,13 +25,15 @@ namespace Shramko.ControllerSetup
     {
         /// <summary>the pause between two looks while a controller is connected (chosen)</summary>
         public const int LookMs = 500;
-        /// <summary>a channel is taken back this long after the last DJI program was missed: one that starts a second one leaves a gap (estimate)</summary>
+        /// <summary>a channel is taken back this long after the last DJI program was missed, hidden parts included: one that starts a second one leaves a gap (estimate)</summary>
         public const int AfterCloseMs = 2000;
         /// <summary>a controller that has just come is left to Windows for this long (estimate)</summary>
         public const int ArrivedMs = 1000;
         /// <summary>
-        /// A controller that comes back while only a background part of a DJI program runs stays DJI's for this long: an update
-        /// restarts the controller, and its program may need a moment to open it again (estimate).
+        /// While only a hidden part of a DJI program runs, the channel stays DJI's for this long after the window was closed and
+        /// after the controller came: that part may be finishing an update, which restarts the controller and opens the channel
+        /// more than once (estimate). Then Windows is asked once whether the channel is free. Asking takes seconds, and a channel
+        /// that is let go meanwhile is taken, so after one refusal the channel is left to that part until it ends.
         /// </summary>
         public const int BackgroundQuietMs = 30000;
         /// <summary>this many changes to DJI within the time, and the channel stays DJI's until it is over (chosen)</summary>
@@ -48,6 +50,8 @@ namespace Shramko.ControllerSetup
             public long Since, NextTry = long.MinValue;
             public int Fails;
             public string Said;
+            /// <summary>a hidden part of a DJI program has the channel open: it is not asked for again while that part runs</summary>
+            public bool Refused;
         }
 
         private readonly IDevices w;
@@ -55,14 +59,17 @@ namespace Shramko.ControllerSetup
         private readonly Action<string> log;
         private readonly Dictionary<string, Seen> seen = new Dictionary<string, Seen>(StringComparer.OrdinalIgnoreCase);
         private readonly Queue<long> flips = new Queue<long>();
-        private long lastWork = long.MinValue;
+        private long lastWork = long.MinValue, lastAny = long.MinValue;
         private AtWork before = AtWork.No;
         private bool resting;
 
         public Turns(IDevices devices, Func<long> clock, Action<string> log) { w = devices; this.clock = clock; this.log = log; }
 
         /// <summary>A controller has come or gone since the last look (Windows' own message; a quick restart may fall between two looks).</summary>
-        public void DeviceEvent() { foreach (Seen s in seen.Values) s.Since = clock(); }
+        public void DeviceEvent()
+        {
+            foreach (Seen s in seen.Values) { s.Since = clock(); s.Refused = false; }
+        }
 
         /// <summary>One look and what follows from it. True: a controller is connected, look again soon.</summary>
         public bool Look()
@@ -73,11 +80,12 @@ namespace Shramko.ControllerSetup
             DjiNow dji = w.Dji();
             // from the look that misses it: the look before may be seconds old, a channel in use lets a change wait that long
             if (dji.Work == AtWork.Yes || before == AtWork.Yes) lastWork = clock();
+            if (dji.Work != AtWork.No || before != AtWork.No) lastAny = clock();
             if (dji.Work != before)
             {
                 log("DJI: " + (dji.Work == AtWork.Yes ? "open: " : dji.Work == AtWork.Background ? "closed, still running: " : "closed") + string.Join(", ", dji.Files));
                 before = dji.Work;
-                foreach (Seen s in seen.Values) { s.Fails = 0; s.NextTry = long.MinValue; s.Said = null; }
+                foreach (Seen s in seen.Values) { s.Fails = 0; s.NextTry = long.MinValue; s.Said = null; s.Refused = false; }
             }
             foreach (StickChannel c in here)
             {
@@ -89,7 +97,11 @@ namespace Shramko.ControllerSetup
                 }
                 if (clock() < s.NextTry) continue;
                 if (dji.Work == AtWork.Yes) { if (c.Ours) Hand(c, s); }
-                else if (MayTake(c, s, dji.Work)) Take(c, s);
+                else if (MayTake(c, s, dji.Work) && !Take(c, s) && dji.Work == AtWork.Background)
+                {
+                    s.Refused = true;
+                    log("interface " + c.Number + ": left to the hidden part of the DJI program until that ends");
+                }
             }
             return true;
         }
@@ -105,13 +117,17 @@ namespace Shramko.ControllerSetup
             });
         }
 
-        /// <summary>Back to the simulator. A Bind that fails gives the channel back to Windows itself, so it ends as DJI's.</summary>
-        private void Take(StickChannel c, Seen s)
+        /// <summary>
+        /// Back to the simulator. A Bind that fails gives the channel back to Windows itself, so it ends as DJI's. False: a program
+        /// has it open.
+        /// </summary>
+        private bool Take(StickChannel c, Seen s)
         {
-            Try(c, s, "to the simulator", HeldMs, ErrorMs, () => w.Bind(c, log));
+            return Try(c, s, "to the simulator", HeldMs, ErrorMs, () => w.Bind(c, log));
         }
 
-        private void Try(StickChannel c, Seen s, string what, int[] held, int[] error, Action step)
+        /// <summary>False when a program has the channel open.</summary>
+        private bool Try(StickChannel c, Seen s, string what, int[] held, int[] error, Action step)
         {
             long at = clock();
             try
@@ -121,15 +137,18 @@ namespace Shramko.ControllerSetup
                 s.Said = null;
                 s.NextTry = clock() + DoneMs;
                 log("interface " + c.Number + " " + what + ": done in " + (clock() - at) + " ms");
+                return true;
             }
             catch (Exception e)
             {
                 WorkError known = e as WorkError;
-                int[] pause = known != null && known.Outcome == Outcome.Busy ? held : error;
+                bool open = known != null && known.Outcome == Outcome.Busy;
+                int[] pause = open ? held : error;
                 s.NextTry = clock() + pause[Math.Min(s.Fails++, pause.Length - 1)];
-                string say = "interface " + c.Number + " " + what + ": " + (known != null && known.Outcome == Outcome.Busy ? "a program has it open, waiting" : e.GetType().Name + " " + e.Message);
+                string say = "interface " + c.Number + " " + what + ": " + (open ? "a program has it open, waiting" : e.GetType().Name + " " + e.Message);
                 if (say != s.Said) log(say); // the same words again and again would fill the log
                 s.Said = say;
+                return !open;
             }
         }
 
@@ -137,8 +156,11 @@ namespace Shramko.ControllerSetup
         {
             if (c.Ready || !Takeable(c)) return false;
             long now = clock();
-            if (lastWork != long.MinValue && now - lastWork < AfterCloseMs) return false;
-            if (now - s.Since < (work == AtWork.Background ? BackgroundQuietMs : ArrivedMs)) return false;
+            if (work == AtWork.Background)
+            {
+                if (s.Refused || now - s.Since < BackgroundQuietMs || (lastWork != long.MinValue && now - lastWork < BackgroundQuietMs)) return false;
+            }
+            else if (now - s.Since < ArrivedMs || (lastAny != long.MinValue && now - lastAny < AfterCloseMs)) return false;
             while (flips.Count > 0 && now - flips.Peek() > FlipsMs) flips.Dequeue();
             if (flips.Count >= FlipsMax)
             {
@@ -160,7 +182,10 @@ namespace Shramko.ControllerSetup
             return c.Service.Length == 0 || c.Ours || IsDjiDriver(c);
         }
 
-        /// <summary>DJI's drivers of this channel are libusb-win32's under names of their own: libusb0_device, libusb0_dji.</summary>
+        /// <summary>
+        /// DJI's drivers of this channel are libusb-win32's, under names of their own (libusb0_device, libusb0_dji) and under its
+        /// plain one (libusb0). Zadig can put the plain one there too; nothing tells the two apart, so that one is taken as DJI's.
+        /// </summary>
         public static bool IsDjiDriver(StickChannel c)
         {
             return c.Service.StartsWith("libusb0", StringComparison.OrdinalIgnoreCase) || DjiRule.NamesDji(c.Provider);

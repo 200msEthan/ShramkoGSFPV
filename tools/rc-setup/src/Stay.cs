@@ -30,7 +30,11 @@ namespace Shramko.ControllerSetup
     internal interface IStay
     {
         StayState Read();
+        /// <summary>touches nothing that works</summary>
+        void Prepare(Action<string> log);
         void Install(Action<string> log);
+        /// <summary>after a step that failed: the earlier part as it was, not started</summary>
+        void Restore(Action<string> log);
         void Start(Action<string> log);
         void Stop(Action<string> log);
         void Remove(Action<string> log);
@@ -68,8 +72,11 @@ namespace Shramko.ControllerSetup
         public const string ServiceName = "ShramkoControllerSetup";
         private const string EntryKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ShramkoControllerSetup";
         private const string Exe = "ShramkoControllerSetup.exe";
-        /// <summary>owner Administrators; Windows and administrators everything, everybody else reads; nothing comes from the folder above</summary>
-        private const string FolderRights = "O:BAG:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)";
+        /// <summary>
+        /// owner Administrators; Windows and administrators everything, everybody else sees the folder and may start the exe;
+        /// nothing comes from the folder above. A file made in here later, the service's log, is for Windows and administrators only
+        /// </summary>
+        private const string FolderRights = "O:BAG:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1200a9;;;BU)";
         private const string ExeRights = "O:BAG:BAD:PAI(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
         /// <summary>all the service may do beyond opening its own files: change drivers</summary>
         private const string Privileges = "SeLoadDriverPrivilege\0SeChangeNotifyPrivilege\0\0";
@@ -79,6 +86,11 @@ namespace Shramko.ControllerSetup
         private static string ProgramFiles { get { return Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); } }
         public static string Folder { get { return Path.Combine(ProgramFiles, "Shramko Controller Setup"); } }
         public static string ExePath { get { return Path.Combine(Folder, Exe); } }
+        private static string NewPath { get { return ExePath + ".new"; } }
+        private static string OldPath { get { return ExePath + ".old"; } }
+        /// <summary>a new file waits beside the exe; the exe was replaced, and its copy is there; the version it had</summary>
+        private bool fresh, replaced;
+        private string earlier;
         private static string CommandLine { get { return "\"" + ExePath + "\" --service"; } }
         private static Version Mine { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
 
@@ -149,18 +161,58 @@ namespace Shramko.ControllerSetup
 
         // ---- installing ---------------------------------------------------------------------------------------------------------
 
-        /// <summary>The service must be stopped. Afterwards it is there and not started yet.</summary>
+        /// <summary>
+        /// Before anything that works is touched: the new file lies in the folder under another name, is on the disk and was read
+        /// back, and the earlier one has a copy. When this fails, the earlier part has not even been stopped.
+        /// </summary>
+        public void Prepare(Action<string> log)
+        {
+            Sweep(ProgramFiles, Path.GetFileName(Folder));
+            fresh = replaced = false;
+            if (string.Equals(OwnFile.Name, ExePath, StringComparison.OrdinalIgnoreCase)) return; // started from there: it is in place
+            byte[] me = OwnFile.Bytes();
+            var rights = new DirectorySecurity();
+            rights.SetSecurityDescriptorSddlForm(FolderRights);
+            if (Directory.Exists(Folder))
+            {
+                if ((File.GetAttributes(Folder) & FileAttributes.ReparsePoint) != 0) throw new WorkError(Outcome.StayFailed, "link", Folder + " is a link");
+                // in a folder others can write to, the service refuses to run: nothing in there is a part that works, or can be trusted
+                bool safe = File.Exists(ExePath) && Unsafe(ExePath) == null;
+                if (!safe) Stop(log);
+                Directory.SetAccessControl(Folder, rights);
+                // nothing of anybody else beside the exe: .NET would read a .config with its name
+                foreach (string d in Directory.GetDirectories(Folder)) Directory.Delete(d, true);
+                foreach (string f in Directory.GetFiles(Folder))
+                {
+                    string name = Path.GetFileName(f);
+                    if (safe && (string.Equals(name, Exe, StringComparison.OrdinalIgnoreCase) || name.StartsWith("log", StringComparison.OrdinalIgnoreCase))) continue;
+                    Retry(() => File.Delete(f));
+                }
+            }
+            else Directory.CreateDirectory(Folder, rights);
+            WriteChecked(NewPath, me);
+            fresh = true;
+            if (File.Exists(ExePath)) using (var s = new FileStream(ExePath, FileMode.Open, FileAccess.Read, FileShare.Read)) WriteChecked(OldPath, OwnFile.ReadAll(s));
+            log("copied to " + Folder + " and read back");
+        }
+
+        /// <summary>The service must be stopped. Afterwards the new part is there and not started yet.</summary>
         public void Install(Action<string> log)
         {
-            Sweep();
-            string from = Assembly.GetExecutingAssembly().Location;
-            if (!string.Equals(from, ExePath, StringComparison.OrdinalIgnoreCase)) CopyTo(from);
+            if (fresh)
+            {
+                bool had = File.Exists(ExePath);
+                Swap(NewPath);
+                fresh = false;
+                replaced = had;
+            }
             string bad = Unsafe(ExePath);
             if (bad != null) throw new WorkError(Outcome.StayFailed, "rights", bad);
-            log("copied to " + Folder + ", only Windows and administrators can change it");
+            log("in place, only Windows and administrators can change it");
             Register(log);
             using (RegistryKey k = Registry.LocalMachine.CreateSubKey(EntryKey))
             {
+                earlier = k.GetValue("DisplayVersion") as string;
                 k.SetValue("DisplayName", "Shramko controller setup");
                 k.SetValue("DisplayVersion", Mine.ToString(3));
                 k.SetValue("Publisher", "Andrii Shramko");
@@ -176,35 +228,57 @@ namespace Shramko.ControllerSetup
             log("entry in Windows' list of apps");
         }
 
-        private static void CopyTo(string from)
+        /// <summary>After a step that failed: the earlier part has its file again. Start is the caller's.</summary>
+        public void Restore(Action<string> log)
         {
-            byte[] me;
-            using (var s = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.Read))
+            if (replaced)
             {
-                // while this handle is open nobody can rename the file or put another in its place. Windows tells where the file that runs
-                // here is now: when that is this one, the copy is what the person said "Yes" to
-                var name = new System.Text.StringBuilder(1024);
-                uint length = (uint)name.Capacity;
-                if (!Native.QueryFullProcessImageNameW(Native.GetCurrentProcess(), 0, name, ref length) || !string.Equals(name.ToString(), Path.GetFullPath(from), StringComparison.OrdinalIgnoreCase))
-                    throw new WorkError(Outcome.StayFailed, "file", "the running program is not the file " + Path.GetFileName(from) + " any more");
-                me = new byte[s.Length];
-                for (int at = 0, n; at < me.Length; at += n) if ((n = s.Read(me, at, me.Length - at)) == 0) throw new EndOfStreamException();
+                Stop(log);
+                Swap(OldPath);
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(EntryKey, true)) if (k != null && earlier != null) k.SetValue("DisplayVersion", earlier);
+                replaced = false;
+                log("the earlier part has its file again");
             }
-            var rights = new DirectorySecurity();
-            rights.SetSecurityDescriptorSddlForm(FolderRights);
-            if (Directory.Exists(Folder))
+            Tidy();
+        }
+
+        /// <summary>One step for Windows: there is a whole file under the name of the service's exe before and after it, and never none.</summary>
+        private static void Swap(string with)
+        {
+            Retry(() =>
             {
-                if ((File.GetAttributes(Folder) & FileAttributes.ReparsePoint) != 0) throw new WorkError(Outcome.StayFailed, "link", Folder + " is a link");
-                bool safe = CanChange(Folder) == null; // the log of an earlier version stays only when nobody else could have put it there
-                Directory.SetAccessControl(Folder, rights);
-                // nothing of anybody else beside the exe: .NET would read a .config with its name
-                foreach (string d in Directory.GetDirectories(Folder)) Directory.Delete(d, true);
-                foreach (string f in Directory.GetFiles(Folder)) if (!safe || !Path.GetFileName(f).StartsWith("log", StringComparison.OrdinalIgnoreCase)) Retry(() => File.Delete(f));
-            }
-            else Directory.CreateDirectory(Folder, rights);
+                if (!Native.MoveFileExW(with, ExePath, Native.MOVEFILE_REPLACE_EXISTING | Native.MOVEFILE_WRITE_THROUGH))
+                {
+                    int e = Marshal.GetLastWin32Error();
+                    throw new IOException("the file could not be put in place: error " + e, unchecked((int)0x80070000) | e);
+                }
+            });
+        }
+
+        private static void WriteChecked(string path, byte[] bytes)
+        {
+            Retry(() => File.Delete(path));
             var own = new FileSecurity();
             own.SetSecurityDescriptorSddlForm(ExeRights);
-            using (var s = new FileStream(ExePath, FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 65536, FileOptions.None, own)) s.Write(me, 0, me.Length);
+            using (var s = new FileStream(path, FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 65536, FileOptions.None, own))
+            {
+                s.Write(bytes, 0, bytes.Length);
+                s.Flush(true); // to the disk: a power cut must not leave a service with half a file
+                s.Position = 0;
+                byte[] there = OwnFile.ReadAll(s);
+                for (int i = 0; i < bytes.Length; i++) if (there.Length != bytes.Length || there[i] != bytes[i]) throw new IOException("the copy is not what was written");
+            }
+        }
+
+        /// <summary>What a replacement leaves beside the exe.</summary>
+        private static void Tidy()
+        {
+            foreach (string f in new[] { NewPath, OldPath })
+            {
+                try { File.Delete(f); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
 
         private static void Register(Action<string> log)
@@ -271,6 +345,7 @@ namespace Shramko.ControllerSetup
                 Thread.Sleep(300);
                 Wait(h, Native.SERVICE_RUNNING, 0);
             }, true);
+            Tidy();
             log("service running");
         }
 
@@ -309,6 +384,7 @@ namespace Shramko.ControllerSetup
         /// <summary>Service, entry, folder. What is not there is no error, so a half removed one goes too.</summary>
         public void Remove(Action<string> log)
         {
+            OwnFile.Release();
             Stop(log);
             WithService(h => { if (!Native.DeleteService(h) && Marshal.GetLastWin32Error() != Native.ERROR_SERVICE_MARKED_FOR_DELETE) throw Last("DeleteService"); }, false);
             Registry.LocalMachine.DeleteSubKeyTree(EntryKey, false);
@@ -324,7 +400,7 @@ namespace Shramko.ControllerSetup
                     Directory.Delete(Folder, true);
                 }
             }
-            Sweep();
+            Sweep(ProgramFiles, Path.GetFileName(Folder));
             log("service, entry and folder removed");
         }
 
@@ -353,11 +429,17 @@ namespace Shramko.ControllerSetup
             log("the running program was moved aside; it is deleted when its window is closed");
         }
 
-        /// <summary>Folders an earlier removal could not delete because the window stayed open.</summary>
-        private static void Sweep()
+        /// <summary>
+        /// Folders an earlier removal could not delete because the window stayed open: our name, a dot, 32 digits. The pattern alone is
+        /// not enough, for Windows "name.*" also means the name without a dot, our own folder.
+        /// </summary>
+        internal static void Sweep(string where, string name)
         {
-            foreach (string d in Directory.GetDirectories(ProgramFiles, Path.GetFileName(Folder) + ".*"))
+            foreach (string d in Directory.GetDirectories(where, name + ".*"))
             {
+                Guid g;
+                string last = Path.GetFileName(d);
+                if (last.Length != name.Length + 33 || last[name.Length] != '.' || !Guid.TryParseExact(last.Substring(name.Length + 1), "N", out g)) continue;
                 try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) Directory.Delete(d, true); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }

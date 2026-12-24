@@ -89,7 +89,8 @@ namespace Shramko.ControllerSetup
                 if (Dji.Work == AtWork.Yes) return Verdict.WithDji;
                 if (ready) return Verdict.Ready;
                 // the service puts the driver on every channel it may take; one with another program's driver waits for the green button
-                return Controllers.TrueForAll(c => c.Channels.TrueForAll(s => s.Ready || Turns.Takeable(s))) ? Verdict.ChangingOver : Verdict.NeedsSetup;
+                if (!Controllers.TrueForAll(c => c.Channels.TrueForAll(s => s.Ready || Turns.Takeable(s)))) return Verdict.NeedsSetup;
+                return Dji.Work == AtWork.Background ? Verdict.WithHiddenPart : Verdict.ChangingOver;
             }
         }
     }
