@@ -9,7 +9,10 @@
 //            One press: the setup screen with one green download button; then "the driver" comes (the device returns as
 //            a new USBDevice object): the check screen by itself, no second press and no second chooser.
 //   later    the RC 2 granted before: nothing saved: the check screen with no press; saved (the usb run's state): the
-//            flight with no press; there it is unplugged and plugged in again and its frames go on by themselves.
+//            flight with no press; there the motors are started, it is unplugged (they stop) and plugged in again: its
+//            frames go on by themselves, the motors stay off with the sticks in the centre until the left stick goes up.
+//            That run has ?render=off (test-modes.ts): with the scan drawn on a machine without a graphics card every
+//            frame is late, and the page then never takes a silent radio for stale.
 //   shots    the device choice, the setup screen of each kind and the check screen at 1920x1080, 1366x768 and 844x390
 //            in en and ru; the setup must fit the screen without scrolling and its green button be the largest thing.
 //   bridge   (after usb, its saved setup) the old helper program (tools/rc-bridge) must be running on
@@ -473,28 +476,59 @@ if (only.includes('later')) {
     });
     await fresh.close();
     const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
-    await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort, drawMs });
+    await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('later', known, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&render=off&set.input.howToFly=false`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && window.__gsfpv?.controls?.source === 'hid' && !document.querySelector('.screen.radio'), null, { timeout: 80000 });
         await page.waitForTimeout(1000);
         const s = await state(page);
         checks['later.fliesWithNoPress'] = s.chooser === 0 && !s.radio && s.sampleAge < 500;
+        note.frameMs = await page.evaluate(() => new Promise((r) => { const t0 = performance.now(); let n = 0; const f = () => { if (++n < 60) requestAnimationFrame(f); else r(Math.round((performance.now() - t0) / 60)); }; requestAnimationFrame(f); }));
+        const stick = (T) => page.evaluate((t) => { window.__rc2Hands.fixed = { A: 0, E: 0, T: t, R: 0, arm: false }; }, T);
+        /** the left stick up until the motors run, then let go: the drone holds its height */
+        const start = async () => {
+            if ((await state(page)).crashed) { await page.keyboard.press('KeyR'); await page.waitForTimeout(1500); }
+            await stick(0.6);
+            for (let i = 0; i < 40 && !(await state(page)).armed; i++) await page.waitForTimeout(100);
+            await page.waitForTimeout(400);
+            await stick(0);
+            await page.waitForTimeout(400);
+            return state(page);
+        };
+        await stick(0);
+        await page.waitForTimeout(500);
+        const before = await state(page);
+        const flying = await start();
+        note.flying = { armedBefore: before.armed, armed: flying.armed, alt: flying.alt, throttle: flying.throttle };
+        checks['later.armedBeforeUnplug'] = !before.armed && flying.armed && flying.throttle?.now === 'centred';
         await page.evaluate(() => window.__rc2Usb.unplug());
         await page.waitForTimeout(2500);
         const off = await state(page);
         note.offSampleAge = off.sampleAge;
+        checks['later.unplugStopsMotors'] = !off.armed;
         note.saysLost = await page.evaluate(() => /DJI controller stopped sending/.test(document.body.innerText));
         const t0 = Date.now();
         await page.evaluate(() => window.__rc2Usb.plug());
         await page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 300, null, { timeout: 10000 }).catch(() => undefined);
         note.backAfterMs = Date.now() - t0;
-        await page.waitForTimeout(600);
+        // every look for 3 s after the return, the sticks in the centre: the motors never run
+        note.back = { looks: 0, armed: 0, topAlt: -Infinity };
+        for (const t1 = Date.now(); Date.now() - t1 < 3000;) {
+            const x = await state(page);
+            note.back.looks++;
+            if (x.armed) note.back.armed++;
+            note.back.topAlt = Math.max(note.back.topAlt, x.alt ?? -Infinity);
+            await page.waitForTimeout(50);
+        }
         const on = await state(page);
         note.onSampleAge = on.sampleAge;
         note.saysBack = await page.evaluate(() => /DJI controller is back/.test(document.body.innerText));
         checks['later.replugStops'] = off.sampleAge > 2000 && note.saysLost;
         checks['later.replugGoesOn'] = on.sampleAge < 500 && note.saysBack && !on.radio && on.chooser === 0;
+        checks['later.motorsStayOffAfterReturn'] = note.back.looks > 10 && note.back.armed === 0 && !on.armed;
+        const again = await start();
+        note.again = { armed: again.armed, alt: again.alt, crashed: again.crashed };
+        checks['later.stickStartsMotorsAgain'] = again.armed;
     });
     checks['later.noPageErrors'] = [...(errorsOf.later ?? ['not run']), ...(errorsOf['later-fresh'] ?? ['not run'])].length === 0;
     await known.close();
