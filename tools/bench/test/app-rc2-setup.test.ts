@@ -413,6 +413,42 @@ describe('the Controls screen as the pilot lives it', () => {
     });
 });
 
+describe('the flight\'s own RC 2, lost, picked again and still refused (another tab has it)', () => {
+    const axis = (index: number, center = 0) => ({ index, invert: false, center, min: -1, max: 1 });
+    const profile = { version: 1, deviceKey: 'hid:2ca3:1021:DJI RC 2:12:d', deviceName: 'DJI RC 2', deadband: 0, mode: 2, wizard: 2, known: 'dji-rc-2', axes: { roll: axis(0), pitch: axis(1), throttle: axis(2, -1), yaw: axis(3) }, arm: { kind: 'key' }, angleMode: null } as unknown as Profile;
+    afterEach(() => { delete nav.usb; });
+    for (const end of ['closed on the setup screen', 'another way, then Fly with the radio in use'] as const) it(`${end}: its source looks again and the flight gets its sticks`, async () => {
+        const root = new FakeElement('div');
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb); usb.granted = [d]; nav.usb = usb;
+        const rc = new S.DjiRc2Device(d as never, { hub: usb as never });
+        const src = new H.HidSource();
+        await src.open(rc as never);
+        let frames = 0;
+        const flight = (): void => { frames++; };
+        src.onFrame = flight;
+        const back = usb.replug(d, false); usb.driver = false; usb.pick = back;
+        const screen = new V.RadioScreen(root as never, { kind: 'hid', profile, hid: src }, {});
+        screen.onClose = () => screen.remove();
+        screen.onDone = (c) => { screen.remove(); if (c.hid === src) src.onFrame = flight; };
+        root.querySelector('[data-action="radio-connect-dji"]')!.click();
+        expect(await until(() => root.querySelector('[data-testid="rc-setup"]') !== null, 6000)).toBe(true);
+        if (end === 'closed on the setup screen') screen.close();
+        else {
+            root.querySelector('[data-action="rc-setup-back"]')!.click();
+            root.querySelector('[data-action="radio-keep"]')!.click();
+        }
+        frames = 0;
+        usb.driver = true; // the other tab is closed
+        expect(await until(() => frames > 20, 5000)).toBe(true);
+        expect(rc.opened).toBe(true);
+        const claims = back.calls.filter((c) => c === 'claim 0').length;
+        await sleep(1300);
+        expect(back.calls.filter((c) => c === 'claim 0')).toHaveLength(claims); // one look, ended when it was back
+        src.close();
+    }, 20_000);
+});
+
 describe('a later visit with the setup saved (the page load, app/input.ts resumeInput)', () => {
     afterEach(() => { delete nav.usb; delete nav.hid; delete nav.getGamepads; });
     const saved = async (): Promise<typeof import('../../../apps/fly/src/app/input')> => {

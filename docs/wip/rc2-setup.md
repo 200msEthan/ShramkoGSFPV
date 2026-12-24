@@ -57,8 +57,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - No motors by themselves after a return, whatever the source. The centred pilot and a lesson's pilot ask for the motors again
   when the model drops out (meant for a short stall and a hidden tab), so a controller that was gone started them with the
   sticks untouched. One place stops it, `InputHost.stopMotors()` (now also for a running lesson), with two triggers:
-  `Controls.onReturn` (a radio or gamepad silent for `GONE_MS` 500 ms, an estimate, while the page ran: gamepad unplugged and
-  back, a HID radio out of range, the old helper, the RC 2) and the RC 2's own "back" for the controller in use, which also
+  `Controls.onReturn` (a radio or gamepad silent for `GONE_MS` 500 ms, an estimate, added up from the page's own
+  frames, so its standstill is none of it: gamepad unplugged and back, a HID radio out of range, the old helper, the RC 2) and the RC 2's own "back" for the controller in use, which also
   holds where frames are slower than 80 ms and silence cannot be told from the page's stall. Not counted: paused time that began
   while the source was heard (Controls and Switches borrow the frames), a hidden tab, a page that stood still.
 - The fault was older than the RC 2 work for gamepads: a pad that left the browser's list and came back did the same.
@@ -66,7 +66,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - The setup screen on Windows cannot tell "never set up" from "another tab has it". The line about other tabs comes at once when
   this browser has a saved RC 2 setup, else with the help line. "Write to us" is on every kind but `differs` (its own button).
 - The flight's own controller picked again goes to its check screen over the same source; lost at that moment, its source gets
-  3 s to take it back (the pick gave Chrome's permission), else it is ended and the pick opens it anew.
+  3 s to take it back (the pick gave Chrome's permission), else it is ended while the
+  pick is tried, and looks again when the pick is given up.
 - An `open()` that was let go no longer closes the device: it may have another owner.
 - `differs` looks again every 5 s: an answer of another kind may be a controller that still starts up.
 - Names: also runs of 10 or more letters and digits with 4 or more digits are cut (estimate of a serial number's form).
@@ -76,7 +77,7 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
   put it in again.
 
 ## Checks
-Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (38), `app-source-return.test.ts` (25: every source gone and back, three modes), `rc2-known.test.ts` (6),
+Fake controller: `tools/bench/test/helpers/fake-dji.ts`. Unit tests: `app-rc2-setup.test.ts` (40), `app-source-return.test.ts` (28: every source gone and back, three modes), `rc2-known.test.ts` (6),
 and the changed `app-connect`, `app-usb-look`, `app-dji-rc2-bridge`, `app-dji-rc2-lna`, `app-usb-look-goggles`,
 `app-usb-look-goggles-review`. Negative controls against aa5f5453: known-devices.ts 9 tests fail, dji-rc2-source.ts 7,
 usb-look.ts 5, radio.ts with usb-look-block.ts and usb-look.ts 9. Later tests: against 53f3bcf5 3 fail, against ea0312fe 5. After the review, against e26bc23a:

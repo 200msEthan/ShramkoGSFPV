@@ -187,6 +187,7 @@ export class RadioScreen {
     private usb: UsbLookBlock | null = null; // the DJI part of the device choice
     private dji: DjiWatch | null = null; // the DJI controller being opened, on the device choice and on the setup screen
     private djiPanel: SetupPanel | null = null; // the setup screen while it is shown (ui/rc-setup-panel.ts)
+    private idleOwn: DjiRc2Device | null = null; // the flight's own controller, its source ended while a pick of it is tried
     private helper: HelperWatch | null = null; // the old helper program, tried quietly
     private steps: DjiSteps | null = null; // how far the last DJI controller got, for the report
     private offUsb: (() => void) | null = null; // the device choice's ear for a USB device that comes
@@ -291,6 +292,7 @@ export class RadioScreen {
         this.leave();
         // a radio opened here and then cancelled: let it go, picking it again asks the browser anew
         for (const d of this.owned) if (d instanceof HidSource) { d.onFrame = null; d.close(); this.owned.delete(d); }
+        this.wakeOwn();
         this.root.setAttribute('aria-labelledby', 'radio-title');
         const hidOk = HidSource.supported();
         // the accent goes to the best way that works here: no WebHID (phones, Firefox, Safari) means
@@ -405,7 +407,8 @@ export class RadioScreen {
     /**
      * The controller the flight reads already, picked again: its check screen over the same source. A second source on the same
      * device would close it under the first. Lost right now (unplugged, and this pick gave the site its permission back): its
-     * source takes it back within a second or so; when it does not, that source is ended and the pick opens it anew.
+     * source takes it back within a second or so; when it does not, that source is ended while the pick is tried (two would close the
+     * device under each other) and looks again when the pick is given up (wakeOwn).
      */
     private async openOwn(cur: RadioChoice, own: DjiRc2Device, anew: () => void): Promise<void> {
         const gen = this.gen;
@@ -415,7 +418,14 @@ export class RadioScreen {
         }
         if (own.opened) { this.checkCurrent(cur); return; }
         void own.close();
+        this.idleOwn = own;
         anew();
+    }
+
+    /** The flight keeps its own controller after all: its source looks for it again. */
+    private wakeOwn(): void {
+        this.idleOwn?.lookAgain();
+        this.idleOwn = null;
     }
 
     private watchDji(d: UsbDeviceLike, look: UsbLook, say: HTMLElement, helperFirst: boolean): void {
@@ -1536,6 +1546,7 @@ export class RadioScreen {
             else d.stop();
         }
         this.owned.clear();
+        if (!this.chosen || this.handed === cd) this.wakeOwn();
         this.root.remove();
     }
 }

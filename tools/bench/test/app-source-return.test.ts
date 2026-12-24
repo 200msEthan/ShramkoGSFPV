@@ -253,6 +253,31 @@ describe('what goes on as before: the motors start again by themselves', () => {
             expect(f.sim.armed).toBe(true);
         });
     }
+    for (const freeze of [550, 900]) it(`the page hitches: two late frames, the second finds the radio silent, then a standstill of ${freeze} ms`, async () => {
+        const f = await fly('radio', 'angle');
+        while (f.t % 16 !== 9) f.run(1); // right after a tick
+        f.on = false; // the radio's events wait for the page
+        f.drawMs = 1e9;
+        f.run(70);
+        f.controls.tick(f.t);
+        f.run(70);
+        f.controls.tick(f.t);
+        f.run(freeze);
+        expect(f.sim.armed).toBe(false);
+        f.on = true;
+        f.drawMs = 16;
+        const back = f.watch(1000);
+        expect(back.armedAt).toBeGreaterThanOrEqual(0);
+        expect(back.armedAt).toBeLessThan(200);
+        expect(f.sim.armed).toBe(true);
+    });
+    it('control: the same radio really gone for 2 s stays off', async () => {
+        const f = await fly('radio', 'angle');
+        f.on = false;
+        f.run(2000);
+        f.on = true;
+        expect(f.watch(3000).armedAt).toBe(-1);
+    });
     it('the page itself stood still for 2 s: its frames came late, the controller was there', async () => {
         const f = await fly('radio', 'angle');
         f.t += 2000 - (f.t % 16); // no tick, no frame

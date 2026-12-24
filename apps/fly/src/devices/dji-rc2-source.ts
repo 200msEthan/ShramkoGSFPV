@@ -165,6 +165,8 @@ export class DjiRc2Device {
     private tries = 0;
     /** the look for the controller after it was lost, if any */
     private returning = false;
+    /** counts those looks: one that was ended does not go on beside the next */
+    private looks = 0;
     private readonly listeners = new Set<ReportListener>();
     private readonly hub: UsbHub | null;
     private readonly clock: () => number;
@@ -262,6 +264,11 @@ export class DjiRc2Device {
         return this.stop('closed', true);
     }
 
+    /** Ended by close() while its reader still listens (the Controls screen tried the device itself): looked for again. */
+    lookAgain(): void {
+        if (!this.opened && this.listeners.size > 0) void this.lookForReturn();
+    }
+
     private async letGo(ch: StickChannel): Promise<void> {
         await this.usb.releaseInterface(ch.iface).catch(() => undefined);
         await this.usb.close().catch(() => undefined);
@@ -274,17 +281,19 @@ export class DjiRc2Device {
     private async lookForReturn(): Promise<void> {
         if (this.returning || !this.hub?.getDevices) return;
         this.returning = true;
-        while (this.returning) {
+        const my = ++this.looks;
+        const on = (): boolean => this.returning && my === this.looks;
+        while (on()) {
             await this.wait(RC2_RETURN_MS);
-            if (!this.returning) return;
+            if (!on()) return;
             const list = await this.hub.getDevices().catch(() => [] as UsbDeviceLike[]);
             const d = list.find((x) => x.vendorId === this.vendorId && x.productId === this.productId && hasStickChannel(x));
-            if (!d || !this.returning) continue;
+            if (!d || !on()) continue;
             this.usb = d;
             try {
                 await this.open();
             } catch { continue; /* still starting up, or not free yet: the next look */ }
-            if (!this.returning) { void this.stop('closed', false); return; }
+            if (!on()) { void this.stop('closed', false); return; }
             this.returning = false;
             this.onBack?.();
         }
