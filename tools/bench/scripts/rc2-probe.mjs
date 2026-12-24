@@ -525,7 +525,8 @@ if (only.includes('later')) {
         const usbOpen = () => page.evaluate(() => window.__rc2Usb.open());
         const words = () => page.evaluate(() => document.body.innerText);
         const letGo = async () => { const t0 = Date.now(); while (await usbOpen() && Date.now() - t0 < 6000) await page.waitForTimeout(50); return await usbOpen() ? null : Date.now() - t0; };
-        const fresh = () => page.waitForFunction(() => performance.now() - window.__gsfpv.controls.lastSampleAt < 200, null, { timeout: 6000 }).then(() => true, () => false);
+        // a sample newer than the call: the last one before the page let go is young as well
+        const fresh = async () => { const t = await page.evaluate(() => performance.now()); return page.waitForFunction((t0) => window.__gsfpv.controls.lastSampleAt > t0, t, { timeout: 6000 }).then(() => true, () => false); };
         note.away = { openBefore: await usbOpen(), letGoMs: null };
         await front(false);
         note.away.letGoMs = await letGo();

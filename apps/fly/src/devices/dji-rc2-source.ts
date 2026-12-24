@@ -298,9 +298,8 @@ export class DjiRc2Device {
         if (this.listeners.size > 0) return;
         reading.delete(this);
         this.returning = false;
-        const looking = this.glance !== null;
         this.glance?.end();
-        if (this.opened || looking) void this.close();
+        if (this.opened) void this.close();
     }
 
     close(): Promise<void> {
@@ -487,7 +486,7 @@ export class DjiRc2Device {
                 const moved = this.moved(v);
                 const g = this.glance;
                 if (g) {
-                    if (!g.stay && (!moved || this.listeners.size === 0)) { if (++g.still >= RC2_PEEK_FRAMES) g.end(); continue; }
+                    if (!g.stay && !moved) { if (++g.still >= RC2_PEEK_FRAMES) g.end(); continue; }
                     g.kept = true;
                     this.glance = null;
                     this.isBack();

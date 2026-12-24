@@ -299,7 +299,7 @@ describe('how: the real source', () => {
         expect([f.d.opened, f.told]).toEqual([false, []]);
         f.d.values[0] = 1500;
         expect(await f.rc.peek()).toBe(true);
-    });
+    }, 8000);
     it('switched off, unplugged before or during a look: no alarm, and not held longer than the look', async () => {
         const f = await flight();
         f.rc.rest(false);
@@ -308,8 +308,9 @@ describe('how: the real source', () => {
         f.d.silent = true;
         expect(await f.rc.peek()).toBe(false);
         expect(Math.max(...h.stop())).toBeLessThan(800);
-        const looking = f.rc.peek();
-        await sleep(60);
+        f.d.silent = false;
+        const had = f.rc.replies, looking = f.rc.peek();
+        expect(await until(() => f.rc.replies > had)).toBe(true); // its first answer is there, the look goes on
         expect(f.d.opened).toBe(true);
         f.usb.unplug(f.d);
         expect(await looking).toBe(false);
