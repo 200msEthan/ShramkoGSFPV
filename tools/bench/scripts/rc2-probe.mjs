@@ -27,7 +27,7 @@
 //   bridge-lna  (only when named) the small link on the setup screen while Chrome asks for that permission.
 // Pass needs every check of every run. Against a build of origin/main (no RC 2 support) usb and refused must fail.
 // Usage: node rc2-probe.mjs <base with the locale, e.g. http://localhost:5393/en> <out.json> [usb,refused,later,shots]
-// later and bridge read the usb run's saved setup (<out>-state.json): run usb first, or in the same call.
+// later, shots and bridge read the usb run's saved setup (<out>-state.json): run usb first, or in the same call.
 // Prints ONE last line of JSON {pass, checks}; exit 0 only on pass.
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -491,6 +491,8 @@ if (only.includes('later')) {
         await page.waitForTimeout(1500);
         tab.back = await now();
         note.tab = tab;
+        checks['later.realTabInFrontLetsGo'] = tab.before.open && !tab.away.focus && !tab.away.open;
+        checks['later.realTabComesBack'] = tab.back.focus && tab.back.open;
     });
     await fresh.close();
     const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
@@ -545,7 +547,7 @@ if (only.includes('later')) {
         const flying = await start();
         // the motors on: the window in front of the page takes nothing away
         await front(false);
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(11000); // longer than a flight paused in the air is held for (10 s)
         const inFlight = await state(page);
         note.away.inFlight = { open: await usbOpen(), armed: inFlight.armed, sampleAge: inFlight.sampleAge };
         await front(true);

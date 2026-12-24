@@ -381,7 +381,7 @@ describe('the pilot turns to another window (devices/dji-away.ts, the page\'s ow
             expect(sim.armed).toBe(true);
             // in flight: the window in front of the page takes nothing away
             const closes = at.d.calls.filter((c) => c === 'close').length;
-            front = false; await sleep(2500);
+            front = false; await sleep(10_800); // longer than a paused flight is held for
             expect([at.d.opened, sim.armed, at.d.calls.filter((c) => c === 'close').length]).toEqual([true, true, closes]);
             expect(told).toEqual(['back quiet']);
         } finally {
@@ -391,5 +391,5 @@ describe('the pilot turns to another window (devices/dji-away.ts, the page\'s ow
             delete page.hasFocus;
             vi.stubGlobal('window', old);
         }
-    }, 20000);
+    }, 30000);
 });

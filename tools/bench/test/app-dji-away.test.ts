@@ -3,7 +3,7 @@
 // (devices/dji-away.ts, by its own clock) and how (the real DjiRc2Device and HidSource on a fake USB bus). The whole way, with
 // the real flight, is in app-source-return.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
-import { AWAY_MS, AWAY_PAUSED_MS, DjiAway } from '../../../apps/fly/src/devices/dji-away';
+import { AWAY_MS, DjiAway } from '../../../apps/fly/src/devices/dji-away';
 import { DjiRc2Device, djiReading, onRadioLost, tellWhenLost } from '../../../apps/fly/src/devices/dji-rc2-source';
 import { HidSource } from '../../../apps/fly/src/devices/hid';
 import { FakeDji, FakeUsb } from './helpers/fake-dji';
@@ -45,11 +45,11 @@ describe('when the page lets go', () => {
         const { s, run } = page();
         s.motors = true; run(500);
         const turn = (): void => { s.here = false; run(50); s.paused = true; if (how.startsWith('the tab')) s.motors = false; };
-        turn(); run(AWAY_PAUSED_MS - 200);
+        turn(); run(9800);
         expect(s.calls).toEqual([]);
         s.here = true; s.motors = true; run(200); s.paused = false; run(500);
         expect(s.calls).toEqual([]);
-        turn(); run(AWAY_PAUSED_MS + 500);
+        turn(); run(10_500);
         expect(s.calls).toHaveLength(1);
         expect(s.calls[0]).toContain('rest true');
     });
@@ -106,7 +106,8 @@ describe('how: the real source', () => {
         f.rc.lookAgain(0);
         const n = f.frames();
         expect(await until(() => f.frames() > n + 3, 900)).toBe(true); // before the next look, 1 s later
-        expect(f.told).toEqual(['back quiet']);
+        await sleep(300); // and the late close does not take it away again
+        expect([f.told, f.rc.opened, f.d.opened]).toEqual([['back quiet'], true, true]);
     });
     it('the motors ran: the return is told', async () => {
         const f = await flight();
