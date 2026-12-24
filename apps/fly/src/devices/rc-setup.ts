@@ -15,8 +15,8 @@ export const RC_SETUP: RcSetup = {
     version: VERSION,
     file: FILE,
     url: `https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v${VERSION}/${FILE}`,
-    bytes: 0,
-    sha256: ''
+    bytes: 222720,
+    sha256: '317f3ca484b4790ac4436425973280e1c77f20c295fb7616511f19e4340c6e33'
 };
 
 /** "1.1.0, 1.2 MB": the version and, once the release is out, the size. */
