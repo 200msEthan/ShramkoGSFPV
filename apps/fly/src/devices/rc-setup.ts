@@ -3,8 +3,8 @@
 // Windows' own driver on it once; from then on the page opens the channel by itself. The page only links to this one
 // version of the program, by its release tag, never to "latest".
 //
-// The lead fills `bytes` and `sha256` when the release is published; while they are empty the page shows the program's
-// name and version without them.
+// `bytes` and `sha256` name the one published file (tools/rc-setup/README.md, Making a release); while they are empty the
+// page shows the program's name and version without them.
 export interface RcSetup { readonly version: string; readonly file: string; readonly url: string; readonly bytes: number; readonly sha256: string }
 
 const VERSION = '1.0.0';
@@ -14,8 +14,8 @@ export const RC_SETUP: RcSetup = {
     version: VERSION,
     file: FILE,
     url: `https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v${VERSION}/${FILE}`,
-    bytes: 0,
-    sha256: ''
+    bytes: 162816,
+    sha256: 'e7a51709e8850def52f99fc668be74dbbb628fd82e5336ada8e4253388b79658'
 };
 
 /** "1.0.0, 1.2 MB": the version and, once the release is out, the size. */

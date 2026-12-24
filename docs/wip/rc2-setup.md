@@ -11,7 +11,8 @@ Owner: "so that my RC controller works at once ... for all users ... everything 
 - [x] 4 tests with negative controls (below)
 - [x] 5 probes on GitHub, screenshots looked at; the page with the real program and real Chrome on Windows (below)
 - [x] 5a the independent review's findings (`E:/dev/rc2-work/review-page.md`), see "After the review"
-- [ ] 6 lead: `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts` when the release `controller-setup-v1.0.0` is out
+- [x] 6 `bytes` and `sha256` in `apps/fly/src/devices/rc-setup.ts`: 162816, e7a51709... (the same bytes on this computer and on
+  GitHub's two Windows versions)
 
 ## The flow
 1. Controls, no controller in use: two equal green buttons. "Connect my controller" (HID chooser, then the DJI chooser, as
