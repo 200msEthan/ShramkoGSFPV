@@ -39,12 +39,12 @@ const fakeAnswer = process.env.RC2_FAKE_ANSWER === 'timer' ? 'timer' : 'message'
 const bridgePort = Number(process.env.RC2_BRIDGE_PORT) || 0;
 // a machine without a graphics card draws a frame in 1-3 s (2026-12-24, GitHub), and the stick answers then come later
 // than the 100 ms the page flies on. RC2_NO_GPU=1 draws less, with the page's own ?scale= and ?budget= (millions of
-// splats), and gives the page at most four animation frames a second; the screens and the controller's code are the same
+// splats, its least), a small window (not for the shots) and an animation frame every 600 ms at most; the screens and the controller's code are the same
 const noGpu = process.env.RC2_NO_GPU === '1';
-const drawing = noGpu ? '&scale=0.15&budget=0.05' : '';
-const drawMs = noGpu ? 250 : 0;
+const drawing = noGpu ? '&scale=0.15&budget=0.25' : '';
+const drawMs = noGpu ? 600 : 0;
 // a helper on its own port is outside the page's CSP (it allows 47310 only): the probe's contexts then bypass the CSP
-const ctxOpts = { viewport: { width: 1600, height: 900 }, ...(bridgePort ? { bypassCSP: true } : {}) };
+const ctxOpts = { viewport: noGpu ? { width: 844, height: 390 } : { width: 1600, height: 900 }, ...(bridgePort ? { bypassCSP: true } : {}) };
 const RUN_LIMIT_MS = 120000; // a run takes 30-60 s (2026-11-13 runs); twice the longest is a hang
 const scene = '887f27aa'; // open sky above the spawn (centre-throttle-probe.mjs)
 mkdirSync(dirname(outFile), { recursive: true });
