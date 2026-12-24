@@ -100,16 +100,22 @@ try {
     await page.mouse.click(768, 440);
     const had = await wait(page, LOCKED, 5000);
     // a short load: Chrome lets a page capture again without a new click only for about 5 s after the last one
-    slowS = 2;
+    slowS = 1;
+    slowAll = false;
     await page.keyboard.press('KeyN');
     await page.locator('[data-action=load-cancel]').waitFor({ state: 'visible', timeout: 40000 });
     const free = await wait(page, FREE, 1500);
     await page.mouse.click(300, 600); // beside the card: the cursor stays
+    const clicked = Date.now();
     await page.waitForTimeout(500);
     const stays = await page.evaluate(FREE);
     const here = await wait(page, () => window.__gsfpv.session?.disposed === false && !document.querySelector('.loading'), 90000);
+    const sinceClickMs = Date.now() - clicked;
     const again = await wait(page, LOCKED, 3000);
+    // a slow machine: the load outlasted the click, Chrome refuses, and the line under the view asks for one
+    const asked = await page.evaluate(() => [...document.querySelectorAll('#ui *')].some((e) => !e.children.length && e.checkVisibility() && e.textContent.startsWith('Click to fly')));
     slowS = 20;
+    slowAll = true;
     await page.keyboard.press('KeyN');
     await page.locator('[data-action=load-cancel]').click({ timeout: 40000 });
     await page.locator('[data-testid=scenes-in-flight]').waitFor({ state: 'visible', timeout: 15000 });
@@ -117,7 +123,7 @@ try {
     await page.keyboard.press('Escape');
     const home = await wait(page, () => window.__gsfpv.session?.disposed === false && !document.querySelector('.loading'), 60000);
     const afterCancel = await wait(page, LOCKED, 3000);
-    check('mouse', had && free && stays && here && again && home && afterCancel, { had, free, stays, here, again, home, afterCancel });
+    check('mouse', had && free && stays && here && (again || sinceClickMs > 4500 && asked) && home && afterCancel, { had, free, stays, here, sinceClickMs, again, asked, home, afterCancel });
 } catch (e) {
     check('run', false, { error: String(e.message).slice(0, 300) });
 }
