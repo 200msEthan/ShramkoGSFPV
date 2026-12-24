@@ -324,6 +324,38 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
             await mend();
             await until(ours, 'the simulator\'s turn');
 
+            // the file in use cannot be replaced: by then the earlier part was stopped, and it goes on
+            await older();
+            const reader = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$f=[IO.File]::Open('${FOLDER}\\ShramkoControllerSetup.exe','Open','Read','Read'); 'open'; [void][Console]::In.ReadLine(); $f.Close()`]);
+            await new Promise((ok) => { reader.stdout.on('data', ok); reader.on('close', ok); });
+            const kept = await setup('--setup', '--quiet'), goes = await serviceOf();
+            check('the file cannot be replaced: the program says so and changes nothing', kept.code === 4 && kept.json?.outcome === 'part-not-installed' && !kept.json.changed, kept);
+            check('it was stopped by then, and the earlier part goes on', kept.json?.log.some((l) => l.endsWith('service stopped')) && goes?.State === 'Running' && there() === mine, { log: kept.json?.log, goes });
+            const closed = new Promise((ok) => reader.on('close', ok));
+            reader.stdin.end('\n');
+            await closed;
+            check('nothing of the new one is left beside it', (await ps(`(Get-ChildItem '${FOLDER}').Name -join ' '`)).out.trim() === 'log.txt ShramkoControllerSetup.exe', (await ps(`(Get-ChildItem '${FOLDER}').Name -join ' '`)).out);
+            await mend();
+            await until(ours, 'the simulator\'s turn');
+
+            // something forbids the service to start, the new one and the earlier one: then the driver must not stay behind alone
+            await older();
+            const ban = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\ShramkoControllerSetup.exe';
+            mkdirSync(work, { recursive: true });
+            copyFileSync(EXE, join(work, 'other-name.exe'));
+            await ps(`New-Item -Force '${ban}' | Out-Null; Set-ItemProperty '${ban}' Debugger 'C:\\Rehearsal\\nothing.exe'`);
+            let banned;
+            try { banned = await json(join(work, 'other-name.exe')); } finally { await ps(`Remove-Item -Force '${ban}'`); }
+            note('nothingStarts', { outcome: banned.outcome, code: banned.code, why: banned.why, log: banned.log });
+            check('no service can start: the program says that everything was taken back', banned.outcome === 'part-failed-all-taken-back' && banned.changed, banned);
+            const bare = await status();
+            check('the channel has DJI\'s driver, nothing of the part is left', theirs(bare) && !bare.service.installed && !existsSync(FOLDER), bare);
+            const b = await assistant();
+            check('and a DJI program gets the controller without us', await b.when('sticks', 20000) !== null, b.events());
+            await b.close();
+            await mend();
+            await until(ours, 'the simulator\'s turn');
+
             // a program of the same person swaps the folder between "Yes" and the copy: the window's program waits for its pipe then
             await older();
             const dir = join(work, 'd'), exe = join(dir, 'ShramkoControllerSetup.exe'), pipe = `ShramkoControllerSetup-${randomBytes(16).toString('hex')}`;

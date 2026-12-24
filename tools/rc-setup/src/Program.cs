@@ -110,7 +110,7 @@ namespace Shramko.ControllerSetup
                     .Add("changed", r.Changed)
                     .Add("answered", r.Answered)
                     .Add("sticks", r.Sticks)
-                    .Add("why", r.Why.Length == 0 ? null : r.Why)
+                    .Add("why", r.Why.Length == 0 ? null : Mask.Text(r.Why))
                     .Add("code", r.Code.Length == 0 ? null : r.Code)
                     .Add("part", r.Part == null ? null : r.Part.ToJson())
                     .Add("driverAfter", o.Mode == Options.Kind.Undo && r.Outcome == Outcome.Undone ? (r.DriverAfter.Length == 0 ? "none" : r.DriverAfter) : null);
@@ -153,7 +153,7 @@ namespace Shramko.ControllerSetup
         }
     }
 
-    /// <summary>%LOCALAPPDATA%\ShramkoControllerSetup\log.txt: what was done, serial numbers hidden. Never fails the job.</summary>
+    /// <summary>%LOCALAPPDATA%\ShramkoControllerSetup\log.txt: what was done, serial numbers and names of people left out (Mask). Never fails the job.</summary>
     internal sealed class Log : IDisposable
     {
         private const long KeepBytes = 256 * 1024;
