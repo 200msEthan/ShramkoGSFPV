@@ -236,8 +236,7 @@ async function fresh() {
     const bare = (x) => x.controllers.length === 1 && channel(x)?.problem === 28;
     const now = await until((x) => channel(x) && (bare(x) || channel(x).started || channel(x).service === ''), 'Windows has settled');
     if (!bare(now) && !SKIP_SETUP) { // a step that broke off left the other driver behind
-        await removeOtherDriver();
-        await replugged('1-1');
+        await noOtherDriver();
     }
     return until(bare, 'the stick channel has no driver');
 }
@@ -790,6 +789,17 @@ $names | ForEach-Object { pnputil.exe /delete-driver $_ /uninstall /force | Out-
     log(`   other driver removed: ${(r.out + r.err).trim().replace(/\s*\r?\n\s*/g, ' | ')}`);
 }
 
+/**
+ * The other driver gone and the RC 2 as new. Windows keeps the entry of a channel whose driver was uninstalled, without a driver
+ * and without a problem, also over a plug-in; without the entry it looks at the channel again and finds no driver (problem 28).
+ */
+async function noOtherDriver() {
+    await removeOtherDriver();
+    const r = await ps(`Get-PnpDevice -InstanceId 'USB\\VID_2CA3&PID_1021&MI_00\\*' -ErrorAction SilentlyContinue | ForEach-Object { pnputil.exe /remove-device $_.InstanceId | Out-Host }`);
+    log(`   the channel's entry: ${(r.out + r.err).trim().replace(/\s*\r?\n\s*/g, ' | ')}`);
+    await replugged('1-1');
+}
+
 /** Opens the first device of the libusb-win32 driver and keeps it open until told. */
 function holdLibusb() {
     const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `
@@ -817,7 +827,7 @@ if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Ma
 const CORE = ['attach', 'refused', 'setup', 'samePage', 'whileFlying', 'replug', 'undo', 'second'];
 const EXTRA = ['noId', 'silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'partly', 'socket', 'window', 'rights'];
 const TURNS = ['turns', 'turnsPeek', 'turnsRestart', 'turnsBackground', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'upgrade', 'whileDji', 'cost'];
-Object.assign(STEPS, turnsSteps({ HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, removeOtherDriver, channel, onWinUsb }));
+Object.assign(STEPS, turnsSteps({ HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb }));
 const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra,allTurns,part');
 const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : n === 'allTurns' ? TURNS : n === 'part' ? PART : [n]);
 for (const n of names) if (!STEPS[n]) { console.error(`no step ${n}; there are: core, extra, allTurns, part, ${Object.keys(STEPS).join(', ')}`); process.exit(4); }

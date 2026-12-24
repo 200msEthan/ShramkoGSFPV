@@ -134,10 +134,10 @@ namespace Shramko.ControllerSetup.Test
             for (int i = 0; i < 40; i++)
             {
                 l.P.Programs = AtWork.Yes; l.Run(1000); l.P.Programs = AtWork.No; l.Run(4000);
-                if (i > 3 && i < 11) Is(l.Dji, true, "it rests with DJI, round " + i);
+                if (i > 5 && i < 12) Is(l.Dji, true, "it rests with DJI, round " + i);
             }
-            // 200 seconds: at most four turns in each minute, two changes each
-            Is(l.P.Changes <= 34, true, "changes in 200 seconds: " + l.P.Changes);
+            // 200 seconds: at most six turns in each minute, two changes each
+            Is(l.P.Changes <= 48, true, "changes in 200 seconds: " + l.P.Changes);
             l.Run(70000);
             Is(l.Simulator, true, "and comes back when it is quiet");
         }

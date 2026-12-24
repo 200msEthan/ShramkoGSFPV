@@ -65,7 +65,7 @@ with only them left, the service takes the controller back when they do not have
 
 **What it never does.** It never ends or closes a program and never takes a channel that a program has open: a firmware update
 may be running. Then it waits and looks again. While a DJI program runs, a controller that restarts stays DJI's. After a restart
-of the controller with only a background part left it waits half a minute. After four turns within a minute it rests with DJI, and
+of the controller with only a background part left it waits half a minute. After six turns within a minute it rests with DJI, and
 after an error too: the driver does not go back and forth.
 
 **What it leaves alone.** A driver that another program put on the channel (Zadig, for example), and a channel that somebody

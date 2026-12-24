@@ -35,7 +35,7 @@ namespace Shramko.ControllerSetup
         /// </summary>
         public const int BackgroundQuietMs = 30000;
         /// <summary>this many changes to DJI within the time, and the channel stays DJI's until it is over (chosen)</summary>
-        public const int FlipsMax = 4, FlipsMs = 60000;
+        public const int FlipsMax = 6, FlipsMs = 60000;
         /// <summary>a channel that was just changed is left alone for so long, unless a DJI program starts or ends (chosen)</summary>
         private const int DoneMs = 5000;
         /// <summary>the pauses after a refusal or an error, each longer than the one before (chosen)</summary>

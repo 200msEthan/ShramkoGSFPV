@@ -11,7 +11,7 @@ const DA2 = 'C:\\Program Files (x86)\\DJI Product\\DJI Assistant 2 (Rehearsal)';
 const V1 = { url: 'https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v1.0.0/ShramkoControllerSetup.exe', sha: 'e7a51709e8850def52f99fc668be74dbbb628fd82e5336ada8e4253388b79658' };
 
 export function turnsSteps(x) {
-    const { HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, removeOtherDriver, channel, onWinUsb } = x;
+    const { HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb } = x;
     const theirs = (s) => channel(s)?.service === 'libusb0' && channel(s).started, ours = (s) => s.verdict === 'ready';
     const middle = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
     let built = null, count = 0;
@@ -79,8 +79,7 @@ export function turnsSteps(x) {
         await letGo();
         note('serviceLog', (await serviceLog()).split(/\r?\n/).slice(-60));
         await setup('--undo', '--quiet');
-        await removeOtherDriver();
-        await replugged('1-1'); // without its driver the channel is in a state of its own until the next plug-in
+        await noOtherDriver();
     }
     /** What stays of a DJI program's folder goes, too. */
     const clean = () => rmSync('C:\\Program Files (x86)\\DJI Product', { recursive: true, force: true });
@@ -145,7 +144,7 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
                 const t = await a.close();
                 await until(ours, 'the simulator\'s turn');
                 again.push(Date.now() - t);
-                await sleep(16000); // more than four turns in a minute and the service rests, see turnsQuick
+                await sleep(10000); // more than six turns in a minute and the service rests, see turnsQuick
             }
             note('fromStartToSticksMs', there);
             note('fromCloseToReadyMs', again);
@@ -277,7 +276,7 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
             for (let i = 0; i < 9; i++) { const a = await assistant(); await a.when('window', 15000); await sleep(1200); await a.close(); await sleep(2600); }
             const text = await serviceLog(), turns = text.split('to DJI: done').length - 1;
             note('turnsInNineStarts', turns);
-            check('it rests with DJI after four turns in a minute', turns >= 4 && turns <= 6 && text.includes('too many changes'), text.slice(-3000));
+            check('it rests with DJI after six turns in a minute', turns === 6 && text.includes('too many changes'), text.slice(-3000));
             check('and it is DJI\'s then', theirs(await status()), await status());
             await until(ours, 'later the simulator\'s again', 90000);
             await apart();
