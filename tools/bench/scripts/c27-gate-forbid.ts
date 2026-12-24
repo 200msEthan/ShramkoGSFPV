@@ -5,6 +5,7 @@
 // refused in any way, and a last line: the courses with such a gate of each way, the gates and the seconds. NOMAP=1 the control:
 // the courses are laid without the map ('.n') and judged by it, so every way must refuse most of them.
 //   npx tsx scripts/c27-gate-forbid.ts <scan> <grow|plan|press> <from seed> <seeds> [x,y,z | spawn | good | poor] [level] [K 1]
+//   ... <scan> link <address>[;<address>...]: the courses of those addresses, as a page lays them
 //     (env CACHE the folder of the maps; WALLS the folder of <scan>/v<n>/scene.voxel.*; TRACKS=<packages/tracks/src/index.ts of
 //      another tree>; AGAIN=1 every course laid again from its own link, the gates compared; OUT=<a json file of every course's address and gates>)
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -54,11 +55,14 @@ const edge = (x: number, x0: number): number => { const u = (x - x0) / density.c
 const courses: { seed: number; id: string; gates: number[][]; s: number }[] = [];
 let none = 0, mapless = 0, gates = 0, other = 0, seconds = 0, most = 0;
 const byGen: Record<string, number> = {}, refused = { cm: 0, exact: 0, check: 0 }, seen = { cm: 0, exact: 0, check: 0 };
-for (let i = 0; i < Number(n); i++) {
+const links = how === 'link' ? from.split(';') : null, seeds = links ? links.length : Number(n);
+for (let i = 0; i < seeds; i++) {
+    const named = links ? tracks.parseCourseLink(links[i]!) : null;
+    if (links && named?.kind !== 'request') throw new Error(`${links[i]} names no course`);
     const seed = Math.imul(Number(from) + i, 0x9e3779b1) >>> 0;
-    const asked: CourseRequest = { seed, level: level as CourseLevel, spread: 'compact', anyQuality: false, generation: 4, anchor: at, forbid };
+    const asked: CourseRequest = named?.kind === 'request' ? named.request : { seed, level: level as CourseLevel, spread: 'compact', anyQuality: false, generation: 4, anchor: at, forbid };
     const t0 = now();
-    const a = how === 'press' ? pressOnce(tracks, input(asked), false, PRESS_WORK_MS, now).answer : how === 'grow' ? tracks.layGrowing(input(asked), { deadline: { at: t0 + PRESS_WORK_MS, now } }) : tracks.planCourse(input(asked), { deadline: { at: t0 + tracks.FIT_BUDGET_MS, now } });
+    const a = links && asked.generation === 5 ? tracks.layGrown(input(asked)) : how === 'press' ? pressOnce(tracks, input(asked), false, PRESS_WORK_MS, now).answer : how === 'grow' ? tracks.layGrowing(input(asked), { deadline: { at: t0 + PRESS_WORK_MS, now } }) : tracks.planCourse(input(asked), { deadline: { at: t0 + tracks.FIT_BUDGET_MS, now } });
     const s = Math.round(now() - t0) / 1000;
     seconds += s;
     most = Math.max(most, s);
@@ -80,4 +84,4 @@ for (let i = 0; i < Number(n); i++) {
     }
 }
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(courses));
-console.log(JSON.stringify({ id, how, at, level, K, seeds: Number(n), none, mapless, byGen, refused, refusedGates: seen, gates: courses.length ? Math.round((100 * gates) / courses.length) / 100 : 0, seconds: Math.round((100 * seconds) / Number(n)) / 100, most, ...(process.env.AGAIN ? { other } : {}) }));
+console.log(JSON.stringify({ id, how, at, level, K, seeds, none, mapless, byGen, refused, refusedGates: seen, gates: courses.length ? Math.round((100 * gates) / courses.length) / 100 : 0, seconds: Math.round((100 * seconds) / seeds) / 100, most, ...(process.env.AGAIN ? { other } : {}) }));

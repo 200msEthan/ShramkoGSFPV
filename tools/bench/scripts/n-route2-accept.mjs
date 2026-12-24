@@ -226,7 +226,9 @@ function levelChecks(b, lv, anchor) {
     const d = {
         opened: b.opened, pressed: b.pressed, gates: s.gates, ms: s.ms, problem: s.problem, request: req && { level: req.level, generation: req.generation ?? null, spread: req.spread, forbid: req.forbid ?? null },
         said: s.adapted, track: s.track, path: p, start: st, gate1ToAnchorM: flat(gate1, anchor), anchor,
-        offMap: maps ? s.poses.filter((q) => !bothOk(q.pos)).length : null
+        offMap: maps ? s.poses.filter((q) => !bothOk(q.pos)).length : null,
+        // which gates and what each map says of them (`map` in medians of the generator's, `rank` the judge's): track.id lays them again
+        refused: maps ? maps.refused(s.poses.map((q) => q.pos)) : null
     };
     const ok = b.opened && b.pressed.every(Boolean) && courseUp(s) && !!req && req.level === lv && (req.generation === ROUTE_GEN || (req.generation === FITTED_GEN && (!!s.adapted || s.gates >= lim.named))) &&
         d.gate1ToAnchorM !== null && d.gate1ToAnchorM <= ANCHOR_M &&
