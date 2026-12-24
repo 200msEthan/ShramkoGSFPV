@@ -58,6 +58,10 @@ repository. Reference values in packages/sim-core/test/vectors/ were produced
 by compiling the Betaflight functions in a harness kept outside this
 repository; only the resulting numbers are included. See docs/PROVENANCE.md.
 
+The frame format, checksums and stick request of DJI controllers were learned
+from dji-rc2-linux-joystick (https://github.com/rusty407/dji-rc2-linux-joystick,
+MIT). No code from it is included.
+
 ------------------------------------------------------------------------
 Scene content
 ------------------------------------------------------------------------

@@ -1,0 +1,50 @@
+name: Machine for the RC 2 rehearsal
+description: Installs what tools/rc-setup/rehearsal needs on a GitHub-hosted Windows machine (USB/IP client, Playwright, the libusb-win32 files). Every download is checked by its SHA-256 before it is used.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      with:
+        version: 11.5.0
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version-file: .nvmrc
+    - name: Playwright and esbuild from the lock file
+      shell: bash
+      run: pnpm install --frozen-lockfile --filter @gsfpv/bench...
+    # github.com/vadimgrn/usbip-win2: a USB/IP client with drivers signed by Microsoft; the second version is the fallback
+    - name: USB/IP client
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $list = @(
+          @{ v = '0.9.8.1'; url = 'https://github.com/vadimgrn/usbip-win2/releases/download/v.0.9.8.1/USBip-0.9.8.1-x64.exe'; sha = '38cad6d4432b52d5bb9409d9ad03b72fdffc4ada4cd3a48fbeca1a2752a8518a' },
+          @{ v = '0.9.7.8'; url = 'https://github.com/vadimgrn/usbip-win2/releases/download/v.0.9.7.8/USBip-0.9.7.8-x64.exe'; sha = '44451fe06f4186125c2a5ecd25b099c5560a61a60b1e56f5a0758e77a60afa44' }
+        )
+        New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+        foreach ($u in $list) {
+          $file = "$env:RUNNER_TEMP\usbip-$($u.v).exe"
+          Invoke-WebRequest $u.url -OutFile $file
+          $got = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $u.sha) { Remove-Item $file; Write-Host "USB/IP $($u.v): wrong SHA-256 $got, not run"; continue }
+          $p = Start-Process $file -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=$env:RUNNER_TEMP\out\usbip-install-$($u.v).log"
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Host "USB/IP $($u.v): the installer did not end"; continue }
+          Start-Sleep 3
+          $dev = Get-PnpDevice -PresentOnly | Where-Object { $_.HardwareID -contains 'ROOT\USBIP_WIN2\UDE' }
+          Write-Host "USB/IP $($u.v): installer exit $($p.ExitCode), device $($dev.Status) problem $($dev.Problem)"
+          if ($dev.Status -eq 'OK') { exit 0 }
+          Get-Content "$env:RUNNER_TEMP\out\usbip-install-$($u.v).log" -Tail 60
+        }
+        throw 'no USB/IP client works here'
+    # github.com/mcuee/libusb-win32: the driver family DJI Assistant 2 puts on the stick channel, for the step otherDriver
+    - name: libusb-win32 files
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $file = "$env:RUNNER_TEMP\libusb.zip"
+        Invoke-WebRequest 'https://github.com/mcuee/libusb-win32/releases/download/release_1.4.0.2/libusb-win32-bin-1.4.0.2.zip' -OutFile $file
+        $got = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+        if ($got -ne '00004c92cdb99be36e17fb2377165eb97e63b48ba895bfc04a642ea9c3e26d94') { throw "wrong SHA-256 $got" }
+        Expand-Archive $file "$env:RUNNER_TEMP\libusb-all"
+        Move-Item "$env:RUNNER_TEMP\libusb-all\libusb-win32-bin-1.4.0.2" "$env:RUNNER_TEMP\libusb"
