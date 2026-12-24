@@ -36,6 +36,8 @@ export interface SetupPanelOptions {
     back: () => void;
     /** the report form with what the page saw; absent: no send action */
     send?: () => void;
+    /** the lines that report carries about the controller, shown where the pilot is asked to send them */
+    list?: () => string[];
     /** the pilot keeps DJI Assistant 2: the page looks for the old helper program too */
     helper?: () => void;
     helpAfterMs?: number;
@@ -75,7 +77,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const honest = h('p', { class: 'muted small rc-setup-honest', hidden: true }, t('usb.setup.honest'));
     const helperSay = h('p', { class: 'small rc-setup-helper', role: 'status', hidden: true, 'data-testid': 'rc-setup-helper' });
     const pick = h('button', { type: 'button', class: 'btn', hidden: true, 'data-action': 'rc-setup-pick', onclick: () => o.pick() }, t('usb.setup.pick'));
-    const send = o.send ? h('button', { type: 'button', class: 'btn', 'data-action': 'usb-look-send', onclick: () => o.send?.() }, t('usb.send')) : null;
+    const tell = o.send ? h('button', { type: 'button', class: 'rc-setup-link', hidden: true, 'data-action': 'rc-setup-tell', onclick: () => o.send?.() }, t('usb.setup.tell')) : null;
     const keep = h('a', { class: 'rc-setup-link', href: RC_BRIDGE_SOURCE, target: '_blank', rel: 'noopener', hidden: true, 'data-testid': 'rc-setup-keep', onclick: () => {
         helperSay.hidden = false;
         helperSay.textContent = t('usb.setup.helperWait');
@@ -85,7 +87,7 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
     const el = h('div', { class: 'rc-setup', 'data-testid': 'rc-setup' },
         h('div', { class: 'radio-head' }, title, o.close),
         lead, main, say, help, honest, helperSay,
-        h('div', { class: 'rc-setup-foot' }, pick, send, keep, back));
+        h('div', { class: 'rc-setup-foot' }, pick, keep, tell, back));
     // started when the setup is shown: a pilot who only switches the controller on needs no word about a download
     let helpTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -115,13 +117,15 @@ export function rcSetupPanel(o: SetupPanelOptions): SetupPanel {
         } else if (k === 'busy') {
             big = h('button', { type: 'button', class: 'btn primary big', 'data-action': 'rc-setup-again', onclick: () => o.again() }, t('usb.setup.again'));
             parts.push(big);
+        } else if (k === 'differs' && o.send) {
+            big = h('button', { type: 'button', class: 'btn primary big', 'data-action': 'usb-look-send', onclick: () => o.send?.() }, t('usb.send'));
+            parts.push(h('div', { class: 'rc-setup-get rc-setup-list' }, h('code', { class: 'rc-setup-code', 'data-testid': 'rc-setup-list' }, (o.list?.() ?? []).join('\n')), big));
         }
         main.replaceChildren(...parts);
         main.hidden = parts.length === 0;
         help.hidden = k !== 'setup' || !help.textContent;
         honest.hidden = keep.hidden = k !== 'setup';
-        if (send) send.hidden = k !== 'differs' && k !== 'silent' && k !== 'busy';
-        send?.classList.toggle('primary', k === 'differs');
+        if (tell) tell.hidden = k !== 'silent' && k !== 'busy';
     };
 
     return {

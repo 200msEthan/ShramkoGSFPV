@@ -73,5 +73,6 @@
   "usb.setup.keep": "Quiero que DJI Assistant 2 siga funcionando con este mando",
   "usb.setup.helperWait": "Inicia el programa auxiliar como dice esa página y deja su ventana abierta: esta página se conecta sola.",
   "usb.setup.pick": "Elegir el mando otra vez",
-  "usb.setup.back": "Volar de otra manera"
+  "usb.setup.back": "Volar de otra manera",
+  "usb.setup.tell": "¿Sigue sin funcionar? Escríbenos"
 }

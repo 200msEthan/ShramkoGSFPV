@@ -431,6 +431,7 @@ export class RadioScreen {
             again: () => watch?.now(),
             back: () => this.choose(),
             send: report ? () => report(reportText(look, (k, p) => t(k, p), steps?.lines() ?? [])) : undefined,
+            list: () => [`USB ${look.id} "${look.name}" ${look.raw.join(' ')}`, ...(steps?.lines() ?? [])],
             pick: () => void this.pickAgain(),
             helper: () => {
                 // he starts the program from its page and comes back: only then may Chrome's question come up

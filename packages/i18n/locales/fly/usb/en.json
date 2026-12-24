@@ -73,5 +73,6 @@
   "usb.setup.keep": "I want to keep DJI Assistant 2 working with this controller",
   "usb.setup.helperWait": "Start the helper program as that page says and leave its window open: this page connects to it by itself.",
   "usb.setup.pick": "Pick the controller again",
-  "usb.setup.back": "Fly another way"
+  "usb.setup.back": "Fly another way",
+  "usb.setup.tell": "Still not working? Write to us"
 }

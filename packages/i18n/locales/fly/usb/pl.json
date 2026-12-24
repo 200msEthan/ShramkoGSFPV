@@ -73,5 +73,6 @@
   "usb.setup.keep": "Chcę, żeby DJI Assistant 2 nadal działał z tym kontrolerem",
   "usb.setup.helperWait": "Uruchom program pomocniczy tak, jak opisuje tamta strona, i zostaw jego okno otwarte: ta strona połączy się z nim sama.",
   "usb.setup.pick": "Wybierz kontroler jeszcze raz",
-  "usb.setup.back": "Lataj inaczej"
+  "usb.setup.back": "Lataj inaczej",
+  "usb.setup.tell": "Nadal nie działa? Napisz do nas"
 }

@@ -319,6 +319,9 @@ describe('the Controls screen as the pilot lives it', () => {
         el('[data-action="radio-connect-dji"]')!.click();
         expect(await until(() => el('[data-testid="rc-setup"]')?.getAttribute('data-kind') === 'differs')).toBe(true);
         expect(root.textContent).toContain('Connected: C5');
+        const list = el('[data-testid="rc-setup-list"]')!.textContent; // what will be sent is on the screen
+        expect(list).toContain('USB 2CA3:1020 "C5" FF.43.01');
+        expect(list).toMatch(/Answer: .*\[16 letters\]/);
         el('[data-action="usb-look-send"]')!.click();
         expect(sent).toHaveLength(1);
         expect(sent[0]).toContain('USB 2CA3:1020 "C5" if: FF.43.01');
