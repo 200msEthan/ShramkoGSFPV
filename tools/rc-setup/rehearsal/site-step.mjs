@@ -4,6 +4,7 @@
 //   2. "Connect my controller", answered in Chrome's own choosers with the mouse
 //   3. the setup program is run while the page stays open: does the page go on by itself? If not: one more press
 //   4. a later visit: does the page find the controller with no press?
+//   5. siteDriver only: a DJI program (the stand-in of turns-steps.mjs) is opened in front of the page and closed again
 // "site": the channel has no driver, Chrome leaves the page's claim without an answer. "siteDriver": another program's driver is
 // on it, as DJI Assistant 2 leaves it (the owner's case), and Chrome refuses the claim at once with NetworkError. Which of the
 // two the page met is read from the page's own trail, so neither case can pass as the other. Each has an address of its own:
@@ -18,11 +19,12 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { standIn } from './turns-steps.mjs';
 
 const PORTS = { site: 47401, siteDriver: 47402 }, SCENE = '887f27aa'; // the scene the RC 2 probes of tools/bench use
 const START_MS = 180000; // software drawing: the page starts slowly on a machine without a graphics card (estimate)
 
-export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, sleep, note, check, log, SKIP_SETUP, sh, HERE }) {
+export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, sleep, note, check, log, SKIP_SETUP, sh, ps, HERE, LIBUSB, hold }) {
     const dir = join(OUT, name), PORT = PORTS[name], driven = name === 'siteDriver';
     const stick = (s) => s?.controllers[0]?.interfaces.find((i) => i.number === 0), driver = async () => { const c = stick(await status()); return c && { service: c.service, inf: c.inf, provider: c.provider, started: c.started, problem: c.problem }; };
     mkdirSync(dir, { recursive: true });
@@ -30,6 +32,55 @@ export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, set
     let said = '';
     for (const s of [server.stdout, server.stderr]) s.on('data', (d) => { said += d; });
     let page = null;
+    /** The page has the controller and the sticks are still. A DJI program comes in front, works, and is closed. */
+    const djiProgram = async (page, keep) => {
+        // Playwright tells every page that it is in front; the browser's own word is wanted here
+        await (await context().newCDPSession(page)).send('Emulation.setFocusEmulationEnabled', { enabled: false });
+        const now = () => page.evaluate(() => { const c = window.__gsfpv?.controls; return { focus: document.hasFocus(), visible: document.visibilityState, source: c?.source ?? null, sampleAge: c ? Math.round(performance.now() - c.lastSampleAt) : null }; });
+        const flying = async (limit) => { const at = Date.now(); let n; do { n = await now(); if (n.source === 'hid' && n.sampleAge < 500) return { ok: true, ms: Date.now() - at, ...n }; await sleep(100); } while (Date.now() - at < limit); return { ok: false, ms: Date.now() - at, ...n }; };
+        hold([1024, 1024, 1024, 1024, 1024, 1024]);
+        const before = await flying(20000);
+        note('beforeTheDjiProgram', before);
+        check('the page has the sticks', before.ok, before);
+        const a = await standIn({ HERE, OUT, LIBUSB, sh, sleep }).assistant();
+        await a.when('window', 15000);
+        // the person's click on the new window
+        const click = await ps(`Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class H { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr a, int x, int y, int cx, int cy, uint f);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }
+'@
+$w = [H]::FindWindowW([NullString]::Value, 'Stand-in for a DJI program')
+[void][H]::SetWindowPos($w, [IntPtr](-1), 0, 0, 0, 0, 0x13); [void][H]::SetCursorPos(150, 100); Start-Sleep -Milliseconds 200
+[H]::mouse_event(2,0,0,0,[IntPtr]::Zero); [H]::mouse_event(4,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 300
+'in front: ' + ([H]::GetForegroundWindow() -eq $w)`);
+        note('theDjiWindow', (click.out + click.err).trim().slice(0, 300));
+        const front = Date.now() - a.at, got = await a.when('sticks', 40000);
+        note('djiProgramHasTheSticksMs', { afterItsStart: got, afterItCameInFront: got === null ? null : got - front });
+        check('the page lets go by itself and the DJI program has the sticks', got !== null, { events: a.events(), page: await now() });
+        await sleep(12000);
+        check('it keeps them: the page only looks', !a.events().some(([, w]) => w.startsWith('lost')), a.events().slice(-5));
+        note('pageMeanwhile', await now());
+        await keep('5-dji-program-open');
+        const closed = await a.close();
+        const back = await flying(40000);
+        note('pageAgainAfterCloseMs', back.ok ? Date.now() - closed : null);
+        check('closed: the page has the sticks again with no press and no reload', back.ok, back);
+        await keep('6-dji-program-closed');
+        // and once more with the page in the background tab, where it lets go at once
+        const other = await context().newPage();
+        await other.bringToFront();
+        await sleep(1500);
+        const b = await standIn({ HERE, OUT, LIBUSB, sh, sleep }).assistant(), again = await b.when('sticks', 20000);
+        note('withTheTabHiddenMs', again);
+        check('with the page in a hidden tab the DJI program has the sticks', again !== null, b.events());
+        const t = await b.close();
+        await other.close();
+        await page.bringToFront();
+        const last = await flying(40000);
+        note('tabShownAgainMs', last.ok ? Date.now() - t : null);
+        check('the tab is shown again: the page flies', last.ok, last);
+    };
     try {
         await chrome();
         await fresh();
@@ -151,6 +202,7 @@ export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, set
         note('laterVisit', later);
         const end = await keep('4-later-visit');
         if (knows) check('a later visit has the controller with no press', later.ok, { later, words: end.words.slice(0, 600) });
+        if (driven && knows && later.ok) await djiProgram(page, keep);
         note('pageErrors', errors);
         check('no errors on the page', errors.length === 0, errors);
         await page.close();
@@ -158,7 +210,6 @@ export async function visit(name, { SITE, ROOT, OUT, chrome, context, fresh, set
             const u = await setup('--undo', '--quiet');
             check('Undo gives the channel back to the other driver', u.code === 0 && u.json?.driverAfter === 'libusb0' && stick(u.json)?.started, u);
             await removeOtherDriver();
-            await until((s) => stick(s)?.service === '', 'the other driver is gone');
         }
     } finally {
         await page?.close().catch(() => undefined);

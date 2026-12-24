@@ -738,7 +738,7 @@ const ids = async () => (await ps(`(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControl
 async function visitSite(name) {
     if (!SITE) throw new Error('--site is needed for this step');
     const { visit } = await import('./site-step.mjs');
-    await visit(name, { SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, note, check, log, sleep, SKIP_SETUP, sh, HERE });
+    await visit(name, { SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, until, installOtherDriver, removeOtherDriver, note, check, log, sleep, SKIP_SETUP, sh, ps, HERE, LIBUSB, hold: (v) => rc2.hold(v) });
 }
 
 async function until2(f, limit) {
@@ -797,7 +797,10 @@ async function noOtherDriver() {
     await removeOtherDriver();
     const r = await ps(`Get-PnpDevice -InstanceId 'USB\\VID_2CA3&PID_1021&MI_00\\*' -ErrorAction SilentlyContinue | ForEach-Object { pnputil.exe /remove-device $_.InstanceId | Out-Host }`);
     log(`   the channel's entry: ${(r.out + r.err).trim().replace(/\s*\r?\n\s*/g, ' | ')}`);
-    await replugged('1-1');
+    usbip.unplug('1-1');
+    await until((x) => x.verdict === 'no-controller', 'the RC 2 has left');
+    await sleep(1000);
+    await attach('1-1');
 }
 
 /** Opens the first device of the libusb-win32 driver and keeps it open until told. */

@@ -10,13 +10,11 @@ const ENTRY = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\S
 const DA2 = 'C:\\Program Files (x86)\\DJI Product\\DJI Assistant 2 (Rehearsal)';
 const V1 = { url: 'https://github.com/AndriiShramko/ShramkoGSFPV/releases/download/controller-setup-v1.0.0/ShramkoControllerSetup.exe', sha: 'e7a51709e8850def52f99fc668be74dbbb628fd82e5336ada8e4253388b79658' };
 
-export function turnsSteps(x) {
-    const { HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb } = x;
-    const theirs = (s) => channel(s)?.service === 'libusb0' && channel(s).started, ours = (s) => s.verdict === 'ready';
-    const middle = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
-    let built = null, count = 0;
+let count = 0; // stand-ins started in this run, each has a file of its own
 
-    // ---- the stand-in ------------------------------------------------------------------------------------------------------------
+/** The stand-in for a DJI program: assistant() with a window, background() without, start() for any other place and maker. */
+export function standIn({ HERE, OUT, LIBUSB, sh, sleep }) {
+    let built = null;
 
     /** Compiles the stand-in with a maker's name in the file (or none), once for each. */
     async function build(maker) {
@@ -58,6 +56,14 @@ export function turnsSteps(x) {
     }
     const assistant = (o) => start(`${DA2}\\DJIEngine\\DJIBrowser\\DJIBrowser.exe`, { maker: 'GitHub, Inc.', ...o }); // as DJI Assistant 2's window says it
     const background = (args) => start(`${DA2}\\DJIEngine\\DJIService.exe`, { args });
+    return { start, assistant, background };
+}
+
+export function turnsSteps(x) {
+    const { OUT, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb } = x;
+    const theirs = (s) => channel(s)?.service === 'libusb0' && channel(s).started, ours = (s) => s.verdict === 'ready';
+    const middle = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
+    const { start, assistant, background } = standIn(x);
 
     const serviceLog = async () => { try { return readFileSync(`${FOLDER}\\log.txt`, 'utf8'); } catch { return ''; } };
     const serviceOf = async () => JSON.parse((await ps(`Get-CimInstance Win32_Service -Filter "Name='${SERVICE}'" | Select-Object Name,State,StartMode,StartName,PathName,ProcessId | ConvertTo-Json -Compress`)).out || 'null');
