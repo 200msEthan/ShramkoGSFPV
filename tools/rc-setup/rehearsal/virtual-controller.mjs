@@ -230,7 +230,7 @@ const VERSION = 0x0111, EPIPE = -32, ECONNRESET = -104;
 export class UsbipServer {
     constructor({ log = () => {} } = {}) {
         this.log = log;
-        /** busid -> {controller, socket} */
+        /** busid -> {controller, socket, cable}; cable false: pulled, nobody can import it (the client tries again by itself) */
         this.ports = new Map();
         this.sockets = new Set();
         this.server = createServer((s) => this.serve(s));
@@ -247,10 +247,13 @@ export class UsbipServer {
     }
 
     /** Makes a controller available under a bus id ("1-1"). */
-    plug(busid, controller) { this.ports.set(busid, { controller, socket: null }); return controller; }
+    plug(busid, controller) { this.ports.set(busid, { controller, socket: null, cable: true }); return controller; }
 
     /** Pulls the cable: the connection is cut at once. */
-    unplug(busid) { this.ports.get(busid)?.socket?.destroy(); }
+    unplug(busid) { const p = this.ports.get(busid); if (p) { p.cable = false; p.socket?.destroy(); } }
+
+    /** The cable is in again (true) or out (false) without cutting a connection. */
+    cable(busid, on) { const p = this.ports.get(busid); if (p) p.cable = on; }
 
     attached(busid) { return !!this.ports.get(busid)?.socket; }
 
@@ -306,7 +309,7 @@ export class UsbipServer {
                 if (code === 0x8003) {
                     if (buf.length < 40) return false;
                     const want = eat(40).subarray(8).toString('latin1').replace(/\0.*$/s, ''), p = this.ports.get(want);
-                    if (!p || p.socket) { s.end(head(0x0003, 1)); return false; }
+                    if (!p || p.socket || !p.cable) { s.end(head(0x0003, 1)); return false; }
                     p.socket = s; p.controller.reset(); port = p; busid = want;
                     this.log(`${want} attached (${p.controller.kind})`);
                     s.write(Buffer.concat([head(0x0003, 0), this.describe(want, p.controller)]));

@@ -96,16 +96,18 @@ function difference(a, b) {
 const usbip = new UsbipServer({ log: (s) => log(`   usb: ${s}`) });
 async function attach(busid) {
     // Windows' question about a device takes its time; the client answers when the device is on the bus
+    usbip.cable(busid, true);
     const r = await sh(USBIP, ['attach', '-r', '127.0.0.1', '-b', busid], { limit: 60000 });
-    if (r.code !== 0) throw new Error(`usbip attach: exit ${r.code} ${r.out} ${r.err}`);
+    if (r.code !== 0 && !usbip.attached(busid)) throw new Error(`usbip attach: exit ${r.code} ${r.out} ${r.err}`);
     log(`   attached ${busid}: ${r.out.trim().split(/\r?\n/).pop()}`);
 }
 async function detachAll() {
+    for (const busid of usbip.ports.keys()) usbip.cable(busid, false);
     const r = await sh(USBIP, ['detach', '--all'], { limit: 60000 });
     log(`   detach all: exit ${r.code} ${(r.out + r.err).trim().replace(/\s+/g, ' ').slice(0, 200)}`);
 }
 
-const result = { ok: false, skipSetup: SKIP_SETUP, machine: {}, steps: [], programRuns: [] };
+const result = { ok: false, chromeMissedPlugIns: 0, skipSetup: SKIP_SETUP, machine: {}, steps: [], programRuns: [] };
 const save = () => { writeFileSync(join(OUT, 'result.json'), JSON.stringify(result, null, 1)); writeFileSync(join(OUT, 'log.txt'), lines.join('\n') + '\n'); };
 
 /** Facts and checks of the step that runs now. A failed check fails the step, the next checks still run. */
@@ -168,14 +170,37 @@ async function letGo() {
     log('   the page was loaded again (its claim was still pending)');
 }
 
-/** The page finds the controller; waits for the browser to notice a new plug-in. */
-async function take(product = RC2, limit = 20000) {
+/** The device once the browser lists it, or null after the limit. */
+async function listed(product, limit) {
     const at = Date.now();
     for (;;) {
         const d = await rc('take', product);
+        if (d || Date.now() - at > limit) return d;
+        await sleep(100);
+    }
+}
+/** The cable of a bus id out, and in again after a moment. */
+async function replugged(busid, pause = 0) {
+    const n = (s) => s.controllers.length, was = n(await status());
+    usbip.unplug(busid);
+    await until((x) => n(x) < was, `${busid} has left`);
+    await sleep(pause);
+    await attach(busid);
+}
+/**
+ * The page finds the controller. Chrome looks at a new device once, in the moment it comes; when Windows is still adding the
+ * device's channels just then, Chrome drops it and lists it only after the next plug-in (seen on Windows Server 2025, its log:
+ * "SetupDiGetDeviceProperty ... The data area passed to a system call is too small"). Then the cable goes out and in, as a
+ * person would do, and the miss is counted in the result.
+ */
+async function take(product = RC2, limit = 8000) {
+    for (let round = 0; ; round++) {
+        const d = await listed(product, limit);
         if (d) return d;
-        if (Date.now() - at > limit) throw new Error(`the browser does not list the controller after ${limit} ms: ${JSON.stringify(await rc('list'))}`);
-        await sleep(200);
+        if (round === 3) throw new Error(`the browser does not list the controller: ${JSON.stringify(await rc('list'))}`);
+        result.chromeMissedPlugIns++;
+        log('   Chrome missed this plug-in: the cable goes out and in again');
+        await replugged(product === C5 ? '1-3' : '1-1', 1000);
     }
 }
 
@@ -285,6 +310,16 @@ const STEPS = {
         if (r.ok) flies(await rc('read', 0, 2500));
         note('browserEvents', await page.evaluate(() => window.rc.events));
         await letGo();
+        // how often Chrome misses a plug-in (see take), and that the next one cures it
+        const waits = [];
+        for (let i = 0; i < 12; i++) {
+            await replugged('1-1', 300);
+            const t = Date.now(), seen = await listed(RC2, 5000), c = seen && await rc('poll', 0, 100, 10000);
+            waits.push(c?.ok ? Date.now() - t : c ? 'refused' : 'missed');
+            await letGo();
+        }
+        note('twelveMorePlugIns', waits);
+        check('a plug-in that Chrome lists always opens, and most are listed', !waits.includes('refused') && waits.filter((w) => w !== 'missed').length > 6, waits);
     },
 
     async undo() {
