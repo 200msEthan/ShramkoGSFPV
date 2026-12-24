@@ -62,6 +62,8 @@ export class RestFirst {
     private at = [9, 9, 9, 9];
     private still = 0;
     private rested = false;
+    /** they have stood still long enough where a worn stick rests */
+    private near = false;
 
     /** another input: the push that brought the old one back is over */
     clear(): void {
@@ -74,7 +76,7 @@ export class RestFirst {
         this.low = low;
         this.since = -1;
         this.at = [9, 9, 9, 9]; // nowhere yet
-        this.rested = false;
+        this.rested = this.near = false;
     }
 
     /** One frame of the sticks; true: nothing may start yet. */
@@ -87,11 +89,12 @@ export class RestFirst {
         else if (tMs - this.since >= REST_MS) this.on = false;
         if (far > STILL) {
             const stood = tMs - this.still;
-            if (stood >= QUICK_MS) this.rested = stood >= REST_OFF_MS && Math.max(...this.at.map(Math.abs)) <= REST_OFF;
+            if (stood >= QUICK_MS) this.rested = this.near;
             if (this.rested && off > REST_OFF && (stood < QUICK_MS || far > 2 * STILL)) this.on = false;
             this.at = v;
             this.still = tMs;
-        }
+            this.near = false;
+        } else if (off <= REST_OFF && tMs - this.still >= REST_OFF_MS) this.near = true;
         return this.on;
     }
 }

@@ -56,6 +56,23 @@ describe('the rule alone', () => {
         }
         expect(wrong).toEqual([]);
     });
+    it('a worn stick let go from far out, at rest up to 0.14 off the centre for a second: the first push starts, however it came to rest', () => {
+        const wrong: string[] = [];
+        let n = 0;
+        for (const rest of [0, 0.09, 0.1, -0.1, 0.12, -0.12, 0.13, 0.14, -0.14]) for (const from of [0.8, -0.8]) for (const ms of [60, 100, 150, 220, 300, 400]) for (const T of [100, 200, 400]) for (const dt of DTS) {
+            const r = new P.RestFirst();
+            r.start(false);
+            n++;
+            let t = 0, waits = true;
+            for (; t < 500; t += dt) waits = r.waits(keys(from, 'lift'), 5000 + t);
+            for (let u = 0; u < ms + 1000; u += dt, t += dt) waits = r.waits(keys(from + (rest - from) * Math.min(1, u / ms), 'lift'), 5000 + t);
+            if (Math.abs(rest) > 0.08 && !waits) wrong.push(`by itself ${rest} from ${from} in ${ms} every ${dt}`);
+            for (let u = 0; u < T + 100; u += dt, t += dt) waits = r.waits(keys(rest + (0.9 - rest) * Math.min(1, u / T), 'lift'), 5000 + t);
+            if (waits) wrong.push(`no start ${rest} from ${from} in ${ms}, push in ${T} every ${dt}`);
+        }
+        expect(n).toBe(1296);
+        expect(wrong).toEqual([]);
+    });
     it('further off than 0.15 is no rest', () => {
         const r = new P.RestFirst();
         r.start(false);
