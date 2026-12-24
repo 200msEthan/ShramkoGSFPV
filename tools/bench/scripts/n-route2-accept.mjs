@@ -29,6 +29,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pickBrowser } from '../src/chrome.mjs';
+import { forbidJudge } from '../src/forbid-judge.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -65,14 +66,9 @@ const LEVEL_OF = { b: 'beginner', m: 'medium', p: 'pro' };
 const LEVEL = { beginner: { straightM: 6, turnDeg: 50, named: 11 }, pro: { straightM: 1.5, turnDeg: 180, named: 12 } };
 /** eb5f51dc's dark field (w1-forbid-accept.mjs FIELD) */
 const FIELD = scene === 'eb5f51dc' ? [-429.9, -20, 217.7] : null;
-const POOR_RANK = 0.2;
 
-const maps = genFile && judgeFile ? { G: JSON.parse(readFileSync(genFile, 'utf8')).density, J: JSON.parse(readFileSync(judgeFile, 'utf8')) } : null;
-const cellOf = (m, x0, z0, c, nx, nz, x, z) => { const tx = Math.floor((x - x0) / c), tz = Math.floor((z - z0) / c); return tx < 0 || tz < 0 || tx >= nx || tz >= nz ? 0 : m[tz * nx + tx]; };
-const sorted = maps ? maps.J.mass.filter((_, i) => maps.J.count[i] > 0).sort((a, b) => a - b) : [];
-const rankAt = (p) => { const J = maps.J; const m = cellOf(J.mass, J.x0, J.z0, J.tileM, J.nx, J.nz, p[0], p[2]); let lo = 0, hi = sorted.length; while (lo < hi) { const md = (lo + hi) >> 1; if (sorted[md] < m) lo = md + 1; else hi = md; } return Math.round((lo / sorted.length) * 1000) / 1000; };
-const genOk = (p) => { const G = maps.G; return cellOf(G.mass, G.x0, G.z0, G.cell, G.nx, G.nz, p[0], p[2]) >= G.median; };
-const bothOk = (p) => !maps || (genOk(p) && rankAt(p) >= POOR_RANK);
+const maps = genFile && judgeFile ? forbidJudge(JSON.parse(readFileSync(genFile, 'utf8')).density, JSON.parse(readFileSync(judgeFile, 'utf8'))) : null;
+const bothOk = (p) => !maps || maps.bothOk(p);
 
 const pick = pickBrowser({ expected: chromium.executablePath() });
 const browser = await chromium.launch({ ...pick.launch, headless: true });
@@ -100,7 +96,8 @@ const READ = () => {
     const p = look && look.path ? look.path : null;
     return {
         status: g.status, lock: !!document.pointerLockElement, gates: c ? c.gates : 0, drawn: c ? c.drawn : 0, problem: c ? c.problem ?? null : null,
-        poses: poses.map((q) => ({ pos: q.pos.map((v) => Math.round(v * 100) / 100), quat: q.quat })),
+        // the places as the course has them: the maps' cells are asked with them (lane c27-gate; digest() rounds)
+        poses: poses.map((q) => ({ pos: [...q.pos], quat: q.quat })),
         request: c ? c.request ?? null : null, adapted: c ? c.adapted ?? null : null, track: c ? c.track ?? null : null,
         path: p ? { mode: p.mode, drawn: p.drawn, level: p.level ?? null, maxTurnDeg: p.maxTurnDeg ?? null, feasible: p.feasible ?? null, walls: p.walls ?? null, limitRadiusM: p.limitRadiusM ?? null, lit: p.lit, sharpTurns: p.sharpTurns } : null,
         spawn: sc && sc.spawn ? sc.spawn : null, gate1: sc && sc.gate1 ? sc.gate1 : null,
@@ -127,7 +124,8 @@ const HOLD = ([p, q, on]) => {
 };
 const LEVEL_Q = [1, 0, 0, 0];
 const flat = (a, b) => (a && b ? Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) * 100) / 100 : null);
-const digest = (s) => s.poses.map((q) => q.pos.join(',')).join(';');
+/** the gates' places to a centimetre: the same course or another */
+const digest = (s) => s.poses.map((q) => q.pos.map((v) => Math.round(v * 100) / 100).join(',')).join(';');
 const courseUp = (s) => s.gates > 0 && s.drawn > 0;
 /** the way a gate is crossed (its local -z; quat w, x, y, z as packages/sonic-fpv quatRotate) */
 function crossing(q) {
@@ -355,7 +353,7 @@ try {
         const notHere5 = !laid5 && s5.problem === 'not here' && !!box5 && box5.visible && !!box5.button && !!wide5 && wide5.ok;
         check(5, 'poorEdge: the drone in the dark field, Here: gate 1 within 10 m of the place asked and no gate on a tile either map forbids, or the not-here box whose button builds over the whole scan',
             !!drone && flat(drone, FIELD) <= 1 && !bothOk(drone) && b5.pressed.every(Boolean) && (near5 || notHere5),
-            { drone, droneRank: drone && rankAt(drone), asked: asked5, answer: laid5 ? 'course' : s5.problem, box: box5, wide: wide5, gates: s5.gates, ms: s5.ms, offMap: s5.poses.filter((q) => !bothOk(q.pos)).length, minRank: s5.poses.length ? Math.min(...s5.poses.map((q) => rankAt(q.pos))) : null, gate1ToAskedM: laid5 ? flat(s5.poses[0] && s5.poses[0].pos, asked5) : null, request: s5.request && { level: s5.request.level, generation: s5.request.generation ?? null, forbid: s5.request.forbid ?? null }, path: s5.path });
+            { drone, droneRank: drone && maps.rankAt(drone), asked: asked5, answer: laid5 ? 'course' : s5.problem, box: box5, wide: wide5, gates: s5.gates, ms: s5.ms, offMap: s5.poses.filter((q) => !bothOk(q.pos)).length, minRank: s5.poses.length ? Math.min(...s5.poses.map((q) => maps.rankAt(q.pos))) : null, track: s5.track, refused: maps.refused(s5.poses.map((q) => q.pos)), gate1ToAskedM: laid5 ? flat(s5.poses[0] && s5.poses[0].pos, asked5) : null, request: s5.request && { level: s5.request.level, generation: s5.request.generation ?? null, forbid: s5.request.forbid ?? null }, path: s5.path });
     }
 
     // 6 the fixed courses: each address in a fresh context (the same courses at every run; nothing stored)
