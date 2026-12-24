@@ -68,7 +68,12 @@ run sonic-int-review-r9 npx tsx src/sonic-int-review.ts r9
 run centre-throttle-probe locked node scripts/centre-throttle-probe.mjs "$SITE/en" "$OUT/centre-throttle-probe.json" all
 run fast-radio-probe locked env FAST_RADIO_SHOTS="$OUT/fast-radio" node scripts/fast-radio-probe.mjs "$SITE/en" "$OUT/fast-radio-probe.json"
 run mouse-free-probe locked node scripts/mouse-free-probe.mjs "$SITE/en" "$OUT/mouse-free-probe.json"
-run rc2-probe-usb-refused locked node scripts/rc2-probe.mjs "$SITE/en" "$OUT/rc2-probe.json" usb,refused
+# rc2-probe-usb-refused: the whole way of a pilot with a DJI RC 2 (a fake one in the page): picked and flown, refused by Windows and
+# then set up, a later visit, the cable out and in again in flight (the motors stay off). In every release since the owner met
+# "The helper program does not answer" on 2026-12-24: the old run looked at the words of the refusal and called that a pass
+run rc2-probe-usb-refused locked env ${NO_CARD:+RC2_NO_GPU=1} node scripts/rc2-probe.mjs "$SITE/en" "$OUT/rc2-probe.json" usb,refused,later
+# rc-setup-file: the green button of the setup screen leads to the published program, the right one by size and SHA-256
+run rc-setup-file node scripts/rc-setup-file.mjs "$OUT/rc-setup-file.json"
 # train 2 wave 2: published walls, only after deploy/release-walls.sh. Reads only (walls-published-probe.mjs header):
 # the walls files answer 200, each scan opens with source 'published' and builds nothing; nothing is sent or saved.
 run walls-published-probe locked node scripts/walls-published-probe.mjs "$SITE/en" "$OUT/walls-published-probe.json" 70b50d42,ab5efa0e,9baef54b
