@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rehearsal: the stick channel in a real browser</title>
+<h1>Rehearsal</h1>
+<p id="say">waiting</p>
+<script type="module">
+// The browser's half of the rehearsal (run.mjs drives it). It opens the controller exactly as the simulator does
+// (apps/fly/src/devices/dji-rc2-source.ts open()): open, select the configuration, claim the stick channel; on a refusal
+// it closes what it opened. The device object is fetched once and kept: no reload, no new permission.
+import { RC2, DumlReader, isStickReply, stickRequest, stickValues } from './dji-duml.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (s) => { document.getElementById('say').textContent = s; };
+const events = [];
+navigator.usb.addEventListener('connect', (e) => events.push({ at: Math.round(performance.now()), what: 'connect', product: e.device.productId }));
+navigator.usb.addEventListener('disconnect', (e) => events.push({ at: Math.round(performance.now()), what: 'disconnect', product: e.device.productId }));
+
+let dev = null, reading = null;
+
+const shape = (d) => d && {
+    vendor: d.vendorId, product: d.productId, name: d.productName,
+    interfaces: d.configurations[0]?.interfaces.map((i) => [i.interfaceNumber, ...['interfaceClass', 'interfaceSubclass', 'interfaceProtocol'].map((k) => i.alternates[0][k].toString(16).padStart(2, '0'))].join(' '))
+};
+
+window.rc = {
+    events,
+    async list() { return (await navigator.usb.getDevices()).map(shape); },
+    /** Finds the controller again (after a page start or a new plug-in) and keeps it. */
+    async take(product) {
+        dev = (await navigator.usb.getDevices()).find((d) => d.productId === product) ?? null;
+        return shape(dev);
+    },
+    async claim(n) {
+        if (!dev) return { ok: false, error: 'no device' };
+        const wasOpen = dev.opened;
+        try {
+            if (!dev.opened) await dev.open();
+            if (dev.configuration?.configurationValue !== 1) await dev.selectConfiguration(1);
+            await dev.claimInterface(n);
+            say(`channel ${n} is open`);
+            return { ok: true };
+        } catch (e) {
+            if (!wasOpen && dev.opened) await dev.close().catch(() => undefined);
+            say(`channel ${n}: ${e.message}`);
+            return { ok: false, error: `${e.name}: ${e.message}` };
+        }
+    },
+    /** Tries every `every` ms until the channel opens, as the simulator's page does while the pilot runs the program. */
+    async poll(n, every, limit) {
+        const t0 = performance.now();
+        let tries = 0, last = null;
+        const refusals = {};
+        while (performance.now() - t0 < limit) {
+            tries++;
+            last = await window.rc.claim(n);
+            if (last.ok) break;
+            refusals[last.error] = (refusals[last.error] ?? 0) + 1;
+            await sleep(every);
+        }
+        return { ok: !!last?.ok, ms: Math.round(performance.now() - t0), tries, refusals };
+    },
+    /** Asks for the sticks every 10 ms (at most 4 questions out, as the simulator) for `ms`; answers counted per second. */
+    async read(n, ms) {
+        const alt = dev.configurations[0].interfaces.find((i) => i.interfaceNumber === n).alternates[0];
+        const out = alt.endpoints.find((e) => e.direction === 'out').endpointNumber, inn = alt.endpoints.find((e) => e.direction === 'in').endpointNumber;
+        const frames = new DumlReader(), perSecond = [], seen = new Set(), t0 = performance.now(), waiting = new Map();
+        let on = true, seq = 0, answers = 0, bad = 0, unasked = 0, error = null, longest = 0, lastAt = t0, lastValues = null, slowest = 0;
+        const asks = (async () => {
+            while (on) {
+                const now = performance.now();
+                for (const [q, at] of waiting) if (now - at > 100) waiting.delete(q);
+                if (waiting.size < 4) {
+                    seq = (seq + 1) & 0xffff;
+                    waiting.set(seq, now);
+                    try { await dev.transferOut(out, stickRequest(seq)); } catch (e) { error = `ask: ${e.message}`; on = false; break; }
+                }
+                await sleep(10);
+            }
+        })();
+        const timer = setTimeout(() => { on = false; }, ms);
+        while (on) {
+            let r;
+            try { r = await dev.transferIn(inn, 512); } catch (e) { error = `read: ${e.message}`; on = false; break; }
+            const now = performance.now();
+            for (const f of frames.feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength))) {
+                if (!isStickReply(f) || f.receiver !== RC2.PC) { unasked++; continue; }
+                const v = stickValues(f);
+                if (!v) { bad++; continue; }
+                if (waiting.has(f.seq)) { slowest = Math.max(slowest, now - waiting.get(f.seq)); waiting.delete(f.seq); }
+                answers++;
+                longest = Math.max(longest, now - lastAt);
+                lastAt = now;
+                const s = Math.floor((now - t0) / 1000);
+                perSecond[s] = (perSecond[s] ?? 0) + 1;
+                lastValues = v;
+                seen.add(v.join(' '));
+            }
+        }
+        clearTimeout(timer);
+        await asks;
+        say(`${answers} stick answers`);
+        return { answers, perSecond: Array.from(perSecond, (x) => x ?? 0), longestGapMs: Math.round(longest), slowestAnswerMs: Math.round(slowest), positions: seen.size, last: lastValues, unasked, bad, error };
+    },
+    /** Reads in the background while something else happens; stopReading() gives the same numbers. */
+    startReading(n, ms) { reading = window.rc.read(n, ms); return true; },
+    stopReading() { return reading; },
+    async letGo() {
+        if (dev?.opened) await dev.close().catch(() => undefined);
+        say('let go');
+        return true;
+    }
+};
+say('ready');
+</script>

@@ -1,0 +1,132 @@
+name: rc2-rehearsal
+run-name: rc2-rehearsal ${{ github.ref_name }} ${{ inputs.site_ref }}
+
+# The DJI controller setup program (tools/rc-setup) proved on GitHub's Windows machines: a virtual DJI RC 2 on a virtual USB
+# port, the machine's real Google Chrome, the built exe. Nothing of this may run on a person's computer: the rehearsal changes
+# drivers. No secrets, read-only token, nothing is published.
+# exe:       builds ShramkoControllerSetup.exe, tests its pure parts, keeps it with its SHA-256 as an artifact
+# rehearsal: the story on Windows Server 2025 and 2022, then the negative control (the program is not run: the rehearsal must
+#            go red)
+# site:      a release build of the simulator from site_ref with the live site's walls (as pages.yml does)
+# simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures
+# On a push the simulator part runs only when the commit message has [site].
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_ref:
+        description: branch or commit of the simulator to open with the virtual controller
+        required: false
+        default: main
+        type: string
+      steps:
+        description: 'steps of the rehearsal (core,extra or names; empty: all)'
+        required: false
+        default: ''
+        type: string
+  pull_request:
+    paths:
+      - 'tools/rc-setup/**'
+      - 'apps/fly/src/devices/dji-rc2*'
+      - '.github/workflows/rc2-rehearsal.yml'
+  push:
+    branches: [main, lane/rc2-setup]
+    paths:
+      - 'tools/rc-setup/**'
+      - 'apps/fly/src/devices/dji-rc2*'
+      - '.github/workflows/rc2-rehearsal.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc2-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  exe:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Self-test of the parts that need no device
+        shell: bash
+        run: dotnet run --project tools/rc-setup/test
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          dotnet build tools/rc-setup/ShramkoControllerSetup.csproj -c Release -p:RestoreLockedMode=true
+          mkdir -p "$RUNNER_TEMP/exe" && cp tools/rc-setup/bin/Release/net48/ShramkoControllerSetup.exe "$RUNNER_TEMP/exe/"
+          test "$(ls tools/rc-setup/bin/Release/net48 | wc -l)" = 1 # one file, nothing beside it
+          cd "$RUNNER_TEMP/exe" && sha256sum ShramkoControllerSetup.exe | tee ShramkoControllerSetup.exe.sha256
+          echo "sha256=$(cut -d' ' -f1 ShramkoControllerSetup.exe.sha256)" >> "$GITHUB_OUTPUT"
+          echo "\`$(cat ShramkoControllerSetup.exe.sha256)\` $(stat -c %s ShramkoControllerSetup.exe) bytes" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ShramkoControllerSetup
+          path: ${{ runner.temp }}/exe
+          retention-days: 30
+
+  rehearsal:
+    needs: exe
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: The same sources give the same bytes here
+        shell: bash
+        run: |
+          dotnet build tools/rc-setup/ShramkoControllerSetup.csproj -c Release -p:RestoreLockedMode=true -v:q
+          echo "${{ needs.exe.outputs.sha256 }} *tools/rc-setup/bin/Release/net48/ShramkoControllerSetup.exe" | sha256sum -c
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ShramkoControllerSetup
+          path: ${{ runner.temp }}/exe
+      - uses: ./.github/actions/rc2-machine
+      - name: Rehearsal
+        shell: bash
+        run: |
+          node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out" \
+            --libusb "$RUNNER_TEMP/libusb" ${STEPS:+--steps "$STEPS"}
+        env:
+          STEPS: ${{ inputs.steps }}
+      - name: 'Negative control: without the program the rehearsal must go red, at the step where Chrome opens the channel'
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e
+          node tools/rc-setup/rehearsal/run.mjs --exe "$RUNNER_TEMP/exe/ShramkoControllerSetup.exe" --out "$RUNNER_TEMP/out/without-program" --skip-setup
+          code=$?
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), red = r.steps.filter((s) => !s.ok).map((s) => s.name);
+            const good = process.argv[2] === "1" && red.join() === "samePage" && r.steps.length === 4;
+            console.log(good ? "NEGATIVE CONTROL OK: red at samePage" : `NEGATIVE CONTROL BAD: exit ${process.argv[2]}, red: ${red}`);
+            process.exit(good ? 0 : 1);' "$RUNNER_TEMP/out/without-program/result.json" "$code"
+      - name: Windows' own record of the driver changes
+        if: always()
+        shell: pwsh
+        run: |
+          Copy-Item C:\Windows\INF\setupapi.dev.log "$env:RUNNER_TEMP\out\setupapi.dev.log" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\out\chrome-profile", "$env:RUNNER_TEMP\out\without-program\chrome-profile" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: rehearsal-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14

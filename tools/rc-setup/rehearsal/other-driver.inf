@@ -1,0 +1,55 @@
+; Rehearsal only: puts the libusb-win32 driver on the stick channel of the virtual DJI RC 2, the state DJI Assistant 2
+; leaves on a pilot's computer (DJI's own INF does the same with its build of the same driver). run.mjs signs it with a
+; certificate made on the test machine. The two files come from the official libusb-win32 1.4.0.2 archive.
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = "libusb-win32 devices"
+ClassGuid   = {EB781AAF-9C70-4523-A5DF-642A87ECA567}
+Provider    = %Provider%
+CatalogFile = other-driver.cat
+DriverVer   = 01/09/2026, 1.4.0.2
+PnpLockdown = 1
+
+[ClassInstall32]
+AddReg = ClassReg
+
+[ClassReg]
+HKR,,,0,"libusb-win32 devices"
+HKR,,Icon,,-20
+
+[Manufacturer]
+%Provider% = Devices, NTamd64.10.0...16299
+
+[Devices.NTamd64.10.0...16299]
+%Name% = Channel, USB\VID_2CA3&PID_1021&MI_00
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+libusb0.sys = 1
+
+[DestinationDirs]
+SysFiles = 13
+
+[SysFiles]
+libusb0.sys
+
+[Channel.NT]
+CopyFiles = SysFiles
+
+[Channel.NT.Services]
+AddService = libusb0, 0x00000002, Service
+
+[Service]
+DisplayName   = %Name%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 0
+ServiceBinary = %13%\libusb0.sys
+
+[Strings]
+Provider = "Shramko rehearsal"
+Name     = "Rehearsal: libusb-win32 on the stick channel"
+Disk     = "Rehearsal files"
