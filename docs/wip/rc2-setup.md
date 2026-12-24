@@ -163,6 +163,12 @@ with 3.21 s between them on the probe's own USB device, back 2.98 s after the st
 held out); shots 54 of 54, run 51639418440. The page of c67182db under the same probe, run 51639335045: 28 of 33, red at
 `later.awayLetsGo` (the words), `later.awayShortLooks`, `later.awayStickBringsBack` and the two checks that fly after it.
 
+After the second review, on 600cf013: run 51645935758: `usb,refused,later` 34 of 34 (new: `later.undoneFindsTheSetup`; the stick that brings
+it back is read on its way, 0 looks armed), `usb,shots` 54 of 54. The reviewed page c3dec8ac under the same probe, run 51647638187: 30 of 34, red at
+`later.awayStickBringsBack` (24 looks with the motors armed by that push), `later.armedBeforeUnplug`, `later.awayLetsGo` and `later.takenSaysSo` (the
+words). Helper 15 of 15 and connect probes on 1ca7354e, run 51647581801; that run's flow was 33 of 34: `usb.sticksMoveOnCheck` read the roll once
+after 500 ms on a machine whose frames take over a second; the probe now waits for the value.
+
 ## Not verified
 - Version 1.1.0 with the real program, a real DJI program or a real controller: that is the joined rehearsal.
 - No real controller. In the rehearsal the page's own claim was waiting when the program ran, and the same USBDevice object

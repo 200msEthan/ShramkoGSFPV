@@ -395,8 +395,13 @@ if (only.includes('usb')) {
         await page.waitForTimeout(700);
         const rest = (await state(page)).axes;
         await page.evaluate(() => { window.__rc2Hands.fixed.A = 1; });
-        await page.waitForTimeout(500);
-        const moved = (await state(page)).axes;
+        // a frame can take over a second on a machine without a graphics card: wait for the value, not for a fixed time
+        const tRoll = Date.now();
+        let moved = null;
+        do { await page.waitForTimeout(100); moved = (await state(page)).axes; } while (Math.abs((moved?.[0] ?? 0) - (rest?.[0] ?? 0)) <= 0.8 && Date.now() - tRoll < 8000);
+        await page.waitForTimeout(300); // and any other value that moves with it
+        moved = (await state(page)).axes;
+        note.rollSeenMs = Date.now() - tRoll;
         await page.evaluate(() => { window.__rc2Hands.fixed.A = 0; });
         note.axesRest = rest;
         note.axesMoved = moved;
