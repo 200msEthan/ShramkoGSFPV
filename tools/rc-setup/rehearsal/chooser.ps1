@@ -2,7 +2,7 @@
 # "Connect" (-Pick), or closes the chooser. Prints one line of JSON. Used by site-step.mjs on GitHub's machines only.
 # The chooser is a window of its own, owned by the browser's window. The places inside it are counted from the corners of its
 # white card (Chrome 159, English, 100 % scale, read off a picture); the pictures it takes show what was clicked.
-param([switch]$Pick, [string]$Shot = '', [int]$Limit = 12)
+param([switch]$Pick, [string]$Shot = '', [int]$Limit = 6)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @'

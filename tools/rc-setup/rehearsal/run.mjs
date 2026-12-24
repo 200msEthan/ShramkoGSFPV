@@ -393,8 +393,19 @@ const STEPS = {
         const u = await setup('--undo', '--quiet');
         note('undoLog', u.json?.log);
         check('Undo gives the channel back to the other driver and names it', u.code === 0 && u.json?.outcome === 'undone' && u.json.driverAfter === 'libusb0' && channel(u.json)?.started, u);
+        // that driver is uninstalled (as with DJI Assistant 2): Windows leaves the channel without one, in a state of its own
         await removeOtherDriver();
-        await until((x) => channel(x)?.problem === 28, 'the other driver is gone');
+        const left = await until((x) => channel(x) && channel(x).service === '', 'the other driver is gone');
+        note('afterItsUninstall', channel(left));
+        await take();
+        const claim = await rc('claim', 0);
+        note('chromeSaysThen', claim.pending ? 'the claim is neither opened nor refused' : claim.error ?? 'opened');
+        await letGo();
+        const again = await setup('--setup', '--quiet');
+        note('programLogThen', again.json?.log);
+        check('Setup works from there too', again.code === 0 && again.json?.outcome === 'done' && again.json.answered === true, again);
+        const end = await setup('--undo', '--quiet');
+        check('and Undo leaves no driver', end.code === 0 && end.json?.outcome === 'undone' && channel(await until((x) => channel(x)?.problem === 28, 'no driver'))?.problem === 28, end);
     },
 
     /** the cable comes out in the middle, at many moments: never half changed */
@@ -621,14 +632,14 @@ using System; using System.Runtime.InteropServices;
 public static class K { [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern IntPtr CreateFileW(string n, uint a, uint s, IntPtr x, uint d, uint f, IntPtr t);
 [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] public static extern uint QueryDosDeviceW(string n, char[] b, uint c); }
 '@
-$b = New-Object char[] 262144; $n = [K]::QueryDosDeviceW($null, $b, $b.Length)
+$b = New-Object char[] 262144; $n = [K]::QueryDosDeviceW([NullString]::Value, $b, $b.Length)
 $name = (New-Object string (,$b[0..$n])).Split([char]0) | Where-Object { $_ -like 'libusb0*' } | Select-Object -First 1
 $h = [K]::CreateFileW('\\\\.\\' + $name, 0, 0, [IntPtr]::Zero, 3, 0x40000000, [IntPtr]::Zero)
 if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error() } else { 'held ' + $name }
 [void][Console]::In.ReadLine()`]);
     let text = '';
     const ready = new Promise((ok) => {
-        p.stdout.on('data', (d) => { text += d; if (/^(held|failed).*\n/m.test(text)) ok(text.trim()); });
+        p.stdout.on('data', (d) => { text += d; if (/^(held|failed)[^\n]*\n/m.test(text)) ok(text.trim()); });
         p.on('close', () => ok(text.trim() || 'ended'));
         setTimeout(() => ok(text.trim() || 'no word'), 60000);
     });

@@ -81,11 +81,11 @@ export async function visit({ SITE, ROOT, OUT, chrome, context, fresh, setup, sl
                 const button = page.locator(knows ? '[data-action=radio-connect-dji]' : '[data-action=radio-connect]');
                 if (!await button.isVisible().catch(() => false)) { presses.push('no such button now'); break; }
                 await button.click();
-                // the older page asks for radios and game controllers first: the RC 2 is never in that list, only in the USB one
-                const list = await chooser(true, `${name}-chooser-${press}`);
-                presses.push({ ...list, under: (await look()).under });
-                if (list.picked) break;
-                await sleep(1500);
+                // the older page asks for radios and game controllers first, where the RC 2 never is, and then for USB devices
+                const lists = [];
+                do { lists.push(await chooser(true, `${name}-press-${press}-list-${lists.length + 1}`)); } while (lists.length < 3 && lists.at(-1).open && !lists.at(-1).picked);
+                presses.push({ lists, picked: lists.at(-1).picked, under: (await look()).under });
+                if (lists.at(-1).picked) break;
             }
             note(`${name}-presses`, presses);
             return !!presses.at(-1)?.picked;
