@@ -15,7 +15,7 @@ const events = [];
 navigator.usb.addEventListener('connect', (e) => events.push({ at: Math.round(performance.now()), what: 'connect', product: e.device.productId }));
 navigator.usb.addEventListener('disconnect', (e) => events.push({ at: Math.round(performance.now()), what: 'disconnect', product: e.device.productId }));
 
-let dev = null, reading = null;
+let dev = null, reading = null, pending = null;
 
 const shape = (d) => d && {
     vendor: d.vendorId, product: d.productId, name: d.productName,
@@ -30,20 +30,31 @@ window.rc = {
         dev = (await navigator.usb.getDevices()).find((d) => d.productId === product) ?? null;
         return shape(dev);
     },
-    async claim(n) {
+    /**
+     * One try. On a channel without any driver Chrome 159 for Windows neither opens nor refuses: the claim stays open until a
+     * driver comes (seen by this rehearsal), and until then the device can be neither claimed nor closed again. So a try that
+     * says nothing for `patience` ms is reported as pending and kept: the next try waits on the same claim.
+     */
+    async claim(n, patience = 1500) {
         if (!dev) return { ok: false, error: 'no device' };
-        const wasOpen = dev.opened;
-        try {
-            if (!dev.opened) await dev.open();
-            if (dev.configuration?.configurationValue !== 1) await dev.selectConfiguration(1);
-            await dev.claimInterface(n);
-            say(`channel ${n} is open`);
-            return { ok: true };
-        } catch (e) {
-            if (!wasOpen && dev.opened) await dev.close().catch(() => undefined);
-            say(`channel ${n}: ${e.message}`);
-            return { ok: false, error: `${e.name}: ${e.message}` };
+        const mine = dev, wasOpen = mine.opened;
+        if (!pending) {
+            pending = (async () => {
+                try {
+                    if (!mine.opened) await mine.open();
+                    if (mine.configuration?.configurationValue !== 1) await mine.selectConfiguration(1);
+                    await mine.claimInterface(n);
+                    return { ok: true };
+                } catch (e) {
+                    if (!wasOpen && mine.opened) await mine.close().catch(() => undefined);
+                    return { ok: false, error: `${e.name}: ${e.message}` };
+                }
+            })();
         }
+        const r = await Promise.race([pending, sleep(patience).then(() => null)]);
+        if (r) pending = null;
+        say(r ? r.ok ? `channel ${n} is open` : `channel ${n}: ${r.error}` : `channel ${n}: the browser waits`);
+        return r ?? { ok: false, pending: true, error: 'the claim is neither opened nor refused' };
     },
     /** Tries every `every` ms until the channel opens, as the simulator's page does while the pilot runs the program. */
     async poll(n, every, limit) {
@@ -104,7 +115,9 @@ window.rc = {
     /** Reads in the background while something else happens; stopReading() gives the same numbers. */
     startReading(n, ms) { reading = window.rc.read(n, ms); return true; },
     stopReading() { return reading; },
+    /** Lets the controller go. false: a claim is still pending, only a new page can end it. */
     async letGo() {
+        if (pending) return false;
         if (dev?.opened) await dev.close().catch(() => undefined);
         say('let go');
         return true;

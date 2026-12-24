@@ -154,7 +154,19 @@ async function chrome() {
     result.machine.chrome = context.browser()?.version() ?? await page.evaluate(() => navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1]);
     log(`   Chrome ${result.machine.chrome}`);
 }
-const rc = (name, ...a) => page.evaluate(([n, args]) => window.rc[n](...args), [name, a]);
+/** Calls the page; a call that never comes back fails here instead of stopping the rehearsal. */
+const rc = (name, ...a) => {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the page did not answer ${name}(${a}) in 120 s`)), 120000); });
+    return Promise.race([page.evaluate(([n, args]) => window.rc[n](...args), [name, a]), late]).finally(() => clearTimeout(timer));
+};
+/** The page holds nothing any more; a claim that Chrome keeps open ends only with a new page. */
+async function letGo() {
+    if (!page || await rc('letGo')) return;
+    await page.reload();
+    await page.waitForFunction(() => window.rc);
+    log('   the page was loaded again (its claim was still pending)');
+}
 
 /** The page finds the controller; waits for the browser to notice a new plug-in. */
 async function take(product = RC2, limit = 20000) {
@@ -181,7 +193,7 @@ const onlyChannel = (d) => Object.keys(d).every((k) => /^USB\\VID_2CA3&PID_102[0
 
 /** A clean start for a step: the RC 2 is attached, its channel has no driver of ours, the page holds nothing. */
 async function fresh() {
-    if (page) await rc('letGo');
+    await letGo();
     if (!rc2) { rc2 = usbip.plug('1-1', new VirtualController({ kind: 'rc2' })); rc2.play(); }
     rc2.awake = true;
     if (!usbip.attached('1-1')) await attach('1-1');
@@ -211,10 +223,9 @@ const STEPS = {
         // the positive control: Chrome itself can open this device, by its other channel, which has WinUSB from the start
         const other = await until2(() => rc('claim', 2), 15000);
         check('control: the channel beside it (FF.42.01) opens', other.ok, other);
-        const r = await rc('claim', 0);
+        const r = await rc('claim', 0, 8000);
         note('chromeSays', r.error ?? 'opened');
-        check('the stick channel is refused', !r.ok, r);
-        await rc('letGo');
+        check('the stick channel does not open', !r.ok, r);
     },
 
     async setup() {
@@ -270,7 +281,7 @@ const STEPS = {
         check('the channel opens with no program run', r.ok, r);
         if (r.ok) flies(await rc('read', 0, 2500));
         note('browserEvents', await page.evaluate(() => window.rc.events));
-        await rc('letGo');
+        await letGo();
     },
 
     async undo() {
@@ -301,7 +312,7 @@ const STEPS = {
         note('claim', c);
         check('the waiting page gets the channel', c.ok, c);
         if (c.ok) flies(await rc('read', 0, 2500));
-        await rc('letGo');
+        await letGo();
         const before = await tree(), once = await setup('--setup', '--quiet');
         check('Setup on a finished controller changes nothing and it answers', once.code === 0 && once.json?.outcome === 'already' && once.json.changed === false && once.json.answered === true, once);
         check('Windows is as before', Object.keys(difference(before, await tree())).length === 0);
@@ -346,7 +357,7 @@ const STEPS = {
         const c = await rc('poll', 0, 250, 20000);
         check('Chrome opens the channel on the same page', c.ok, c);
         if (c.ok) flies(await rc('read', 0, 2500));
-        await rc('letGo');
+        await letGo();
         const u = await setup('--undo', '--quiet');
         note('undoLog', u.json?.log);
         check('Undo gives the channel back to the other driver and names it', u.code === 0 && u.json?.outcome === 'undone' && u.json.driverAfter === 'libusb0' && channel(u.json)?.started, u);
@@ -422,7 +433,7 @@ const STEPS = {
             check(`Chrome opens channel ${n} of the second kind`, c.ok, c);
             if (c.ok) flies(await rc('read', n, 2200), `its sticks arrive on channel ${n}`);
         }
-        await rc('letGo');
+        await letGo();
         const u = await setup('--undo', '--quiet');
         check('Undo takes back all three', u.code === 0 && u.json?.controllers.every((c) => c.interfaces.every((i) => i.problem === 28)), u);
         check('Windows is as before the setup', Object.keys(difference(before, await tree())).length === 0, difference(before, await tree()));
@@ -491,7 +502,7 @@ const STEPS = {
             check('control: the page holds the channel', (await rc('poll', 0, 200, 10000)).ok);
             const busy = await drive('en', 'window-en-4-busy', w.en[1], 'Undo', 'Another program is using the controller');
             check('a channel in use has its own words', busy.thenMs >= 0, busy);
-            await rc('letGo');
+            await letGo();
         }
         const text = readFileSync(join(process.env.LOCALAPPDATA, 'ShramkoControllerSetup', 'log.txt'), 'utf8');
         writeFileSync(join(OUT, 'program-log.txt'), text);
@@ -516,7 +527,7 @@ const STEPS = {
     async site() {
         if (!SITE) throw new Error('--site is needed for this step');
         const { visit } = await import('./site-step.mjs');
-        await visit({ SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, rc2: () => rc2, note, check, log, sleep, SKIP_SETUP });
+        await visit({ SITE, ROOT, OUT, chrome, context: () => context, fresh, setup, status, rc2: () => rc2, note, check, log, sleep, SKIP_SETUP, sh, HERE });
     }
 };
 

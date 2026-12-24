@@ -1,0 +1,87 @@
+# Shramko controller setup
+
+`ShramkoControllerSetup.exe`: one window, one green button. It lets the browser read the sticks of a DJI RC 2 on Windows,
+so the controller flies in ShramkoGSFPV. Run it once; nothing stays running.
+
+## Why it is needed
+
+The DJI RC 2 tells its sticks on a USB channel of its own (interface class FF.43.01). Chrome can open such a channel by
+itself, but on Windows only when the channel uses Windows' own USB driver (WinUSB). Windows does not put it there: the
+channel has no driver, or DJI's when DJI Assistant 2 is installed. The page is then refused.
+
+## What it does
+
+1. Connect the controller with its USB cable and switch it on. The window says "DJI RC 2 found".
+2. Press "Set up my controller". Windows asks once for permission: "Yes".
+3. The program puts Windows' own driver on the stick channel, asks the controller once for its sticks, and says
+   "Done. Go back to the browser: the simulator connects by itself."
+
+## What it changes
+
+- The driver of the controller's stick channel: `winusb.sys` through `C:\Windows\INF\winusb.inf`, part of Windows and signed
+  by Microsoft. The program brings no driver along and downloads nothing.
+- One value beside it, `DeviceInterfaceGUIDs` = `{7D3B0E52-6C1E-4B0B-9B8A-2F1D6E4C9A10}`, the name under which a browser finds
+  the channel.
+- Nothing in the controller. The only thing sent to it is the question "where are your sticks" (DUML set 06, id 01, no
+  content).
+- A log without serial numbers: `%LOCALAPPDATA%\ShramkoControllerSetup\log.txt`.
+
+It touches only the USB devices 2CA3:1021 (DJI RC 2) and 2CA3:1020, and of those only interfaces of class FF.43.01. Drones and
+goggles (2CA3:0020) and every other device are refused, also when named on the command line. No network, no telemetry, no
+autostart. The window runs without rights; only the step itself asks for them.
+
+DJI Assistant 2 does not see the controller while Windows' driver is on the channel. "Undo" gives it back.
+
+## Undo
+
+The small "Undo" in the window. The channel's entry is removed and Windows chooses again: DJI's driver when DJI Assistant 2 is
+installed, otherwise none, as on a new computer. Undo does nothing to a driver that another program put there.
+
+## Command line (for tests)
+
+| Command | What | Exit code |
+|---|---|---|
+| `--status` | what is connected, as JSON; changes nothing, needs no rights | 0, or 2 when no controller is connected |
+| `--setup --quiet` | the setup without a window, JSON | 0 done, 2 no controller, 3 not started as administrator, 4 not done (`outcome`, `why`) |
+| `--undo --quiet` | the Undo without a window, JSON | the same |
+| `--device <instance id>` | with one of the three: only this stick channel | 4 when it is not one |
+| `--lang en\|es\|pl\|ru` | the window in this language | |
+
+`outcome` is one of `done`, `already`, `silent` (set up, no answer from the controller yet), `in-use-by-browser` (set up, the
+browser took the channel first), `undone`, `nothing-to-undo`, `no-controller`, `not-elevated`, `not-allowed`, `busy`,
+`unplugged`, `restart`, `no-winusb-inf`, `failed` (the driver from before is back), `failed-driver-not-back`, `bad-arguments`.
+
+From PowerShell pipe the output (`... --status | Out-String`), or it does not wait for a program with a window.
+
+## Build
+
+Needs the .NET SDK (9 or later) on any Windows; runs on Windows 10 1903 or later and Windows 11, x64, with nothing to install
+(.NET Framework 4.8 is part of them).
+
+```
+dotnet build tools/rc-setup/ShramkoControllerSetup.csproj -c Release
+dotnet run --project tools/rc-setup/test
+```
+
+The result is one file, `tools/rc-setup/bin/Release/net48/ShramkoControllerSetup.exe`. The compiler and the reference
+assemblies are pinned (`packages.lock.json`), so the same sources give the same bytes on another computer; the workflow
+`rc2-rehearsal` builds it on two Windows versions and compares.
+
+## Check a download
+
+```
+certutil -hashfile ShramkoControllerSetup.exe SHA256
+```
+
+The number must be the one in the release notes and in `apps/fly/src/devices/rc-setup.ts`.
+
+## The rehearsal
+
+`rehearsal/` proves the program on GitHub's Windows machines (`.github/workflows/rc2-rehearsal.yml`), never on a person's
+computer: `virtual-controller.mjs` plays a DJI RC 2 over USB/IP, Windows sees a real USB device, the machine's own Google
+Chrome opens it, and `run.mjs` goes through the story step by step (refused, set up, the same page opens the channel, cable out
+and in, Undo, another program's driver on the channel, the cable pulled in the middle, other DJI devices, two controllers, the
+window in four languages). A second run without the program must go red. `site-step.mjs` opens a release build of the simulator
+with the same controller; by hand: Actions, rc2-rehearsal, `site_ref` = the branch.
+
+All texts of the window are in `src/Texts.cs`, one place for each text with its four languages.
