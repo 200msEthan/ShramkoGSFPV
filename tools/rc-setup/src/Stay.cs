@@ -181,6 +181,12 @@ namespace Shramko.ControllerSetup
             byte[] me;
             using (var s = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
+                // while this handle is open nobody can rename the file or put another in its place. Windows tells where the file that runs
+                // here is now: when that is this one, the copy is what the person said "Yes" to
+                var name = new System.Text.StringBuilder(1024);
+                uint length = (uint)name.Capacity;
+                if (!Native.QueryFullProcessImageNameW(Native.GetCurrentProcess(), 0, name, ref length) || !string.Equals(name.ToString(), Path.GetFullPath(from), StringComparison.OrdinalIgnoreCase))
+                    throw new WorkError(Outcome.StayFailed, "file", "the running program is not the file " + Path.GetFileName(from) + " any more");
                 me = new byte[s.Length];
                 for (int at = 0, n; at < me.Length; at += n) if ((n = s.Read(me, at, me.Length - at)) == 0) throw new EndOfStreamException();
             }

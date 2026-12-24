@@ -209,7 +209,7 @@ namespace Shramko.ControllerSetup
         // ---- the running programs: is one of DJI's at work ----------------------------------------------------------------
 
         public const uint PROCESS_VM_READ = 0x10, PROCESS_QUERY_INFORMATION = 0x400, PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, SYNCHRONIZE = 0x100000;
-        public const uint LIST_MODULES_ALL = 3, DRIVE_FIXED = 3;
+        public const uint LIST_MODULES_ALL = 3;
 
         [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -227,8 +227,11 @@ namespace Shramko.ControllerSetup
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, System.Text.StringBuilder name, ref uint length);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint GetDriveTypeW(string root);
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadProcessMemory(IntPtr process, IntPtr address, [Out] byte[] buffer, IntPtr size, out IntPtr read);
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        public static extern IntPtr GetCurrentProcess();
 
         // ---- Windows tells the service of a USB device that comes or goes --------------------------------------------------
 

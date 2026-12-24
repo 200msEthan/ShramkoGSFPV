@@ -198,15 +198,53 @@ namespace Shramko.ControllerSetup.Test
             Is(of(da2 + "DJI Assistant 2.exe", 0, "", true), AtWork.No, "nobody sees a window of session 0");
             Is(of(@"E:\soft\DJI Studio\1.2.25.31368\QuickLookDaemon.exe", 1, "DJI", false), AtWork.No, "DJI Studio stays in the background and reads no controller");
             Is(of(@"D:\Games\DJI Virtual Flight\DJIVirtualFlight.exe", 1, "DJI", true), AtWork.Yes, "a DJI program elsewhere with the USB library");
-            Is(of(@"C:\x\tool.exe", 1, "Shenzhen DJI Technology Co.,Ltd", true), AtWork.Yes, "by its maker, whatever its name");
+            Is(of(@"C:\DJI\tool.exe", 1, "Shenzhen DJI Technology Co.,Ltd", true), AtWork.Yes, "by its maker, whatever the file is called");
             Is(of(@"C:\x\DJI Assistant 2.exe", 1, "Somebody", true), AtWork.No, "never by the name alone");
             Is(of(@"C:\x\zadig.exe", 1, "Pete Batard", true), AtWork.No, "another program with the USB library");
             Is(of(@"C:\DJI Product\ShramkoControllerSetup.exe", 1, "DJI", true), AtWork.No, "never our own");
             Is(of("", 1, "DJI", true), AtWork.No, "a process that tells nothing");
+            bool asked = false;
+            Is(DjiRule.Of(@"C:\Program Files\Mozilla Firefox\firefox.exe", 1, () => { asked = true; return "DJI"; }, () => { asked = true; return true; }), AtWork.No, "nothing of DJI in its path");
+            Is(asked, false, "such a program is not looked into");
             Is(DjiRule.NamesDji("Djibouti Telecom") || DjiRule.NamesDji("ADJIX"), false, "DJI is a word of its own");
             Is(DjiRule.Title(da2 + @"DJIEngine\DJIBrowser\DJIBrowser.exe"), "DJI Assistant 2 (Consumer Drones Series)", "name for the person");
             Is(DjiRule.Title(@"D:\Games\DJI Virtual Flight\DJIVirtualFlight.exe"), "DJIVirtualFlight", "elsewhere the file's name");
             Is(DjiRule.Title(@"C:\DJI Product\Tool.exe"), "Tool", "right in the folder");
+        }
+
+        /// <summary>
+        /// The maker is read out of a loaded program (here: libraries loaded into this test, Windows lays both out the same way), and
+        /// no cut or changed copy makes the reader fail.
+        /// </summary>
+        public static void The_maker_is_read_from_a_loaded_program()
+        {
+            int read = 0;
+            using (var p = System.Diagnostics.Process.GetCurrentProcess())
+                foreach (System.Diagnostics.ProcessModule m in p.Modules)
+                {
+                    if (read == 3 || m.ModuleMemorySize > 4000000 || string.IsNullOrEmpty(System.Diagnostics.FileVersionInfo.GetVersionInfo(m.FileName).CompanyName)) continue;
+                    read++;
+                    var image = new byte[m.ModuleMemorySize];
+                    if (!Load(m, image)) { read--; continue; }
+                    Func<byte[], Func<long, int, byte[]>> from = b => (at, size) => { if (at < 0 || size < 0 || at + size > b.Length) return null; var part = new byte[size]; Array.Copy(b, at, part, 0, size); return part; };
+                    Is(ImageMaker.Of(from(image)), System.Diagnostics.FileVersionInfo.GetVersionInfo(m.FileName).CompanyName, m.ModuleName);
+                    var luck = new Random(7);
+                    for (int i = 0; i < 2000; i++)
+                    {
+                        var bad = (byte[])image.Clone();
+                        for (int n = 0; n < 30; n++) bad[2 + luck.Next(1022)] = (byte)luck.Next(256);
+                        if (i % 2 == 0) Array.Resize(ref bad, luck.Next(bad.Length));
+                        ImageMaker.Of(from(bad));
+                        if (image.Length > 300000 && i == 200) break;
+                    }
+                }
+            Is(read > 0, true, "at least one was read");
+        }
+
+        private static bool Load(System.Diagnostics.ProcessModule m, byte[] to)
+        {
+            IntPtr got;
+            return Native.ReadProcessMemory(Native.GetCurrentProcess(), m.BaseAddress, to, new IntPtr(to.Length), out got) && got.ToInt64() == to.Length;
         }
 
         /// <summary>The real look at this computer's programs: reads only. It must not fail and must not count this test.</summary>

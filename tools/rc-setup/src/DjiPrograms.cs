@@ -6,12 +6,12 @@
 //    stay when the window is closed.
 //  - DJI Studio (a video editor) starts with Windows and stays in the background for days. It never uses a controller. So a
 //    program of DJI from another folder counts only when it has a USB library loaded (libusb0*.dll, libusb-1.0.dll; DJI
-//    Assistant 2 brings both, DJI Studio neither): DJI's driver of this channel is used through one of them.
+//    Assistant 2 brings both, DJI Studio neither): DJI's driver of this channel is used through one of them. Only programs with
+//    "DJI" in their path are looked into at all.
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -51,6 +51,7 @@ namespace Shramko.ControllerSetup
             string file = path.Substring(path.LastIndexOf('\\') + 1);
             if (file.StartsWith("Shramko", StringComparison.OrdinalIgnoreCase)) return AtWork.No; // never our own, wherever it was put
             if (InDjiFolder(path)) return Array.Exists(BackgroundParts, b => string.Equals(b, file, StringComparison.OrdinalIgnoreCase)) ? AtWork.Background : AtWork.Yes;
+            if (path.IndexOf("DJI", StringComparison.OrdinalIgnoreCase) < 0) return AtWork.No; // so no other program is looked into
             return NamesDji(maker()) && usbLibrary() ? AtWork.Yes : AtWork.No;
         }
     }
@@ -73,7 +74,6 @@ namespace Shramko.ControllerSetup
         }
 
         private readonly Dictionary<uint, Known> known = new Dictionary<uint, Known>();
-        private readonly Dictionary<string, bool> makers = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
         private uint[] ids = new uint[1024];
@@ -122,29 +122,34 @@ namespace Shramko.ControllerSetup
                 if (path.StartsWith(windows, StringComparison.OrdinalIgnoreCase)) return k;
                 k.File = path.Substring(path.LastIndexOf('\\') + 1);
                 k.Title = DjiRule.Title(path);
-                k.Work = DjiRule.Of(path, session, () => (k.Maker = MadeByDji(path)) ? "DJI" : "", () => HasUsbLibrary(id));
+                k.Work = DjiRule.Of(path, session, () => { string m = Maker(id); k.Maker = DjiRule.NamesDji(m); return m; }, () => HasUsbLibrary(id));
                 if (k.Work != AtWork.No) { k.Handle = h; h = IntPtr.Zero; }
                 return k;
             }
             finally { if (h != IntPtr.Zero) Native.CloseHandle(h); }
         }
 
-        /// <summary>The maker in the file's own data. Only files on this computer's drives are looked at: no network is touched.</summary>
-        private bool MadeByDji(string path)
+        /// <summary>
+        /// The maker the program's file names, read from the running program and not from the file: the service never opens a file
+        /// by a path that an ordinary user could turn into a link to somewhere else.
+        /// </summary>
+        private static string Maker(uint id)
         {
-            bool dji;
-            if (makers.TryGetValue(path, out dji)) return dji;
-            if (makers.Count > 2000) makers.Clear();
+            IntPtr h = Native.OpenProcess(Native.PROCESS_QUERY_INFORMATION | Native.PROCESS_VM_READ, false, id);
+            if (h == IntPtr.Zero) return "";
             try
             {
-                if (path.Length > 3 && path[1] == ':' && path[2] == '\\' && Native.GetDriveTypeW(path.Substring(0, 3)) == Native.DRIVE_FIXED)
-                    dji = DjiRule.NamesDji(FileVersionInfo.GetVersionInfo(path).CompanyName);
+                var first = new IntPtr[1]; // the program itself comes first in the list of its modules
+                uint bytes;
+                if (!Native.K32EnumProcessModulesEx(h, first, (uint)IntPtr.Size, out bytes, Native.LIST_MODULES_ALL) || first[0] == IntPtr.Zero) return "";
+                return ImageMaker.Of((at, size) =>
+                {
+                    var b = new byte[size];
+                    IntPtr got;
+                    return Native.ReadProcessMemory(h, new IntPtr(first[0].ToInt64() + at), b, new IntPtr(size), out got) && got.ToInt64() == size ? b : null;
+                });
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            catch (ArgumentException) { }
-            makers[path] = dji;
-            return dji;
+            finally { Native.CloseHandle(h); }
         }
 
         private static bool HasUsbLibrary(uint id)
@@ -162,6 +167,60 @@ namespace Shramko.ControllerSetup
                 return false;
             }
             finally { Native.CloseHandle(h); }
+        }
+    }
+
+    /// <summary>
+    /// "CompanyName" out of the version data of a program, read piece by piece from where Windows has loaded it. Every number in
+    /// there is the program's own word, so each is checked before it is used; anything odd gives an empty name.
+    /// </summary>
+    internal static class ImageMaker
+    {
+        private const int Most = 65536;
+
+        /// <summary>read(offset, size): the bytes from the start of the loaded program, null when they cannot be read</summary>
+        public static string Of(Func<long, int, byte[]> read)
+        {
+            byte[] dos = read(0, 64);
+            if (dos == null || dos[0] != 'M' || dos[1] != 'Z') return "";
+            int pe = BitConverter.ToInt32(dos, 60);
+            if (pe < 64 || pe > 4096) return "";
+            byte[] head = read(pe, 24 + 136);
+            if (head == null || BitConverter.ToUInt32(head, 0) != 0x4550) return "";
+            int magic = BitConverter.ToUInt16(head, 24);
+            int table = 24 + (magic == 0x20B ? 112 : magic == 0x10B ? 96 : -1000) + 2 * 8; // the third entry: resources
+            if (table < 0) return "";
+            long root = BitConverter.ToUInt32(head, table);
+            if (root == 0) return "";
+            // three levels of folders: kind (16: version data), name, language; then where the data is
+            long at = 0;
+            for (int level = 0; level < 3; level++)
+            {
+                byte[] dir = read(root + at, 16);
+                if (dir == null) return "";
+                int count = Math.Min(BitConverter.ToUInt16(dir, 12) + BitConverter.ToUInt16(dir, 14), 256);
+                byte[] list = count == 0 ? null : read(root + at + 16, count * 8);
+                if (list == null) return "";
+                int i = 0;
+                if (level == 0) while (i < count && BitConverter.ToUInt32(list, i * 8) != 16) i++;
+                if (i == count) return "";
+                uint next = BitConverter.ToUInt32(list, i * 8 + 4);
+                if ((next & 0x80000000) != 0 != level < 2) return "";
+                at = next & 0x7FFFFFFF;
+            }
+            byte[] where = read(root + at, 16);
+            if (where == null) return "";
+            uint size = BitConverter.ToUInt32(where, 4);
+            byte[] data = size < 40 || size > Most ? null : read(BitConverter.ToUInt32(where, 0), (int)size);
+            if (data == null) return "";
+            const string key = "CompanyName\0";
+            string text = Encoding.Unicode.GetString(data);
+            int k = text.IndexOf(key, StringComparison.Ordinal);
+            if (k < 0) return "";
+            k += key.Length;
+            if (k % 2 != 0) k++; // the value starts at a multiple of four bytes
+            int end = k < text.Length ? text.IndexOf('\0', k) : -1;
+            return end < 0 ? "" : text.Substring(k, Math.Min(end - k, 200));
         }
     }
 }
