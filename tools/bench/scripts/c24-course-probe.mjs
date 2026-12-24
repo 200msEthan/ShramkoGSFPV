@@ -99,7 +99,8 @@ try {
     page = await open(null);
     await page.mouse.click(768, 440);
     const had = await wait(page, LOCKED, 5000);
-    slowS = 8;
+    // a short load: Chrome lets a page capture again without a new click only for about 5 s after the last one
+    slowS = 2;
     await page.keyboard.press('KeyN');
     await page.locator('[data-action=load-cancel]').waitFor({ state: 'visible', timeout: 40000 });
     const free = await wait(page, FREE, 1500);
