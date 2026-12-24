@@ -15,7 +15,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -61,13 +63,24 @@ namespace Shramko.ControllerSetup
                 using (RegistryKey machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view))
                 using (RegistryKey list = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", false))
                     foreach (string id in list == null ? new string[0] : list.GetSubKeyNames())
-                        using (RegistryKey k = list.OpenSubKey(id, false))
+                    {
+                        // an entry that is closed to this person, or removed just now, is left out; the others count
+                        try
                         {
-                            if (k == null) continue;
-                            Place p = Of(k.GetValue("DisplayName") as string, k.GetValue("Publisher") as string, k.GetValue("InstallLocation") as string ?? k.GetValue("Inno Setup: App Path") as string);
+                            Place p = Read(list, id);
                             if (p != null) all.Add(p);
                         }
+                        catch (SecurityException) { }
+                        catch (UnauthorizedAccessException) { }
+                        catch (IOException) { }
+                    }
             return all;
+        }
+
+        private static Place Read(RegistryKey list, string id)
+        {
+            using (RegistryKey k = list.OpenSubKey(id, false))
+                return k == null ? null : Of(k.GetValue("DisplayName") as string, k.GetValue("Publisher") as string, k.GetValue("InstallLocation") as string ?? k.GetValue("Inno Setup: App Path") as string);
         }
     }
 

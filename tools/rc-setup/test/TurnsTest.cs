@@ -636,9 +636,10 @@ namespace Shramko.ControllerSetup.Test
             using (var me = System.Security.Principal.WindowsIdentity.GetCurrent())
             {
                 bool first, second;
-                using (new AdministratorsOnly(me.User, "ShramkoTest", "First"))
+                string name = "ShramkoTest" + Guid.NewGuid().ToString("N"); // another run of this test may be going on
+                using (new AdministratorsOnly(me.User, name, "First"))
                 using (new System.Threading.Mutex(true, @"First\Work", out first))
-                using (new AdministratorsOnly(me.User, "ShramkoTest", "Second"))
+                using (new AdministratorsOnly(me.User, name, "Second"))
                 using (new System.Threading.Mutex(false, @"Second\Work", out second))
                 {
                     Is(first, true, "the first copy has it"); Is(second, false, "the second one finds it");
