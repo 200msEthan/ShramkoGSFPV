@@ -1,7 +1,8 @@
 // Rehearsal only: stands in for DJI Assistant 2 on a test machine. Nothing of DJI's is in here and nothing of DJI's is used: it
 // opens the stick channel through the libusb-win32 library, as DJI's program does with its own build of the same library, and
 // asks for the sticks. turns-steps.mjs compiles it with the compiler that is part of Windows and puts copies into a "DJI
-// Product" folder. It writes what happens, with the time, into the file named by --log, and ends when its input ends.
+// Product" folder. It writes what happens, with the time, into the file named by --log, and ends when its input ends. A line
+// "gap <ms>" on its input makes it let the channel go for so long, as an update may between two of its stages.
 //
 //   --window      a window of its own (without it: a background part)
 //   --reads       opens the channel and asks for the sticks, again and again, and tries again after every loss
@@ -15,6 +16,7 @@ using System.Threading;
 internal static class StandIn
 {
     private static StreamWriter log;
+    private static volatile int gap;
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr LoadLibraryW(string name);
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern void usb_init();
@@ -52,7 +54,7 @@ internal static class StandIn
         }
         var end = new Thread(delegate()
         {
-            while (Console.In.ReadLine() != null) { }
+            for (string line; (line = Console.In.ReadLine()) != null;) if (line.StartsWith("gap ")) gap = int.Parse(line.Substring(4));
             Say("end");
             Environment.Exit(0);
         }) { IsBackground = true };
@@ -96,7 +98,7 @@ internal static class StandIn
             Say("open");
             int good = 0, silent = 0;
             long told = Environment.TickCount;
-            while (silent < 20)
+            while (silent < 20 && gap == 0)
             {
                 if (usb_bulk_write(handle, 0x01, ask, ask.Length, 200) < 0) { silent += 5; Thread.Sleep(20); continue; }
                 int n = usb_bulk_read(handle, 0x81, answer, answer.Length, 200);
@@ -109,9 +111,13 @@ internal static class StandIn
                 else silent++;
                 Thread.Sleep(20);
             }
-            Say("lost after " + good);
+            if (gap == 0) Say("lost after " + good);
             usb_release_interface(handle, 0);
             usb_close(handle);
+            if (gap == 0) continue;
+            Say("gap of " + gap);
+            Thread.Sleep(gap);
+            gap = 0;
         }
     }
 }

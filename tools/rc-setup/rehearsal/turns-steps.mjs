@@ -2,7 +2,9 @@
 // goes cleanly. run.mjs hands over its helpers (x). The DJI program is a stand-in (stand-in/StandIn.cs): nothing of DJI's.
 
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 
 const FOLDER = 'C:\\Program Files\\Shramko Controller Setup', SERVICE = 'ShramkoControllerSetup';
@@ -49,6 +51,13 @@ export function standIn({ HERE, OUT, LIBUSB, sh, sleep }) {
                     if (Date.now() > end) return null;
                     await sleep(25);
                 }
+            },
+            /** lets the channel go for a moment; true when it has the sticks again */
+            async gap(ms) {
+                const n = events().length;
+                p.stdin.write(`gap ${ms}\n`);
+                for (const end = Date.now() + ms + 8000; Date.now() < end; await sleep(50)) if (events().slice(n).some(([, w]) => w === 'sticks')) return true;
+                return false;
             },
             async close() { const t = Date.now(); p.stdin.end(); await Promise.race([ended, sleep(5000)]); if (p.exitCode === null) p.kill(); return t; }
         };
@@ -211,30 +220,154 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { 'task ' + $_.
             await apart();
         },
 
-        /** DJI Assistant 2 can leave a part without a window behind */
+        /** DJI Assistant 2 can leave a part without a window behind, and it may be in the middle of an update */
         async turnsBackground() {
             await together();
-            await sleep(30000); // the controller is there for longer than the service leaves a new one alone
             const idle = await background(['--loads']), a = await assistant();
             check('the DJI program has the sticks', await a.when('sticks', 20000) !== null, a.events());
             let t = await a.close();
-            await until(ours, 'a background part that holds nothing: the simulator\'s turn');
-            note('withAnIdleBackgroundPartMs', Date.now() - t);
+            await sleep(3000);
+            const hidden = await status();
+            check('--status says that a hidden part goes on', hidden.verdict === 'with-hidden-dji-part' && theirs(hidden), hidden);
+            const w = await drive('en', 'hidden-part', 'a hidden part of it still runs');
+            check('the window says so, with nothing to press but Undo', w.waitedMs >= 0 && !w.error && !w.before.includes('Set up my controller'), w);
+            await until(ours, 'a hidden part that holds nothing: the simulator\'s turn', 60000);
+            const waited = Date.now() - t;
+            note('withAnIdleHiddenPartMs', waited);
+            check('not before half a minute has gone by', waited >= 30000, waited);
             await idle.close();
 
             const b = await assistant();
             check('the next turn', await b.when('sticks', 20000) !== null, b.events());
             const holder = await background(['--reads']); // it waits for the channel and has it as soon as the window's part ends
             await sleep(1000);
-            await b.close();
-            check('control: the background part holds the channel', await holder.when('sticks', 20000) !== null, holder.events());
-            await sleep(25000);
-            const s = await status();
-            check('it keeps it: no lost answers, no other driver', theirs(s) && !holder.events().some(([, w]) => w.startsWith('lost')), { s, e: holder.events().slice(-5) });
+            t = await b.close();
+            check('control: the hidden part holds the channel', await holder.when('sticks', 20000) !== null, holder.events());
+            const kept = [];
+            for (let i = 0; i < 5; i++) { await sleep(3500); kept.push(await holder.gap(1000)); }
+            check('it lets the channel go five times for a second in the first half minute and has it again each time', !kept.includes(false) && theirs(await status()), { kept, e: holder.events().slice(-8) });
+            await sleep(Math.max(0, 45000 - (Date.now() - t)));
+            const asked = (await serviceLog()).split('DJI: closed, still running').pop();
+            check('asked once after half a minute, then left to it', theirs(await status()) && (asked.match(/a program has it open/g) ?? []).length === 1 && asked.includes('left to the hidden part'), asked);
+            const later = [];
+            for (let i = 0; i < 5; i++) { later.push(await holder.gap(1000)); await sleep(2500); }
+            check('five more gaps, long after: nobody takes it', !later.includes(false) && theirs(await status()), { later, e: holder.events().slice(-8) });
+            await replugged('1-1', 1000);
+            await until(theirs, 'the controller restarts: it is DJI\'s');
+            await sleep(20000);
+            check('and stays DJI\'s', theirs(await status()) && holder.events().at(-1)[1].startsWith('answers'), holder.events().slice(-5));
             t = await holder.close();
-            await until(ours, 'it lets go: the simulator\'s turn');
-            note('afterTheBackgroundPartEndedMs', Date.now() - t);
+            await until(ours, 'the hidden part has ended: the simulator\'s turn');
+            note('afterTheHiddenPartEndedMs', Date.now() - t);
             await apart();
+        },
+
+        /** DJI Assistant 2 in a folder the person chose: known by the list of apps, by its own folders' names, over a link */
+        async turnsWhere() {
+            await together();
+            const key = 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{00000000-0000-0000-0000-00000000DA20}_is1', home = 'C:\\Rehearsal\\Drone tools';
+            const entry = (folder) => ps(`New-Item -Force '${key}' | Out-Null; Set-ItemProperty '${key}' DisplayName 'DJI Assistant 2 (Rehearsal) version V2.1.42.0'; Set-ItemProperty '${key}' Publisher 'DJI'; Set-ItemProperty '${key}' InstallLocation '${folder}\\'`);
+            const seen = {};
+            const turn = async (name, path) => {
+                const p = await start(path, { maker: 'GitHub, Inc.' });
+                seen[name] = await p.when('sticks', 20000);
+                const s = await status();
+                check(`${name}: it has the sticks`, seen[name] !== null && s.verdict === 'with-dji' && s.dji.program === 'DJI Assistant 2 (Rehearsal)', { e: p.events(), s });
+                await p.close();
+                await until(ours, 'the simulator\'s turn');
+            };
+            try {
+                await turn('no entry in the list of apps, only the folder\'s name', 'C:\\Rehearsal\\soft\\DJI Assistant 2 (Rehearsal)\\DJIEngine\\DJIBrowser\\DJIBrowser.exe');
+                const stranger = await start(`${home}\\DJIBrowser.exe`, { maker: 'GitHub, Inc.', args: ['--window', '--loads'] });
+                await sleep(5000);
+                check('control: in a folder nobody told of it is a program like any other', (await status()).verdict === 'ready', await status());
+                await stranger.close();
+                await entry(home); // the installer writes it while the service runs
+                await turn('another folder, in the list of apps', `${home}\\DJIBrowser.exe`);
+                await ps(`New-Item -ItemType Directory -Force 'C:\\Rehearsal\\Other disk\\x' | Out-Null; New-Item -ItemType Junction -Path 'C:\\Rehearsal\\Moved' -Target 'C:\\Rehearsal\\Other disk\\x' | Out-Null`);
+                await entry('C:\\Rehearsal\\Moved');
+                await turn('its folder is a link to another place', 'C:\\Rehearsal\\Moved\\DJIBrowser.exe');
+            } finally {
+                note('fromStartToSticksMs', seen);
+                await ps(`Remove-Item -Recurse -Force '${key}'`);
+            }
+            await apart();
+        },
+
+        /**
+         * What a hostile or an unlucky computer does to the installation. The part is there and works ("version 1.0.9", so there is
+         * something to install); whatever happens, a part that works must be there afterwards, and it must be this program.
+         */
+        async guarded() {
+            await together();
+            const sha = (f) => { try { return createHash('sha256').update(readFileSync(f)).digest('hex'); } catch (e) { return e.code; } };
+            const mine = sha(EXE), there = () => sha(`${FOLDER}\\ShramkoControllerSetup.exe`), work = 'C:\\Rehearsal\\guarded';
+            const older = () => ps(`Set-ItemProperty '${ENTRY}' DisplayVersion '1.0.9'`);
+            const json = async (exe) => { const r = await sh(exe, ['--setup', '--quiet'], { limit: 120000 }); try { return JSON.parse(r.out); } catch { return { outcome: `no JSON: ${r.out.slice(0, 300)} ${r.err.slice(0, 300)}` }; } };
+            const mend = async () => { if (!(await status()).service.good || there() !== mine) { log('   mended for the next check'); await setup('--undo', '--quiet'); await setup('--setup', '--quiet'); } };
+            rmSync(work, { recursive: true, force: true });
+
+            // the copy cannot be written: the earlier part was not touched
+            await older();
+            const before = await serviceOf();
+            const lock = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$f=[IO.File]::Open('${FOLDER}\\ShramkoControllerSetup.exe.new','OpenOrCreate','ReadWrite','None'); 'locked'; [void][Console]::In.ReadLine(); $f.Close()`]);
+            await new Promise((ok) => { lock.stdout.on('data', ok); lock.on('close', ok); });
+            const failed = await setup('--setup', '--quiet'), after = await serviceOf();
+            check('the copy fails: the program says so and changes nothing', failed.code === 4 && failed.json?.outcome === 'part-not-installed' && !failed.json.changed, failed);
+            check('the earlier part works on, it was not even stopped', after?.State === 'Running' && after.ProcessId === before.ProcessId && there() === mine, { before, after, file: there() });
+            const a = await assistant();
+            check('and a DJI program gets the controller', await a.when('sticks', 20000) !== null, a.events());
+            await a.close();
+            const gone = new Promise((ok) => lock.on('close', ok));
+            lock.stdin.end('\n');
+            await gone;
+            await mend();
+            await until(ours, 'the simulator\'s turn');
+
+            // a program of the same person swaps the folder between "Yes" and the copy: the window's program waits for its pipe then
+            await older();
+            const dir = join(work, 'd'), exe = join(dir, 'ShramkoControllerSetup.exe'), pipe = `ShramkoControllerSetup-${randomBytes(16).toString('hex')}`;
+            mkdirSync(dir, { recursive: true });
+            copyFileSync(EXE, exe);
+            const worker = spawn(exe, ['--worker', 'setup', '--pipe', pipe], { windowsHide: true }), ended = new Promise((ok) => worker.on('close', ok));
+            await sleep(3000);
+            let swap = 'done', said = '';
+            try { renameSync(dir, join(work, 'away')); mkdirSync(dir); writeFileSync(exe, 'EVIL'); } catch (e) { swap = `refused: ${e.code}`; }
+            const server = createServer((c) => { c.on('data', (d) => { said += d; }); c.on('error', () => undefined); });
+            await new Promise((ok) => server.listen(`\\\\.\\pipe\\${pipe}`, ok));
+            const code = await ended;
+            server.close();
+            note('theFolderIsSwapped', { swap, code, said: said.split('\n').slice(-4), file: there() });
+            check('the folder is swapped: what is in Program Files is this program', there() === mine, { file: there(), mine, said });
+            check('and its service runs', (await serviceOf())?.State === 'Running', await serviceOf());
+            await mend();
+
+            // Downloads is a link to another disk, or the program is on a letter made with subst: the same file by another name
+            mkdirSync(join(work, 'real'), { recursive: true });
+            copyFileSync(EXE, join(work, 'real', 'ShramkoControllerSetup.exe'));
+            await ps(`New-Item -ItemType Junction -Path '${work}\\link' -Target '${work}\\real' | Out-Null; subst.exe R: '${work}\\real'`);
+            for (const [name, from] of [['a link', `${work}\\link`], ['a letter of subst', 'R:']]) {
+                await older();
+                const r = await json(`${from}\\ShramkoControllerSetup.exe`);
+                check(`started over ${name}: it installs`, ['done', 'already', 'in-use-by-browser'].includes(r.outcome) && r.service?.good && there() === mine, r);
+                await mend();
+            }
+            await ps('subst.exe R: /d');
+
+            // somebody holds the lock of the earlier versions, which any person could
+            const holder = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$m=New-Object Threading.Mutex $true,'Global\\ShramkoControllerSetup.Work'; 'held'; [void][Console]::In.ReadLine(); $m.ReleaseMutex()"]);
+            await new Promise((ok) => { holder.stdout.on('data', ok); holder.on('close', ok); });
+            await older();
+            const r = await setup('--setup', '--quiet');
+            check('somebody holds a lock of that name: Setup works all the same', r.code === 0 && r.json?.service.good, r);
+            holder.stdin.end('\n');
+            // two copies at once: one waits for the other
+            await older();
+            const both = await Promise.all([setup('--setup', '--quiet'), setup('--setup', '--quiet')]);
+            check('two copies at once both end well', both.every((x) => x.code === 0 && ['done', 'already', 'in-use-by-browser'].includes(x.json?.outcome)) && (await status()).service.good && there() === mine, both);
+            check('nothing is left beside the exe but the log', (await ps(`(Get-ChildItem '${FOLDER}').Name -join ' '`)).out.trim() === 'log.txt ShramkoControllerSetup.exe', (await ps(`(Get-ChildItem '${FOLDER}').Name -join ' '`)).out);
+            await apart();
+            rmSync(work, { recursive: true, force: true });
         },
 
         /** the pilot sets the controller up first and installs DJI's program afterwards */
@@ -375,12 +508,14 @@ Get-ItemProperty '${ENTRY}' | Select-Object * -ExcludeProperty PS* | ConvertTo-J
             // an ordinary person can neither change the file nor stop the service
             const file = join(OUT, 'person.txt'), batch = join(OUT, 'person.cmd');
             rmSync(file, { force: true });
-            writeFileSync(batch, ['@echo off', `call :all > "${file}" 2>&1`, 'exit /b', ':all', `sc.exe stop ${SERVICE}`, `echo x> "${FOLDER}\\ShramkoControllerSetup.exe.config"`, `copy /y C:\\Windows\\win.ini "${FOLDER}\\ShramkoControllerSetup.exe"`, `del "${FOLDER}\\log.txt"`, 'echo end', ''].join('\r\n'));
+            writeFileSync(batch, ['@echo off', `call :all > "${file}" 2>&1`, 'exit /b', ':all', `sc.exe stop ${SERVICE}`, `echo x> "${FOLDER}\\ShramkoControllerSetup.exe.config"`, `copy /y C:\\Windows\\win.ini "${FOLDER}\\ShramkoControllerSetup.exe"`, `del "${FOLDER}\\log.txt"`, `type "${FOLDER}\\log.txt"`, 'echo end', ''].join('\r\n'));
             await ps(`runas.exe /trustlevel:0x20000 '${batch}'`);
             await sleep(5000);
             const tried = existsSync(file) ? readFileSync(file, 'utf8') : '';
             note('anOrdinaryPersonTries', tried.trim());
-            check('an ordinary person cannot change or stop it', (await serviceOf()).State === 'Running' && !existsSync(`${FOLDER}\\ShramkoControllerSetup.exe.config`) && (tried.match(/denied|FAILED 5/gi) ?? []).length >= 4 && /end\s*$/.test(tried), tried);
+            check('an ordinary person cannot change or stop it', (await serviceOf()).State === 'Running' && !existsSync(`${FOLDER}\\ShramkoControllerSetup.exe.config`) && (tried.match(/denied|FAILED 5/gi) ?? []).length >= 5 && /end\s*$/.test(tried), tried);
+
+            check('nor read its log', !/ start 1\.1\.0/.test(tried) && !(await ps(`(Get-Acl '${FOLDER}\\log.txt').Sddl`)).out.includes(';;;BU)'), tried);
 
             const once = await setup('--setup', '--quiet');
             check('Setup again touches nothing', once.json?.outcome === 'already' && !once.json.changed && (await serviceOf()).ProcessId === s.ProcessId, once);

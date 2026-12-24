@@ -8,7 +8,8 @@ run-name: rc2-rehearsal ${{ github.ref_name }} ${{ inputs.site_ref }}
 # rehearsal: on Windows Server 2025 and 2022, in parts side by side. story: the owner's story, then the negative control (the
 #            program is not run: it must go red). cases, more, window: what can go wrong, and the window. turns: DJI's programs
 #            (a stand-in) and the page take turns, then the second negative control (the service is stopped: it must go red).
-#            part: what is installed and removed, the way from version 1.0.0, what the service costs
+#            part: what is installed and removed, the way from version 1.0.0, what the service costs. guard: an installation
+#            that is disturbed or attacked
 # site:      a release build of the simulator from site_ref with the live site's walls (as pages.yml does)
 # simulator: the real simulator page with the same virtual controller: the Controls screen, its words and pictures; once with no
 #            driver on the stick channel and once with another program's driver on it
@@ -92,14 +93,16 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025, windows-2022]
-        part: [story, cases, more, window, turns, turns2, part, cost]
+        part: [story, cases, more, window, turns, turns2, turns3, part, guard, cost]
         include:
           - { part: story, steps: core }
           - { part: cases, steps: 'attach,noId,silent,otherDriver,unplugged,forbidden,rights' }
           - { part: more, steps: 'attach,two,partly,socket' }
           - { part: window, steps: 'attach,window,upgrade,whileDji' }
           - { part: turns, steps: 'attach,turns,turnsPeek,turnsRestart' }
-          - { part: turns2, steps: 'attach,turnsBackground,turnsLater,turnsWho,turnsQuick,turnsService' }
+          - { part: turns2, steps: 'attach,turnsBackground' }
+          - { part: turns3, steps: 'attach,turnsLater,turnsWhere,turnsWho,turnsQuick,turnsService' }
+          - { part: guard, steps: 'attach,guarded' }
           - { part: part, steps: 'attach,install,uninstall' }
           - { part: cost, steps: 'attach,cost' }
     runs-on: ${{ matrix.os }}

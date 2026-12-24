@@ -829,7 +829,7 @@ if ($h -eq [IntPtr](-1)) { 'failed ' + $name + ' ' + [Runtime.InteropServices.Ma
 
 const CORE = ['attach', 'refused', 'setup', 'samePage', 'whileFlying', 'replug', 'undo', 'second'];
 const EXTRA = ['noId', 'silent', 'otherDriver', 'unplugged', 'forbidden', 'two', 'partly', 'socket', 'window', 'rights'];
-const TURNS = ['turns', 'turnsPeek', 'turnsRestart', 'turnsBackground', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'upgrade', 'whileDji', 'cost'];
+const TURNS = ['turns', 'turnsPeek', 'turnsRestart', 'turnsBackground', 'turnsWhere', 'turnsLater', 'turnsWho', 'turnsQuick', 'turnsService'], PART = ['install', 'uninstall', 'guarded', 'upgrade', 'whileDji', 'cost'];
 Object.assign(STEPS, turnsSteps({ HERE, OUT, LIBUSB, EXE, usbip, sh, ps, setup, status, until, tree, difference, attach, replugged, take, flies, fresh, rc, letGo, drive, note, check, log, sleep, installOtherDriver, noOtherDriver, channel, onWinUsb }));
 const asked = arg('--steps') ?? (SKIP_SETUP ? 'attach,refused,setup,samePage' : 'core,extra,allTurns,part');
 const names = asked.split(',').flatMap((n) => n === 'core' ? CORE : n === 'extra' ? EXTRA.filter((x) => !['otherDriver', 'partly'].includes(x) || LIBUSB) : n === 'allTurns' ? TURNS : n === 'part' ? PART : [n]);
