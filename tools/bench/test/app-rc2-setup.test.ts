@@ -139,6 +139,21 @@ describe('the watch: a refused controller is taken again by itself', () => {
         expect(await until(() => ready.length === 1)).toBe(true);
         await ready[0].close();
     });
+    it('a busy page reads the answers too late: still "opening", never "switch it on"; it opens once the page is quick again', async () => {
+        const usb = new FakeUsb();
+        const d = new FakeDji(usb); d.delayMs = 120; usb.granted = [d]; // answers older than 100 ms are not flown
+        const steps = new K.DjiSteps();
+        const states: string[] = [];
+        const ready: InstanceType<SourceMod['DjiRc2Device']>[] = [];
+        const w = new K.DjiWatch({ device: d as never, steps, hub: usb as never, everyMs: 5, say: (x) => states.push(x), ready: (r) => ready.push(r),
+            make: (x, hub) => new S.DjiRc2Device(x, { hub: hub as never, wait: (ms) => sleep(ms >= 1000 ? ms / 4 : ms) }) });
+        w.now();
+        expect(await until(() => steps.last === 'answers come too late')).toBe(true);
+        expect(new Set(states)).toEqual(new Set(['opening']));
+        d.delayMs = 0;
+        expect(await until(() => ready.length === 1)).toBe(true);
+        await ready[0].close();
+    });
     it('stopped (another screen): nothing is opened any more and the channel is given back', async () => {
         const usb = new FakeUsb(); usb.driver = false;
         const d = new FakeDji(usb); usb.granted = [d];

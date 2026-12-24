@@ -30,6 +30,8 @@ export class FakeDji {
     readonly calls: string[] = [];
     values = CENTRE.slice();
     silent = false;
+    /** the answers come this long after their request (a busy page reads them late) */
+    delayMs = 0;
     /** this object belongs to a device that left the bus: every call fails */
     stale = false;
     private claimed: number | null = null;
@@ -60,8 +62,8 @@ export class FakeDji {
         let p = new Uint8Array(19);
         if (this.shape.layout === 'other') p = Uint8Array.from([0, 7, 9, ...new TextEncoder().encode('1ZNBJ5E00C123456'), 1, 2]);
         else this.values.forEach((v, i) => { p[1 + i * 3] = v & 0xff; p[2 + i * 3] = v >> 8; p[3 + i * 3] = i + 1; });
-        this.queue.push(buildFrame({ sender: RC2.RC, receiver: RC2.PC, seq: req.seq, type: 0x80, set: 6, id: 1, payload: p }));
-        this.wake?.();
+        const give = (): void => { this.queue.push(buildFrame({ sender: RC2.RC, receiver: RC2.PC, seq: req.seq, type: 0x80, set: 6, id: 1, payload: p })); this.wake?.(); };
+        if (this.delayMs > 0) setTimeout(give, this.delayMs); else give();
         return { status: 'ok' };
     }
     async transferIn(): Promise<{ status: string; data: DataView }> {

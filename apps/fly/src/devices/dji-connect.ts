@@ -177,7 +177,12 @@ export class DjiWatch {
         } catch (e) {
             if (this.trying !== rc) return;
             const why = e instanceof Rc2Error ? e.why : 'claim';
-            if (why === 'silent' || why === 'differs') {
+            if (why === 'silent' && rc.late > 0) {
+                // it does answer, but the page is too busy to read the answers in time (a scan still loading): not a
+                // controller to switch on, only another look
+                steps.add('answers come too late');
+                this.set('opening');
+            } else if (why === 'silent' || why === 'differs') {
                 steps.heard = rc.heard;
                 steps.add(why === 'silent' ? 'no sticks' : 'answers in another layout');
                 this.set(why);

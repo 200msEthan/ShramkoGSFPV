@@ -37,6 +37,9 @@ const only = process.argv[4] ? process.argv[4].split(',') : ['usb', 'refused', '
 const bridgeBlocked = process.env.BRIDGE_EXPECT === 'blocked';
 const fakeAnswer = process.env.RC2_FAKE_ANSWER === 'timer' ? 'timer' : 'message';
 const bridgePort = Number(process.env.RC2_BRIDGE_PORT) || 0;
+// a machine without a graphics card draws a frame in 1-3 s (2026-12-24, GitHub): the stick answers then come later than
+// the 100 ms the page flies on. RC2_SCALE=0.15 draws the scan coarser (the page's own ?scale=); the screens are the same
+const drawing = process.env.RC2_SCALE ? `&scale=${process.env.RC2_SCALE}` : '';
 // a helper on its own port is outside the page's CSP (it allows 47310 only): the probe's contexts then bypass the CSP
 const ctxOpts = { viewport: { width: 1600, height: 900 }, ...(bridgePort ? { bypassCSP: true } : {}) };
 const RUN_LIMIT_MS = 120000; // a run takes 30-60 s (2026-11-13 runs); twice the longest is a hang
@@ -343,14 +346,14 @@ if (only.includes('usb')) usbCtx = await browser.newContext(ctxOpts);
 if (only.includes('usb')) {
     await usbCtx.addInitScript(installFakeRc2, { refuse: false, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('usb', usbCtx, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         step('usb: loaded');
         await controlsUp(page);
         const t0 = Date.now();
         await page.locator('[data-action=radio-connect-dji]').click();
         note.path = [];
         let s = await state(page);
-        while (Date.now() - t0 < 20000) {
+        while (Date.now() - t0 < 40000) {
             s = await state(page);
             if (note.path[note.path.length - 1] !== s.wizard) note.path.push(s.wizard);
             if (s.wizard === 'check') break;
@@ -413,7 +416,7 @@ if (only.includes('refused')) {
     const ctx = await browser.newContext(ctxOpts);
     await ctx.addInitScript(installFakeRc2, { refuse: true, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('refused', ctx, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
         await controlsUp(page);
         await page.locator('[data-action=radio-connect-dji]').click();
         await page.waitForSelector('[data-testid=rc-setup]', { timeout: 10000 });
@@ -427,7 +430,7 @@ if (only.includes('refused')) {
         checks['refused.watchesQuietly'] = s.probe.claims >= 3 && s.probe.claims <= 8 && s.chooser === 1 && s.radio && s.wizard === null;
         const t0 = Date.now();
         await page.evaluate(() => window.__rc2Usb.install());
-        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 15000 });
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 40000 });
         note.checkAfterDriverMs = Date.now() - t0;
         const b = await state(page);
         checks['refused.goesOnByItself'] = b.wizard === 'check' && b.key === 'hid:2ca3:1021:DJI RC 2:12:d' && b.chooser === 1;
@@ -442,8 +445,8 @@ if (only.includes('later')) {
     const fresh = await browser.newContext(ctxOpts);
     await fresh.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('later-fresh', fresh, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
-        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 120000 });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__gsfpv?.radio?.wizard?.state?.id === 'check', null, { timeout: 90000 });
         const s = await state(page);
         note.chooser = s.chooser;
         checks['later.nothingSavedNoPress'] = s.wizard === 'check' && s.chooser === 0 && s.key === 'hid:2ca3:1021:DJI RC 2:12:d';
@@ -452,8 +455,8 @@ if (only.includes('later')) {
     const known = await browser.newContext({ ...ctxOpts, storageState: stateFile });
     await known.addInitScript(installFakeRc2, { refuse: false, granted: true, system: 'windows', answer: fakeAnswer, bridgePort });
     await run('later', known, async (page, note) => {
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
-        await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && window.__gsfpv?.controls?.source === 'hid' && !document.querySelector('.screen.radio'), null, { timeout: 120000 });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__gsfpv?.status === 'ready' && window.__gsfpv?.controls?.source === 'hid' && !document.querySelector('.screen.radio'), null, { timeout: 80000 });
         await page.waitForTimeout(1000);
         const s = await state(page);
         checks['later.fliesWithNoPress'] = s.chooser === 0 && !s.radio && s.sampleAge < 500;
@@ -491,7 +494,7 @@ if (only.includes('shots')) {
             await ctx.addInitScript(installFakeRc2, { ...cfg, answer: fakeAnswer, bridgePort });
             await run(`shots-${kind}-${lang}-${w}`, ctx, async (page, note) => {
                 const b = base.replace(/\/en$/, `/${lang}`);
-                await page.goto(`${b}/fly/?scene=${scene}&nowarn=1&set.input.howToFly=false`, { waitUntil: 'load' });
+                await page.goto(`${b}/fly/?scene=${scene}&nowarn=1${drawing}&set.input.howToFly=false`, { waitUntil: 'load' });
                 await controlsUp(page);
                 await page.waitForTimeout(700);
                 if (kind === 'setup') {
@@ -500,7 +503,7 @@ if (only.includes('shots')) {
                     checks[`shots.choice.${lang}.${w}`] = note.choice.every((r) => r.inView) && Math.abs(note.choice[0].w - note.choice[1].w) <= 1;
                 }
                 await page.locator('[data-action=radio-connect-dji]').click();
-                await page.waitForSelector(kind === 'check' ? '[data-action=wizard-done]' : `[data-testid=rc-setup][data-kind=${kind}]`, { timeout: 15000 });
+                await page.waitForSelector(kind === 'check' ? '[data-action=wizard-done]' : `[data-testid=rc-setup][data-kind=${kind}]`, { timeout: 40000 });
                 await page.waitForTimeout(500);
                 await page.screenshot({ path: `${dir}/${kind}-${lang}-${w}x${hgt}.png` });
                 if (kind === 'check') return;
@@ -567,7 +570,7 @@ if (only.includes('bridge')) {
     if (!base.startsWith('https:')) await ctx.addInitScript(installFakeLna, { mode: 'granted' });
     await run('bridge', ctx, async (page, note, csp) => {
         if (!bridgeBlocked) await grantLoopback(page, note);
-        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
+        await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}`, { waitUntil: 'load' });
         if (base.startsWith('https:')) note.permissions = await permStates(page);
         await page.waitForFunction(() => window.__gsfpv?.status === 'ready', null, { timeout: 120000 });
         await page.waitForFunction(() => window.__gsfpv?.controls?.source === 'hid' || !!window.__gsfpv?.radio?.wizard?.state, null, { timeout: bridgeBlocked ? 5000 : 15000 }).catch(() => undefined);
@@ -597,10 +600,10 @@ if (only.includes('bridge-lna')) {
         await ctx.addInitScript(installFakeLna, { mode });
         const name = `bridge-lna-${mode}`;
         await run(name, ctx, async (page, note) => {
-            await page.goto(`${base}/fly/?scene=${scene}&nowarn=1`, { waitUntil: 'load' });
+            await page.goto(`${base}/fly/?scene=${scene}&nowarn=1${drawing}`, { waitUntil: 'load' });
             await controlsUp(page);
             await page.locator('[data-action=radio-connect-dji]').click();
-            await page.locator('[data-testid=rc-setup-keep]').click({ timeout: 10000 });
+            await page.locator('[data-testid=rc-setup-keep]').click({ timeout: 30000 });
             const helperSay = () => page.evaluate(() => document.querySelector('[data-testid=rc-setup-helper]')?.textContent ?? '');
             note.waiting = await helperSay();
             note.socketsBeforeBack = (await state(page)).probe.sockets;
