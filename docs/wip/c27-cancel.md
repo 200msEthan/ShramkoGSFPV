@@ -11,5 +11,6 @@ Found by the live checks of car 26 and by its reviews.
    Version 2 (058d5f3e, the mean of the frames), a second independent look (`E:/dev/rc2-work/review-rest-27.md`), live against version 2: starts by itself in all 6302 against 5595 of 17,280, but at 0.14 to 0.15 with noise 61 against 115 of 480;
    a stick held at 0.16 that creeps in to 0.13 and goes on 204 against 534 of 648; starts within ten pushes at 0.16 2605 against 550, at 0.17 1481 against 75, at 0.18 656 against 8 of 4032. First push at 0.12 to 0.14: 2443 against 2747 of 2880.
    So it gives a little to one group of pads and takes the start from another. Next: the reviewer's 4 lines (`review-rest-27-proofs/repair.diff`, a start must leave the rest by 2*STILL: 53 of 17,280 by itself) and an answer for 0.16 to 0.18, then a fresh review.
+   Version 3 is on its way: `c28-worn-stick.md`.
    Two tests of `app-rest-first.test.ts` about 0.17 stay: they hold on the live rule and stop version 1 from coming back.
 3. **n-route2-accept** was wrong, not the generator: see `c27-gate.md`.
