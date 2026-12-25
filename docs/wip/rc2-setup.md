@@ -207,5 +207,5 @@ After the second look at it, on c89d2eeb: run 51656566211: `usb,refused,later` 3
 - Held for the next car: a gamepad that rests 0.12 to 0.14 off centre and dropped out in flight sometimes starts only by the second or a later push (of 20 tries each: at 0.12 five, at 0.14 ten, and three not in six
   pushes). `play/lesson-pilot.ts` looks at the place where the stick last moved, not at where it came to rest. The repair is 6 lines, tried on 204 tests of the lane: remember that the sticks stood still for 0.5 s inside the zone, and
   ask that. With it: the worn-stick test in `app-rc2-return.test.ts` needs steps of 20 ms, its 16 moments do not go red without the change they are for.
-- That repair was looked at twice more and held back from car 27: it takes the start from pads that rest at 0.16 to 0.18. Numbers: docs/wip/c27-cancel.md; the work goes on on `lane/c28-worn-stick`.
+- That repair was looked at twice more and held back from car 27: it takes the start from pads that rest at 0.16 to 0.18. Numbers: docs/wip/c27-cancel.md; a third version is live since car 28: docs/wip/c28-worn-stick.md.
 - Not yet tried: a real RC 2, DJI Assistant 2 itself, a real firmware update, Windows 10 and 11 at home.
