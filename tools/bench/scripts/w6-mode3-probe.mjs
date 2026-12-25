@@ -105,15 +105,36 @@ const flyPitch = async (thr, pit) => {
     // scan 0.45 m above the spawn of 39e63ce9 once the model ran through the climb, and the push then found it pressed
     // there, upside down; the lane's own build had passed with the model standing still in the climb.
     await hold(...st(0.1, 0), 150);
+    // car 30: the craft meets the scan 0.3 m above its spawn about 0.1 s into the push, and the bounce turned it the other way: the
+    // tilt between the two ends of the push was the bounce's (one run of 80 fell into the contact itself and pointed aside). So every
+    // frame of the push is kept, and the tilt is read at the last one before the contact (a turn faster than 12 rad/s).
+    await page.evaluate(() => {
+        const rec = (window.__push = { on: true, rows: [] });
+        const f = () => {
+            const h = window.__gsfpv, sim = h.session?.runner?.sim, s = sim?.s;
+            if (s) rec.rows.push({ tick: sim.tick, q: [s[6], s[7], s[8], s[9]], w: Math.hypot(s[10], s[11], s[12]), pitch: (h.controls.ch ?? h.controls.view?.().ch ?? [])[1] ?? 0 });
+            if (rec.on) requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+    });
     const s0 = await simState();
     const fl = await hold(...st(0.1, 1), 150);
     const s1 = await simState();
+    const rows = await page.evaluate(() => { window.__push.on = false; return window.__push.rows; });
     await hold(...st(-1, 0), 300, 1); await hold(...st(-1, 0), 300, 0);
-    // the up axis (0, 1, 0) of a craft at q = (w, x, y, z), in the world
-    const up = (q) => { const [w, x, y, z] = q; return [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)]; };
-    const tilt = s0 && s1 ? [up(s1.q)[0] - up(s0.q)[0], up(s1.q)[2] - up(s0.q)[2]].map((v) => Math.round(v * 100) / 100) : null;
+    /** a vector of the craft at q = (w, x, y, z), in the world */
+    const turn = ([w, x, y, z], [a, b, c]) => { const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
+    const first = rows.find((r) => r.pitch > 0.9);
+    const last = first ? rows.filter((r) => r.tick - first.tick >= 30 && r.tick - first.tick <= 90 && r.w < 12).pop() : null;
+    let tilt = null, nose = null;
+    if (last) {
+        const u0 = turn(first.q, [0, 1, 0]), u1 = turn(last.q, [0, 1, 0]), n = turn(first.q, [0, 0, -1]);
+        const d = [u1[0] - u0[0], u1[2] - u0[2]];
+        tilt = d.map((v) => Math.round(v * 100) / 100);
+        nose = Math.round(((d[0] * n[0] + d[1] * n[2]) / (Math.hypot(...d) * Math.hypot(n[0], n[2]) || 1)) * 100) / 100;
+    }
     const cm = (s) => (s ? Math.round(s.p[1] * 100) / 100 : null);
-    return { ch: fl.ch, block: fl.block, tilt, size: tilt ? Math.round(Math.hypot(...tilt) * 100) / 100 : 0, height: [cm(s0), cm(s1)], ticks: [s0?.tick ?? null, s1?.tick ?? null], armed: [s0?.armed ?? null, s1?.armed ?? null], paused: s1?.paused ?? null };
+    return { ch: fl.ch, block: fl.block, tilt, size: tilt ? Math.round(Math.hypot(...tilt) * 100) / 100 : 0, height: [cm(s0), cm(s1)], ticks: [s0?.tick ?? null, s1?.tick ?? null], nose, readAt: last ? last.tick - first.tick : null, armed: [s0?.armed ?? null, s1?.armed ?? null], paused: s1?.paused ?? null };
 };
 
 try {
@@ -146,8 +167,17 @@ try {
     const r1 = await hold([0, 0], [0, 1]);
     ok('right3', r1.ch.throttle > 0.9 && Math.abs(r1.ch.pitch) < 0.05, { up: r1 });
 
-    const f3 = await flyPitch('R', 'L');
-    ok('fly3', f3.ch.pitch > 0.9 && f3.block !== 'crashed' && f3.size >= 0.1, f3);
+    // a machine that drew no frame in the time before the contact says nothing about the sticks: the flight again from a fresh page
+    const fly = async (thr, pit) => {
+        for (let n = 1; ; n++) {
+            const f = await flyPitch(thr, pit);
+            if (f.tilt || n === 3) return { ...f, tries: n };
+            await page.reload({ waitUntil: 'load' });
+            await ready();
+        }
+    };
+    const f3 = await fly('R', 'L');
+    ok('fly3', f3.ch.pitch > 0.9 && f3.block !== 'crashed' && f3.size >= 0.1 && f3.nose > 0.7, f3);
 
     await page.reload({ waitUntil: 'load' });
     await ready();
@@ -159,9 +189,9 @@ try {
     try { await pickMode(2); } catch (e) { err2 = String(e.message).slice(0, 200); }
     await hold([0, -1], [0, 0]);
     const a = await hold([0, 1], [0, 0]);
-    const f2 = await flyPitch('L', 'R');
+    const f2 = await fly('L', 'R');
     const same = f3.tilt && f2.tilt ? (f3.tilt[0] * f2.tilt[0] + f3.tilt[1] * f2.tilt[1]) / ((f3.size * f2.size) || 1) : -1;
-    ok('fly2same', f2.ch.pitch > 0.9 && f2.block !== 'crashed' && f2.size >= 0.1 && same > 0.7, { mode2RightStickUp: f2, mode3LeftStickUp: f3.tilt, cosine: Math.round(same * 100) / 100 });
+    ok('fly2same', f2.ch.pitch > 0.9 && f2.block !== 'crashed' && f2.size >= 0.1 && f2.nose > 0.7 && same > 0.7, { mode2RightStickUp: f2, mode3LeftStickUp: f3.tilt, cosine: Math.round(same * 100) / 100 });
     ok('back2', a.mode === '2' && a.ch.throttle > 0.9 && Math.abs(a.ch.pitch) < 0.05 && JSON.stringify(a.ch) === JSON.stringify(b.ch), { up: a, base: b.ch, err: err2 });
 } catch (e) {
     ok('run', false, { error: String(e.message).slice(0, 300) });

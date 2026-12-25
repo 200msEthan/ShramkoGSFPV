@@ -517,6 +517,8 @@ async function runCase({ scan, tf }, source, run, box) {
             for (let i = 0; i < 5; i++) {
                 await page.keyboard.press('KeyP');
                 if ((await until(() => page.evaluate(() => !!document.querySelector('[data-testid=your-drone] canvas')), (v) => v, 8000)).ok) cards++;
+                // where the processor draws, the card's model waits for a press (docs/wip/c31-pause.md): the editor is to open over a live one
+                await page.evaluate(() => document.querySelector('[data-testid=your-drone] [data-action=d3-show]')?.click());
                 await sleep(500 + 37 * i);
                 await openEditor();
                 await takeStart();

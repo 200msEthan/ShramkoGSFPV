@@ -39,6 +39,11 @@ export interface StageOptions {
      * every frame so a change on the settings screen shows at once. Without it the OS preference alone decides.
      */
     reducedMotion?: () => boolean;
+    /**
+     * The model starts when the player asks ("View in 3D"), not by itself: for a page the processor draws, which stands still
+     * for 3 to 5 seconds while the model starts (docs/wip/c31-pause.md). The words beside the picture are there at once.
+     */
+    byHand?: boolean;
 }
 
 export interface StageInfo {
@@ -61,6 +66,8 @@ export type StageExtent = { x0: number; y0: number; x1: number; y1: number; widt
 export interface Stage {
     readonly root: HTMLElement;
     setDrone(id: string, payload?: PayloadId): void;
+    /** starts a model that waits for the player's word (StageOptions.byHand); nothing where it has started already */
+    show(): void;
     info(): StageInfo;
     /** measured on demand (it walks every vertex of the model): null before the first model is on the stage */
     extent(): StageExtent | null;
@@ -117,9 +124,13 @@ export function mountStage(host: HTMLElement, o: StageOptions): Stage {
     const canvas = h('canvas', { class: 'd3-canvas', id: `d3-canvas-${hook().created}`, tabindex: 0, role: 'img', 'aria-label': '' });
     const pinLayer = h('div', { class: 'd3-pins' });
     const status = h('div', { class: 'd3-status', role: 'status' }, t('d3.loading'));
+    // by hand: the button stands where the picture will be, and the canvas (its name says "drag to turn") waits with it
+    const ask = o.byHand ? h('div', { class: 'd3-ask' }, h('button', { type: 'button', class: 'btn', 'data-action': 'd3-show', onclick: () => show() }, t('d3.view3d'))) : null;
     const resetBtn = h('button', { type: 'button', class: 'd3-reset', 'data-action': 'd3-reset', onclick: () => orbit.reset() }, t('d3.reset'));
-    const view = h('div', { class: 'd3-view', 'data-testid': 'd3-view' }, canvas, pinLayer, status,
-        card ? null : h('div', { class: 'd3-over' }, h('span', {}, t('d3.hint')), resetBtn));
+    const over = card ? null : h('div', { class: 'd3-over' }, h('span', {}, t('d3.hint')), resetBtn);
+    const view = h('div', { class: 'd3-view', 'data-testid': 'd3-view' }, canvas, pinLayer, status, over, ask);
+    const waits = (on: boolean): void => { canvas.hidden = on; status.hidden = on; if (over) over.hidden = on; };
+    if (ask) waits(true);
     const legend = h('ol', { class: 'd3-legend', 'data-testid': 'd3-legend', 'aria-label': t('d3.legend') });
     const nameEl = h('h2', { class: 'd3-name' });
     const classEl = h('p', { class: 'muted small' });
@@ -311,6 +322,7 @@ export function mountStage(host: HTMLElement, o: StageOptions): Stage {
     const stage: Stage = {
         root,
         setDrone,
+        show: () => show(),
         info,
         extent: (): StageExtent | null => { const e = studio?.extent(); return e ? { ...e, width: canvas.clientWidth, height: canvas.clientHeight } : null; },
         dispose(): void {
@@ -355,7 +367,20 @@ export function mountStage(host: HTMLElement, o: StageOptions): Stage {
     mo.observe(document.body, { childList: true, subtree: true });
     tidy.push(() => { io?.disconnect(); ro?.disconnect(); if (fitFrame) cancelAnimationFrame(fitFrame); mo.disconnect(); document.removeEventListener('visibilitychange', onVis); });
 
-    void (async () => {
+    let started = false;
+    function show(): void {
+        if (started || disposed) return;
+        started = true;
+        if (!ask) { void start(); return; }
+        const held = ask.contains(document.activeElement);
+        ask.remove();
+        waits(false);
+        if (held) canvas.focus({ preventScroll: true });
+        // "Loading the 3D model..." is on the screen before the page stands still
+        requestAnimationFrame(() => requestAnimationFrame(() => void start()));
+    }
+    async function start(): Promise<void> {
+        if (disposed) return;
         try {
             const s = await Studio.create(canvas, { backend: o.backend, background: panelColour() });
             if (disposed || !root.isConnected) { s.dispose(); if (!disposed) stage.dispose(); return; }
@@ -380,6 +405,7 @@ export function mountStage(host: HTMLElement, o: StageOptions): Stage {
             status.textContent = t('d3.unavailable');
             console.warn('drone stage: no 3D view', e);
         }
-    })();
+    }
+    if (!ask) show();
     return stage;
 }
