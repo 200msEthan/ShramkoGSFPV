@@ -10,3 +10,10 @@ The first version (e33c1654) let every passing text wait. It was held back befor
 
 **Tests.** Four in `m92-gen-room.test.ts`, two in `n-save-top-row.test.ts` (the bar itself, and the page's three places).
 `m92-gen-accept` clicks a gate on purpose now (JSON: `gateClicked`, `goneAt`), so the case is asked in every run. On the live version of car 28: 4 of 4 red, the line gone after 0.3 s.
+
+## A click on a handle was an edit
+
+**Fault.** A click on a turn ring, an arrow or a size box of a gate, the mouse held still, said "Turned. Gate 1 of 46" and marked the course as changed: an undo step more, the question to save at the exit, the course no longer the one its link names. Found while the line was checked (seed 1338751490: a click of the check fell on a ring of the first gate).
+**Cause.** `placeInState()` compares the gate before with the gate read back from the handles. The generator writes a turn as `w < 0` as often as not, `roundQuat()` writes the same turn as `-q`. 133 of 204 generated gates (8 courses, two scales) came back different.
+**Change.** `dragGate()` (`apps/fly/src/course/editor/drag.ts`): let go where the press found it, the gate is the gate before. The page gives it the pose of the press.
+**Tests.** Two in `editor3-mouse.test.ts`. `m92-gen-accept` (add-other) clicks a ring with the mouse still and asks that nothing is said and nothing changed (JSON: `ring`).

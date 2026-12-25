@@ -176,6 +176,17 @@ const GATES_SEEN = (selected) => {
     return ((v && v.gates) || []).map((g, i) => ({ g, i })).filter(({ g, i }) => g && i !== selected && g[2] > 0 && g[0] > 40 && g[0] < w - 40 && g[1] > 90 && g[1] < h - 60 && (document.elementFromPoint(g[0], g[1]) || {}).tagName === 'CANVAS')
         .sort((a, b) => a.g[2] - b.g[2]).slice(0, 4).map(({ g }) => [g[0], g[1]]);
 };
+/** a point on a turn ring of the selected gate, which a press there would take (the view's own hit test) */
+const RING_SEEN = () => {
+    const v = window.__gsfpvEditView ? window.__gsfpvEditView() : null, hit = window.__gsfpvEditHit;
+    if (!v || !v.stand || !hit) return null;
+    const on = (x, y) => (hit(x, y) || [])[0] === 'turn' && (document.elementFromPoint(x, y) || {}).tagName === 'CANVAS';
+    for (let r = 10; r <= 170; r += 2) for (let a = 0; a < 360; a += 5) {
+        const x = Math.round(v.stand.screen[0] + r * Math.cos((a * Math.PI) / 180)), y = Math.round(v.stand.screen[1] + r * Math.sin((a * Math.PI) / 180));
+        if (on(x, y) && on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1)) return [x, y];
+    }
+    return null;
+};
 async function seen(page, text, ms) {
     const t0 = Date.now();
     for (;;) {
@@ -337,6 +348,16 @@ async function runCase(name) {
                     const q = await page.evaluate(SEEN, s.adapted);
                     if (!q.seen) { res.goneAt = Date.now() - t0 - res.seenAt; res.why.push(`the editor's line went away unread, ${res.goneAt} ms after it came: ${await page.evaluate(() => (document.querySelector('.ce-tb-line') || {}).textContent)}`.slice(0, 260)); break; }
                     await sleep(250);
+                }
+                // a click on a ring of the chosen gate, the mouse held still: no edit ('Turned'), the course is not a changed one
+                const ed = () => page.evaluate(() => { const e = window.__gsfpv.course.editor || {}; return [e.said, !!e.changed]; });
+                res.ring = await page.evaluate(RING_SEEN);
+                if (res.ring) {
+                    const e0 = await ed();
+                    await page.mouse.click(res.ring[0], res.ring[1]);
+                    await sleep(400);
+                    const e1 = await ed();
+                    if (JSON.stringify(e0) !== JSON.stringify(e1)) res.why.push(`a click on a handle was an edit: ${JSON.stringify([e0, e1])}`.slice(0, 300));
                 }
             }
         }

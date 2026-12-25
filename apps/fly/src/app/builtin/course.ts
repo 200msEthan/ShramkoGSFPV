@@ -93,7 +93,7 @@ import { Vec3 } from 'playcanvas';
 import type { EditAction, EditOutcome } from '@gsfpv/tracks';
 import type { Ray } from '../../course/editor/pick';
 import { camFrom } from '../../course/editor/fly-cam';
-import { gateFlownPose, placeGate, placeInState, type FlownPose } from '../../course/editor/drag';
+import { dragGate, gateFlownPose, placeGate, placeInState, type FlownPose } from '../../course/editor/drag';
 import type { Handle } from '../../course/editor/handle-look';
 import type { CourseCheck, EditorState, PieceKind } from '@gsfpv/tracks';
 import { myTokens, myVotes, rememberToken, rememberVote, voterId } from '../../course/store';
@@ -2247,7 +2247,7 @@ export const course: Feature = {
                 onPick: (i) => pickAt(i),
                 onPlace: (ray) => placeAt(ray),
                 // lane edit4a A2: a cancelled drag (Esc, right click) puts the course back as the press found it
-                onDrag: (e) => (e.phase === 'cancel' ? dragCancel() : dragTo(e.pose, e.phase === 'end', e.handle)),
+                onDrag: (e) => (e.phase === 'cancel' ? dragCancel() : dragTo(e.pose, e.phase === 'end', e.handle, e.base)),
                 text: (k, v) => t(k, v),
                 onSpeed: (s) => ctx.hud.flash(t('course.edit.camSpeed', { v: s.toFixed(1) }), 1200),
                 typing: (target) => keysTakenFromEditor(target),
@@ -2585,13 +2585,13 @@ export const course: Feature = {
             else if (view && !view.isSuspended()) bus?.emit('frame', { w: window.innerWidth, h: window.innerHeight });
         };
         /** lane editor3 E2: a handle drag; the gate follows live, the release is one undo step and asks the walls check */
-        const dragTo = (p: FlownPose, end: boolean, handle: Handle): void => {
+        const dragTo = (p: FlownPose, end: boolean, handle: Handle, from: FlownPose | null = null): void => {
             if (!ed) return;
             const base = dragBase ?? ed;
             dragBase = base;
             const old = base.course.gates[base.selected];
             if (!old) return;
-            const g = placeGate(old, p, flownTransform());
+            const g = from ? dragGate(old, from, p, flownTransform()) : placeGate(old, p, flownTransform());
             if (!end) {
                 const gates = [...base.course.gates];
                 gates[base.selected] = g;
