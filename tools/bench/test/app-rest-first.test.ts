@@ -56,7 +56,7 @@ describe('the rule alone', () => {
         }
         expect(wrong).toEqual([]);
     });
-    it('a worn stick let go from far out, at rest up to 0.14 off the centre for a second: the first push starts, however it came to rest', () => {
+    it('a worn stick let go from far out, at rest up to 0.14 off the centre for a second: the second push starts at the latest, however it came to rest', () => {
         const wrong: string[] = [];
         let n = 0;
         for (const rest of [0, 0.09, 0.1, -0.1, 0.12, -0.12, 0.13, 0.14, -0.14]) for (const from of [0.8, -0.8]) for (const ms of [60, 100, 150, 220, 300, 400]) for (const T of [100, 200, 400]) for (const dt of DTS) {
@@ -64,14 +64,78 @@ describe('the rule alone', () => {
             r.start(false);
             n++;
             let t = 0, waits = true;
-            for (; t < 500; t += dt) waits = r.waits(keys(from, 'lift'), 5000 + t);
-            for (let u = 0; u < ms + 1000; u += dt, t += dt) waits = r.waits(keys(from + (rest - from) * Math.min(1, u / ms), 'lift'), 5000 + t);
+            const go = (a: number, b: number, len: number, wait: number): void => { for (let u = 0; u < len + wait; u += dt, t += dt) waits = r.waits(keys(a + (b - a) * Math.min(1, u / len), 'lift'), 5000 + t); };
+            go(from, from, 1, 500);
+            go(from, rest, ms, 1000);
             if (Math.abs(rest) > 0.08 && !waits) wrong.push(`by itself ${rest} from ${from} in ${ms} every ${dt}`);
-            for (let u = 0; u < T + 100; u += dt, t += dt) waits = r.waits(keys(rest + (0.9 - rest) * Math.min(1, u / T), 'lift'), 5000 + t);
+            go(rest, 0.9, T, 100);
+            if (waits) { go(0.9, rest, ms, 1000); if (!waits) wrong.push(`by itself ${rest} after a push`); go(rest, 0.9, T, 100); }
             if (waits) wrong.push(`no start ${rest} from ${from} in ${ms}, push in ${T} every ${dt}`);
         }
         expect(n).toBe(1296);
         expect(wrong).toEqual([]);
+    });
+    /** the same numbers in every run */
+    const random = (seed: number) => { let s = seed; return (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+    it('a noisy stick at rest 0.1 to 0.17 off the centre: half a minute, no start by itself', () => {
+        const wrong: string[] = [];
+        for (const rest of [0.1, -0.12, 0.14, 0.145, 0.15, 0.16, -0.17]) for (const [name, noise] of [['0.03', (r: () => number) => 0.03 * (2 * r() - 1)], ['0.04', (r: () => number) => 0.04 * (2 * r() - 1)], ['jumps of 0.08', (r: () => number) => (r() < 0.02 ? 0.08 * (2 * r() - 1) : 0)]] as const) for (const dt of DTS) {
+            const r = new P.RestFirst(), rnd = random(7919);
+            r.start(false);
+            for (let t = 0; t < 30_000; t += dt) if (!r.waits(keys(rest + noise(rnd), 'forward'), 5000 + t)) { wrong.push(`${rest} with ${name} every ${dt} after ${t} ms`); break; }
+        }
+        expect(wrong).toEqual([]);
+    });
+    it('one push, first read while it is held at 0.16, that creeps in to 0.13 and goes on: no start', () => {
+        const wrong: string[] = [];
+        for (const hold of [600, 1500, 4000]) for (const T of [100, 250, 600]) for (const to of [0.9, -0.9]) for (const dt of DTS) {
+            const r = new P.RestFirst();
+            r.start(false);
+            const path = (t: number): number => (t < hold ? 0.16 - 0.03 * t / hold : 0.13 + (to - 0.13) * Math.min(1, (t - hold) / T));
+            for (let t = 0; t < hold + T + 400; t += dt) if (!r.waits(keys(path(t), 'forward'), 5000 + t)) { wrong.push(`held ${hold}, on in ${T} to ${to} every ${dt}`); break; }
+        }
+        expect(wrong).toEqual([]);
+    });
+    it('a pad that rests at 0.155 or 0.16 with a little noise starts within ten pushes, by luck but as often as it always did', () => {
+        const n: Record<number, number> = {};
+        for (const rest of [0.155, 0.16]) for (const dt of DTS) for (let seed = 1; seed <= 25; seed++) {
+            const r = new P.RestFirst(), rnd = random(seed * 7919);
+            r.start(false);
+            const cyc = 1650, path = (t: number): number => (t < 1000 ? 0.8 + (rest - 0.8) * Math.min(1, t / 150) : (t - 1000) % cyc < 200 ? rest + (0.9 - rest) * ((t - 1000) % cyc) / 200 : (t - 1000) % cyc < 400 ? 0.9 : 0.9 + (rest - 0.9) * Math.min(1, ((t - 1000) % cyc - 400) / 150));
+            for (let t = 0; t < 1000 + 10 * cyc; t += dt) if (!r.waits(keys(path(t) + 0.02 * (2 * rnd() - 1), 'lift'), 5000 + t)) { n[rest] = (n[rest] ?? 0) + 1; break; }
+        }
+        expect(n[0.155]).toBeGreaterThanOrEqual(100); // of 100, as with 5cc3bf18
+        expect(n[0.16]).toBeGreaterThanOrEqual(98);
+    });
+    it('one frame that is no number, while the stick rests: the next push starts all the same', () => {
+        for (const rest of [0.1, 0.14]) for (const dt of DTS) {
+            const r = new P.RestFirst();
+            r.start(false);
+            let i = 0, waits = true;
+            for (let t = 0; t < 1500; t += dt) waits = r.waits(keys(i++ === 30 ? NaN : rest, 'forward'), 5000 + t);
+            expect(waits).toBe(true);
+            for (let u = 0; u < 300; u += dt) waits = r.waits(keys(rest + (0.9 - rest) * Math.min(1, u / 200), 'forward'), 6600 + u);
+            expect(waits).toBe(false);
+        }
+    });
+    for (const flew of [false, true]) it(`a second stop begins anew, ${flew ? 'after a flight' : 'the first one still on'}: where the sticks rested before it is forgotten`, () => {
+        const r = new P.RestFirst();
+        r.start(false);
+        for (let t = 0; t < (flew ? 1300 : 1000); t += 16) r.waits(keys(t < 1000 ? 0.14 : 0.9, 'forward'), 5000 + t);
+        r.start(false);
+        // held in his hand at 0.14 on the way of the push that is going on
+        let waits = true;
+        for (let t = 0; t < 1400; t += 16) waits = r.waits(keys(t < 200 ? 0.8 : t < 220 ? 0.18 : t < 1000 ? 0.14 : 0.14 + 0.76 * Math.min(1, (t - 1000) / 200), 'forward'), 7000 + t);
+        expect(waits).toBe(true);
+    });
+    it('a noisy stick comes to rest, then one slow push: no start, the quick moves before the rest are over', () => {
+        for (const rest of [0.12, 0.13]) for (const dt of DTS) {
+            const r = new P.RestFirst(), rnd = random(7919);
+            r.start(false);
+            let waits = true;
+            for (let t = 0; t < 14_000; t += dt) waits = waits && r.waits(keys(t < 5000 ? rest + 0.03 * (2 * rnd() - 1) : t < 6500 ? rest : rest + (0.9 - rest) * Math.min(1, (t - 6500) / 7000), 'forward'), 5000 + t);
+            expect(waits).toBe(true);
+        }
     });
     it('held at 0.17 to 0.2 for a second, then through the centre to the other side: one push, no start', () => {
         const wrong: string[] = [];
@@ -181,6 +245,24 @@ describe('who could start the motors before the stop can start them after it, by
         await f.run(1000);
         expect(f.s.armed).toBe(false);
         expect(await f.starts(push, to)).toBe(1);
+        f.end();
+    });
+});
+
+describe('the course editor stopped the motors, a worn and noisy pad', () => {
+    for (const [axis, rest] of [['pitch', 0.12], ['yaw', -0.14]] as const) it(`${axis} rests at ${rest} with noise of 0.04: 15 s without a start, then he flies by the second push at the latest`, async () => {
+        const f = flight('gamepad');
+        let seed = 7919;
+        const at = (v: number): void => { seed = (seed * 16807) % 2147483647; f.s.ax[AXIS[axis]] = v + 0.04 * (2 * seed / 2147483647 - 1); };
+        await f.run(700, () => at(rest));
+        f.host.stopMotors();
+        f.s.armed = false;
+        await f.run(15_000, () => at(rest));
+        expect(f.s.armed).toBe(false);
+        f.s.ax[AXIS[axis]] = rest;
+        await f.run(1000);
+        const push = await f.starts('throttle', 0.8);
+        expect(push === 1 || push === 2).toBe(true);
         f.end();
     });
 });

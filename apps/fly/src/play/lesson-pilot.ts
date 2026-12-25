@@ -49,6 +49,9 @@ export const REST_MS = 200;
  */
 const REST_OFF = applyDeadband(0.15, 0.08), STILL = 0.05, REST_OFF_MS = 500, QUICK_MS = 250;
 
+const inside = (v: number[]): boolean => Math.max(...v.map(Math.abs)) <= REST_OFF;
+const apart = (a: number[], b: number[]): number => Math.max(...a.map((x, i) => Math.abs(x - b[i]!)));
+
 /**
  * The page stopped the motors (InputHost.stopMotors: a controller that is back, the course editor). The very push that brought the
  * controller back must start nothing, wherever on its way it is first read: nothing starts before the sticks have rested, in the
@@ -62,11 +65,13 @@ export class RestFirst {
     private at = [9, 9, 9, 9];
     private still = 0;
     private rested = false;
-    /** they have stood still long enough where a worn stick rests */
-    private near = false;
-    /** the frames since they last moved, added up, and their number: the mean is where they stand, whatever one frame says */
-    private sum = [0, 0, 0, 0];
+    /** where they stand: the mean of the frames since they last moved, and the number of these */
+    private mean = [9, 9, 9, 9];
     private n = 0;
+    /** where they last stood as a worn stick rests; null: nowhere yet. Since then: a quick move, and well away from there */
+    private home: number[] | null = null;
+    private quick = false;
+    private left = false;
 
     /** another input: the push that brought the old one back is over */
     clear(): void {
@@ -78,31 +83,40 @@ export class RestFirst {
         this.on = true;
         this.low = low;
         this.since = -1;
-        this.at = [9, 9, 9, 9]; // nowhere yet
-        this.rested = this.near = false;
+        this.at = this.mean = [9, 9, 9, 9]; // nowhere yet
+        this.rested = this.quick = this.left = false;
+        this.home = null;
     }
 
     /** One frame of the sticks; true: nothing may start yet. */
     waits(k: GameKeys, tMs: number): boolean {
         if (!this.on) return false;
         const v = [k.forward, k.strafe, k.turn, this.low ? Math.max(0, k.lift) : k.lift];
-        const off = Math.max(...v.map(Math.abs)), far = Math.max(...v.map((x, i) => Math.abs(x - this.at[i]!)));
+        const off = Math.max(...v.map(Math.abs)), far = apart(v, this.at);
         if (off > 0) this.since = -1;
         else if (this.since < 0) this.since = tMs;
         else if (tMs - this.since >= REST_MS) this.on = false;
         if (far > STILL) {
             const stood = tMs - this.still;
-            if (stood >= QUICK_MS) this.rested = this.near;
-            if (this.rested && off > REST_OFF && (stood < QUICK_MS || far > 2 * STILL)) this.on = false;
-            this.at = v;
+            if (stood >= QUICK_MS) {
+                const at = inside(this.at), near = stood >= REST_OFF_MS && (at || inside(this.mean));
+                // let go, a stick is often last seen to move further out than it comes to rest. But one push held on its way looks
+                // the same, so a rest seen only by the mean counts from the second time on: after a push has left it and come back
+                this.rested = near && (at || this.left);
+                if (near) { this.home = this.mean; this.quick = this.left = false; }
+            }
+            if (this.rested && off > REST_OFF && (stood < QUICK_MS || far > 2 * STILL)) this.quick = true;
+            this.at = this.mean = v;
             this.still = tMs;
-            this.near = false;
-            this.sum = [0, 0, 0, 0];
             this.n = 0;
-        } else {
+        } else if (far <= STILL) { // not so for a frame that is no number: it would spoil the mean
             this.n++;
-            this.sum = this.sum.map((x, i) => x + v[i]!);
-            this.near = tMs - this.still >= REST_OFF_MS && Math.max(...this.sum.map(Math.abs)) <= REST_OFF * this.n;
+            this.mean = this.mean.map((x, i) => x + (v[i]! - x) / this.n);
+        }
+        // a noisy stick at rest makes quick moves too, but stays near its place: a start has to leave it
+        if (this.home && apart(v, this.home) > 2 * STILL) {
+            if (this.quick) this.on = false;
+            if (this.n > 0) this.left = true; // and more than one frame out there: a single one is noise
         }
         return this.on;
     }
