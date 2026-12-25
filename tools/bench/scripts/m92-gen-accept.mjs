@@ -335,7 +335,7 @@ async function runCase(name) {
                 res.gateClicked = res.picked !== undefined && res.picked !== was;
                 while (Date.now() < until) {
                     const q = await page.evaluate(SEEN, s.adapted);
-                    if (!q.seen) { res.goneAt = Date.now() - t0 - res.seenAt; res.why.push(`the editor's line went away unread, ${res.goneAt} ms after it came`); break; }
+                    if (!q.seen) { res.goneAt = Date.now() - t0 - res.seenAt; res.why.push(`the editor's line went away unread, ${res.goneAt} ms after it came: ${await page.evaluate(() => (document.querySelector('.ce-tb-line') || {}).textContent)}`.slice(0, 260)); break; }
                     await sleep(250);
                 }
             }
