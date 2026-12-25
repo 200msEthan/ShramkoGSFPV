@@ -106,7 +106,8 @@ async function runCase(lang, what) {
         if ((await b.count()) && !(await b.first().isVisible()) && (await more.count())) { await more.first().click(); await sleep(300); b = page.locator(`.pause-menu [data-action="${id}"]`); }
         r.item = { id, found: (await b.count()) > 0, enabled: (await b.count()) > 0 && (await b.first().isEnabled()) };
         if (!r.item.found) return;
-        await b.first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => null);
+        // a slow page draws a frame in seconds: after 3 s without the scroll the click went below the window, closed the menu and read as a lost press (car 28)
+        await b.first().scrollIntoViewIfNeeded({ timeout: 30000 }).catch(() => { throw new Error(`the menu item ${id} did not come into view in 30 s`); });
         const bb = await b.first().boundingBox();
         if (!bb) return;
         r.item.label = ((await b.first().textContent()) || '').trim().slice(0, 80);
