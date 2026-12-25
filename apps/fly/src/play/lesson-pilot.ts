@@ -68,7 +68,7 @@ export class RestFirst {
     /** where they stand: the mean of the frames since they last moved, and the number of these */
     private mean = [9, 9, 9, 9];
     private n = 0;
-    /** where they last stood as a worn stick rests; null: nowhere yet. Since then: a quick move, and well away from there */
+    /** where they last stood as a worn stick rests (null: nowhere yet); since then: a quick move, and a push */
     private home: number[] | null = null;
     private quick = false;
     private left = false;
@@ -100,8 +100,8 @@ export class RestFirst {
             const stood = tMs - this.still;
             if (stood >= QUICK_MS) {
                 const at = inside(this.at), near = stood >= REST_OFF_MS && (at || inside(this.mean));
-                // let go, a stick is often last seen to move further out than it comes to rest. But one push held on its way looks
-                // the same, so a rest seen only by the mean counts from the second time on: after a push has left it and come back
+                // `at` can be a place on the way in, further out than the rest itself. But one push held on its way looks the same as a
+                // stick let go, so a rest seen only by the mean counts from the second time on: after a push has left it and come back
                 this.rested = near && (at || this.left);
                 if (near) { this.home = this.mean; this.quick = this.left = false; }
             }
@@ -113,11 +113,11 @@ export class RestFirst {
             this.n++;
             this.mean = this.mean.map((x, i) => x + (v[i]! - x) / this.n);
         }
+        const away = this.home ? apart(v, this.home) : 0;
         // a noisy stick at rest makes quick moves too, but stays near its place: a start has to leave it
-        if (this.home && apart(v, this.home) > 2 * STILL) {
-            if (this.quick) this.on = false;
-            if (this.n > 1) this.left = true; // three frames in a row out there: noise can do one or two
-        }
+        if (this.quick && away > 2 * STILL) this.on = false;
+        // a push goes further and is seen out there for three frames in a row: noise and a stick that creeps do not
+        if (away > 4 * STILL && this.n > 1) this.left = true;
         return this.on;
     }
 }

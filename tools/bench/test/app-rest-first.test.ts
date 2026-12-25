@@ -95,6 +95,15 @@ describe('the rule alone', () => {
         }
         expect(n).toBeLessThanOrEqual(11); // of 100, as with 5cc3bf18
     });
+    it('a stick that creeps in from 0.25 to 0.13 and jumps back, again and again: that is no push that has come back, so it starts by itself no more often than it always did', () => {
+        let n = 0;
+        for (let seed = 1; seed <= 100; seed++) {
+            const r = new P.RestFirst(), rnd = random(seed * 7919), P0 = 1500 + 6000 * rnd(), o = rnd() * P0;
+            r.start(false);
+            for (let t = 0; t < 30_000; t += 16) if (!r.waits(keys(0.25 - 0.12 * ((t + o) % P0) / P0 + 0.004 * (2 * rnd() - 1), 'forward'), 5000 + t)) { n++; break; }
+        }
+        expect(n).toBeLessThanOrEqual(31); // of 100, as with 5cc3bf18
+    });
     it('one push, first read while it is held at 0.16, that creeps in to 0.13 and goes on: no start', () => {
         const wrong: string[] = [];
         for (const hold of [600, 1500, 4000]) for (const T of [100, 250, 600]) for (const to of [0.9, -0.9]) for (const dt of DTS) {
