@@ -9,6 +9,7 @@ People whose work is on `main` of this simulator. One line is one thing a person
 ## Code
 
 - [@200msEthan](https://github.com/200msEthan): a test that the crash camera and the 3D drone view stay calm when the pilot, or the operating system, asks for reduced motion ([#30](https://github.com/AndriiShramko/ShramkoGSFPV/pull/30)).
+- [@200msEthan](https://github.com/200msEthan): a test that one bad reading of the graphics card cannot break a pilot's bug report ([#48](https://github.com/AndriiShramko/ShramkoGSFPV/pull/48)).
 - [@Arrkkkk](https://github.com/Arrkkkk): a Betaflight `diff all` whose empty mode slots are printed with channel 255 is imported instead of refused as a whole, found with six real dumps that now test every rates type ([#41](https://github.com/AndriiShramko/ShramkoGSFPV/pull/41)).
 - [@Arrkkkk](https://github.com/Arrkkkk): `pnpm i18n:report`, a table of missing, untranslated and mismatched texts for every language of the simulator and the site ([#37](https://github.com/AndriiShramko/ShramkoGSFPV/pull/37)).
 
