@@ -86,6 +86,15 @@ describe('the rule alone', () => {
         }
         expect(wrong).toEqual([]);
     });
+    it('a stick at rest at 0.13 whose noise goes one way, now and then far out: that is no push that has come back, so it starts by itself no more often than it always did', () => {
+        let n = 0;
+        for (let seed = 1; seed <= 100; seed++) {
+            const r = new P.RestFirst(), rnd = random(seed * 7919);
+            r.start(false);
+            for (let t = 0; t < 20_000; t += 4) if (!r.waits(keys(0.13 - 0.02 * Math.log(rnd()), 'forward'), 5000 + t)) { n++; break; }
+        }
+        expect(n).toBeLessThanOrEqual(11); // of 100, as with 5cc3bf18
+    });
     it('one push, first read while it is held at 0.16, that creeps in to 0.13 and goes on: no start', () => {
         const wrong: string[] = [];
         for (const hold of [600, 1500, 4000]) for (const T of [100, 250, 600]) for (const to of [0.9, -0.9]) for (const dt of DTS) {

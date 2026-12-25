@@ -116,7 +116,7 @@ export class RestFirst {
         // a noisy stick at rest makes quick moves too, but stays near its place: a start has to leave it
         if (this.home && apart(v, this.home) > 2 * STILL) {
             if (this.quick) this.on = false;
-            if (this.n > 0) this.left = true; // and more than one frame out there: a single one is noise
+            if (this.n > 1) this.left = true; // three frames in a row out there: noise can do one or two
         }
         return this.on;
     }
