@@ -19,10 +19,16 @@ export class LineHold {
      * `now`: the page time of the telling (performance.now(), the clock of Event.timeStamp). `stay`: the line stays until the
      * pilot's next action (a refusal always; review of p-save-msg: also a calm answer to a press, such as 'This course is saved
      * already', too long to read in DONE_MS), else it goes back after DONE_MS. `leastMs`: an action sooner than this does not
-     * clear it (lane m92-gen: a line that comes seconds after the press meets a pilot who is doing something already).
+     * clear it (lane m92-gen: a line that comes seconds after the press meets a pilot who is doing something already). Lane
+     * c30-line: what an edit did in that time (a click on a gate says 'Selected') does not take the line away either: the last
+     * such text waits and is said when the time is over. A refusal or a note that stays is said at once.
      */
     tell(text: string, refused: boolean, now: number, stay: boolean = refused, leastMs = 0): void {
         this.stop();
+        if (!stay && this.reading(now)) {
+            this.timer = setTimeout(() => { this.holding = false; this.tell(text, refused, this.toldAt + this.leastMs, false); }, this.toldAt + this.leastMs - now);
+            return;
+        }
         this.show(text, refused);
         this.holding = stay;
         this.toldAt = now;
@@ -33,8 +39,14 @@ export class LineHold {
     /** the pilot acted (a key down, a press) at `eventTime`; a refusal told after that event started stays */
     acted(eventTime: number): void {
         if (!this.holding || eventTime <= this.toldAt + this.leastMs) return;
+        this.stop();
         this.holding = false;
         this.show(null, false);
+    }
+
+    /** the line that is up still has some of its least time to be read */
+    reading(now: number): boolean {
+        return this.holding && now < this.toldAt + this.leastMs;
     }
 
     /** a refusal is on the line */

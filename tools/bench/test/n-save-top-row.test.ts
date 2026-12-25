@@ -102,6 +102,30 @@ describe('fix-n-save: a line cut to two rows is said whole in the Messages list'
         vi.useRealTimers();
     });
 
+    it('lane c30-line: a gate clicked in the first seconds does not take the course\'s own line away, nor cut it; a refusal does', () => {
+        vi.useFakeTimers();
+        const ui = (document as unknown as { createElement(t: string): FakeElement }).createElement('div');
+        Object.assign(ui.style, { removeProperty: () => '' });
+        const bar = new B.TopBar(ui as unknown as HTMLElement, { key: () => undefined, add: () => undefined, fly: () => undefined, menu: () => [] });
+        const line = ui.querySelector('.ce-tb-line') as unknown as { textContent: string; classList: { contains(c: string): boolean } };
+        const now = (): [string, boolean] => [line.textContent, line.classList.contains('whole')];
+        const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        bar.tellWhole('built 22 m away', false, 8000);
+        clock.mockReturnValue(1300);
+        bar.tell('Selected. Gate 29', false);
+        expect(now()).toEqual(['built 22 m away', true]);
+        vi.advanceTimersByTime(7700);
+        expect(now()).toEqual(['Selected. Gate 29', false]);
+        clock.mockReturnValue(20_000);
+        bar.tellWhole('built 22 m away', false, 8000);
+        clock.mockReturnValue(20_300);
+        bar.tell('not saved', true);
+        expect(now()).toEqual(['not saved', false]);
+        bar.destroy();
+        clock.mockRestore();
+        vi.useRealTimers();
+    });
+
     it('the page passes the cut line to the Messages list (course.ts)', () => {
         expect(read('apps/fly/src/app/builtin/course.ts')).toMatch(/cut: \(text\) => tell\(\{ text, kind: 'info', from: 'course-editor' \}\)/);
     });
