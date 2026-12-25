@@ -62,11 +62,6 @@ export class RestFirst {
     private at = [9, 9, 9, 9];
     private still = 0;
     private rested = false;
-    /** they have stood still long enough where a worn stick rests */
-    private near = false;
-    /** the frames since they last moved, added up, and their number: the mean is where they stand, whatever one frame says */
-    private sum = [0, 0, 0, 0];
-    private n = 0;
 
     /** another input: the push that brought the old one back is over */
     clear(): void {
@@ -79,7 +74,7 @@ export class RestFirst {
         this.low = low;
         this.since = -1;
         this.at = [9, 9, 9, 9]; // nowhere yet
-        this.rested = this.near = false;
+        this.rested = false;
     }
 
     /** One frame of the sticks; true: nothing may start yet. */
@@ -92,17 +87,10 @@ export class RestFirst {
         else if (tMs - this.since >= REST_MS) this.on = false;
         if (far > STILL) {
             const stood = tMs - this.still;
-            if (stood >= QUICK_MS) this.rested = this.near;
+            if (stood >= QUICK_MS) this.rested = stood >= REST_OFF_MS && Math.max(...this.at.map(Math.abs)) <= REST_OFF;
             if (this.rested && off > REST_OFF && (stood < QUICK_MS || far > 2 * STILL)) this.on = false;
             this.at = v;
             this.still = tMs;
-            this.near = false;
-            this.sum = [0, 0, 0, 0];
-            this.n = 0;
-        } else {
-            this.n++;
-            this.sum = this.sum.map((x, i) => x + v[i]!);
-            this.near = tMs - this.still >= REST_OFF_MS && Math.max(...this.sum.map(Math.abs)) <= REST_OFF * this.n;
         }
         return this.on;
     }
