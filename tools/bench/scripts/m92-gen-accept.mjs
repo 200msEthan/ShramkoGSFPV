@@ -342,11 +342,13 @@ async function runCase(name) {
             }
         } else if (!res.course) res.why.push('no course on the screen');
         // no press ends with fewer gates than it had found, nor under the least of a course
-        const found = Math.max(0, ...((s.plan && s.plan.tries) || []).map((x) => (x.how === 'grow' && Number(x.got)) || 0));
+        // (a course by the scan's map goes before one laid without it, whatever their gates: adapt.ts found(); such tries are no loss)
+        const byMap = !!s.request && s.request.forbid === 'mass';
+        const found = Math.max(0, ...((s.plan && s.plan.tries) || []).map((x) => (x.how === 'grow' && !(byMap && x.mapless) && Number(x.got)) || 0));
         // (a plain ask: the planner's course of the level's least gates or more is the one the site lays, whatever was grown)
         const planned = C.gaps || C.count || (s.request && s.request.generation) !== 4 ? 0 : s.gates;
         if (res.course && !C.add && s.gates < Math.max(4, planned >= 5 ? 0 : found)) res.why.push(`${s.gates} gates where ${found} were found`);
-        if (s.plan && s.plan.tries) res.tries = s.plan.tries.map((x) => `${x.how} ${x.gaps ? `${x.gaps.minM}-${x.gaps.maxM}` : ''} ${x.got} ${x.ms}ms`);
+        if (s.plan && s.plan.tries) res.tries = s.plan.tries.map((x) => `${x.how} ${x.gaps ? `${x.gaps.minM}-${x.gaps.maxM}` : ''} ${x.got}${x.mapless ? ' without the map' : ''} ${x.ms}ms`);
         if (res.seconds > LIMIT_S) res.why.push(`took over ${LIMIT_S} s`);
         if (res.returns > 0) res.why.push(`the progress line went back ${res.returns} times`);
         if (C.count && !res.countField) res.why.push('no field for the number of gates');

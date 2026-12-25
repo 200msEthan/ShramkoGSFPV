@@ -4,5 +4,6 @@
    the item stood at y 1320 or 1455 in a window of 730, the click closed the menu, nothing ran, "not done in 60000 ms". Measured on GitHub's machines, the scroll's limit against clicks out of sight and red: 30 ms 16 of 16, 3 s 6 of 64, 30 s 0 of 64.
    In none of 96 further runs did the menu move by more than 3 px between the scroll and the click. The page is right; `int4-c19-path.mjs` and `actions-press-early.mjs` wait 30 s now and say so when the item does not come.
    `tools/bench/src/accept-site.ts` keeps its 3 s: it walks over controls that never come into view.
-2. **m92-gen-accept** (red once in the first turn of car 28): courses are drawn anew in every run. `circle-saved` laid 6 gates where one of its tries had 7 (the rule: no press ends with fewer than it had found); `add-other` lost the editor's line within 4.5 s of a click.
-   Both green in the second turn. Not looked into: the address of the red course is not kept, so write it into the JSON first.
+2. **m92-gen-accept, circle-saved** (red once, first turn of car 28: "6 gates where 7 were found"). The seven came from a try without the scan's map, made when nothing was found by the map; the six were found by the map later, at a near place.
+   The page takes the course by the map before the other one whatever their gates (`packages/tracks/src/adapt.ts` found()), so nothing was lost. The check leaves such tries out now and marks them in its JSON ("without the map").
+3. **m92-gen-accept, add-other** (red once in the same turn): the editor's line was gone 4.5 s after a click. Green in the second turn, not looked into.
