@@ -2,12 +2,14 @@
 // under the cursor (pick.ts), a handle drag becomes the gate's pose in the scan frame as one undo step (drag.ts), and the free
 // camera moves with W A S D E Q, turns with the mouse and takes its speed from the wheel (fly-cam.ts). Q and E belong to the
 // camera now (keys.ts: [ and ] turn a gate).
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { edit } from '@gsfpv/tracks';
 import type { Course, CourseCheck, EditorState } from '@gsfpv/tracks';
 import { pickGate, pickRadius, rayThrough, raySphere } from '../../../apps/fly/src/course/editor/pick';
 import type { Pickable } from '../../../apps/fly/src/course/editor/pick';
-import { fromPcQuat, gateFlownPose, placeGate, placeInState, scaledOpening, toPcQuat } from '../../../apps/fly/src/course/editor/drag';
+import { dragGate, fromPcQuat, gateFlownPose, placeGate, placeInState, scaledOpening, toPcQuat } from '../../../apps/fly/src/course/editor/drag';
 import { CAM_FAST, CAM_SPEED_MAX, CAM_SPEED_MIN, PITCH_MAX, camForward, camFrom, stepCam, turnCam, wheelSpeed } from '../../../apps/fly/src/course/editor/fly-cam';
 import { editorKey } from '../../../apps/fly/src/course/editor/keys';
 
@@ -90,6 +92,27 @@ describe('editor3 E2: a handle drag becomes the gate pose, one undo step', () =>
         expect(r.state.course.gates[1]!.pos).toEqual([0, 0.3, -5]);
         // a click on a handle without a drag changes nothing and adds no undo step
         expect(placeInState(s0, 1, placeGate(s0.course.gates[1]!, gateFlownPose(s0.course.gates[1]!, TR), TR), keep)).toBeNull();
+    });
+
+    it('lane c30-line: a click on a handle changes no gate however its turn is written; the least drag does', () => {
+        // the generator writes a turn as q or -q; the page's stand-in keeps single precision
+        for (const quat of [[1, 0, 0, 0], [-0.382683, 0, -0.92388, 0], [0.382683, 0, -0.92388, 0], [0, 0, -1, 0]] as [number, number, number, number][]) {
+            const g = { ...gate('g2', [38.534, 2.97, 45.345]), quat };
+            const s0 = stateOf([gate('g1', [0, 0, 0]), g]);
+            const p = gateFlownPose(g, TR), f = Math.fround;
+            const from = { pos: [f(p.pos[0]), f(p.pos[1]), f(p.pos[2])] as [number, number, number], quat: [f(p.quat[0]), f(p.quat[1]), f(p.quat[2]), f(p.quat[3])] as [number, number, number, number], opening: p.opening };
+            expect(dragGate(g, from, { ...from }, TR)).toBe(g);
+            expect(placeInState(s0, 1, dragGate(g, from, { ...from }, TR), keep)).toBeNull();
+            const to = { ...from, pos: [from.pos[0] + 0.01, from.pos[1], from.pos[2]] as [number, number, number] };
+            expect(dragGate(g, from, to, TR)).toEqual(placeGate(g, to, TR));
+            expect(placeInState(s0, 1, dragGate(g, from, to, TR), keep)?.undo).toHaveLength(1);
+        }
+    });
+
+    it('lane c30-line: the page asks a drag from where its press found the gate (course.ts)', () => {
+        const src = readFileSync(fileURLToPath(new URL('../../../apps/fly/src/app/builtin/course.ts', import.meta.url)), 'utf8');
+        expect(src).toContain("dragTo(e.pose, e.phase === 'end', e.handle, e.base)");
+        expect(src).toContain('from ? dragGate(old, from, p, flownTransform()) : placeGate(old, p, flownTransform())');
     });
 });
 

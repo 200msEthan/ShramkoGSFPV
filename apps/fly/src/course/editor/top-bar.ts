@@ -222,10 +222,10 @@ export class TopBar {
     }
 
     /** lane editor3 H1: the window opens closed, so what an edit did (or why it did not) is said on the bar's line for a while */
-    tell(text: string, refused: boolean, stay: boolean = refused): void {
+    tell(text: string, refused: boolean, stay: boolean = refused, waits = false): void {
         // I2 (D6): a refusal (and a calm note, `stay`) stays until the pilot's next action (line-hold.ts), what an edit did for DONE_MS
         this.whole = null;
-        this.hold.tell(text, refused, performance.now(), stay);
+        this.hold.tell(text, refused, performance.now(), stay, 0, waits); // lane c30-line: a selection waits for tellWhole's time
     }
 
     /** the text the line shows whole, in as many rows as it needs */

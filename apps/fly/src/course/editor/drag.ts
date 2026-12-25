@@ -100,6 +100,16 @@ export function placeGate(g: Gate, p: FlownPose, tr: Flown): Gate {
 const sameGate = (a: Gate, b: Gate): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
+ * The gate `g` after a handle took it from `from` to `to`: `g` itself when it was let go where the press found it (lane
+ * c30-line: a generated gate's turn is written with w < 0 as often as not, and placeGate writes the same turn as -q, so a
+ * click on a handle was an edit, 'Turned', of 133 gates of 204).
+ */
+export function dragGate(g: Gate, from: FlownPose, to: FlownPose, tr: Flown): Gate {
+    const put = placeGate(g, to, tr);
+    return sameGate(put, placeGate(g, from, tr)) ? g : put;
+}
+
+/**
  * The editor's state with gate `index` replaced by `gate`: one undo step, redo cleared, that gate selected, the course
  * re-checked by `check` (the page passes one that keeps the problems; the walls are checked in the worker). Null when
  * nothing changed (a click on a handle without a drag) or the index is out of the course.

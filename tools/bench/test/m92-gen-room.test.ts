@@ -3,13 +3,13 @@
 // NEG: on 58caa18b parseCourse('g5...') is null and the Add here parts of an id are dropped.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { courseLinkId, layCourse, layGrown, planCourse } from '@gsfpv/tracks';
 import type { CourseRequest, LaidCourse, PlanInput, TrackFile } from '@gsfpv/tracks';
 import { RoomBoard, courseId } from '../../../apps/fly/src/rooms/board';
 import { adoptOf, courseFor, parseCourse } from '../../../apps/fly/src/rooms/race';
 import type { CourseNow } from '../../../apps/fly/src/rooms/race';
-import { LineHold } from '../../../apps/fly/src/course/editor/line-hold';
+import { DONE_MS, LineHold } from '../../../apps/fly/src/course/editor/line-hold';
 import { FRINGE_MOVED, fringeField } from '../../../packages/tracks/test/scan-worlds';
 
 const ROOMS_RE = new RegExp(`^(?:${/COURSE_RE = re\.compile\(r"([^"]+)"\)/.exec(readFileSync(fileURLToPath(new URL('../../../apps/rooms/protocol.py', import.meta.url)), 'utf8'))![1]})$`);
@@ -87,5 +87,80 @@ describe('fix-m92-gen 2: the editor\'s line that says what was changed stays to 
         h.tell('refused', true, 10_000);
         h.acted(10_001);
         expect(seen.at(-1)).toBeNull();
+    });
+
+    it('what an edit did in its first seconds waits, the last one only, and is said when the time is over', () => {
+        vi.useFakeTimers();
+        try {
+            const seen: (string | null)[] = [];
+            const h = new LineHold((text) => seen.push(text));
+            h.tell('built 22 m away', false, 1000, true, 8000);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
+            vi.advanceTimersByTime(700);
+            h.tell('Selected. Gate 3', false, 2000, false, 0, true);
+            h.acted(2100);
+            vi.advanceTimersByTime(6999);
+            expect(seen).toEqual(['built 22 m away']);
+            vi.advanceTimersByTime(1);
+            expect(seen).toEqual(['built 22 m away', 'Selected. Gate 3']);
+            vi.advanceTimersByTime(DONE_MS);
+            expect(seen).toEqual(['built 22 m away', 'Selected. Gate 3', null]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('the answer to a press (Saved, Added) is said at once, and what waited does not come after it', () => {
+        vi.useFakeTimers();
+        try {
+            const seen: (string | null)[] = [];
+            const h = new LineHold((text) => seen.push(text));
+            h.tell('built 22 m away', false, 1000, true, 8000);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
+            h.tell('Saved', false, 1500);
+            expect(seen).toEqual(['built 22 m away', 'Saved']);
+            vi.advanceTimersByTime(60_000);
+            expect(seen).toEqual(['built 22 m away', 'Saved', null]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('a refusal, or a note that stays, takes its place at once, and nothing that waited comes over it', () => {
+        vi.useFakeTimers();
+        try {
+            for (const refused of [true, false]) {
+                const seen: (string | null)[] = [];
+                const h = new LineHold((text) => seen.push(text));
+                h.tell('built 22 m away', false, 1000, true, 8000);
+                h.tell('Selected. Gate 29', false, 1300, false, 0, true);
+                h.tell('not saved', refused, 1400, true);
+                vi.advanceTimersByTime(60_000);
+                expect(seen).toEqual(['built 22 m away', 'not saved']);
+                // Add gate or Fly sets the line itself: what waited is dropped
+                h.tell('built 22 m away', false, 70_000, true, 8000);
+                h.tell('Selected. Gate 29', false, 70_300, false, 0, true);
+                h.reset();
+                vi.advanceTimersByTime(60_000);
+                expect(seen.at(-1)).toBe('built 22 m away');
+            }
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('an action after the time clears the line for good, also when a text still waited', () => {
+        vi.useFakeTimers();
+        try {
+            const seen: (string | null)[] = [];
+            const h = new LineHold((text) => seen.push(text));
+            h.tell('built 22 m away', false, 1000, true, 8000);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
+            h.acted(9001);
+            vi.advanceTimersByTime(60_000);
+            expect(seen).toEqual(['built 22 m away', null]);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
