@@ -12,6 +12,7 @@ import { DEFAULT_PRESET, PRESETS } from '../../presets';
 import type { Stage } from '../../drones3d';
 import { PauseMenu } from '../menu';
 import { applyCamera, applyModel, pilotSet } from '../prefs';
+import { graphicsReportOf } from '../graphics-report';
 import { isPayloadId } from '../../drones3d/payloads';
 import type { PayloadId } from '../../drones3d/payloads';
 import { openFeedback } from './feedback';
@@ -30,6 +31,9 @@ const payloadFor = (ctx: FlightContext, id: string): PayloadId | undefined => (P
 /** The pilot's Reduced motion setting, asked by a stage every frame (so a change on the settings screen shows at once). */
 const calm = (ctx: FlightContext) => (): boolean => reducedMotion(ctx.prefs.get<string>('display.reducedMotion'));
 
+/** The processor draws this page: a 3D model would hold it still for seconds as it starts, so it starts by the pilot's press (viewer.ts byHand). */
+const byHand = (ctx: FlightContext): boolean => graphicsReportOf(ctx.renderer)?.kind === 'software';
+
 /**
  * The settings screen's picture of the drone under its Drone row (v0.9 lane D): a small turntable of the drone the
  * Drone setting names, with the numbers that matter, above the row's own line (`inner`: the "Help tune it" row).
@@ -47,7 +51,7 @@ export function droneRow(ctx: FlightContext, inner: { el: HTMLElement; refresh()
         void import('../../drones3d').then((m) => {
             if (!host.isConnected) return;
             shown = current();
-            stage = m.mountStage(host, { presets: PRESETS, droneId: shown, mode: 'card', payload: payload(shown), reducedMotion: calm(ctx) });
+            stage = m.mountStage(host, { presets: PRESETS, droneId: shown, mode: 'card', payload: payload(shown), reducedMotion: calm(ctx), byHand: byHand(ctx) });
         }).catch((e) => console.warn('settings drone card not loaded', e));
     }) : null;
     io?.observe(host);
@@ -86,7 +90,7 @@ export const drone: Feature = {
                     if (!PRESETS[id]) return;
                     m.mountStage(host, {
                         // the camera the pilot flies the cinelifter with (read as the menu opens), so the card's model and numbers are the flight model's
-                        presets: PRESETS, droneId: id, mode: 'card', payload: payloadFor(ctx, id), reducedMotion: calm(ctx),
+                        presets: PRESETS, droneId: id, mode: 'card', payload: payloadFor(ctx, id), reducedMotion: calm(ctx), byHand: byHand(ctx),
                         // the same button as the menu's own "Change drone": the menu closes, the picker opens
                         onChange: () => host.closest('.pause-menu')?.querySelector<HTMLElement>('[data-action="pause.drone"]')?.click()
                     });
@@ -109,7 +113,7 @@ export const drone: Feature = {
                     get: (drone: string): PayloadId => { const v = ctx.prefs.get<string>('drone.payload', { drone }); return isPayloadId(v) ? v : 'komodo'; },
                     set: (drone: string, id: PayloadId): void => { pilotSet(ctx.prefs, 'drone.payload', id, { drone }); }
                 };
-                const d = new DronePicker(ctx.ui, session.presetId, { store: ctx.prefs, tune: true, settings: true, payload, reducedMotion: calm(ctx) });
+                const d = new DronePicker(ctx.ui, session.presetId, { store: ctx.prefs, tune: true, settings: true, payload, reducedMotion: calm(ctx), byHand: byHand(ctx) });
                 // the picker is a screen, not a panel: while it is up, Esc is its close (P does nothing)
                 const unEsc = ctx.keys.on('pause.toggle', (e) => { if (e.code === 'Escape') close(); });
                 let open = true;

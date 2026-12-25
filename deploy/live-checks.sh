@@ -487,6 +487,10 @@ run w6-latency-quick node scripts/w6-latency-probe.mjs "$SITE/en" "$OUT/w6-laten
 # left stick up is the pitch, the right stick up the throttle, the craft tilts forward in flight, a reload keeps Mode 3,
 # Mode 2 by mouse gives the old sticks back. Its flight wants a quiet machine. Exit 1 on a failed step.
 run w6-mode3 node scripts/w6-mode3-probe.mjs "$SITE/en" "$OUT/w6-mode3.json"
+# Car 30 (docs/wip/c31-pause.md). pause-answers.mjs (about 90 s): render off, no GPU lock, new throwaway browser contexts, read-only.
+# The pause menu answers at once: no standstill over 1.5 s after Esc, "Settings" takes a click within 2 s, in both openings; where the
+# processor draws, the drone's model waits for "View in 3D" (menu, picker) and draws after the press. Exit 1 on a failed step.
+run pause-answers node scripts/pause-answers.mjs "$SITE/en" "$OUT/pause-answers.json"
 # Train 5 integration, car 9 (w1-forbid, fix-sonic-mouse). Each: render off, no GPU lock, new throwaway browser contexts;
 # read-only on any site (every request but GET, HEAD and OPTIONS is aborted and listed in its JSON; nothing is saved).
 # w1-forbid-map.mjs (about 2 min): scans eb5f51dc and 887f27aa, two contexts each read the page's splat mass map and give

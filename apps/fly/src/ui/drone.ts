@@ -89,11 +89,14 @@ export class DronePicker {
 
     /** the pilot's Reduced motion setting for the 3D stage (asked every frame) */
     private readonly reducedMotion: (() => boolean) | undefined;
+    /** the 3D stage starts when the pilot asks (a page the processor draws) */
+    private readonly byHand: boolean;
 
-    /** `store`: the page's settings, for the per-drone count on each card; `tune`: draw the help-us-tune buttons; `reducedMotion`: the pilot's setting, for the 3D stage */
-    constructor(parent: HTMLElement, current: string, o: { store?: PrefsStore; tune?: boolean; settings?: boolean; payload?: PayloadHooks; reducedMotion?: () => boolean } = {}) {
+    /** `store`: the page's settings, for the per-drone count on each card; `tune`: draw the help-us-tune buttons; `reducedMotion`: the pilot's setting, for the 3D stage; `byHand`: the 3D stage waits for the pilot's press */
+    constructor(parent: HTMLElement, current: string, o: { store?: PrefsStore; tune?: boolean; settings?: boolean; payload?: PayloadHooks; reducedMotion?: () => boolean; byHand?: boolean } = {}) {
         this.current = current;
         this.reducedMotion = o.reducedMotion;
+        this.byHand = o.byHand ?? false;
         this.payload = o.payload ?? null;
         this.stageDrone = current;
         const changed = (id: string): number => o.store?.explicitList({ drone: id }).filter((e) => e.scope === 'drone').length ?? 0;
@@ -182,7 +185,7 @@ export class DronePicker {
         void import('../drones3d').then((m) => {
             if (this.gone) return;
             this.stage = m.mountStage(this.stageSlot, {
-                presets: PRESETS, droneId: id, mode: 'full', payload: this.payload && PRESETS[id].fields.payload_g ? this.payload.get(id) : undefined, reducedMotion: this.reducedMotion,
+                presets: PRESETS, droneId: id, mode: 'full', payload: this.payload && PRESETS[id].fields.payload_g ? this.payload.get(id) : undefined, reducedMotion: this.reducedMotion, byHand: this.byHand,
                 onPayload: this.payload ? (choice) => this.payloadChosen(this.stageDrone, choice) : undefined
             });
             this.mark(id);
@@ -193,6 +196,7 @@ export class DronePicker {
     private view3d(id: string): void {
         this.stageDrone = id;
         this.stage?.setDrone(id, this.payload && PRESETS[id].fields.payload_g ? this.payload.get(id) : undefined);
+        this.stage?.show();
         this.mark(id);
         // the picture (the canvas) comes into view, not the whole stage: the stage with its legend is taller than the window, and
         // 'nearest' on it left the top of the canvas scrolled away under the top bar (found taking the review's retake of the pictures)
