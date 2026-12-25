@@ -19,9 +19,11 @@
  *  export bar (builtin/video-export.ts: Cancel, Retry, Close), the course editor (course/editor/panel.ts), the course box
  *  that asks a choice (course/progress-box.ts '.gen-noroom': 'not here' or no room, its button builds over the whole scan
  *  or at the size it names; lane fix-gen4: the dialog's Build took the lock back before the box came, so the mouse could
- *  not press it). The box is removed on close, so no ':not([hidden])'. */
+ *  not press it). The box is removed on close, so no ':not([hidden])'. The card of a scene that loads (ui/loading.ts): its Cancel is
+ *  pressed by the mouse; a click on the view just before key N, or beside the button, took the cursor away until the scene came
+ *  (lane c27-cancel, the live check c24-course). It is gone from the page before the flight asks for the mouse again. */
 export const CURSOR_WINDOWS = ['.panel', '.screen.radio', '.screen.drones', '.screen.scenes',
-    '[aria-modal="true"]:not([hidden])', '.sonic-start:not([hidden])', '.sonic-menu', '.crash-overlay', '.vx-bar', '.course-editor', '.gen-noroom'] as const;
+    '[aria-modal="true"]:not([hidden])', '.sonic-start:not([hidden])', '.sonic-menu', '.crash-overlay', '.vx-bar', '.course-editor', '.gen-noroom', '.loading'] as const;
 
 /** A window that needs the cursor is in the page. */
 export function cursorWindowOpen(root: Pick<ParentNode, 'querySelector'> = document): boolean {

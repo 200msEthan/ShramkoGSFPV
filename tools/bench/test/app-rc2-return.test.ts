@@ -47,7 +47,8 @@ describe('one push brings the controller back and starts nothing; the next one s
 
     for (const [name, rest] of [['in the centre', 0], ['0.09 off it, worn', 0.09]] as const) it(`a stick let go from one side, at rest ${name}, then out to the other in 3 s: no start on its way through the centre`, async () => {
         const started: number[] = [];
-        for (const phase of PHASES.filter((_x, i) => i % 2 === 0)) {
+        // a look on its way past the centre: every 20 ms of it (16 moments over the whole way did not see the fault they are for)
+        for (const phase of Array.from({ length: 88 }, (_x, i) => 1650 + 20 * i)) {
             const f = await world(m);
             f.host.stopMotors(); // no start by this push
             f.stick('pitch', 0.8); await f.run(200);
@@ -61,7 +62,7 @@ describe('one push brings the controller back and starts nothing; the next one s
             f.end();
         }
         expect(started).toEqual([]);
-    }, 30_000);
+    });
     it('held out when the page let the controller go, let go, then held out the same way: read again', async () => {
         const f = await world(m, { style: 'zero' });
         f.stick('throttle', -1);

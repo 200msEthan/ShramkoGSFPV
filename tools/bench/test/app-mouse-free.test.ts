@@ -211,4 +211,29 @@ describe('a window that needs the mouse gets the mouse', () => {
         expect(M.cursorWindowOpen(page('.gen-noroom'))).toBe(true);
         expect(M.cursorWindowOpen(page('.gen-box'))).toBe(false);
     });
+
+    // lane c27-cancel: the live check c24-course could not press Cancel on the card of the next scene in 9 of 18 tries: the click on
+    // the view just before key N asked for the mouse, the pause of the scene change found no lock to release yet, then the lock
+    // landed over the card. The same rule as the report form's.
+    it('the card of a scene that loads holds the mouse: the click just before key N, and one beside Cancel', async () => {
+        const lost: number[] = [];
+        const look = new M.MouseLook({ target: target as unknown as HTMLElement, onMove: () => {}, onLost: () => lost.push(1) });
+        const before = look.lock();
+        look.unlock(); // the scene change pauses the flight: nothing to let go yet
+        const card = new FakeElement('div');
+        card.setAttribute('class', 'loading compact');
+        doc.page.append(card);
+        await land();
+        expect(await before).toBe(false);
+        expect(doc.pointerLockElement).toBeNull();
+        const beside = look.lock();
+        await land();
+        expect(await beside).toBe(false);
+        expect(doc.pointerLockElement).toBeNull();
+        expect(lost).toHaveLength(0);
+        card.remove(); // the scene is here: the flight asks again
+        const after = look.lock();
+        await land();
+        expect(await after).toBe(true);
+    });
 });
