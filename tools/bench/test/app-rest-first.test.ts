@@ -146,6 +146,34 @@ describe('the rule alone', () => {
         for (let t = 0; t < 1400; t += 16) waits = r.waits(keys(t < 200 ? 0.8 : t < 220 ? 0.18 : t < 1000 ? 0.14 : 0.14 + 0.76 * Math.min(1, (t - 1000) / 200), 'forward'), 7000 + t);
         expect(waits).toBe(true);
     });
+    /** 0.14 off the centre, read further out for one frame on its way in: a rest that only the mean of the frames shows */
+    const IN: [number, number][] = [[0.8, 300], [0.18, 1], [0.14, 800]], OUT: [number, number][] = [[0.5, 20], [0.9, 300]];
+    const walk = (r: InstanceType<typeof P.RestFirst>, path: [number, number][], t0: number): boolean => {
+        let t = t0, waits = true;
+        for (const [v, ms] of path) for (let u = 0; u < ms; u += 16, t += 16) waits = r.waits(keys(v, 'forward'), t);
+        return waits;
+    };
+    it('a push that came back before the page stopped the motors again does not count after it', () => {
+        const r = new P.RestFirst();
+        r.start(false);
+        expect(walk(r, [...IN, ...OUT], 5000)).toBe(true);
+        r.start(false);
+        expect(walk(r, [...IN, ...OUT], 9000)).toBe(true);
+        expect(walk(r, [...IN, ...OUT], 13_000)).toBe(false); // the second one after the stop
+    });
+    it('a push that came back counts for the rest it came back to, not for a later one', () => {
+        const r = new P.RestFirst();
+        r.start(false);
+        expect(walk(r, [...IN, ...OUT, ...IN], 5000)).toBe(true);
+        // a nudge that starts nothing, then held on the way again
+        expect(walk(r, [[0.23, 300], [0.18, 1], [0.14, 800], ...OUT], 9000)).toBe(true);
+    });
+    it('a worn stick that falls from one side of its centre to the other starts nothing', () => {
+        const r = new P.RestFirst();
+        r.start(false);
+        expect(walk(r, [[-0.14, 1000], [0.14, 1000], [-0.14, 1000]], 5000)).toBe(true);
+        expect(walk(r, OUT, 9000)).toBe(false);
+    });
     it('a noisy stick comes to rest, then one slow push: no start, the quick moves before the rest are over', () => {
         for (const rest of [0.12, 0.13]) for (const dt of DTS) {
             const r = new P.RestFirst(), rnd = random(7919);

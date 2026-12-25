@@ -31,3 +31,11 @@ The one line `this.rested = near` instead of `near && (at || this.left)` gives t
 
 ## Cost notes
 Most turns went into waiting for the rows (about 8 minutes a round, four rounds). Cheaper: try the few harsh rows (one-sided noise, creep and jump) with many runs first, then the whole table once.
+
+## The independent look at 505fb60c: SHIP (`E:/dev/rc2-work/review-rest-28.md`)
+
+Same frames for live and for this version. No pilot whose sticks come to rest and who pushes by more than about 0.1 of the travel is worse off: such pushes 15,317 of 16,416 on live, 15,315 now, two by a later push.
+Worse than live, known and left as it is:
+- A stick that creeps in from 0.33 or further to 0.09 to 0.14 with nobody touching it, jumps back and repeats: starts by itself in 2770 of 6000 runs on live, 3492 now. It never rests and steers the drone by itself in flight too. A repair of 5 lines is in the report, not run on the big tables.
+- A nudge of 0.05 to 0.115 out of the rest started the motors by luck (2763 of 6480), now 2377 by the same nudge. A push further out starts at once.
+The look found three conditions no test guarded (the push that came back is forgotten at a new stop and at a new rest; a move inside the zone is no push): they are now three tests of `app-rest-first.test.ts`, each red with its condition broken. `quick` kept by `start()` cannot be seen from outside: the next rest clears it.
