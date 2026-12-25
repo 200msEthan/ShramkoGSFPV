@@ -135,7 +135,8 @@ async function runCase(name) {
     };
     /** the mouse on the menu item's centre; what is under the pointer there and whether the menu closed are kept */
     const clickItem = async (b) => {
-        await b.first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => null);
+        // as in int4-c19-path.mjs: a click below the window closes the menu and reads as a lost press
+        await b.first().scrollIntoViewIfNeeded({ timeout: 30000 }).catch(() => { throw new Error('the menu item did not come into view in 30 s'); });
         const bb = await b.first().boundingBox();
         r.item.box = bb && [Math.round(bb.x), Math.round(bb.y), Math.round(bb.width), Math.round(bb.height)];
         if (!bb) return;
