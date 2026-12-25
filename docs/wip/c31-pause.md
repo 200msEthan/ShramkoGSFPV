@@ -31,3 +31,16 @@ reading of the graphics is `software` (the same reading as the menu's line "Grap
 - `tools/bench/scripts/pause-answers.mjs`, in the release list as `pause-answers`: no standstill over 1.5 s after Esc, "Settings"
   takes a click within 2 s, the model draws after the press, in the menu and in the picker.
 - `m92-start-accept` presses the button, so the editor still opens over a live drone card.
+
+## Seen in the browser (GitHub, e4a2ecbd)
+
+`pause-answers`: this branch 8 of 8 green, "Settings" takes a click after 73 to 192 ms, the longest standstill 73 ms. The live
+version as control: 3 of 3 red, standstill 3.3 to 3.8 s, the click of the second opening after 3.6 to 4.1 s.
+
+## The other red of the 40 repeats: the check's own fault
+
+`w6-mode3` step `fly2same`, once: the craft "tilted" to (0.38, -0.39) instead of (1, 0). 80 recorded flights show why. The craft
+meets the scan 0.3 m above its spawn 59 to 100 ticks into the pitch push; before the contact it leans to its nose by 0.22 to 0.37
+(80 of 80, cosine to the nose 1.00), the bounce then turns it the OTHER way, to 1.0. The check read the tilt after the bounce, which
+is the same in both stick modes as long as the reading does not fall into the contact itself. It reads the last frame before the
+contact now and also asks that the craft leans to its own nose, which the old reading would have failed.
