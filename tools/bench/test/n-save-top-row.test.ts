@@ -112,7 +112,7 @@ describe('fix-n-save: a line cut to two rows is said whole in the Messages list'
         const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
         bar.tellWhole('built 22 m away', false, 8000);
         clock.mockReturnValue(1300);
-        bar.tell('Selected. Gate 29', false);
+        bar.tell('Selected. Gate 29', false, false, true);
         expect(now()).toEqual(['built 22 m away', true]);
         vi.advanceTimersByTime(7700);
         expect(now()).toEqual(['Selected. Gate 29', false]);
@@ -121,9 +121,18 @@ describe('fix-n-save: a line cut to two rows is said whole in the Messages list'
         clock.mockReturnValue(20_300);
         bar.tell('not saved', true);
         expect(now()).toEqual(['not saved', false]);
+        bar.tellWhole('built 22 m away', false, 8000);
+        bar.tell('Saved', false);
+        expect(now()).toEqual(['Saved', false]);
         bar.destroy();
         clock.mockRestore();
         vi.useRealTimers();
+    });
+
+    it('lane c30-line: only a selection waits, by a click, a key or a part of the editor (course.ts)', () => {
+        const src = read('apps/fly/src/app/builtin/course.ts');
+        expect(src).toContain("top?.tell(text, fault, refused !== false && refused !== 'select', refused === 'select');");
+        expect(src.match(/say\(t\('course\.edit\.did', .*(?:, |&& )'select'\);/g)).toHaveLength(3);
     });
 
     it('the page passes the cut line to the Messages list (course.ts)', () => {

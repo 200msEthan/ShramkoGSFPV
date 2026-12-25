@@ -5,7 +5,8 @@ Found by `m92-gen-accept` (case add-other), red once in the first turn of car 28
 
 **Cause.** `LineHold.acted()` kept to the 8 seconds, `LineHold.tell()` did not: any new text replaced the line at once.
 
-**Change.** `apps/fly/src/course/editor/line-hold.ts`: a passing text (what an edit did) waits until the line had its time. Only the last one waits, and it is said then for its usual 3 seconds. A refusal, or a note that stays, is still said at once. Add gate and Fly set the line themselves, as before, and drop what waited.
+**Change.** `LineHold.tell()` has `waits`: a text that only says which gate is selected (by a click, a key, or a part of the editor) waits until the line had its time. Only the last one waits, and it is said then for its usual 3 seconds. Every answer to a press (added, moved, saved, refused) is said at once, as before, and drops what waited; so do Add gate and Fly.
+The first version (e33c1654) let every passing text wait. It was held back before the release: Save pressed right after the course came would have answered up to 8 seconds late.
 
-**Tests.** Three in `m92-gen-room.test.ts`, one on the bar itself in `n-save-top-row.test.ts`; red on the old file.
-`m92-gen-accept` clicks a gate on purpose now (JSON: `gateClicked`, `goneAt`), so the case is asked in every run.
+**Tests.** Four in `m92-gen-room.test.ts`, two in `n-save-top-row.test.ts` (the bar itself, and the page's three places).
+`m92-gen-accept` clicks a gate on purpose now (JSON: `gateClicked`, `goneAt`), so the case is asked in every run. On the live version of car 28: 4 of 4 red, the line gone after 0.3 s.

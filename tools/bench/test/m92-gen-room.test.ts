@@ -95,9 +95,9 @@ describe('fix-m92-gen 2: the editor\'s line that says what was changed stays to 
             const seen: (string | null)[] = [];
             const h = new LineHold((text) => seen.push(text));
             h.tell('built 22 m away', false, 1000, true, 8000);
-            h.tell('Selected. Gate 29', false, 1300);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
             vi.advanceTimersByTime(700);
-            h.tell('Selected. Gate 3', false, 2000);
+            h.tell('Selected. Gate 3', false, 2000, false, 0, true);
             h.acted(2100);
             vi.advanceTimersByTime(6999);
             expect(seen).toEqual(['built 22 m away']);
@@ -110,6 +110,22 @@ describe('fix-m92-gen 2: the editor\'s line that says what was changed stays to 
         }
     });
 
+    it('the answer to a press (Saved, Added) is said at once, and what waited does not come after it', () => {
+        vi.useFakeTimers();
+        try {
+            const seen: (string | null)[] = [];
+            const h = new LineHold((text) => seen.push(text));
+            h.tell('built 22 m away', false, 1000, true, 8000);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
+            h.tell('Saved', false, 1500);
+            expect(seen).toEqual(['built 22 m away', 'Saved']);
+            vi.advanceTimersByTime(60_000);
+            expect(seen).toEqual(['built 22 m away', 'Saved', null]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('a refusal, or a note that stays, takes its place at once, and nothing that waited comes over it', () => {
         vi.useFakeTimers();
         try {
@@ -117,13 +133,13 @@ describe('fix-m92-gen 2: the editor\'s line that says what was changed stays to 
                 const seen: (string | null)[] = [];
                 const h = new LineHold((text) => seen.push(text));
                 h.tell('built 22 m away', false, 1000, true, 8000);
-                h.tell('Selected. Gate 29', false, 1300);
+                h.tell('Selected. Gate 29', false, 1300, false, 0, true);
                 h.tell('not saved', refused, 1400, true);
                 vi.advanceTimersByTime(60_000);
                 expect(seen).toEqual(['built 22 m away', 'not saved']);
                 // Add gate or Fly sets the line itself: what waited is dropped
                 h.tell('built 22 m away', false, 70_000, true, 8000);
-                h.tell('Selected. Gate 29', false, 70_300);
+                h.tell('Selected. Gate 29', false, 70_300, false, 0, true);
                 h.reset();
                 vi.advanceTimersByTime(60_000);
                 expect(seen.at(-1)).toBe('built 22 m away');
@@ -139,7 +155,7 @@ describe('fix-m92-gen 2: the editor\'s line that says what was changed stays to 
             const seen: (string | null)[] = [];
             const h = new LineHold((text) => seen.push(text));
             h.tell('built 22 m away', false, 1000, true, 8000);
-            h.tell('Selected. Gate 29', false, 1300);
+            h.tell('Selected. Gate 29', false, 1300, false, 0, true);
             h.acted(9001);
             vi.advanceTimersByTime(60_000);
             expect(seen).toEqual(['built 22 m away', null]);

@@ -37,6 +37,6 @@ describe('review of p-save-msg: the calm note stays long enough to read', () => 
     it("both saves say the true 'nothing changed' at the level 'note', and say holds a note on the top bar in the normal colour", () => {
         expect(course.match(/return say\(t\('course\.edit\.nothing'\), 'note'\);/g)).toHaveLength(2);
         expect(course).toMatch(/const fault = refused === true \|\| refused === 'key';/);
-        expect(course).toMatch(/top\?\.tell\(text, fault, refused !== false\);/);
+        expect(course).toMatch(/top\?\.tell\(text, fault, refused !== false && refused !== 'select', refused === 'select'\);/);
     });
 });

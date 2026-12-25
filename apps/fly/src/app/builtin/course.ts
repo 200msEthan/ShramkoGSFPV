@@ -1930,14 +1930,15 @@ export const course: Feature = {
         /**
          * refused: true for a refusal or a failure (a problem line), 'key' for a key that does not work in the edit mode, 'note'
          * for a calm answer to a press that is no fault (review of p-save-msg: in the normal colour, but it stays on the top bar
-         * until the pilot's next action, like a refusal, so a sentence with the next step can be read)
+         * until the pilot's next action, like a refusal, so a sentence with the next step can be read), 'select' when a gate was
+         * only selected (lane c30-line: it waits while the course's own line still has its time to be read)
          */
-        const say = (text: string, refused: boolean | 'key' | 'note' = false): void => {
+        const say = (text: string, refused: boolean | 'key' | 'note' | 'select' = false): void => {
             const fault = refused === true || refused === 'key';
             edHook.said = text;
             panel?.say(text, fault);
             // lane editor3 H1: the window opens closed: the top bar's line says it, a refusal also on the HUD
-            top?.tell(text, fault, refused !== false);
+            top?.tell(text, fault, refused !== false && refused !== 'select', refused === 'select');
             // review of ux4a: a refused key says what to press, it is no fault to send to the author (messages-logic.ts refusal)
             if (refused === 'key') tell(refusal(text, 'course-editor'));
             else if (refused === true) tell({ text, kind: 'problem', from: 'course-editor' });
@@ -2404,7 +2405,7 @@ export const course: Feature = {
             const out = edit(ed, { kind: 'select', index: i }, keepProblems);
             ed = out.state;
             showEd();
-            if (out.ok) say(t('course.edit.did', { what: t(actionKey({ kind: 'select', index: i })), gate: gateLine(ed, scale()) }));
+            if (out.ok) say(t('course.edit.did', { what: t(actionKey({ kind: 'select', index: i })), gate: gateLine(ed, scale()) }), 'select');
             if (out.ok) bus?.emit('selected', { index: ed.selected, id: ed.course.gates[ed.selected]?.id ?? null, by: 'click' });
         };
         /** lane editor3 E3: Add gate pressed: the next click on the scene puts a gate (pressed again: no more) */
@@ -2663,8 +2664,8 @@ export const course: Feature = {
                 // lane edit4a A1 (E1): Tab, Delete and a duplicate select a gate and leave the view as the pilot set it
                 // lane edit4b (E4): the last gate deleted (or undone away): Add gate is on for the first one
                 if (ed.course.gates.length === 0) emptyWaits();
-                say(t('course.edit.did', { what: t(actionKey(k.edit)), gate: gateLine(ed, scale()) }));
                 const sel = k.edit.kind === 'select' || k.edit.kind === 'select-step';
+                say(t('course.edit.did', { what: t(actionKey(k.edit)), gate: gateLine(ed, scale()) }), sel && 'select');
                 if (sel) bus?.emit('selected', { index: ed.selected, id: ed.course.gates[ed.selected]?.id ?? null, by: 'key' });
                 else bus?.emit('changed', { course: ed.course, by: k.edit.kind });
             } else {
@@ -2785,7 +2786,7 @@ export const course: Feature = {
             // the seam never moves the camera (lane edit4a A1: no selection moves it)
             showEd();
             emptyWaits();
-            say(t('course.edit.did', { what: t(actionKey(a)), gate: gateLine(ed, scale()) }));
+            say(t('course.edit.did', { what: t(actionKey(a)), gate: gateLine(ed, scale()) }), sel && 'select');
             if (sel) bus?.emit('selected', { index: ed.selected, id: ed.course.gates[ed.selected]?.id ?? null, by: 'key' });
             else bus?.emit('changed', { course: ed.course, by });
             return out;
